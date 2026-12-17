@@ -50,7 +50,7 @@
     if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
   });
   $('gift-x').onclick = () => dlg.close();
-  btn.onclick = () => show(btn);
+  btn.onclick = () => { if (window.__paigeRealUser) show(btn); };
   let toSignIn = false;
   // After a sign-in that started from the gift, the ad notice still has to wait: auth dialog closing → reopen gift.
   addEventListener('paige:user', (e) => { if (toSignIn === 'pending') { toSignIn = false; if (e.detail.real) load(true); else done(); } });
@@ -66,7 +66,7 @@
     try { const r = await rpc('daily_gift_status'); if (r) st = r; } catch (e) {}
     render(); balances();
     if (st.signed_in) { invite(); const code = ls('paige_ref'); if (code) { try { await rpc('claim_referral', { p_code: code }); } catch (e) {} try { localStorage.removeItem('paige_ref'); } catch (e) {} } } else invite();
-    if (open && !dlg.open && !document.querySelector('dialog[open]')) show(null); else if (open === true && !dlg.open) done();
+    if (open && !window.__paigeRealUser) { done(); } else if (open && !dlg.open && !document.querySelector('dialog[open]')) show(null); else if (open === true && !dlg.open) done();
   }
   let first = true;
   const start = () => { if (!first) return; first = false; load(auto); addEventListener('paige:user', () => { if (!dlg.open && toSignIn !== 'pending') load(false); }); };

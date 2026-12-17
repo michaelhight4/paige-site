@@ -514,3 +514,5 @@ html,body{overflow-x:clip;max-width:100%}
 .soonrow{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:10px 0 26px}
 .soonrow a{display:block;padding:18px;border-radius:var(--r);background:var(--glass);border:1px solid var(--line);color:var(--ink);text-decoration:none}
 .soonrow a:hover{box-shadow:0 0 0 1px var(--sky)}.soonrow h3{margin:4px 0 6px}.soonrow p{margin:0;color:var(--mut)}
+
+.giftbtn[hidden],.wallet-only[hidden],#dlinks li[hidden]{display:none!important}

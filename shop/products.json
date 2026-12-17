@@ -1,0 +1,7713 @@
+{
+ "checkoutEnabled": false,
+ "currency": "USD",
+ "brands": [
+  {
+   "id": "lift-within",
+   "name": "Lift Within",
+   "kind": "Apparel",
+   "page": "/shop/lift-within.html",
+   "tagline": "Camo and Signature gear built to train in. Philippians 4:13.",
+   "image": "/liftwithin/img/banner-camo.webp",
+   "checkoutNote": "Checkout is off in this preview."
+  },
+  {
+   "id": "false-paradox",
+   "name": "False Paradox",
+   "kind": "Band merch",
+   "page": "/shop/false-paradox.html",
+   "tagline": "Band merch for the rock band False Paradox.",
+   "image": "/assets/records/fp/fp-logo-white.webp",
+   "checkoutNote": "Placeholder products and prices."
+  }
+ ],
+ "products": [
+  {
+   "id": "lw-492114265",
+   "brand": "lift-within",
+   "name": "Disciple Oversized faded t-shirt",
+   "printfulSyncProductId": 492114265,
+   "price": 40,
+   "priceRange": [
+    "40.00",
+    "42.00",
+    "44.00"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Faded Black",
+    "Faded Bone",
+    "Faded Coal",
+    "Faded Eucalyptus",
+    "Faded Grey",
+    "Faded Indigo",
+    "Faded Khaki"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL"
+   ],
+   "image": "/shop/img/lw-492114265.png",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Faded Black",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692678,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Faded Black",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692679,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Faded Black",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692680,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Faded Black",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692681,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Faded Black",
+     "price": "42.00",
+     "printfulSyncVariantId": 5632692682,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Faded Black",
+     "price": "44.00",
+     "printfulSyncVariantId": 5632692683,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Faded Coal",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692684,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Faded Coal",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692685,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Faded Coal",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692686,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Faded Coal",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692687,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Faded Coal",
+     "price": "42.00",
+     "printfulSyncVariantId": 5632692688,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Faded Coal",
+     "price": "44.00",
+     "printfulSyncVariantId": 5632692689,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Faded Indigo",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692690,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Faded Indigo",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692691,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Faded Indigo",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692692,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Faded Indigo",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692693,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Faded Indigo",
+     "price": "42.00",
+     "printfulSyncVariantId": 5632692694,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Faded Indigo",
+     "price": "44.00",
+     "printfulSyncVariantId": 5632692695,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Faded Grey",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692696,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Faded Grey",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692697,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Faded Grey",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692698,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Faded Grey",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692699,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Faded Grey",
+     "price": "42.00",
+     "printfulSyncVariantId": 5632692700,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Faded Grey",
+     "price": "44.00",
+     "printfulSyncVariantId": 5632692701,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Faded Khaki",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692702,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Faded Khaki",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692703,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Faded Khaki",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692704,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Faded Khaki",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692705,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Faded Khaki",
+     "price": "42.00",
+     "printfulSyncVariantId": 5632692706,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Faded Khaki",
+     "price": "44.00",
+     "printfulSyncVariantId": 5632692707,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Faded Eucalyptus",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692708,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Faded Eucalyptus",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692709,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Faded Eucalyptus",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692710,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Faded Eucalyptus",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692711,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Faded Eucalyptus",
+     "price": "42.00",
+     "printfulSyncVariantId": 5632692712,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Faded Eucalyptus",
+     "price": "44.00",
+     "printfulSyncVariantId": 5632692713,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Faded Bone",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692714,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Faded Bone",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692715,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Faded Bone",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692716,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Faded Bone",
+     "price": "40.00",
+     "printfulSyncVariantId": 5632692717,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Faded Bone",
+     "price": "42.00",
+     "printfulSyncVariantId": 5632692718,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Faded Bone",
+     "price": "44.00",
+     "printfulSyncVariantId": 5632692719,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-490860346",
+   "brand": "lift-within",
+   "name": "Disciple Unisex oversized boxy tee",
+   "printfulSyncProductId": 490860346,
+   "price": 30,
+   "priceRange": [
+    "30.00",
+    "30.50",
+    "32.50"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Athletic Heather",
+    "Black",
+    "Dark Grey",
+    "Forest",
+    "Natural",
+    "Navy",
+    "Soft Pink",
+    "Toast"
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-oversized-boxy-tee-athletic-heather-back-6aef8c73b03e9.png",
+   "variants": [
+    {
+     "size": "XS",
+     "color": "Black",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574399,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574400,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574401,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574402,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574403,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574404,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Black",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574405,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Navy",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574406,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Navy",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574407,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Navy",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574408,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Navy",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574409,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Navy",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574410,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Navy",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574411,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Navy",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574412,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Dark Grey",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574413,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Dark Grey",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574414,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Dark Grey",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574415,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Dark Grey",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574416,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Dark Grey",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574417,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Dark Grey",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574418,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Dark Grey",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574419,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Forest",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574420,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Forest",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574421,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Forest",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574422,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Forest",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574423,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Forest",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574424,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Forest",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574425,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Forest",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574426,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Toast",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574427,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Toast",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574428,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Toast",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574429,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Toast",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574430,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Toast",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574431,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Toast",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574432,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Toast",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574433,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Athletic Heather",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574434,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Athletic Heather",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574435,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Athletic Heather",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574436,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Athletic Heather",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574437,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Athletic Heather",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574438,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Athletic Heather",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574439,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Athletic Heather",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574440,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Soft Pink",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574441,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Soft Pink",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574442,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Soft Pink",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574443,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Soft Pink",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574444,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Soft Pink",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574445,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Soft Pink",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574446,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Soft Pink",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574447,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Natural",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574448,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Natural",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574449,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Natural",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574450,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Natural",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574451,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Natural",
+     "price": "30.00",
+     "printfulSyncVariantId": 5626574452,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Natural",
+     "price": "30.50",
+     "printfulSyncVariantId": 5626574453,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Natural",
+     "price": "32.50",
+     "printfulSyncVariantId": 5626574454,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-490856072",
+   "brand": "lift-within",
+   "name": "Disciple Unisex Vintage T-Shirt",
+   "printfulSyncProductId": 490856072,
+   "price": 34.5,
+   "priceRange": [
+    "34.50",
+    "36.50",
+    "39.00"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "G. Dyed Anthracite",
+    "G. Dyed Black Rock",
+    "G. Dyed Deep Teal",
+    "G. Dyed Green Bay",
+    "G. Dyed Kaffa Coffee",
+    "G. Dyed Misty Grey",
+    "G. Dyed Stone"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-garment-dyed-creator-2.0-vintage-t-shirt-g.-dyed-anthracite-back-6aef864e076e9.png",
+   "variants": [
+    {
+     "size": "S",
+     "color": "G. Dyed Black Rock",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626549997,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "G. Dyed Black Rock",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626549998,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "G. Dyed Black Rock",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626549999,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "G. Dyed Black Rock",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550000,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "G. Dyed Black Rock",
+     "price": "36.50",
+     "printfulSyncVariantId": 5626550001,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "G. Dyed Black Rock",
+     "price": "39.00",
+     "printfulSyncVariantId": 5626550002,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "G. Dyed Anthracite",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550003,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "G. Dyed Anthracite",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550004,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "G. Dyed Anthracite",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550005,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "G. Dyed Anthracite",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550006,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "G. Dyed Anthracite",
+     "price": "36.50",
+     "printfulSyncVariantId": 5626550007,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "G. Dyed Anthracite",
+     "price": "39.00",
+     "printfulSyncVariantId": 5626550008,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "G. Dyed Deep Teal",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550009,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "G. Dyed Deep Teal",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550010,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "G. Dyed Deep Teal",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550011,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "G. Dyed Deep Teal",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550012,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "G. Dyed Deep Teal",
+     "price": "36.50",
+     "printfulSyncVariantId": 5626550013,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "G. Dyed Deep Teal",
+     "price": "39.00",
+     "printfulSyncVariantId": 5626550014,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "G. Dyed Green Bay",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550015,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "G. Dyed Green Bay",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550016,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "G. Dyed Green Bay",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550017,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "G. Dyed Green Bay",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550018,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "G. Dyed Green Bay",
+     "price": "36.50",
+     "printfulSyncVariantId": 5626550019,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "G. Dyed Green Bay",
+     "price": "39.00",
+     "printfulSyncVariantId": 5626550020,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "G. Dyed Kaffa Coffee",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550021,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "G. Dyed Kaffa Coffee",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550022,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "G. Dyed Kaffa Coffee",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550023,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "G. Dyed Kaffa Coffee",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550024,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "G. Dyed Kaffa Coffee",
+     "price": "36.50",
+     "printfulSyncVariantId": 5626550025,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "G. Dyed Kaffa Coffee",
+     "price": "39.00",
+     "printfulSyncVariantId": 5626550026,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "G. Dyed Misty Grey",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550027,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "G. Dyed Misty Grey",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550028,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "G. Dyed Misty Grey",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550029,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "G. Dyed Misty Grey",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550030,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "G. Dyed Misty Grey",
+     "price": "36.50",
+     "printfulSyncVariantId": 5626550031,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "G. Dyed Misty Grey",
+     "price": "39.00",
+     "printfulSyncVariantId": 5626550032,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "G. Dyed Stone",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550033,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "G. Dyed Stone",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550034,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "G. Dyed Stone",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550035,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "G. Dyed Stone",
+     "price": "34.50",
+     "printfulSyncVariantId": 5626550036,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "G. Dyed Stone",
+     "price": "36.50",
+     "printfulSyncVariantId": 5626550037,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "G. Dyed Stone",
+     "price": "39.00",
+     "printfulSyncVariantId": 5626550038,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-489829411",
+   "brand": "lift-within",
+   "name": "Disciple Unisex Premium Sweatshirt",
+   "printfulSyncProductId": 489829411,
+   "price": 45.5,
+   "priceRange": [
+    "45.50",
+    "48.00",
+    "50.00"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Adobe",
+    "Agave",
+    "Black",
+    "Carbon Grey",
+    "Cardinal",
+    "Charcoal Heather",
+    "Dusty Rose",
+    "Forest Green",
+    "Khaki",
+    "Latte",
+    "Lavender",
+    "Light Pink",
+    "Navy Blazer",
+    "Team Red",
+    "Team Royal",
+    "Vintage Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-premium-sweatshirt-adobe-front-6aed51c999a49.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397989,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397990,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397991,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397992,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622397993,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Black",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622397994,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Navy Blazer",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397995,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Navy Blazer",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397996,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Navy Blazer",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397997,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Navy Blazer",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622397998,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Navy Blazer",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398000,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Navy Blazer",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398001,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Cardinal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398002,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Cardinal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398003,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Cardinal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398004,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Cardinal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398005,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Cardinal",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398006,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Cardinal",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398007,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Charcoal Heather",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398008,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Charcoal Heather",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398009,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Charcoal Heather",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398010,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Charcoal Heather",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398011,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Charcoal Heather",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398012,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Charcoal Heather",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398013,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Team Royal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398014,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Team Royal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398015,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Team Royal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398016,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Team Royal",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398018,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Team Royal",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398019,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Team Royal",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398020,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Vintage Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398021,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Vintage Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398022,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Vintage Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398023,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Vintage Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398024,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Vintage Black",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398025,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Vintage Black",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398026,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Forest Green",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398027,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Forest Green",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398028,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Forest Green",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398029,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Forest Green",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398030,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Forest Green",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398031,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Forest Green",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398032,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Team Red",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398033,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Team Red",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398034,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Team Red",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398035,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Team Red",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398036,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Team Red",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398037,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Team Red",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398038,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Adobe",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398039,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Adobe",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398040,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Adobe",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398041,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Adobe",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398042,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Adobe",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398043,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Adobe",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398044,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Latte",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398045,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Latte",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398046,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Latte",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398047,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Latte",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398048,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Latte",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398049,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Latte",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398050,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Dusty Rose",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398051,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Dusty Rose",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398052,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Dusty Rose",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398053,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Dusty Rose",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398054,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Dusty Rose",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398055,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Dusty Rose",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398056,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Khaki",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398057,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Khaki",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398058,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Khaki",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398059,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Khaki",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398060,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Khaki",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398061,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Khaki",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398062,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Carbon Grey",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398063,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Carbon Grey",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398064,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Carbon Grey",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398065,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Carbon Grey",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398066,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Carbon Grey",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398067,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Carbon Grey",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398068,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Agave",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398069,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Agave",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398070,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Agave",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398071,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Agave",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398072,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Agave",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398073,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Agave",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398074,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Pink",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398075,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Pink",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398076,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Pink",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398077,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Pink",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398078,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Light Pink",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398079,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Light Pink",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398080,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Lavender",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398081,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Lavender",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398082,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Lavender",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398083,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Lavender",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622398084,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Lavender",
+     "price": "48.00",
+     "printfulSyncVariantId": 5622398085,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Lavender",
+     "price": "50.00",
+     "printfulSyncVariantId": 5622398086,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-489825932",
+   "brand": "lift-within",
+   "name": "Embroidered Disciple Unisex Hoodie",
+   "printfulSyncProductId": 489825932,
+   "price": 54,
+   "priceRange": [
+    "54.00",
+    "56.00"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Adobe",
+    "Black",
+    "Carolina Blue",
+    "Charcoal Heather",
+    "Dusty Rose",
+    "Forest Green",
+    "Khaki",
+    "Latte",
+    "Maroon",
+    "Military Green",
+    "Navy Blazer",
+    "Purple",
+    "Team Gold",
+    "Team Red",
+    "Team Royal",
+    "Vintage Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-premium-pullover-hoodie-adobe-front-6aed50b5eed2e.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370237,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370238,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370239,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370240,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370241,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Navy Blazer",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370242,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Navy Blazer",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370243,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Navy Blazer",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370244,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Navy Blazer",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370245,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Navy Blazer",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370246,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Maroon",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370247,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Maroon",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370248,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Maroon",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370249,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Maroon",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370250,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Maroon",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370251,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Charcoal Heather",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370252,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Charcoal Heather",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370253,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Charcoal Heather",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370258,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Charcoal Heather",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370267,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Charcoal Heather",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370275,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Vintage Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370283,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Vintage Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370286,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Vintage Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370287,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Vintage Black",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370288,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Vintage Black",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370289,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Team Royal",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370290,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Team Royal",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370291,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Team Royal",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370292,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Team Royal",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370293,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Team Royal",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370294,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Purple",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370295,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Purple",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370296,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Purple",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370297,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Purple",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370298,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Purple",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370299,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Forest Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370300,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Forest Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370301,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Forest Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370302,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Forest Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370303,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Forest Green",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370304,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Military Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370305,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Military Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370306,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Military Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370307,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Military Green",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370308,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Military Green",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370309,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Team Red",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370310,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Team Red",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370311,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Team Red",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370312,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Team Red",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370313,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Team Red",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370314,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Adobe",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370315,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Adobe",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370316,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Adobe",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370317,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Adobe",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370318,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Adobe",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370319,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Dusty Rose",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370320,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Dusty Rose",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370321,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Dusty Rose",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370322,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Dusty Rose",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370324,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Dusty Rose",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370325,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Latte",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370326,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Latte",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370327,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Latte",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370328,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Latte",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370329,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Latte",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370330,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Khaki",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370331,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Khaki",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370332,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Khaki",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370333,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Khaki",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370334,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Khaki",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370335,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Team Gold",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370336,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Team Gold",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370337,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Team Gold",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370338,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Team Gold",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370339,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Team Gold",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370340,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Carolina Blue",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370341,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Carolina Blue",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370342,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Carolina Blue",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370344,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Carolina Blue",
+     "price": "54.00",
+     "printfulSyncVariantId": 5622370345,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Carolina Blue",
+     "price": "56.00",
+     "printfulSyncVariantId": 5622370346,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-489823739",
+   "brand": "lift-within",
+   "name": "Embroidered Disciple Unisex sweatshirt",
+   "printfulSyncProductId": 489823739,
+   "price": 43.5,
+   "priceRange": [
+    "43.50",
+    "45.50"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Black",
+    "Bottle Green",
+    "Deep Charcoal Grey",
+    "French Navy",
+    "Red",
+    "Royal Blue"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "XXL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-organic-sweatshirt-black-front-6aed4694d8636.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350166,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350167,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350168,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350169,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XXL",
+     "color": "Black",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622350170,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Red",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350171,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Red",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350172,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Red",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350173,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Red",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350174,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XXL",
+     "color": "Red",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622350175,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Deep Charcoal Grey",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350176,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Deep Charcoal Grey",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350177,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Deep Charcoal Grey",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350178,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Deep Charcoal Grey",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350179,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XXL",
+     "color": "Deep Charcoal Grey",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622350180,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "French Navy",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350181,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "French Navy",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350182,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "French Navy",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350183,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "French Navy",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350184,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XXL",
+     "color": "French Navy",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622350185,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Bottle Green",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350186,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Bottle Green",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350187,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Bottle Green",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350188,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Bottle Green",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350189,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XXL",
+     "color": "Bottle Green",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622350190,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Royal Blue",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350191,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Royal Blue",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350192,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Royal Blue",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350193,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Royal Blue",
+     "price": "43.50",
+     "printfulSyncVariantId": 5622350194,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XXL",
+     "color": "Royal Blue",
+     "price": "45.50",
+     "printfulSyncVariantId": 5622350195,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488438286",
+   "brand": "lift-within",
+   "name": "Duck Bark Unisex windbreaker",
+   "printfulSyncProductId": 488438286,
+   "price": 60,
+   "priceRange": [
+    "60.00",
+    "62.00",
+    "64.00"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-mens-windbreaker-white-front-2-6aea2a09e2a57.webp",
+   "variants": [
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614730554,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614730555,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614730556,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614730557,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614730558,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "62.00",
+     "printfulSyncVariantId": 5614730559,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "64.00",
+     "printfulSyncVariantId": 5614730561,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488437922",
+   "brand": "lift-within",
+   "name": "Timber Unisex windbreaker",
+   "printfulSyncProductId": 488437922,
+   "price": 60,
+   "priceRange": [
+    "60.00",
+    "62.00",
+    "64.00"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-mens-windbreaker-white-front-2-6aea2a759909b.webp",
+   "variants": [
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614716227,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614716228,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614716229,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614716230,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "60.00",
+     "printfulSyncVariantId": 5614716231,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "62.00",
+     "printfulSyncVariantId": 5614716232,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "64.00",
+     "printfulSyncVariantId": 5614716233,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488429042",
+   "brand": "lift-within",
+   "name": "Duck Bark Unisex mesh shorts",
+   "printfulSyncProductId": 488429042,
+   "price": 36.02,
+   "priceRange": [
+    "36.02",
+    "38.17",
+    "40.86",
+    "43.01",
+    "45.16",
+    "47.31"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-recycled-unisex-mesh-shorts-white-front-6ae8205f020e6.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "36.02",
+     "printfulSyncVariantId": 5614653720,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "36.02",
+     "printfulSyncVariantId": 5614653721,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "36.02",
+     "printfulSyncVariantId": 5614653722,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "36.02",
+     "printfulSyncVariantId": 5614653723,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "36.02",
+     "printfulSyncVariantId": 5614653724,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "36.02",
+     "printfulSyncVariantId": 5614653725,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "38.17",
+     "printfulSyncVariantId": 5614653727,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "40.86",
+     "printfulSyncVariantId": 5614653728,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "43.01",
+     "printfulSyncVariantId": 5614653729,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "45.16",
+     "printfulSyncVariantId": 5614653730,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "47.31",
+     "printfulSyncVariantId": 5614653731,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488411388",
+   "brand": "lift-within",
+   "name": "Duck Bark Oversized Cotton Hoodie",
+   "printfulSyncProductId": 488411388,
+   "price": 73.22,
+   "priceRange": [
+    "73.22",
+    "75.43",
+    "77.64",
+    "79.85",
+    "82.06",
+    "84.27"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-oversized-cotton-hoodie-white-back-6aeb6937cbaa5.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "73.22",
+     "printfulSyncVariantId": 5614545641,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "73.22",
+     "printfulSyncVariantId": 5614545642,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "73.22",
+     "printfulSyncVariantId": 5614545643,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "73.22",
+     "printfulSyncVariantId": 5614545644,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "73.22",
+     "printfulSyncVariantId": 5614545645,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "73.22",
+     "printfulSyncVariantId": 5614545646,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "75.43",
+     "printfulSyncVariantId": 5614545647,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "77.64",
+     "printfulSyncVariantId": 5614545648,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "79.85",
+     "printfulSyncVariantId": 5614545649,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "82.06",
+     "printfulSyncVariantId": 5614545650,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "84.27",
+     "printfulSyncVariantId": 5614545651,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488404483",
+   "brand": "lift-within",
+   "name": "LW Short Sleeve T-shirt",
+   "printfulSyncProductId": 488404483,
+   "price": 26.26,
+   "priceRange": [
+    "26.26",
+    "28.47",
+    "30.68",
+    "32.89",
+    "35.37"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Black",
+    "Cool Blue",
+    "Cream",
+    "Desert Pink",
+    "Forest Green",
+    "Graphite Black",
+    "Heather Grey",
+    "Heavy Metal",
+    "Midnight Navy",
+    "Natural",
+    "Red",
+    "Royal Blue"
+   ],
+   "sizes": [
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL"
+   ],
+   "image": "/shop/img/lw-488404483.png",
+   "variants": [
+    {
+     "size": "XS",
+     "color": "Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369340,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369342,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369344,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369345,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369346,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369347,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Black",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369348,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Black",
+     "price": "32.89",
+     "printfulSyncVariantId": 5614369350,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "Black",
+     "price": "35.37",
+     "printfulSyncVariantId": 5614369351,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Midnight Navy",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369352,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Midnight Navy",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369353,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Midnight Navy",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369354,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Midnight Navy",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369355,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Midnight Navy",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369356,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Midnight Navy",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369357,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Midnight Navy",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369358,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Midnight Navy",
+     "price": "32.89",
+     "printfulSyncVariantId": 5614369359,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "Midnight Navy",
+     "price": "35.37",
+     "printfulSyncVariantId": 5614369360,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Cool Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369362,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Cool Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369363,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Cool Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369364,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Cool Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369365,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Cool Blue",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369366,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Cool Blue",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369367,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Graphite Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369368,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Graphite Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369369,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Graphite Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369370,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Graphite Black",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369371,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Graphite Black",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369372,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Graphite Black",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369373,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Red",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369374,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Red",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369375,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Red",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369376,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Red",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369377,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Red",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369379,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Red",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369380,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Forest Green",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369381,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Forest Green",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369382,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Forest Green",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369383,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Forest Green",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369384,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Forest Green",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369385,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Forest Green",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369386,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Heavy Metal",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369387,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Heavy Metal",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369388,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Heavy Metal",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369389,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Heavy Metal",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369391,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Heavy Metal",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369392,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Heavy Metal",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369393,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Royal Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369394,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Royal Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369396,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Royal Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369397,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Royal Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369398,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Royal Blue",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369399,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Royal Blue",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369400,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Royal Blue",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369401,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Royal Blue",
+     "price": "32.89",
+     "printfulSyncVariantId": 5614369402,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "Royal Blue",
+     "price": "35.37",
+     "printfulSyncVariantId": 5614369403,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "Heather Grey",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369404,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Heather Grey",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369405,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Heather Grey",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369406,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Heather Grey",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369407,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Heather Grey",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369408,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Heather Grey",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369409,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Heather Grey",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369410,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Heather Grey",
+     "price": "32.89",
+     "printfulSyncVariantId": 5614369411,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "Heather Grey",
+     "price": "35.37",
+     "printfulSyncVariantId": 5614369412,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Desert Pink",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369413,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Desert Pink",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369414,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Desert Pink",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369415,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Desert Pink",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369416,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Desert Pink",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369417,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Desert Pink",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369418,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Cream",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369419,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Cream",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369420,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Cream",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369421,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Cream",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369422,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Cream",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369423,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Cream",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369425,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Natural",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369426,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Natural",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369427,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Natural",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369428,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Natural",
+     "price": "26.26",
+     "printfulSyncVariantId": 5614369429,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Natural",
+     "price": "28.47",
+     "printfulSyncVariantId": 5614369430,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Natural",
+     "price": "30.68",
+     "printfulSyncVariantId": 5614369431,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488403405",
+   "brand": "lift-within",
+   "name": "LW Fine Jersey T-Shirt",
+   "printfulSyncProductId": 488403405,
+   "price": 19.89,
+   "priceRange": [
+    "19.89",
+    "22.04"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Black",
+    "Heather Grey",
+    "Navy"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-fine-jersey-t-shirt-black-back-6aeb671b88f7b.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346833,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346834,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346835,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346836,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "22.04",
+     "printfulSyncVariantId": 5614346837,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Navy",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346838,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Navy",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346839,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Navy",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346840,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Navy",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346841,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Navy",
+     "price": "22.04",
+     "printfulSyncVariantId": 5614346842,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Heather Grey",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346843,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Heather Grey",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346844,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Heather Grey",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346845,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Heather Grey",
+     "price": "19.89",
+     "printfulSyncVariantId": 5614346846,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Heather Grey",
+     "price": "22.04",
+     "printfulSyncVariantId": 5614346847,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488398930",
+   "brand": "lift-within",
+   "name": "LW Signature Unisex College Hoodie",
+   "printfulSyncProductId": 488398930,
+   "price": 38.71,
+   "priceRange": [
+    "38.71",
+    "40.86"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Arctic White",
+    "Heather Grey"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-college-hoodie-arctic-white-back-6aeb6a084e72b.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Heather Grey",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279370,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Heather Grey",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279371,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Heather Grey",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279372,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Heather Grey",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279373,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Heather Grey",
+     "price": "40.86",
+     "printfulSyncVariantId": 5614279374,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Arctic White",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279375,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Arctic White",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279376,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Arctic White",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279377,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Arctic White",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614279378,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Arctic White",
+     "price": "40.86",
+     "printfulSyncVariantId": 5614279379,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488398531",
+   "brand": "lift-within",
+   "name": "LW Signature Fine Jersey T-Shirt",
+   "printfulSyncProductId": 488398531,
+   "price": 25.27,
+   "priceRange": [
+    "25.27",
+    "27.42"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-fine-jersey-t-shirt-black-back-6ae7f35c8aff4.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "25.27",
+     "printfulSyncVariantId": 5614273761,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "25.27",
+     "printfulSyncVariantId": 5614273762,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "25.27",
+     "printfulSyncVariantId": 5614273763,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "25.27",
+     "printfulSyncVariantId": 5614273764,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "27.42",
+     "printfulSyncVariantId": 5614273765,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488397835",
+   "brand": "lift-within",
+   "name": "LW Signature Unisex crew neck boxy t-shirt",
+   "printfulSyncProductId": 488397835,
+   "price": 24.73,
+   "priceRange": [
+    "24.73",
+    "26.88"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL"
+   ],
+   "image": "/liftwithin/img/mockups/lw_signature_crewneck.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "24.73",
+     "printfulSyncVariantId": 5614263424,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "24.73",
+     "printfulSyncVariantId": 5614263426,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "24.73",
+     "printfulSyncVariantId": 5614263427,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "24.73",
+     "printfulSyncVariantId": 5614263429,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "26.88",
+     "printfulSyncVariantId": 5614263430,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488397292",
+   "brand": "lift-within",
+   "name": "LW Signature Unisex Hoodie",
+   "printfulSyncProductId": 488397292,
+   "price": 46.24,
+   "priceRange": [
+    "46.24",
+    "48.39"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Black"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-premium-pullover-hoodie-black-front-6ae7eb6aed8eb.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "46.24",
+     "printfulSyncVariantId": 5614254081,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "46.24",
+     "printfulSyncVariantId": 5614254082,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "46.24",
+     "printfulSyncVariantId": 5614254083,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "46.24",
+     "printfulSyncVariantId": 5614254085,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "48.39",
+     "printfulSyncVariantId": 5614254086,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488395678",
+   "brand": "lift-within",
+   "name": "LW Signature Unisex oversized t-shirt",
+   "printfulSyncProductId": 488395678,
+   "price": 31.18,
+   "priceRange": [
+    "31.18",
+    "33.33"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Bubble Gum",
+    "Khaki",
+    "Light Washed Denim",
+    "Pink",
+    "Vintage White",
+    "Washed Black",
+    "Washed Charcoal",
+    "Washed Kelly",
+    "Washed Lavender",
+    "Washed Maroon",
+    "Washed Mustard",
+    "Washed Pine",
+    "White"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-heavyweight-garment-dye-tee-khaki-front-6ae7f132d3d25.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Washed Black",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225586,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Washed Black",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225587,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Washed Black",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225588,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Washed Black",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225589,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Washed Black",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225590,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Washed Maroon",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225591,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Washed Maroon",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225592,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Washed Maroon",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225593,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Washed Maroon",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225594,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Washed Maroon",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225595,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Washed Charcoal",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225596,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Washed Charcoal",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225597,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Washed Charcoal",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225598,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Washed Charcoal",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225599,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Washed Charcoal",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225600,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Washed Kelly",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225601,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Washed Kelly",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225602,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Washed Kelly",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225604,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Washed Kelly",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225605,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Washed Kelly",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225607,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Washed Pine",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225608,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Washed Pine",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225609,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Washed Pine",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225610,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Washed Pine",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225611,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Washed Pine",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225612,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Khaki",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225613,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Khaki",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225614,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Khaki",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225615,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Khaki",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225616,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Khaki",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225617,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Bubble Gum",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225618,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Bubble Gum",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225619,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Bubble Gum",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225620,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Bubble Gum",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225621,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Bubble Gum",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225622,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Washed Mustard",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225623,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Washed Mustard",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225624,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Washed Mustard",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225625,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Washed Mustard",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225626,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Washed Mustard",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225628,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Washed Denim",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225629,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Washed Denim",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225630,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Washed Denim",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225631,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Washed Denim",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225632,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Light Washed Denim",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225633,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Washed Lavender",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225634,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Washed Lavender",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225635,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Washed Lavender",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225636,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Washed Lavender",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225637,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Washed Lavender",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225638,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Pink",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225639,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Pink",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225640,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Pink",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225641,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Pink",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225642,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Pink",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225643,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Vintage White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225644,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Vintage White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225646,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Vintage White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225647,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Vintage White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225648,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Vintage White",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225649,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225650,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225651,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225652,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "31.18",
+     "printfulSyncVariantId": 5614225653,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "33.33",
+     "printfulSyncVariantId": 5614225654,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488394939",
+   "brand": "lift-within",
+   "name": "LW Signature Unisex mesh shorts",
+   "printfulSyncProductId": 488394939,
+   "price": 34.82,
+   "priceRange": [
+    "34.82",
+    "37.03",
+    "39.24",
+    "41.44",
+    "43.65",
+    "45.86"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-recycled-unisex-mesh-shorts-white-front-6ae7f422dd84d.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614211232,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614211233,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614211234,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614211235,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614211236,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614211237,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "37.03",
+     "printfulSyncVariantId": 5614211238,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "39.24",
+     "printfulSyncVariantId": 5614211239,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "41.44",
+     "printfulSyncVariantId": 5614211240,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "43.65",
+     "printfulSyncVariantId": 5614211241,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "45.86",
+     "printfulSyncVariantId": 5614211242,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488394671",
+   "brand": "lift-within",
+   "name": "Quack Unisex Athletic Shorts 6\"",
+   "printfulSyncProductId": 488394671,
+   "price": 41.63,
+   "priceRange": [
+    "41.63",
+    "43.84",
+    "46.05",
+    "48.26",
+    "50.47",
+    "52.67"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-unisex-athletic-long-shorts-white-front-6ae7ec442fac7.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "41.63",
+     "printfulSyncVariantId": 5614205822,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "41.63",
+     "printfulSyncVariantId": 5614205825,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "41.63",
+     "printfulSyncVariantId": 5614205827,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "41.63",
+     "printfulSyncVariantId": 5614205829,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "41.63",
+     "printfulSyncVariantId": 5614205832,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "41.63",
+     "printfulSyncVariantId": 5614205834,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "43.84",
+     "printfulSyncVariantId": 5614205836,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "46.05",
+     "printfulSyncVariantId": 5614205838,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "48.26",
+     "printfulSyncVariantId": 5614205840,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "50.47",
+     "printfulSyncVariantId": 5614205842,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "52.67",
+     "printfulSyncVariantId": 5614205844,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488393687",
+   "brand": "lift-within",
+   "name": "DTG Long Sleeve Shirt",
+   "printfulSyncProductId": 488393687,
+   "price": 27.96,
+   "priceRange": [
+    "27.96",
+    "30.11",
+    "32.26",
+    "34.41"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Ash",
+    "Forest Green",
+    "Indigo Blue",
+    "Irish Green",
+    "Light Blue",
+    "Light Pink",
+    "Maroon",
+    "Military Green",
+    "Royal",
+    "Sand",
+    "Sport Grey",
+    "White"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-long-sleeve-shirt-ash-front-6aeb6aa7859d5.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Maroon",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185521,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Maroon",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185522,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Maroon",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185524,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Maroon",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185525,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Maroon",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185526,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Forest Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185529,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Forest Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185530,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Forest Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185531,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Forest Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185532,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Forest Green",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185534,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Forest Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185535,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Royal",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185536,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Royal",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185537,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Royal",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185538,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Royal",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185539,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Royal",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185540,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Royal",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185542,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Military Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185543,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Military Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185545,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Military Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185546,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Military Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185547,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Military Green",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185548,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Military Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185549,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Military Green",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614185550,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Indigo Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185551,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Indigo Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185552,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Indigo Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185553,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Indigo Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185555,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Indigo Blue",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185556,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Indigo Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185558,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Irish Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185559,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Irish Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185560,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Irish Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185562,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Irish Green",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185563,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Irish Green",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185564,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Irish Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185565,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Irish Green",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614185566,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Sport Grey",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185567,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Sport Grey",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185568,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Sport Grey",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185569,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Sport Grey",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185570,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Sport Grey",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185571,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Sport Grey",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185572,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Sport Grey",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614185574,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185576,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185579,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185582,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Blue",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185585,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Light Blue",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185587,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Light Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185588,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Sand",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185590,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Sand",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185592,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Sand",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185594,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Sand",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185596,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Sand",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185599,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Pink",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185601,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Pink",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185603,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Pink",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185604,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Pink",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185605,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Light Pink",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185607,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Ash",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185609,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Ash",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185610,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Ash",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185611,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Ash",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185612,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Ash",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185616,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Ash",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185619,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Ash",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614185623,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185627,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185630,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185633,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "27.96",
+     "printfulSyncVariantId": 5614185636,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "30.11",
+     "printfulSyncVariantId": 5614185640,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614185643,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614185646,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488392783",
+   "brand": "lift-within",
+   "name": "Embroidered Front Long Sleeve Shirt",
+   "printfulSyncProductId": 488392783,
+   "price": 32.26,
+   "priceRange": [
+    "32.26",
+    "34.41",
+    "36.56",
+    "38.71"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Ash",
+    "Black",
+    "Forest Green",
+    "Indigo Blue",
+    "Irish Green",
+    "Light Blue",
+    "Light Pink",
+    "Maroon",
+    "Military Green",
+    "Navy",
+    "Red",
+    "Royal",
+    "Sand",
+    "Sport Grey"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-long-sleeve-shirt-ash-front-6aeb6bd408a31.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165840,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165841,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165842,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165843,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165845,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Black",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165846,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Black",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614165848,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Navy",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165850,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Navy",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165852,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Navy",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165853,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Navy",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165855,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Navy",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165856,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Navy",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165858,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Navy",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614165859,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Maroon",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165860,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Maroon",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165861,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Maroon",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165862,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Maroon",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165863,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Maroon",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165864,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Forest Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165865,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Forest Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165866,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Forest Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165867,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Forest Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165868,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Forest Green",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165869,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Forest Green",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165870,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Red",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165871,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Red",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165872,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Red",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165873,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Red",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165874,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Red",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165875,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Red",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165876,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Red",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614165877,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Royal",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165878,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Royal",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165879,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Royal",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165880,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Royal",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165881,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Royal",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165882,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Royal",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165883,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Military Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165884,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Military Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165885,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Military Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165886,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Military Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165887,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Military Green",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165888,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Military Green",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165889,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Military Green",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614165890,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Indigo Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165891,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Indigo Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165897,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Indigo Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165905,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Indigo Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165909,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Indigo Blue",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165913,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Indigo Blue",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165914,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Irish Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165915,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Irish Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165916,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Irish Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165917,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Irish Green",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165918,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Irish Green",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165919,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Irish Green",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165920,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Irish Green",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614165921,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Sport Grey",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165922,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Sport Grey",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165923,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Sport Grey",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165924,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Sport Grey",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165925,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Sport Grey",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165926,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Sport Grey",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165927,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Sport Grey",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614165928,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165929,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165930,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165931,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Blue",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165932,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Light Blue",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165933,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Light Blue",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614165935,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Sand",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165942,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Sand",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165949,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Sand",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165956,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Sand",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165964,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Sand",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614165972,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Pink",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165980,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Pink",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165987,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Pink",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614165996,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Pink",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614166002,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Light Pink",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614166009,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Ash",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614166016,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Ash",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614166024,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Ash",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614166032,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Ash",
+     "price": "32.26",
+     "printfulSyncVariantId": 5614166039,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "Ash",
+     "price": "34.41",
+     "printfulSyncVariantId": 5614166045,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "Ash",
+     "price": "36.56",
+     "printfulSyncVariantId": 5614166046,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "Ash",
+     "price": "38.71",
+     "printfulSyncVariantId": 5614166047,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488391841",
+   "brand": "lift-within",
+   "name": "Quack Wide-leg joggers",
+   "printfulSyncProductId": 488391841,
+   "price": 55.15,
+   "priceRange": [
+    "55.15",
+    "56.02",
+    "58.23",
+    "60.44",
+    "62.65",
+    "64.85",
+    "67.06"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-unisex-wide-leg-joggers-white-front-6ae81848de005.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "55.15",
+     "printfulSyncVariantId": 5614141735,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614141736,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614141737,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614141738,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614141739,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614141740,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "58.23",
+     "printfulSyncVariantId": 5614141741,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "60.44",
+     "printfulSyncVariantId": 5614141742,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "62.65",
+     "printfulSyncVariantId": 5614141743,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "64.85",
+     "printfulSyncVariantId": 5614141745,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "67.06",
+     "printfulSyncVariantId": 5614141746,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488388980",
+   "brand": "lift-within",
+   "name": "Timber unisex wide-leg pants",
+   "printfulSyncProductId": 488388980,
+   "price": 47.98,
+   "priceRange": [
+    "47.98",
+    "50.19",
+    "52.40",
+    "54.61",
+    "56.82",
+    "59.02"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-unisex-wide-leg-pants-white-front-6aeb66d969913.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "47.98",
+     "printfulSyncVariantId": 5614078740,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "47.98",
+     "printfulSyncVariantId": 5614078741,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "47.98",
+     "printfulSyncVariantId": 5614078742,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "47.98",
+     "printfulSyncVariantId": 5614078743,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "47.98",
+     "printfulSyncVariantId": 5614078744,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "47.98",
+     "printfulSyncVariantId": 5614078745,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "50.19",
+     "printfulSyncVariantId": 5614078746,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "52.40",
+     "printfulSyncVariantId": 5614078747,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "54.61",
+     "printfulSyncVariantId": 5614078748,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "56.82",
+     "printfulSyncVariantId": 5614078749,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "59.02",
+     "printfulSyncVariantId": 5614078750,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488388614",
+   "brand": "lift-within",
+   "name": "Duck Bark Wide-leg joggers",
+   "printfulSyncProductId": 488388614,
+   "price": 55.15,
+   "priceRange": [
+    "55.15",
+    "56.02",
+    "58.23",
+    "60.44",
+    "62.65",
+    "64.85",
+    "67.06"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-unisex-wide-leg-joggers-white-front-6ae81fbe5c3c0.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "55.15",
+     "printfulSyncVariantId": 5614069465,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614069466,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614069467,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614069468,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614069469,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "56.02",
+     "printfulSyncVariantId": 5614069471,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "58.23",
+     "printfulSyncVariantId": 5614069472,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "60.44",
+     "printfulSyncVariantId": 5614069473,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "62.65",
+     "printfulSyncVariantId": 5614069474,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "64.85",
+     "printfulSyncVariantId": 5614069475,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "67.06",
+     "printfulSyncVariantId": 5614069476,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488387900",
+   "brand": "lift-within",
+   "name": "Timber Unisex mesh shorts",
+   "printfulSyncProductId": 488387900,
+   "price": 34.82,
+   "priceRange": [
+    "34.82",
+    "37.03",
+    "39.24",
+    "41.44",
+    "43.65",
+    "45.86"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-recycled-unisex-mesh-shorts-white-front-6aeb67930057a.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614052754,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614052755,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614052756,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614052757,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614052758,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "34.82",
+     "printfulSyncVariantId": 5614052759,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "37.03",
+     "printfulSyncVariantId": 5614052760,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "39.24",
+     "printfulSyncVariantId": 5614052761,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "41.44",
+     "printfulSyncVariantId": 5614052762,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "43.65",
+     "printfulSyncVariantId": 5614052763,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "45.86",
+     "printfulSyncVariantId": 5614052764,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488387541",
+   "brand": "lift-within",
+   "name": "Duck Bark unisex jersey",
+   "printfulSyncProductId": 488387541,
+   "price": 41.71,
+   "priceRange": [
+    "41.71",
+    "43.92",
+    "46.13",
+    "48.33",
+    "50.54",
+    "52.75"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-recycled-unisex-sports-jersey-white-front-6ae8326c1d483.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "41.71",
+     "printfulSyncVariantId": 5614044539,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "41.71",
+     "printfulSyncVariantId": 5614044540,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "41.71",
+     "printfulSyncVariantId": 5614044541,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "41.71",
+     "printfulSyncVariantId": 5614044542,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "41.71",
+     "printfulSyncVariantId": 5614044543,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "41.71",
+     "printfulSyncVariantId": 5614044544,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "43.92",
+     "printfulSyncVariantId": 5614044545,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "46.13",
+     "printfulSyncVariantId": 5614044546,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "48.33",
+     "printfulSyncVariantId": 5614044547,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "50.54",
+     "printfulSyncVariantId": 5614044548,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "52.75",
+     "printfulSyncVariantId": 5614044549,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488387221",
+   "brand": "lift-within",
+   "name": "Embroidered Unisex Hoodie",
+   "printfulSyncProductId": 488387221,
+   "price": 37.1,
+   "priceRange": [
+    "37.10"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "Azalea",
+    "Black",
+    "Carolina Blue",
+    "Charcoal",
+    "Dark Chocolate",
+    "Dark Heather",
+    "Forest Green",
+    "Gold",
+    "Graphite Heather",
+    "Heather Sport Dark Navy",
+    "Heliconia",
+    "Indigo Blue",
+    "Irish Green",
+    "Light Blue",
+    "Light Pink",
+    "Maroon",
+    "Military Green",
+    "Navy",
+    "Orange",
+    "Purple",
+    "Red",
+    "Royal",
+    "Sand",
+    "Sport Grey"
+   ],
+   "sizes": [
+    "S",
+    "M",
+    "L",
+    "XL"
+   ],
+   "image": "/liftwithin/img/mockups/unisex-heavy-blend-hoodie-black-right-front-6ae82fdec9302.webp",
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035254,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035255,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035256,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035257,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035258,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035259,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035260,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035261,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Maroon",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035262,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Maroon",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035263,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Maroon",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035264,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Maroon",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035265,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Dark Chocolate",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035266,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Dark Chocolate",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035267,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Dark Chocolate",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035268,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Dark Chocolate",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035269,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Forest Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035270,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Forest Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035271,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Forest Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035272,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Forest Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035273,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Purple",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035274,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Purple",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035275,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Purple",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035276,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Purple",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035277,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Red",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035278,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Red",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035279,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Red",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035280,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Red",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035281,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Dark Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035282,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Dark Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035283,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Dark Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035284,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Dark Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035285,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Royal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035286,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Royal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035287,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Royal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035288,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Royal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035289,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Charcoal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035290,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Charcoal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035291,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Charcoal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035292,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Charcoal",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035293,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Indigo Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035294,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Indigo Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035295,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Indigo Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035296,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Indigo Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035297,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Heather Sport Dark Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035298,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Heather Sport Dark Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035299,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Heather Sport Dark Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035300,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Heather Sport Dark Navy",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035301,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Heliconia",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035302,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Heliconia",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035303,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Heliconia",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035304,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Heliconia",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035305,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Graphite Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035306,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Graphite Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035308,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Graphite Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035315,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Graphite Heather",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035322,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Irish Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035326,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Irish Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035330,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Irish Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035334,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Irish Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035339,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Orange",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035342,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Orange",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035345,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Orange",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035349,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Orange",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035356,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Military Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035360,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Military Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035362,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Military Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035366,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Military Green",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035370,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Sport Grey",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035373,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Sport Grey",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035377,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Sport Grey",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035380,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Sport Grey",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035382,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Carolina Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035384,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Carolina Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035388,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Carolina Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035392,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Carolina Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035394,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Azalea",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035395,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Azalea",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035399,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Azalea",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035401,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Azalea",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035405,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Gold",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035408,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Gold",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035411,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Gold",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035413,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Gold",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035417,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035421,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035423,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035425,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Blue",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035426,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Sand",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035427,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Sand",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035428,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Sand",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035429,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Sand",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035430,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "Light Pink",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035431,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Light Pink",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035432,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Light Pink",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035433,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Light Pink",
+     "price": "37.10",
+     "printfulSyncVariantId": 5614035434,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488320813",
+   "brand": "lift-within",
+   "name": "Timber Cotton Sweats",
+   "printfulSyncProductId": 488320813,
+   "price": 47.26,
+   "priceRange": [
+    "47.26",
+    "49.47",
+    "51.68",
+    "53.89",
+    "56.10",
+    "58.31"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/shop/img/lw-488320813.png",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "47.26",
+     "printfulSyncVariantId": 5613439266,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "47.26",
+     "printfulSyncVariantId": 5613439267,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "47.26",
+     "printfulSyncVariantId": 5613439268,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "47.26",
+     "printfulSyncVariantId": 5613439269,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "47.26",
+     "printfulSyncVariantId": 5613439270,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "47.26",
+     "printfulSyncVariantId": 5613439271,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "49.47",
+     "printfulSyncVariantId": 5613439272,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "51.68",
+     "printfulSyncVariantId": 5613439273,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "53.89",
+     "printfulSyncVariantId": 5613439274,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "56.10",
+     "printfulSyncVariantId": 5613439275,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "58.31",
+     "printfulSyncVariantId": 5613439276,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "lw-488192599",
+   "brand": "lift-within",
+   "name": "Duck Bark Unisex Athletic Shorts 6\"",
+   "printfulSyncProductId": 488192599,
+   "price": 44.62,
+   "priceRange": [
+    "44.62",
+    "46.77",
+    "49.46",
+    "52.15",
+    "54.30",
+    "56.99"
+   ],
+   "currency": "USD",
+   "priceIsPlaceholder": false,
+   "colors": [
+    "White"
+   ],
+   "sizes": [
+    "2XS",
+    "XS",
+    "S",
+    "M",
+    "L",
+    "XL",
+    "2XL",
+    "3XL",
+    "4XL",
+    "5XL",
+    "6XL"
+   ],
+   "image": "/liftwithin/img/mockups/all-over-print-unisex-athletic-long-shorts-white-front-6ae937d8a9a35.webp",
+   "variants": [
+    {
+     "size": "2XS",
+     "color": "White",
+     "price": "44.62",
+     "printfulSyncVariantId": 5612565995,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XS",
+     "color": "White",
+     "price": "44.62",
+     "printfulSyncVariantId": 5612565997,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "44.62",
+     "printfulSyncVariantId": 5612565999,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "44.62",
+     "printfulSyncVariantId": 5612566001,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "44.62",
+     "printfulSyncVariantId": 5612566002,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "44.62",
+     "printfulSyncVariantId": 5612566004,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "46.77",
+     "printfulSyncVariantId": 5612566005,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "49.46",
+     "printfulSyncVariantId": 5612566006,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "4XL",
+     "color": "White",
+     "price": "52.15",
+     "printfulSyncVariantId": 5612566007,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "5XL",
+     "color": "White",
+     "price": "54.30",
+     "printfulSyncVariantId": 5612566008,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "6XL",
+     "color": "White",
+     "price": "56.99",
+     "printfulSyncVariantId": 5612566009,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "fp-tee",
+   "brand": "false-paradox",
+   "name": "False Paradox T-shirt",
+   "type": "tee",
+   "icon": "tee",
+   "pricePlaceholder": "$00.00",
+   "priceIsPlaceholder": true,
+   "image": "/shop/img/fp-tee-mockup.webp",
+   "printfulSyncProductId": null,
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null,
+   "imageIsPlaceholder": true
+  },
+  {
+   "id": "fp-hoodie",
+   "brand": "false-paradox",
+   "name": "False Paradox Hoodie",
+   "type": "hoodie",
+   "icon": "hoodie",
+   "pricePlaceholder": "$00.00",
+   "priceIsPlaceholder": true,
+   "image": "/shop/img/fp-hoodie-mockup.webp",
+   "printfulSyncProductId": null,
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null,
+   "imageIsPlaceholder": true
+  },
+  {
+   "id": "fp-hat",
+   "brand": "false-paradox",
+   "name": "False Paradox Hat",
+   "type": "hat",
+   "icon": "hat",
+   "pricePlaceholder": "$00.00",
+   "priceIsPlaceholder": true,
+   "image": "/shop/img/fp-hat-mockup.webp",
+   "printfulSyncProductId": null,
+   "variants": [
+    {
+     "size": "One size",
+     "color": "Black",
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null,
+   "imageIsPlaceholder": true
+  },
+  {
+   "id": "fp-poster",
+   "brand": "false-paradox",
+   "name": "Hollow Ritual Poster",
+   "type": "poster",
+   "icon": "poster",
+   "pricePlaceholder": "$00.00",
+   "priceIsPlaceholder": true,
+   "image": "/shop/img/fp-poster-mockup.webp",
+   "printfulSyncProductId": null,
+   "variants": [
+    {
+     "size": "TODO",
+     "color": null,
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null,
+   "imageIsPlaceholder": true
+  },
+  {
+   "id": "fp-sticker",
+   "brand": "false-paradox",
+   "name": "False Paradox Sticker",
+   "type": "sticker",
+   "icon": "sticker",
+   "pricePlaceholder": "$00.00",
+   "priceIsPlaceholder": true,
+   "image": "/shop/img/fp-sticker-mockup.webp",
+   "printfulSyncProductId": null,
+   "variants": [
+    {
+     "size": "TODO",
+     "color": null,
+     "printfulSyncVariantId": null,
+     "printfulCatalogVariantId": null
+    }
+   ],
+   "checkoutUrl": null,
+   "imageIsPlaceholder": true
+  }
+ ]
+}
