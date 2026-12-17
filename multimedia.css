@@ -424,7 +424,7 @@ body[data-page=home] .mh.solid{top:0}
 .ctabox .btn.ghost{background:transparent;--b:transparent;border-color:#fff;color:#fff}
 .mf a[href="/ai-consultation.html"]{color:var(--ai)}
 @media(max-width:900px){.aic .split{grid-template-columns:1fr}.steps{grid-template-columns:1fr}.aicard:nth-child(2){transform:rotate(1.2deg)}}
-@media(max-width:560px){.offer{grid-template-columns:1fr;gap:8px}.ph-ai h1{font-size:clamp(48px,15vw,70px)}}
+@media(max-width:560px){.offer{grid-template-columns:1fr;gap:8px}.ph-ai h1{font-size:clamp(32px,11vw,62px)}}
 
 .soon{font:500 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin-left:6px}
 
