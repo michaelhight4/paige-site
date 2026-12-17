@@ -17,8 +17,8 @@
    "kind": "Band merch",
    "page": "/shop/false-paradox.html",
    "tagline": "Band merch for False Paradox (Rock).",
-   "image": "/assets/records/fp/fp-logo-white.webp",
-   "checkoutNote": "Placeholder products and prices."
+   "image": "/shop/img/fp-tour-tee-back.jpg",
+   "checkoutNote": "Real Printful mockups and pricing. Checkout opens once final tee & beanie picks are locked in."
   }
  ],
  "products": [
@@ -7569,145 +7569,247 @@
    "checkoutUrl": null
   },
   {
-   "id": "fp-tee",
+   "id": "fp-tour-tee",
    "brand": "false-paradox",
-   "name": "False Paradox T-shirt",
+   "name": "Hollow Ritual Tour Tee",
    "type": "tee",
    "icon": "tee",
-   "pricePlaceholder": "$00.00",
-   "priceIsPlaceholder": true,
-   "image": "/shop/img/fp-tee-mockup.webp",
-   "printfulSyncProductId": null,
+   "price": 35.5,
+   "priceRange": [
+    35.5,
+    40.0
+   ],
+   "priceIsPlaceholder": false,
+   "image": "/shop/img/fp-tour-tee-back.jpg",
+   "imageIsPlaceholder": false,
+   "printfulSyncProductId": 509621855,
    "variants": [
     {
      "size": "S",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "35.50",
+     "printfulSyncVariantId": 5722064101
     },
     {
      "size": "M",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "35.50",
+     "printfulSyncVariantId": 5722064102
     },
     {
      "size": "L",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "35.50",
+     "printfulSyncVariantId": 5722064104
     },
     {
      "size": "XL",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "35.50",
+     "printfulSyncVariantId": 5722064105
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "38.00",
+     "printfulSyncVariantId": 5722064107
+    },
+    {
+     "size": "3XL",
+     "color": "Black",
+     "price": "40.00",
+     "printfulSyncVariantId": 5722064108
     }
    ],
-   "checkoutUrl": null,
-   "imageIsPlaceholder": true
+   "checkoutUrl": null
   },
   {
-   "id": "fp-hoodie",
+   "id": "fp-mirror-tee",
    "brand": "false-paradox",
-   "name": "False Paradox Hoodie",
-   "type": "hoodie",
-   "icon": "hoodie",
-   "pricePlaceholder": "$00.00",
-   "priceIsPlaceholder": true,
-   "image": "/shop/img/fp-hoodie-mockup.webp",
-   "printfulSyncProductId": null,
+   "name": "False Paradox Mirror Tee",
+   "type": "tee",
+   "icon": "tee",
+   "price": 28.0,
+   "priceRange": [
+    28.0,
+    33.0
+   ],
+   "priceIsPlaceholder": false,
+   "image": "/shop/img/fp-mirror-tee-black.jpg",
+   "imageIsPlaceholder": false,
+   "printfulSyncProductId": 509621833,
    "variants": [
     {
      "size": "S",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064049
     },
     {
      "size": "M",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064051
     },
     {
      "size": "L",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064053
     },
     {
      "size": "XL",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064055
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "30.50",
+     "printfulSyncVariantId": 5722064057
+    },
+    {
+     "size": "3XL",
+     "color": "Black",
+     "price": "33.00",
+     "printfulSyncVariantId": 5722064060
+    },
+    {
+     "size": "S",
+     "color": "White",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064047
+    },
+    {
+     "size": "M",
+     "color": "White",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064050
+    },
+    {
+     "size": "L",
+     "color": "White",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064052
+    },
+    {
+     "size": "XL",
+     "color": "White",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064054
+    },
+    {
+     "size": "2XL",
+     "color": "White",
+     "price": "30.50",
+     "printfulSyncVariantId": 5722064056
+    },
+    {
+     "size": "3XL",
+     "color": "White",
+     "price": "33.00",
+     "printfulSyncVariantId": 5722064058
     }
    ],
-   "checkoutUrl": null,
-   "imageIsPlaceholder": true
+   "checkoutUrl": null
   },
   {
-   "id": "fp-hat",
+   "id": "fp-glitch-tee",
    "brand": "false-paradox",
-   "name": "False Paradox Hat",
+   "name": "False Paradox Glitch Tee",
+   "type": "tee",
+   "icon": "tee",
+   "price": 28.0,
+   "priceRange": [
+    28.0,
+    33.0
+   ],
+   "priceIsPlaceholder": false,
+   "image": "/shop/img/fp-glitch-tee.jpg",
+   "imageIsPlaceholder": false,
+   "printfulSyncProductId": 509621877,
+   "variants": [
+    {
+     "size": "S",
+     "color": "Black",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064128
+    },
+    {
+     "size": "M",
+     "color": "Black",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064129
+    },
+    {
+     "size": "L",
+     "color": "Black",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064130
+    },
+    {
+     "size": "XL",
+     "color": "Black",
+     "price": "28.00",
+     "printfulSyncVariantId": 5722064131
+    },
+    {
+     "size": "2XL",
+     "color": "Black",
+     "price": "30.50",
+     "printfulSyncVariantId": 5722064133
+    },
+    {
+     "size": "3XL",
+     "color": "Black",
+     "price": "33.00",
+     "printfulSyncVariantId": 5722064134
+    }
+   ],
+   "checkoutUrl": null
+  },
+  {
+   "id": "fp-dad-hat",
+   "brand": "false-paradox",
+   "name": "FP Monogram Dad Hat",
    "type": "hat",
    "icon": "hat",
-   "pricePlaceholder": "$00.00",
-   "priceIsPlaceholder": true,
-   "image": "/shop/img/fp-hat-mockup.webp",
-   "printfulSyncProductId": null,
+   "price": 32.0,
+   "priceIsPlaceholder": false,
+   "image": "/shop/img/fp-dad-hat.jpg",
+   "imageIsPlaceholder": false,
+   "printfulSyncProductId": 509621890,
    "variants": [
     {
      "size": "One size",
      "color": "Black",
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "price": "32.00",
+     "printfulSyncVariantId": 5722064153
     }
    ],
-   "checkoutUrl": null,
-   "imageIsPlaceholder": true
+   "checkoutUrl": null
   },
   {
-   "id": "fp-poster",
+   "id": "fp-sticker-sheet",
    "brand": "false-paradox",
-   "name": "Hollow Ritual Poster",
-   "type": "poster",
-   "icon": "poster",
-   "pricePlaceholder": "$00.00",
-   "priceIsPlaceholder": true,
-   "image": "/shop/img/fp-poster-mockup.webp",
-   "printfulSyncProductId": null,
-   "variants": [
-    {
-     "size": "TODO",
-     "color": null,
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
-    }
-   ],
-   "checkoutUrl": null,
-   "imageIsPlaceholder": true
-  },
-  {
-   "id": "fp-sticker",
-   "brand": "false-paradox",
-   "name": "False Paradox Sticker",
+   "name": "False Paradox Sticker Sheet",
    "type": "sticker",
    "icon": "sticker",
-   "pricePlaceholder": "$00.00",
-   "priceIsPlaceholder": true,
-   "image": "/shop/img/fp-sticker-mockup.webp",
-   "printfulSyncProductId": null,
+   "price": 19.0,
+   "priceIsPlaceholder": false,
+   "image": "/shop/img/fp-sticker-sheet.jpg",
+   "imageIsPlaceholder": false,
+   "printfulSyncProductId": 509621895,
    "variants": [
     {
-     "size": "TODO",
-     "color": null,
-     "printfulSyncVariantId": null,
-     "printfulCatalogVariantId": null
+     "size": "5.83\u00d78.27 in",
+     "color": "White",
+     "price": "19.00",
+     "printfulSyncVariantId": 5722064209
     }
    ],
-   "checkoutUrl": null,
-   "imageIsPlaceholder": true
+   "checkoutUrl": null
   }
  ]
 }
