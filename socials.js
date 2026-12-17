@@ -39,7 +39,7 @@ window.SOCIALS={
   },
   {
    "title": "Paige Records",
-   "eyebrow": "Gary Styles",
+   "eyebrow": "Gary Styles · EDM",
    "items": [
     {
      "name": "Spotify",

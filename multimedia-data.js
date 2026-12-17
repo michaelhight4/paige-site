@@ -39,7 +39,7 @@ window.MM_NOVELS=[
 // links = streaming links, filled in later when releases drop, e.g. {spotify:"https://...", appleMusic:"https://...", youtubeMusic:"...", amazonMusic:"...", deezer:"..."}.
 //         Leave {} until then; the page shows only the platforms that have a URL.
 window.MM_ARTISTS=[
- {id:"false-paradox",page:"/music/false-paradox.html",name:"False Paradox",kind:"Rock band",placeholder:false,
+ {id:"false-paradox",page:"/music/false-paradox.html",name:"False Paradox",kind:"Rock",placeholder:false,
   youtube:"https://www.youtube.com/channel/UCczzkfaQkxWxT9wd-QmBeMw",
   note:"Album Hollow Ritual · out January 15, 2027",
   releases:[
@@ -47,9 +47,9 @@ window.MM_ARTISTS=[
    {title:"Guesses With The Lights Off",type:"Short",youtube:"sGfJVc0ptxU",links:{}},
    {title:"Drag Me to the Altar",type:"Coming Friday 12/18 · Short",youtube:"SfR1m8YoNYI",links:{}}
   ]},
- {id:"gary-styles",page:"/music.html#gary-styles",name:"Gary Styles",kind:"Paige Records releases",placeholder:false,
+ {id:"gary-styles",page:"/music.html#gary-styles",name:"Gary Styles",kind:"EDM",placeholder:false,
   youtube:"https://www.youtube.com/channel/UCehjpjQ_OP7WIF7pcOBLtXg",
-  note:"From the current site's Music tab (Paige Records · releases as Gary Styles)",
+  note:"EDM · Paige Records",
   releases:[
    {title:"Bleeding",type:"Single",youtube:"dNYgJKLkUmM",links:{spotify:"https://open.spotify.com/album/4BsxyQqadMZ9zdr9M4zKi4",appleMusic:"https://music.apple.com/us/album/bleeding-single/6818566840",deezer:"https://www.deezer.com/album/1111720262"}},
    {title:"Magic",type:"Single",youtube:"Dz6G1GeqLvo",links:{}},
