@@ -13,6 +13,36 @@ Deno.serve(async (req) => {
     const job = jobs?.[0];
     if (!job) return json({ error: "job not found" }, 404);
     const secret = env("PW_STRIPE_SECRET_KEY") || env("STRIPE_SECRET_KEY");
+
+    if (String(body.action || "") === "refund_payment") {
+      const amount = Math.max(0, Math.floor(Number(body.amount_cents) || 0));
+      const paid = Math.max(Number(job.amount_paid_cents || 0), job.deposit_status === "paid" ? Number(job.deposit_amount_cents || 0) : 0);
+      if (!(amount > 0) || amount > paid) return json({ error: "invalid refund amount" }, 400);
+      let refundId = null;
+      let status = "recorded";
+      if (!body.cash_refund) {
+        if (!secret) return json({ error: "Stripe is not configured", demo: true }, 503);
+        if (!job.stripe_payment_intent_id) return json({ error: "no payment to refund" }, 400);
+        const refund = await stripe(secret, "refunds", {
+          payment_intent: job.stripe_payment_intent_id,
+          amount: String(amount),
+          ...(body.reason ? { "metadata[reason]": String(body.reason).slice(0, 240) } : {}),
+        });
+        refundId = refund.id;
+        status = refund.status;
+      }
+      const nextPaid = Math.max(0, Number(job.amount_paid_cents || 0) - amount);
+      const total = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
+      await sb(`pw_jobs?id=eq.${job.id}`, { method: "PATCH", body: JSON.stringify({
+        amount_paid_cents: nextPaid,
+        balance_due_cents: Math.max(0, total - nextPaid),
+        deposit_status: nextPaid === 0 && job.deposit_status === "paid" ? "refunded" : job.deposit_status,
+        updated_at: new Date().toISOString(),
+      }) });
+      await sb("pw_charge_log", { method: "POST", body: JSON.stringify({ job_id: job.id, kind: body.cash_refund ? "cash_refund" : "refund_payment", amount_cents: amount, stripe_payment_intent_id: refundId, status }) });
+      return json({ ok: true, refunded_cents: amount, cash_refund: !!body.cash_refund, status });
+    }
+
     if (!secret) return json({ error: "Stripe is not configured", demo: true }, 503);
 
     if (kind === "refund") {

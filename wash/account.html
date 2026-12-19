@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Account | Water Works Wash and Cleaning Service</title>
+<meta name="description" content="Sign in to Water Works Wash and Cleaning Service to see future visits, schedule a returning service, and print receipts.">
+<meta name="theme-color" content="#050b1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="wash.css?v=11">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
+</head>
+<body class="sub-page wash-page wash-account">
+<canvas id="space-bg" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+<div class="banner-demo" id="demo-banner" hidden>Demo mode: account visits stay on this device until Supabase is connected.</div>
+<header class="top"><div class="wrap bar">
+<a class="logo" href="/wash/"><img class="brand-icon" src="/assets/wash/water-works-mascot.jpg" alt="" width="40" height="40">Water <b>Works</b></a>
+<nav aria-label="Main"><ul class="tabs sub-tabs">
+<li><a href="/wash/">Water Works</a></li>
+<li><a href="/wash/book.html">Book Now</a></li>
+<li><a href="/wash/account.html" aria-current="page">My Account / Sign In</a></li>
+<li><a href="/wash/terms.html">Terms &amp; Waiver</a></li>
+<li><a href="#contact">Contact</a></li>
+</ul></nav></div></header>
+<main id="main" class="panel"><div class="wrap">
+<section class="account-home box" id="account-home">
+<p class="slogan">Our service is out of this world.</p>
+<h1>My Account</h1>
+<p class="hint">Sign in to see upcoming visits, schedule a returning service, and print receipts.</p>
+
+<section class="account-card" id="account-signed-out">
+<p class="eyebrow">Customer account</p>
+<h2>Sign in to Water Works</h2>
+<p class="hint">Use Google or an email sign-in link. We’ll bring you back here after you sign in.</p>
+<button class="btn google-btn" type="button" id="google-signin">Sign in with Google</button>
+<form id="magic-form" class="magic-form">
+<div class="f"><label for="magic-email">Email Sign-In Link</label><input id="magic-email" name="magic-email" type="email" autocomplete="email" maxlength="120" placeholder="you@email.com"></div>
+<button class="btn ghost" type="submit" id="magic-btn">Email me a sign-in link</button>
+</form>
+<p class="hint" id="magic-msg" hidden></p>
+<p class="err" id="auth-err" role="alert"></p>
+</section>
+
+<div id="account-signed-in" hidden>
+<p class="account-email" id="account-email"></p>
+<div class="actions account-actions">
+<button class="btn" type="button" id="schedule-service">Schedule a Service</button>
+<a class="btn ghost" href="/wash/book.html">Book a New Service</a>
+<button class="btn ghost" type="button" id="sign-out">Sign Out</button>
+</div>
+
+<section class="account-card" id="schedule-panel" hidden>
+<p class="eyebrow">Returning customer</p>
+<h2>Schedule a Service</h2>
+<p class="hint">We’ll use the name, phone, and address already on file. Pick the services and the day you want us there.</p>
+<p class="meta" id="schedule-profile"></p>
+<form id="schedule-form">
+<label class="check package-check"><input id="sched-whole-home" type="checkbox"> Whole-Home Package (Classic Wash for driveway, porch slabs, and home exterior — plus Roof Cleaning)</label>
+<fieldset class="surf-grid" id="sched-surfaces"></fieldset>
+<div class="estimate-board" id="sched-estimate" hidden>
+<p class="eyebrow">Projected cost</p>
+<div id="sched-estimate-lines"></div>
+<p class="combined-est" id="sched-combined"></p>
+</div>
+<div class="f"><label for="sched-date">Preferred date *</label><input id="sched-date" name="sched-date" type="date" required></div>
+<div class="f"><label for="sched-notes">Notes</label><textarea id="sched-notes" name="sched-notes" rows="3" maxlength="800" placeholder="Gate codes, pets, parking, problem areas"></textarea></div>
+<p class="err" id="sched-err" role="alert"></p>
+<button class="btn" type="submit" id="sched-submit">Schedule this visit</button>
+</form>
+</section>
+
+<section class="account-card" id="future-services">
+<p class="eyebrow">Upcoming visits</p>
+<h2>Future Services</h2>
+<div class="account-cal-wrap">
+<div class="actions">
+<button class="btn ghost sm" type="button" id="cal-prev">Previous</button>
+<b id="cal-label"></b>
+<button class="btn ghost sm" type="button" id="cal-next">Next</button>
+</div>
+<div class="cal" id="account-cal" aria-label="Upcoming service calendar"></div>
+<div class="date-jumps" id="date-jumps"></div>
+</div>
+<div id="future-cards"></div>
+<div id="future-detail" hidden></div>
+<section class="account-card" id="pay-balance-panel" hidden>
+<p class="eyebrow">Pay ahead</p>
+<h2>Pay Balance Ahead of Time</h2>
+<p class="hint" id="pay-balance-amount"></p>
+<div id="pay-balance-element"></div>
+<p class="hint" id="pay-balance-demo" hidden>Demo mode: confirm to record this balance payment on this device.</p>
+<p class="err" id="pay-balance-err" role="alert"></p>
+<div class="actions">
+<button class="btn" type="button" id="pay-balance-confirm">Confirm balance payment</button>
+<button class="btn ghost" type="button" id="pay-balance-cancel">Cancel</button>
+</div>
+</section>
+</section>
+
+<section class="account-card" id="past-services">
+<p class="eyebrow">Completed visits</p>
+<h2>Past Services</h2>
+<div id="past-cards"></div>
+<div id="past-detail" hidden></div>
+</section>
+</div>
+</section>
+
+<dialog class="receipt-dlg" id="receipt-dlg" aria-labelledby="receipt-h">
+<div id="receipt-print">
+<h2 id="receipt-h">Water Works Wash and Cleaning Service</h2>
+<div id="receipt-body"></div>
+</div>
+<div class="actions no-print">
+<button class="btn" type="button" id="print-receipt">Print / Save PDF</button>
+<form method="dialog"><button class="btn ghost" value="close">Close</button></form>
+</div>
+</dialog>
+
+<section class="contact-card" id="contact">
+<p class="eyebrow">Contact</p>
+<h2>Water Works Wash and Cleaning Service</h2>
+<p>Call or Text: <a href="tel:2283837645">228-383-7645</a></p>
+<p>Email: <a href="mailto:Waterworksgulfcoast@gmail.com">Waterworksgulfcoast@gmail.com</a></p>
+</section>
+</div></main>
+<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · <span class="slogan">Our service is out of this world.</span></p><p class="social"><a href="/wash/">Water Works</a><a href="account.html">My Account</a><a href="terms.html">Terms &amp; Waiver</a><a href="#contact">Contact</a></p><p class="fine">© 2026 Water Works Wash and Cleaning Service · By appointment · 228-383-7645</p></div></footer>
+<script type="module" src="account.js?v=11"></script>
+</body></html>

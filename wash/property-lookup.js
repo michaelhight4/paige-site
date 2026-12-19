@@ -118,17 +118,24 @@ export async function lookupProperty(address, opts = {}) {
 }
 
 export function phoneQuoteRanges(sqft) {
-  const sq = Math.max(0, num(sqft));
-  const pad = preEstimateService(sq, 'pad');
-  const home = preEstimateService(sq, 'home');
-  const roof = preEstimateService(sq, 'roof');
-  const addon = preEstimateAddonSoftWash(sq);
+  const surfaces = sqft && typeof sqft === 'object'
+    ? {
+      pad: Math.max(0, num(sqft.pad ?? sqft.sqft)),
+      home: Math.max(0, num(sqft.home ?? sqft.sqft)),
+      roof: Math.max(0, num(sqft.roof ?? sqft.sqft)),
+    }
+    : { pad: Math.max(0, num(sqft)), home: Math.max(0, num(sqft)), roof: Math.max(0, num(sqft)) };
+  const sq = surfaces.home || surfaces.pad || surfaces.roof;
+  const pad = preEstimateService(surfaces.pad, 'pad');
+  const home = preEstimateService(surfaces.home, 'home');
+  const roof = preEstimateService(surfaces.roof, 'roof');
+  const addon = preEstimateAddonSoftWash(surfaces.pad || surfaces.home || sq);
   const pack = buildPreEstimate(sq, [
     { surface_type: 'pad', pressure_wash: true, soft_wash: false },
     { surface_type: 'home', pressure_wash: true, soft_wash: false },
     { surface_type: 'roof', pressure_wash: false, soft_wash: true },
   ], true);
-  return { sqft: sq, pad, home, roof, addon, pack };
+  return { sqft: sq, surfaces, pad, home, roof, addon, pack };
 }
 
 export function travelEstimate(intel, settings = DEFAULT_SETTINGS) {
@@ -176,15 +183,25 @@ export function propertyIntelHtml(intel, opts = {}) {
   </div>`;
 }
 
-export function phoneQuoteHtml(sqft, intel, settings) {
-  const q = phoneQuoteRanges(sqft);
+export function phoneQuoteHtml(sqft, intel, settings, extras = {}) {
+  const seed = sqft && typeof sqft === 'object' ? sqft : {
+    pad: sqft,
+    home: sqft,
+    roof: intel?.projected_roof_sqft || sqft,
+  };
+  const q = phoneQuoteRanges(seed);
   const travel = travelEstimate(intel, settings);
   const row = (label, range) => `<div class="rowline"><span>${esc(label)}</span><b>${esc(moneyRange(range.low, range.high))}</b></div>`;
+  const cost = extras.costHtml || '';
   return `<div class="phone-quote">
     <h3>Instant Rough Phone Quote</h3>
-    <p class="hint">Ballpark ranges only. Adjust square footage if the caller says the home is two stories or the public record looks off.</p>
-    <div class="f"><label for="qq-sqft">Square footage</label>
-      <input id="qq-sqft" type="number" inputmode="numeric" min="1" max="20000" step="1" value="${esc(String(q.sqft || ''))}"></div>
+    <p class="hint">Ballpark ranges only. Override any surface square footage if the caller says the home is two stories or the public record looks off.</p>
+    <div class="f"><label for="qq-sqft-pad">Driveway &amp; Porch Slabs sq ft</label>
+      <input id="qq-sqft-pad" data-qq-sqft="pad" type="number" inputmode="numeric" min="1" max="20000" step="1" value="${esc(String(q.surfaces.pad || ''))}"></div>
+    <div class="f"><label for="qq-sqft-home">Home Exterior sq ft</label>
+      <input id="qq-sqft-home" data-qq-sqft="home" type="number" inputmode="numeric" min="1" max="20000" step="1" value="${esc(String(q.surfaces.home || ''))}"></div>
+    <div class="f"><label for="qq-sqft-roof">Roof sq ft</label>
+      <input id="qq-sqft-roof" data-qq-sqft="roof" type="number" inputmode="numeric" min="1" max="20000" step="1" value="${esc(String(q.surfaces.roof || ''))}"></div>
     <div class="cost">
       ${row('Driveway & Porch Slabs', q.pad)}
       ${row('Home Exterior', q.home)}
@@ -193,6 +210,7 @@ export function phoneQuoteHtml(sqft, intel, settings) {
       <div class="rowline"><span>Whole-Home Package (5% off)</span><b>${esc(moneyRange(q.pack.combined.low, q.pack.combined.high))}</b></div>
       ${travel ? `<div class="rowline"><span>Round-trip distance</span><b>${esc(String(travel.miles))} mi</b></div>
       <div class="rowline"><span>Estimated fuel</span><b>${esc(String(travel.gallons))} gal · ${moneyFmt(travel.cost)}</b></div>` : ''}
+      ${cost}
     </div>
   </div>`;
 }

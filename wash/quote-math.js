@@ -68,24 +68,24 @@ export const DEFAULT_SETTINGS = {
 
 // Starter rates ~20–30% below typical Mississippi Gulf Coast averages. Fully editable in Settings.
 export const DEFAULT_RATES = [
-  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.12, enabled: true },
-  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.15, enabled: true },
-  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.19, enabled: true },
+  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.083, enabled: true },
+  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.125, enabled: true },
+  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.167, enabled: true },
   { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.04, enabled: true },
-  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.05, enabled: true },
-  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.06, enabled: true },
-  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.14, enabled: true },
-  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.18, enabled: true },
-  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.23, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.047, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.053, enabled: true },
+  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.10, enabled: true },
+  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.133, enabled: true },
+  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.167, enabled: true },
   { surface_type: 'home', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.04, enabled: true },
-  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.05, enabled: true },
-  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.06, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.047, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.053, enabled: true },
   { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.18, enabled: false },
   { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.22, enabled: false },
   { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.28, enabled: false },
-  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.22, enabled: true },
-  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.27, enabled: true },
-  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.33, enabled: true },
+  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.167, enabled: true },
+  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.20, enabled: true },
+  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.233, enabled: true },
 ];
 
 export const DEFAULT_CHEMICALS = [
@@ -95,24 +95,24 @@ export const DEFAULT_CHEMICALS = [
 ];
 
 export const DEFAULT_USAGE = [
-  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0.15 },
-  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0.25 },
-  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0.4 },
-  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 2 },
-  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 4 },
-  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 6 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0 },
+  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0 },
+  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0 },
+  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0 },
   { chemical_id: 'sh', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 0.3 },
   { chemical_id: 'sh', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 0.45 },
   { chemical_id: 'sh', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 0.6 },
   { chemical_id: 'surf', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 4 },
   { chemical_id: 'surf', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 6 },
   { chemical_id: 'surf', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 8 },
-  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0.2 },
-  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0.35 },
-  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0.5 },
-  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 3 },
-  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 5 },
-  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 7 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0 },
   { chemical_id: 'sh', surface_type: 'home', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 0.4 },
   { chemical_id: 'sh', surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 0.6 },
   { chemical_id: 'sh', surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 0.85 },
@@ -336,8 +336,20 @@ export function quoteLines(surfaces, rates, minimum) {
     }
   }
   const raw = money(lines.reduce((a, l) => a + l.line_total, 0));
-  const min = applyMinimum(raw, minimum);
-  return { lines, raw_total: raw, total: min.total, minimum_applied: min.minimum_applied };
+  const packageOn = hasWholeHomeCore(surfaces);
+  const discount = packageOn ? money(raw * WHOLE_HOME_DISCOUNT) : 0;
+  const afterDiscount = packageOn ? money(raw * WHOLE_HOME_MULTIPLIER) : raw;
+  const min = applyMinimum(afterDiscount, minimum);
+  return {
+    lines,
+    raw_total: raw,
+    subtotal: raw,
+    discount,
+    discountApplied: packageOn,
+    discountLabel: packageOn ? WHOLE_HOME_DISCOUNT_LABEL : '',
+    total: min.total,
+    minimum_applied: min.minimum_applied,
+  };
 }
 
 export function fuelCost(roundTripMiles, mpg, pricePerGal) {
@@ -354,6 +366,7 @@ export function chemicalProjection(lines, chemicals, usage) {
   for (const line of lines || []) {
     for (const u of usage || []) {
       if (u.chemical_id && u.surface_type === line.surface_type && u.service_type === line.service_type && u.grime_level === line.grime_level) {
+        if (line.service_type === 'pressure_wash' || !(num(u.units_per_1000_sqft) > 0)) continue;
         const chem = chemById.get(u.chemical_id);
         if (!chem) continue;
         const units = money((num(line.sq_ft) / 1000) * num(u.units_per_1000_sqft));
@@ -371,12 +384,36 @@ export function laborCost(minutes, ratePerHr, enabled) {
   return money((num(minutes) / 60) * num(ratePerHr));
 }
 
-export function costAnalysis({ lines, revenue, roundTripMiles, settings, chemicals, usage, laborMinutes }) {
+export function stripeProcessingFee(revenue, payInCash = false) {
+  const rev = money(revenue);
+  if (payInCash || !(rev > 0)) return 0;
+  return money(rev * 0.029 + 0.3);
+}
+
+export function isConfirmedReturning(result) {
+  return result?.returning === true;
+}
+
+export function requiresFirstVisitDeposit(returningConfirmed) {
+  return returningConfirmed !== true;
+}
+
+export function bookingRequiresOnlineCard({ returningConfirmed, payInCash } = {}) {
+  if (returningConfirmed === true && payInCash) return false;
+  return true;
+}
+
+export function showRepeatAccountPanel(mode) {
+  return mode === 'repeat';
+}
+
+export function costAnalysis({ lines, revenue, roundTripMiles, settings, chemicals, usage, laborMinutes, payInCash, pay_in_cash }) {
   const fuel = fuelCost(roundTripMiles, settings.truck_mpg, settings.fuel_price_per_gal);
   const chem = chemicalProjection(lines, chemicals, usage);
   const labor = laborCost(laborMinutes, settings.default_labor_rate_per_hr, settings.labor_enabled);
-  const totalCost = money(fuel.cost + chem.cost + labor);
   const rev = money(revenue);
+  const stripeFee = stripeProcessingFee(rev, payInCash ?? pay_in_cash ?? false);
+  const totalCost = money(fuel.cost + chem.cost + labor + stripeFee);
   const profit = money(rev - totalCost);
   const margin = rev > 0 ? money((profit / rev) * 100) : 0;
   const travelShare = rev > 0 ? fuel.cost / rev : 0;
@@ -394,6 +431,7 @@ export function costAnalysis({ lines, revenue, roundTripMiles, settings, chemica
     projected_chem_breakdown: chem.breakdown,
     projected_chem_cost: chem.cost,
     projected_labor_cost: labor,
+    projected_stripe_fee: stripeFee,
     projected_total_cost: totalCost,
     projected_revenue: rev,
     projected_profit: profit,
@@ -485,3 +523,272 @@ export const ctDate = (t) => {
   return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric' }).format(d);
 };
 export const todayCT = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
+export function jobServiceDate(job) {
+  return job?.scheduled_date || job?.preferred_date || '';
+}
+
+export function hoursUntilService(job, now = new Date()) {
+  const when = jobServiceDate(job);
+  if (!when) return null;
+  const time = String(job?.scheduled_time || '08:00').slice(0, 5);
+  const appt = new Date(`${when}T${time}:00`);
+  if (Number.isNaN(appt.getTime())) return null;
+  return (appt.getTime() - now.getTime()) / 36e5;
+}
+
+export function canEditUpcomingJob(job, now = new Date()) {
+  const hours = hoursUntilService(job, now);
+  if (hours == null) return { ok: true, hours: null };
+  if (hours >= 72) return { ok: true, hours };
+  return {
+    ok: false,
+    hours,
+    reason: 'Within 3 days of your visit — call or text 228-383-7645 for changes',
+  };
+}
+
+export function groupJobsByDate(jobs) {
+  const groups = {};
+  for (const job of jobs || []) {
+    const date = jobServiceDate(job);
+    if (!date) continue;
+    (groups[date] ||= []).push(job);
+  }
+  return groups;
+}
+
+export function splitAccountJobs(jobs, today = todayCT()) {
+  const future = [];
+  const past = [];
+  for (const job of jobs || []) {
+    const date = jobServiceDate(job);
+    const done = ['paid', 'cancelled', 'services_declined'].includes(job.status);
+    if (!done && date && date >= today) future.push(job);
+    else past.push(job);
+  }
+  future.sort((a, b) => String(jobServiceDate(a)).localeCompare(String(jobServiceDate(b))));
+  past.sort((a, b) => String(jobServiceDate(b)).localeCompare(String(jobServiceDate(a))));
+  return { future, past, futureByDate: groupJobsByDate(future), pastByDate: groupJobsByDate(past) };
+}
+
+export function canScheduleFromAccount(profile) {
+  return !!(profile?.has_completed_service && profile?.name && profile?.phone && profile?.address);
+}
+
+export function formatAccountDate(date) {
+  if (!date) return '—';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(date)) ? new Date(`${date}T12:00:00-06:00`) : new Date(date);
+  return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'long', day: 'numeric', year: 'numeric' }).format(d);
+}
+
+export function jobTotalDollars(job) {
+  return money(job?.adjusted_total ?? job?.quoted_total ?? job?.total ?? 0);
+}
+
+export function jobPaidCents(job) {
+  return Math.max(0, Math.round(Number(job?.amount_paid_cents) || 0));
+}
+
+export function jobBalanceDueCents(job) {
+  if (job?.balance_due_cents != null && job.balance_due_cents !== '') {
+    const stored = Math.round(Number(job.balance_due_cents) || 0);
+    if (stored > 0) return stored;
+  }
+  const totalCents = Math.round(jobTotalDollars(job) * 100);
+  return Math.max(0, totalCents - jobPaidCents(job));
+}
+
+export function jobHasPaidAmount(job) {
+  return jobPaidCents(job) > 0 || job?.deposit_status === 'paid';
+}
+
+export function nextFridayDate(from = new Date()) {
+  const d = new Date(from);
+  const day = d.getDay();
+  const add = (5 - day + 7) % 7;
+  d.setDate(d.getDate() + add);
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
+}
+
+export function isCompletedUnpaidJob(job) {
+  if (!job || ['cancelled', 'services_declined'].includes(job.status)) return false;
+  const completed = job.status === 'paid' || job.status === 'payment_not_collected' || !!job.completed_at;
+  return completed && jobBalanceDueCents(job) > 0;
+}
+
+export const EXPENSE_CATEGORIES = ['gas', 'repairs', 'tools', 'chemicals', 'other'];
+export const EXPENSE_CATEGORY_LABEL = {
+  gas: 'Gas',
+  repairs: 'Repairs',
+  tools: 'Tools',
+  chemicals: 'Chemicals',
+  other: 'Other',
+};
+export const IRS_MILEAGE_RATE = 0.70;
+export const MONTH_LABELS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+export function chicagoYear(value) {
+  if (!value) return null;
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T12:00:00-06:00`) : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', year: 'numeric' }).format(d));
+}
+
+export function chicagoMonth(value) {
+  if (!value) return null;
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? new Date(`${value}T12:00:00-06:00`) : new Date(value);
+  if (Number.isNaN(d.getTime())) return null;
+  return Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'numeric' }).format(d));
+}
+
+export function jobYearDate(job) {
+  return job?.paid_at || job?.scheduled_date || job?.preferred_date || job?.completed_at || job?.created_at || '';
+}
+
+export function jobCollectedDollars(job) {
+  const paid = jobPaidCents(job) / 100;
+  if (paid > 0) return money(paid);
+  if (job?.deposit_status === 'paid') return money((Number(job.deposit_amount_cents) || 0) / 100);
+  return 0;
+}
+
+export function dollarsToCents(dollars) {
+  const n = Number(dollars);
+  if (!Number.isFinite(n) || n < 0) return null;
+  return Math.round(n * 100);
+}
+
+export function yearExpenseRollup({ jobs, expenses, year } = {}) {
+  const y = Number(year);
+  const paidJobs = (jobs || []).filter((j) => chicagoYear(jobYearDate(j)) === y && jobCollectedDollars(j) > 0);
+  const grossRevenue = money(paidJobs.reduce((sum, j) => sum + jobCollectedDollars(j), 0));
+  const stripeFees = money(paidJobs.reduce((sum, j) => sum + stripeProcessingFee(jobCollectedDollars(j), !!j.pay_in_cash), 0));
+  const yearExpenses = (expenses || []).filter((e) => chicagoYear(e.expense_at) === y);
+  const byCategory = Object.fromEntries(EXPENSE_CATEGORIES.map((c) => [c, 0]));
+  const monthly = Object.fromEntries(MONTH_LABELS.map((_, i) => [i + 1, 0]));
+  for (const e of yearExpenses) {
+    const amt = money((Number(e.amount_cents) || 0) / 100);
+    const cat = EXPENSE_CATEGORIES.includes(e.category) ? e.category : 'other';
+    byCategory[cat] = money(byCategory[cat] + amt);
+    const month = chicagoMonth(e.expense_at);
+    if (month) monthly[month] = money(monthly[month] + amt);
+  }
+  const totalExpenses = money(EXPENSE_CATEGORIES.reduce((sum, c) => sum + byCategory[c], 0));
+  const netProfit = money(grossRevenue - stripeFees - totalExpenses);
+  const marginPct = grossRevenue > 0 ? money((netProfit / grossRevenue) * 100) : 0;
+  return {
+    year: y,
+    grossRevenue,
+    stripeFees,
+    byCategory,
+    totalExpenses,
+    netProfit,
+    marginPct,
+    monthly,
+    expenseCount: yearExpenses.length,
+    paidJobCount: paidJobs.length,
+  };
+}
+
+export function jobCountsForMileage(job) {
+  if (!job || ['cancelled', 'services_declined', 'pending_review'].includes(job.status)) return false;
+  return job.status === 'scheduled' || job.status === 'paid' || job.status === 'payment_not_collected' || !!job.completed_at;
+}
+
+export function jobOdometerMiles(job) {
+  const candidates = [job?.actual_round_trip_miles, job?.actuals?.actual_miles, job?.actual_miles];
+  for (const value of candidates) {
+    const n = Number(value);
+    if (Number.isFinite(n) && n > 0) return money(n);
+  }
+  return null;
+}
+
+export function jobTripPoint(job, client) {
+  const lat = client?.lat ?? job?.lat ?? job?.property_intel?.lat;
+  const lng = client?.lng ?? job?.lng ?? job?.property_intel?.lng;
+  if (lat == null || lng == null) return null;
+  return { lat: Number(lat), lng: Number(lng) };
+}
+
+export function jobTripMiles(job, client, settings = DEFAULT_SETTINGS) {
+  const odometer = jobOdometerMiles(job);
+  if (odometer != null) return { miles: odometer, source: 'odometer' };
+  const home = {
+    lat: num(settings?.home_lat, DEFAULT_SETTINGS.home_lat),
+    lng: num(settings?.home_lng, DEFAULT_SETTINGS.home_lng),
+  };
+  const point = jobTripPoint(job, client);
+  if (point) return { miles: roundTripMiles(home, point), source: 'estimated' };
+  const stored = job?.round_trip_miles ?? client?.round_trip_miles;
+  if (stored != null && stored !== '') return { miles: money(stored), source: 'saved' };
+  return { miles: 0, source: 'missing' };
+}
+
+export function yearMileageRollup({ jobs, clients, settings, year } = {}) {
+  const y = Number(year);
+  const mpg = num(settings?.truck_mpg, DEFAULT_SETTINGS.truck_mpg) || 8;
+  const clientById = new Map((clients || []).map((c) => [c.id, c]));
+  const trips = (jobs || [])
+    .filter((j) => jobCountsForMileage(j) && chicagoYear(j.scheduled_date || j.preferred_date || j.completed_at) === y)
+    .map((job) => {
+      const client = job.client_id ? clientById.get(job.client_id) : null;
+      const trip = jobTripMiles(job, client, settings);
+      const fuel = fuelCost(trip.miles, mpg, settings?.fuel_price_per_gal ?? DEFAULT_SETTINGS.fuel_price_per_gal);
+      return {
+        job,
+        client,
+        date: job.scheduled_date || job.preferred_date || String(job.completed_at || '').slice(0, 10),
+        customer: job.req_name || client?.name || 'Customer',
+        address: job.req_address || client?.address || '',
+        miles: trip.miles,
+        source: trip.source,
+        gallons: fuel.gallons,
+        fuelCost: fuel.cost,
+      };
+    })
+    .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const totalMiles = money(trips.reduce((sum, t) => sum + t.miles, 0));
+  const gallons = money(mpg > 0 ? totalMiles / mpg : 0);
+  const irsDeduction = money(totalMiles * IRS_MILEAGE_RATE);
+  return { year: y, trips, totalMiles, gallons, mpg, irsRate: IRS_MILEAGE_RATE, irsDeduction, tripCount: trips.length };
+}
+
+export function csvEscape(value) {
+  return `"${String(value ?? '').replace(/"/g, '""')}"`;
+}
+
+export function expensesYearCsv(expenses, year) {
+  const rows = [['Date & Time (CT)', 'Category', 'Amount', 'Card Used', 'Notes']];
+  const list = (expenses || [])
+    .filter((e) => chicagoYear(e.expense_at) === Number(year))
+    .sort((a, b) => String(b.expense_at).localeCompare(String(a.expense_at)));
+  for (const e of list) {
+    rows.push([
+      ct(e.expense_at),
+      EXPENSE_CATEGORY_LABEL[e.category] || e.category,
+      money((Number(e.amount_cents) || 0) / 100).toFixed(2),
+      e.card_used || '',
+      e.notes || '',
+    ]);
+  }
+  return rows.map((r) => r.map(csvEscape).join(',')).join('\n');
+}
+
+export function mileageYearCsv(trips, homeAddress) {
+  const home = homeAddress || DEFAULT_SETTINGS.home_base_address;
+  const rows = [['Date', 'Start Address', 'Job Address', 'Return Address', 'Round-Trip Miles', 'Customer', 'Purpose']];
+  for (const t of trips || []) {
+    rows.push([
+      t.date || '',
+      home,
+      t.address || '',
+      home,
+      money(t.miles).toFixed(1),
+      t.customer || '',
+      'Water Works job travel',
+    ]);
+  }
+  return rows.map((r) => r.map(csvEscape).join(',')).join('\n');
+}

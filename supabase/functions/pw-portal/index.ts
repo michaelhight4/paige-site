@@ -99,7 +99,7 @@ async function submit(body: Record<string, unknown>, req: Request) {
   const address = String(body.address || "").trim().slice(0, 160);
   const phone = String(body.phone || "").trim().slice(0, 20);
   if (!name || !address || !phone) return { ok: false, error: "missing fields" };
-  const tosName = String(body.tos_signature_name || "").trim().slice(0, 80);
+  const tosName = String(body.tos_signature_name || body.tos_signed_name || "").trim().slice(0, 80);
   if (!body.tos_accepted || tosName.length < 3) return { ok: false, error: "tos_required" };
   let request_type = body.request_type === "repeat_booking" ? "repeat_booking" : "on_site_quote";
   // Returning customers are recognized by phone, service address, Service ID, or verified sign-in email.
