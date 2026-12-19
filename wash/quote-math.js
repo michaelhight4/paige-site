@@ -31,7 +31,7 @@ export const DEFAULT_SETTINGS = {
   sms_template_confirmation: 'Hi {name}, your {services} at {address} is confirmed for {date}. We will call ahead before we arrive. Reply STOP to opt out. – Water Works Wash and Cleaning Service',
   due_repeat_months: 12,
   owner_phone: '',
-  owner_email: 'paigehauling@gmail.com',
+  owner_email: 'Waterworksgulfcoast@gmail.com',
   deposit_cents: 2500,
   cash_upfront_pct: 50,
 };

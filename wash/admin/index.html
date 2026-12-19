@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Water Works Wash and Cleaning Service Admin | Paige Industries</title>
+<title>Water Works Wash and Cleaning Service Admin</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#050b1c">
 <link rel="stylesheet" href="../../home.css">
@@ -11,12 +11,15 @@
 <link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
 </head>
 <body class="sub-page admin-wash">
+<canvas id="space-bg" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <div class="banner-demo" id="demo-banner" hidden>Demo / offline mode — data stays in this browser. Connect Supabase to use live jobs.</div>
 <header class="top"><div class="wrap bar">
 <a class="logo" href="/wash/"><img class="brand-icon" src="/assets/wash/water-works-mascot.jpg" alt="" width="40" height="40">Water <b>Works</b></a>
 <nav aria-label="Main"><ul class="tabs sub-tabs">
-<li><a href="/wash/">Water Works</a></li><li><a href="/admin.html">Site admin</a></li><li><a href="/">Home</a></li>
+<li><a href="/wash/">Water Works</a></li>
+<li><a href="/wash/book.html">Book Now</a></li>
+<li><a href="/wash/admin/" aria-current="page">Admin</a></li>
 </ul></nav></div></header>
 <main id="main" class="panel"><div class="wrap">
 <div class="st-head"><div><p class="eyebrow">Water Works Wash and Cleaning Service · owner only</p><h1>Quote, cost, <span>and route</span></h1></div></div>
@@ -35,19 +38,20 @@
 <section id="panel" aria-live="polite"></section>
 </div>
 </div></main>
-<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · Our service is out of this world.</p><p class="fine">© 2026 Paige Industries · Water Works Wash and Cleaning Service admin · times shown in CT</p></div></footer>
+<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · Our service is out of this world.</p><p class="fine">© 2026 Water Works Wash and Cleaning Service admin · times shown in CT · 228-383-7645</p></div></footer>
 <script src="../vendor/leaflet/leaflet.js"></script>
 <script type="module">
-// Same gate as admin.html. Demo mode is available so Gary can test quoting, ledger, map, and routes before Supabase is applied.
 import { mountAdmin } from './admin-wash.js';
 import { isDemoForced } from '../store.js';
+import { mountSpaceBackground } from '../space-bg.js';
+mountSpaceBackground(document.getElementById('space-bg'));
 const gate = document.getElementById('gate');
 const app = document.getElementById('app');
-const startDemo = () => {
+const startDemo = async () => {
   localStorage.setItem('pw_force_demo', '1');
   document.getElementById('demo-banner').hidden = false;
   gate.hidden = true; app.hidden = false;
-  mountAdmin(app, { mode: 'demo' });
+  await mountAdmin(app, { mode: 'demo' });
 };
 if (isDemoForced()) { startDemo(); }
 else {
@@ -56,7 +60,7 @@ else {
     const sb = createClient('https://kjdubkeowcyuoazvpoyt.supabase.co', 'sb_publishable_NZC6vzmXDYRLnRh2vDHWAg_VCDi3FQc', { auth: { persistSession: true, autoRefreshToken: true } });
     const { data: { session } } = await sb.auth.getSession();
     if (!session || session.user.is_anonymous) {
-      gate.innerHTML = '<p class="st-msg">Admins only. <a href="/">Sign in on the home page</a> with an admin account.</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>';
+      gate.innerHTML = '<p class="st-msg">Admins only. Sign in with an admin account, or open demo mode on this device.</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>';
       document.getElementById('demo-go').onclick = startDemo;
     } else {
       const { data: me, error } = await sb.rpc('admin_me');
@@ -65,11 +69,12 @@ else {
         document.getElementById('demo-go').onclick = startDemo;
       } else {
         gate.hidden = true; app.hidden = false;
-        mountAdmin(app, { mode: 'live', sb, token: session.access_token });
+        await mountAdmin(app, { mode: 'live', sb, token: session.access_token });
       }
     }
-  } catch {
-    startDemo();
+  } catch (err) {
+    gate.innerHTML = `<p class="st-msg">Could not start live admin: ${String(err && err.message || err)}</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>`;
+    document.getElementById('demo-go').onclick = startDemo;
   }
 }
 </script>

@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     const intent = await stripe(secret, "setup_intents", {
       customer: customer.id,
       usage: "off_session",
-      "payment_method_types[]": "card",
+      "automatic_payment_methods[enabled]": "true",
       "metadata[source]": "pw-portal",
     });
     return json({

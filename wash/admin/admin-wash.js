@@ -2,12 +2,11 @@ import {
   esc, ct, ctDate, moneyFmt, todayCT, SURFACES, SERVICES, GRIME, SURFACE_LABEL, SERVICE_LABEL, GRIME_LABEL, STATUS_LABEL,
   quoteLines, costAnalysis, canRefundDeposit, paymentPlan, normalizeAddress,
 } from '../quote-math.js';
-import { demoApi, guessGeo, jobCost } from '../store.js';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js';
 import { buildManifest, regionOf } from '../route-math.js';
-import { FUNCTIONS_BASE, SUPABASE_PUBLISHABLE_KEY } from '../config.js';
 
-export function mountAdmin(root, opts) {
-  const api = opts.mode === 'demo' ? demoApi() : liveApi(opts);
+export async function mountAdmin(root, opts) {
+  const api = opts.mode === 'demo' ? demoApi() : await createLiveApi(opts);
   const panel = root.querySelector('#panel');
   const tabs = [...root.querySelectorAll('[role=tab]')];
   let tab = 'inbox';
@@ -66,13 +65,13 @@ export function mountAdmin(root, opts) {
     return `sms:${encodeURIComponent(j.req_phone || '')}?&body=${encodeURIComponent(body)}`;
   }
 
-  function openQuote(jobId) {
+  async function openQuote(jobId) {
     const job = api.job(jobId);
     selectedJob = job;
     if (job.client_id) selectedClient = job.client_id;
     else {
-      const c = api.upsertClient({ name: job.req_name, phone: job.req_phone, email: job.req_email, address: job.req_address, surfaces: defaultSurfaces(job) });
-      job.client_id = c.id; job.service_id = c.service_id; api.saveJob(job); selectedClient = c.id;
+      const c = await api.upsertClient({ name: job.req_name, phone: job.req_phone, email: job.req_email, address: job.req_address, surfaces: defaultSurfaces(job) });
+      job.client_id = c.id; job.service_id = c.service_id; await api.saveJob(job); selectedClient = c.id;
     }
     show('clients');
   }
@@ -84,12 +83,12 @@ export function mountAdmin(root, opts) {
     });
   }
 
-  function acceptJob(id) {
+  async function acceptJob(id) {
     const job = api.job(id);
     const date = prompt('Schedule date (YYYY-MM-DD)', job.preferred_date || todayCT());
     if (!date) return;
     const time = prompt('Schedule time (HH:MM)', '09:00') || '09:00';
-    if (!job.client_id) openQuote(id);
+    if (!job.client_id) await openQuote(id);
     const fresh = api.job(id);
     const client = api.client(fresh.client_id);
     const q = buildQuote(client, fresh);
@@ -100,19 +99,19 @@ export function mountAdmin(root, opts) {
     fresh.scheduled_time = time;
     const from = fresh.status;
     fresh.status = 'scheduled';
-    api.saveJob(fresh);
-    api.logStatus(fresh.id, from, 'scheduled', 'Accepted and baseline frozen');
+    await api.saveJob(fresh);
+    await api.logStatus(fresh.id, from, 'scheduled', 'Accepted and baseline frozen');
     alert('Locked in. Baseline quote is frozen. Use tap-to-text to confirm with the customer.');
     show('inbox');
   }
 
-  function setStatus(id, status, note) {
+  async function setStatus(id, status, note) {
     const job = api.job(id);
     const from = job.status;
     job.status = status;
     if (status === 'services_declined') job.adjusted_total = 0;
-    api.saveJob(job);
-    api.logStatus(id, from, status, note || '');
+    await api.saveJob(job);
+    await api.logStatus(id, from, status, note || '');
     show(tab);
   }
 
@@ -127,8 +126,8 @@ export function mountAdmin(root, opts) {
       <div class="split2"><div>${list.map((c) => `<button class="clientcard" data-c="${esc(c.id)}" style="width:100%;text-align:left;cursor:pointer"><h3>${esc(c.name)}</h3><p class="meta">${esc(c.service_id)} · ${esc(c.address)}</p></button>`).join('')}</div>
       <div id="cedit">${client ? clientEditor(client) : '<p class="hint">Add a client to start quoting.</p>'}</div></div>`;
     panel.querySelector('#cq').oninput = () => clients();
-    panel.querySelector('#addc').onclick = () => {
-      const c = api.upsertClient({ name: 'New client', phone: '', email: '', address: 'Gulfport, MS', surfaces: SURFACES.map((surface_type) => ({ surface_type, sq_ft: 0, default_grime: 'mild' })) });
+    panel.querySelector('#addc').onclick = async () => {
+      const c = await api.upsertClient({ name: 'New client', phone: '', email: '', address: 'Gulfport, MS', surfaces: SURFACES.map((surface_type) => ({ surface_type, sq_ft: 0, default_grime: 'mild' })) });
       selectedClient = c.id; clients();
     };
     panel.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { selectedClient = b.dataset.c; clients(); });
@@ -184,21 +183,21 @@ export function mountAdmin(root, opts) {
     panel.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { draft()[+b.dataset.g].grime_level = b.dataset.gv; draft()[+b.dataset.g].default_grime = b.dataset.gv; clients(); });
     panel.querySelectorAll('[data-pw]').forEach((inp) => inp.onchange = () => { draft()[+inp.dataset.pw].pressure_wash = inp.checked; clients(); });
     panel.querySelectorAll('[data-sw]').forEach((inp) => inp.onchange = () => { draft()[+inp.dataset.sw].soft_wash = inp.checked; clients(); });
-    panel.querySelector('#save-c').onclick = () => {
-      api.upsertClient({ ...c, name: panel.querySelector('#cn').value, phone: panel.querySelector('#cp').value, email: panel.querySelector('#ce').value, address: panel.querySelector('#ca').value, surfaces: draft() });
+    panel.querySelector('#save-c').onclick = async () => {
+      await api.upsertClient({ ...c, name: panel.querySelector('#cn').value, phone: panel.querySelector('#cp').value, email: panel.querySelector('#ce').value, address: panel.querySelector('#ca').value, surfaces: draft() });
       clients();
     };
-    panel.querySelector('#lock-c').onclick = () => {
+    panel.querySelector('#lock-c').onclick = async () => {
       const q = quoteLines(draft(), db().rates, db().settings.minimum_charge);
       const surfaces = draft().map((s) => {
         const pw = q.lines.find((l) => l.surface_type === s.surface_type && l.service_type === 'pressure_wash');
         const sw = q.lines.find((l) => l.surface_type === s.surface_type && l.service_type === 'soft_wash');
         return { ...s, locked_pressure_wash_price: pw ? pw.line_total : s.locked_pressure_wash_price, locked_soft_wash_price: sw ? sw.line_total : s.locked_soft_wash_price, locked_at: new Date().toISOString() };
       });
-      api.upsertClient({ ...c, surfaces });
+      await api.upsertClient({ ...c, surfaces });
       clients();
     };
-    panel.querySelector('#sid-c').onclick = () => { c.service_id = api.nextServiceId(); api.upsertClient(c); clients(); };
+    panel.querySelector('#sid-c').onclick = async () => { c.service_id = await api.nextServiceId(); await api.upsertClient(c); clients(); };
     bindPay(c);
   }
 
@@ -235,14 +234,14 @@ export function mountAdmin(root, opts) {
   function bindPay(c) {
     const job = selectedJob && selectedJob.client_id === c.id ? api.job(selectedJob.id) : api.jobs().find((j) => j.client_id === c.id);
     if (!job || !panel.querySelector('[data-ch]')) return;
-    panel.querySelector('#apply-dep')?.addEventListener('change', (e) => { job.apply_deposit_to_balance = e.target.checked; api.saveJob(job); clients(); });
+    panel.querySelector('#apply-dep')?.addEventListener('change', async (e) => { job.apply_deposit_to_balance = e.target.checked; await api.saveJob(job); clients(); });
     panel.querySelectorAll('[data-ch]').forEach((b) => b.onclick = () => charge(job, b.dataset.ch));
-    panel.querySelector('#cash-rec')?.addEventListener('click', () => {
+    panel.querySelector('#cash-rec')?.addEventListener('click', async () => {
       const amt = Number(prompt('Cash received ($)', String(((job.adjusted_total ?? job.quoted_total) || 0) / 2)));
       if (!(amt > 0)) return;
       job.amount_paid_cents = (job.amount_paid_cents || 0) + Math.round(amt * 100);
       job.payment_method = 'cash';
-      api.saveJob(job); clients();
+      await api.saveJob(job); clients();
     });
   }
 
@@ -261,7 +260,9 @@ export function mountAdmin(root, opts) {
     const msg = panel.querySelector('#pay-msg');
     try {
       const res = await api.chargeOnsite(job, kind, Math.round(amount * 100));
+      if (!res || res.ok === false) throw new Error(res?.error || 'Charge failed');
       if (msg) msg.textContent = res.demo ? `Demo charge recorded: ${kind} ${moneyFmt(amount)}` : `Charged ${kind}`;
+      if (api.mode === 'live' && api.refresh) await api.refresh();
       clients();
     } catch (e) {
       if (msg) msg.textContent = e.message;
@@ -286,11 +287,11 @@ export function mountAdmin(root, opts) {
     panel.querySelectorAll('[data-insp-save]').forEach((b) => b.onclick = () => saveInspection(b.dataset.inspSave));
   }
 
-  function saveInspection(id) {
+  async function saveInspection(id) {
     const j = api.job(id);
     j.preexisting_damage_flags = [...panel.querySelectorAll(`[data-job="${id}"][data-flag]:checked`)].map((el) => el.dataset.flag);
     j.inspection_notes = panel.querySelector(`[data-insp="${id}"]`).value.trim();
-    api.saveJob(j);
+    await api.saveJob(j);
     jobs();
   }
 
@@ -332,7 +333,7 @@ export function mountAdmin(root, opts) {
       </article>`;
   }
 
-  function saveActuals(id) {
+  async function saveActuals(id) {
     const j = api.job(id);
     const fuel = Number(panel.querySelector(`[data-af="${id}"]`).value) || 0;
     const chem = Number(panel.querySelector(`[data-ac="${id}"]`).value) || 0;
@@ -350,7 +351,7 @@ export function mountAdmin(root, opts) {
       variance_cost: actual_total_cost - (proj.projected_total_cost || 0),
       logged_at: new Date().toISOString(),
     };
-    api.saveJob(j); jobs();
+    await api.saveJob(j); jobs();
   }
 
   function exportCsv() {
@@ -413,11 +414,11 @@ export function mountAdmin(root, opts) {
       const hits = api.history(panel.querySelector('#sa').value);
       panel.querySelector('#hist-drawer').textContent = hits[0] ? `History: ${hits[0].jobs.length} visits · last ${hits[0].jobs[0] ? (hits[0].jobs[0].scheduled_date || hits[0].jobs[0].preferred_date) : '—'}` : '';
     };
-    panel.querySelector('#sched').onsubmit = (e) => {
+    panel.querySelector('#sched').onsubmit = async (e) => {
       e.preventDefault();
       const addr = panel.querySelector('#sa').value;
-      const c = api.clients().find((x) => normalizeAddress(x.address) === normalizeAddress(addr)) || api.upsertClient({ name: 'Scheduled client', phone: '', address: addr, surfaces: [] });
-      api.saveJob({
+      const c = api.clients().find((x) => normalizeAddress(x.address) === normalizeAddress(addr)) || await api.upsertClient({ name: 'Scheduled client', phone: '', address: addr, surfaces: [] });
+      await api.saveJob({
         id: crypto.randomUUID(), client_id: c.id, service_id: c.service_id, request_type: 'repeat_booking',
         req_name: c.name, req_phone: c.phone, req_email: c.email, req_address: c.address, req_services: [],
         preferred_date: panel.querySelector('#sd').value, scheduled_date: panel.querySelector('#sd').value, status: 'scheduled',
@@ -497,8 +498,8 @@ export function mountAdmin(root, opts) {
       <div class="actions"><button class="btn" id="save-s" type="button">Save settings</button>
       <button class="btn ghost" id="reset-d" type="button">Reset demo data</button></div>
       <p class="hint">SMS stays on tap-to-text until a provider is registered. Webhook hooks live in the pw-sms and pw-portal Edge Functions.</p>`;
-    panel.querySelector('#save-s').onclick = () => {
-      api.saveSettings({
+    panel.querySelector('#save-s').onclick = async () => {
+      await api.saveSettings({
         business_name: panel.querySelector('#bn').value,
         home_base_address: panel.querySelector('#hb').value,
         fuel_price_per_gal: Number(panel.querySelector('#fp').value),
@@ -507,39 +508,13 @@ export function mountAdmin(root, opts) {
         due_repeat_months: Number(panel.querySelector('#due').value),
       });
       const rates = db().rates.map((r, i) => ({ ...r, rate_per_sqft: Number(panel.querySelector(`[data-rate="${i}"]`).value), enabled: panel.querySelector(`[data-en="${i}"]`).checked }));
-      api.saveRates(rates);
+      await api.saveRates(rates);
       const chemicals = db().chemicals.map((c, i) => ({ ...c, cost_per_unit: Number(panel.querySelector(`[data-chem="${i}"]`).value) }));
-      api.saveChemicals(chemicals);
+      await api.saveChemicals(chemicals);
       settings();
     };
     panel.querySelector('#reset-d').onclick = () => { api.reset(); settings(); };
   }
 
   show('inbox');
-}
-
-function liveApi(opts) {
-  const demo = demoApi();
-  const rpc = async (n, a) => {
-    const { data, error } = await opts.sb.rpc(n, a);
-    if (error) throw error;
-    return data;
-  };
-  return {
-    ...demo,
-    mode: 'live',
-    async chargeOnsite(job, kind, amountCents) {
-      const r = await fetch(`${FUNCTIONS_BASE}/pw-charge-onsite`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${opts.token}` },
-        body: JSON.stringify({ job_id: job.id, kind, amount_cents: amountCents }),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) return demo.chargeOnsite(job, kind, amountCents);
-      return j;
-    },
-    data() {
-      return demo.data();
-    },
-  };
 }
