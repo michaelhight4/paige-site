@@ -72,14 +72,17 @@ async function submit(body: Record<string, unknown>) {
     req_email: String(body.email || "").slice(0, 120),
     req_address: address,
     req_services: Array.isArray(body.services) ? body.services : [],
-    req_notes: String(body.notes || "").slice(0, 500),
+    req_notes: String(body.notes || "").slice(0, 1200),
     preferred_date: body.preferred_date || null,
     status: "pending_review",
     quoted_total: Number(body.quoted_total) || 0,
     pay_in_cash: !!body.pay_in_cash,
     payment_method: body.pay_in_cash ? "cash" : "card",
     deposit_amount_cents: request_type === "repeat_booking" ? 0 : 2500,
-    deposit_status: request_type === "repeat_booking" ? "not_required" : (body.stripe_payment_method_id ? "card_on_file" : "pending"),
+    deposit_status: request_type === "repeat_booking" ? "not_required" : (Number(body.deposit_paid_cents) === 2500 ? "paid" : (body.stripe_payment_method_id ? "card_on_file" : "pending")),
+    amount_paid_cents: request_type === "repeat_booking" ? 0 : (Number(body.deposit_paid_cents) === 2500 ? 2500 : 0),
+    stripe_payment_intent_id: body.payment_intent_id || body.stripe_payment_intent_id || null,
+    apply_deposit_to_balance: true,
     stripe_customer_id: body.stripe_customer_id || null,
     stripe_payment_method_id: body.stripe_payment_method_id || null,
     card_brand: body.card_brand || null,
@@ -103,7 +106,7 @@ async function submit(body: Record<string, unknown>) {
 async function notifyOwner(job: Record<string, unknown>) {
   const to = env("PW_OWNER_EMAIL") || "Waterworksgulfcoast@gmail.com";
   const key = env("RESEND_API_KEY") || env("PW_RESEND_API_KEY");
-  const text = `New Water Works Wash and Cleaning Service booking: ${job.req_name} · ${job.req_address} · ${job.req_phone} · deposit ${job.deposit_status} · cash ${job.pay_in_cash}`;
+  const text = `New Water Works Wash and Cleaning Service booking: ${job.req_name} · ${job.req_address} · ${job.req_phone} · deposit ${job.deposit_status} · cash ${job.pay_in_cash}${job.req_notes ? ` · ${job.req_notes}` : ""}`;
   if (key) {
     await fetch("https://api.resend.com/emails", {
       method: "POST",

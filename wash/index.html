@@ -18,8 +18,9 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
 </head>
-<body class="sub-page wash-page">
+<body class="sub-page wash-page wash-home">
 <canvas id="space-bg" aria-hidden="true"></canvas>
+<img id="astronaut" class="astronaut-sprite" src="assets/sprites/astronaut_sprite.png" alt="" width="441" height="512" aria-hidden="true" draggable="false">
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap bar">
 <a class="logo" href="/wash/"><img class="brand-icon" src="/assets/wash/water-works-mascot.jpg" alt="" width="40" height="40">Water <b>Works</b></a>
@@ -30,17 +31,25 @@
 <li><a href="/wash/book.html">Book Now</a></li>
 <li><a href="#contact">Contact</a></li>
 </ul></nav></div></header>
-<main id="main" class="panel"><div class="wrap">
-<section class="wash-hero">
+<main id="main" class="panel wash-main"><div class="wrap">
+<section class="welcome-intro" aria-label="Welcome">
+<p class="eyebrow">Water Works Wash and Cleaning Service</p>
+<h1>Welcome to your new home planet</h1>
+<a class="btn press-here" id="press-here" href="#water-works-start">Press Here <span class="down-arrow" aria-hidden="true"></span></a>
+</section>
+
+<section class="wash-hero astral-frame" id="water-works-start">
+<div id="hero">
 <figure class="hero-banner" id="hero-banner">
 <img id="hero-art" src="/assets/wash/water-works-hero.jpg" alt="Water Works astronaut washing the brick WATER WORKS letters, Wash and Cleaning Service" width="1280" height="720">
 </figure>
 <p class="slogan">Our service is out of this world.</p>
 <p class="eyebrow">Water Works Wash and Cleaning Service</p>
-<h1>What Can Pressure Washing Do for My Home or Business?</h1>
+<h2>What Can Pressure Washing Do for My Home or Business?</h2>
 <p class="lead">Thorough, professional-grade washing — the right chemicals, the right pressure, and care for roofs, paint, and concrete — at the most affordable fair rates around. Exact quotes are built on-site from square footage and how dirty each sector is.</p>
 <div class="wash-kicker"><span>Best-quality work</span><span>Fair on-site pricing</span><span>Lower than big-crew outfits</span></div>
-<p class="price-note"><b>Dynamic pricing, said up front.</b> I measure the pad, house, and roof, then price each sector by square footage and grime (Clean / Mild / Dirty). You see the number before any work starts. No mystery packages, no padded crew rates.</p>
+<p class="price-note"><b>Dynamic pricing, said up front.</b> We measure the pad, house, and roof, then price each sector by square footage and grime (Clean / Mild / Dirty). You see the number before any work starts. No mystery packages, no padded crew rates.</p>
+</div>
 </section>
 
 <section id="services" aria-label="Buildings, home, and commercial services">
@@ -48,142 +57,153 @@
 <p class="eyebrow">Buildings · Home · Commercial</p>
 <h2>Pick a surface. We’ll match the wash.</h2>
 <div class="selector" role="group" aria-label="Service selector">
-<button type="button" data-service="buildings" aria-pressed="false">Homes &amp; Buildings</button>
 <button type="button" data-service="roofs" aria-pressed="false">Roofs</button>
 <button type="button" data-service="slabs" aria-pressed="false">Slabs &amp; Driveways</button>
+<button type="button" data-service="buildings" aria-pressed="false">Homes &amp; Buildings</button>
 <button type="button" data-service="business" aria-pressed="false">Storefronts</button>
 </div>
-<div id="service-preview"><b>Estimate preview</b><p>Tap a surface to preview the job. Services Starting At: $125 – $250. Starting range per service. Upper end covers chemical soft-soak cleaning + follow-up pressure wash.</p></div>
+<div id="service-preview"><b>Estimate preview</b><p>Tap a surface to preview the job. Services Starting At: $125 – $250. Starting range per service. Each service covers a different part of your home — we offer Slab Service, Roof Service, and Home Service for your exterior walls, and each one gets its own quote.</p></div>
 
 <div class="sell">
-<article class="svc-card" id="buildings">
-<img src="assets/photo_building.jpg" alt="White vinyl siding streaked with green algae before a Water Works soft wash" width="1280" height="720">
-<div class="svc-body">
-<p class="eyebrow">Homes &amp; exterior buildings</p>
-<h2>Unwanted green visitors?</h2>
-<p class="hook">“Evict those green ‘unwanted visitors’ from your siding.”</p>
-<div class="badges"><span>Damage inspection</span><span>Home value</span><span>Rain-mineral wear</span></div>
-<p><b class="lead-in">Inspect and find home damage</b> and wear faster with a clean surface. <b class="lead-in">Improve home value</b> and surface durability by eliminating damaging algae. <b class="lead-in">Improve the way your home ages</b> by controlling wear caused by harmful minerals rain leaves behind.</p>
-</div></article>
-
-<article class="svc-card" id="roofs">
-<img src="assets/photo_roof.jpg" alt="Algae-streaked roof shingles before a Water Works roof soft wash" width="1280" height="720">
+<article class="svc-card astral-card" id="roofs">
 <div class="svc-body">
 <p class="eyebrow">Roofs</p>
-<h2>UFOs dropping dirt on your roof?</h2>
-<p class="hook">Soft wash the roof. Don’t blast the shingles.</p>
-<div class="badges"><span>Power-bill savings</span><span>Shingle lifespan</span><span>Storm-season insurance</span></div>
-<p><b class="lead-in">Save on your power bill</b> by eliminating algae growth on roofs. <b class="lead-in">Extend shingle lifespan</b> before those green unwanted visitors eat away at the roof. <b class="lead-in">Reduce liability during storm season</b> — insurance won’t cover a roof with algae damage.</p>
+<h2><span class="tone-white">Why</span> <span class="tone-gold">Roof Cleaning?</span></h2>
+<p class="hook">“UFOs dropping dirt on your roof?”</p>
+<p class="cat-pill">ROOF CLEANING</p>
+<figure class="svc-photo">
+<img src="assets/photo_roof.jpg" alt="Algae-streaked roof shingles before a Water Works roof soft wash" width="1280" height="720">
+<figcaption>BEFORE: ALGAE-STREAKED SHINGLES</figcaption>
+</figure>
+<ol class="orb-list">
+<li><span class="orb orb-gold">1</span><p><b class="lead-in">Save on your power bill</b> by eliminating algae growth on roofs.</p></li>
+<li><span class="orb orb-coral">2</span><p><b class="lead-in">Extend shingle lifespan</b> before those green unwanted visitors eat away at the roof.</p></li>
+<li><span class="orb orb-cyan">3</span><p><b class="lead-in">Reduce liability during storm season</b> — insurance won’t cover a roof with algae damage.</p></li>
+</ol>
+<p class="roof-clean-note">Cleaning uses chemical solutions to kill algae and other growth alongside dirt and grime — it does not include clearing physical buildup like sticks, leaves, or pine needles on your roof, which may cost extra.</p>
 </div></article>
 
-<article class="svc-card" id="slabs">
-<img src="assets/photo_slab.jpg" alt="Slick stained driveway with weeds, oil, and rust before cleaning" width="1280" height="720">
+<article class="svc-card astral-card" id="slabs">
 <div class="svc-body">
 <p class="eyebrow">Slabs, driveways and walkways</p>
-<h2>Zero-gravity slick driveways?</h2>
+<h2><span class="tone-white">Slabs, Driveways</span> <span class="tone-gold">&amp; Walkways</span></h2>
 <p class="hook">“Turn off zero-gravity on your slippery driveway.”</p>
-<div class="badges"><span>Aunt Janice &amp; the delivery sofa</span><span>Cracks &amp; weeds</span><span>Rust &amp; oil stains</span></div>
-<p><b class="lead-in">Reduce liability</b> by eliminating slick surfaces — no more wondering if Aunt Janice will fall and hurt her hip, or if the delivery man will make it to the house with that sofa you ordered on both feet. <b class="lead-in">Reduce cracks and damage</b> by killing unwanted plant growth before it takes root. <b class="lead-in">Remove tough stains</b> from rust and oil.</p>
+<p class="cat-pill">SLAB CLEANING</p>
+<figure class="svc-photo">
+<img src="assets/photo_slab.jpg" alt="Slick stained driveway with weeds, oil, and rust before cleaning" width="1280" height="720">
+<figcaption>BEFORE: SLICK, STAINED CONCRETE</figcaption>
+</figure>
+<ol class="orb-list">
+<li><span class="orb orb-gold">1</span><p><b class="lead-in">Reduce liability</b> by eliminating slick surfaces — no more wondering if Aunt Janice will fall and hurt her hip, or if the delivery man will make it to the house with that sofa you ordered on both feet.</p></li>
+<li><span class="orb orb-coral">2</span><p><b class="lead-in">Reduce cracks and damage</b> by killing unwanted plant growth before it takes root.</p></li>
+<li><span class="orb orb-cyan">3</span><p><b class="lead-in">Remove tough stains</b> from rust and oil.</p></li>
+</ol>
 </div></article>
 
-<article class="svc-card" id="business">
-<img src="assets/photo_storefront.jpg" alt="Clean brick commercial storefront after a Water Works wash" width="1280" height="720">
+<article class="svc-card astral-card" id="buildings">
+<div class="svc-body">
+<p class="eyebrow">Homes &amp; exterior buildings</p>
+<h2><span class="tone-white">Homes &amp;</span> <span class="tone-gold">Exterior Buildings</span></h2>
+<p class="hook">“Green unwanted visitors on your siding?”</p>
+<p class="cat-pill">SOFT WASH &amp; CLEANING</p>
+<figure class="svc-photo">
+<img src="assets/photo_building.jpg" alt="White vinyl siding streaked with green algae before a Water Works soft wash" width="1280" height="720">
+<figcaption>BEFORE: ALGAE &amp; MILDEW ON SIDING</figcaption>
+</figure>
+<ol class="orb-list">
+<li><span class="orb orb-gold">1</span><p><b class="lead-in">Inspect and find home damage</b> and wear faster with a clean surface.</p></li>
+<li><span class="orb orb-coral">2</span><p><b class="lead-in">Improve home value</b> and surface durability by eliminating damaging algae.</p></li>
+<li><span class="orb orb-cyan">3</span><p><b class="lead-in">Improve the way your home ages</b> by controlling wear caused by harmful minerals rain leaves behind.</p></li>
+</ol>
+</div></article>
+
+<article class="svc-card astral-card" id="business">
 <div class="svc-body">
 <p class="eyebrow">Commercial / businesses</p>
-<h2>Make your storefront visible from orbit.</h2>
-<p class="hook">A swanky slab and building helps you market to more customers.</p>
-<div class="badges"><span>Storefront visibility</span><span>Break pass-by complacency</span><span>Schedule today</span></div>
-<p><b class="lead-in">Make your storefront visible from orbit.</b> Ever driven past somewhere so many times it becomes invisible? A clean building helps you grab the eye of potential customers. Call, text, or email for a consultation on which service may fit your need.</p>
+<h2><span class="tone-white">Own a</span> <span class="tone-gold">Business?</span></h2>
+<p class="hook">“Make your storefront visible from orbit.”</p>
+<p class="cat-pill">COMMERCIAL CLEANING</p>
+<figure class="svc-photo">
+<img src="assets/photo_storefront.jpg" alt="Clean brick commercial storefront after a Water Works wash" width="1280" height="720">
+<figcaption>AFTER: SWANKY SLAB &amp; STOREFRONT</figcaption>
+</figure>
+<ol class="orb-list">
+<li><span class="orb orb-gold">1</span><p><b class="lead-in">Make your storefront visible from orbit.</b> A clean building helps you grab the eye of potential customers.</p></li>
+<li><span class="orb orb-coral">2</span><p><b class="lead-in">Break pass-by complacency.</b> Ever driven past somewhere so many times it becomes invisible?</p></li>
+<li><span class="orb orb-cyan">3</span><p><b class="lead-in">Schedule today.</b> Call, text, or email for a consultation on which service may fit your need.</p></li>
+</ol>
 </div></article>
 </div>
 <div class="cta-row"><a class="btn" href="/wash/book.html">Book Now</a></div>
 </section>
 
-<section class="card-strip" aria-label="Why Water Works cosmic info cards">
-<p class="eyebrow">Why Water Works?</p>
-<h2>Cosmic info cards you can browse or share</h2>
-<div class="card-viewport">
-<div class="card-track" id="card-track">
-<figure><img data-zoom src="assets/card_1_roofs.png" alt="Why Water Works roof cleaning info card" width="1080" height="1350"></figure>
-<figure><img data-zoom src="assets/card_2_slabs.png" alt="Slabs, driveways, and walkways info card" width="1080" height="1350"></figure>
-<figure><img data-zoom src="assets/card_3_buildings.png" alt="Homes and exterior buildings info card" width="1080" height="1350"></figure>
-<figure><img data-zoom src="assets/card_4_business_cta.png" alt="Commercial storefront cleaning info card" width="1080" height="1350"></figure>
-<figure><img data-zoom src="assets/card_5_pricing_comparison.png" alt="Whole-home package pricing comparison info card" width="1080" height="1350"></figure>
-</div></div>
-<div class="card-nav">
-<button class="btn ghost sm" type="button" id="card-prev">Previous</button>
-<div class="dots">
-<button type="button" data-card-dot="0" aria-label="Card 1" aria-current="true"></button>
-<button type="button" data-card-dot="1" aria-label="Card 2"></button>
-<button type="button" data-card-dot="2" aria-label="Card 3"></button>
-<button type="button" data-card-dot="3" aria-label="Card 4"></button>
-<button type="button" data-card-dot="4" aria-label="Card 5"></button>
-</div>
-<button class="btn ghost sm" type="button" id="card-next">Next</button>
-</div>
-</section>
-<dialog class="lightbox" id="card-lightbox"><img id="lightbox-img" alt=""><form method="dialog"><button class="btn" id="lightbox-close" value="close">Close</button></form></dialog>
-
-<section id="which-service" aria-label="Which service is best for me">
+<section id="which-service" class="astral-frame" aria-label="Which service is best for me">
 <p class="eyebrow">Which service is best for me?</p>
 <h2>Classic Wash or Cleaning?</h2>
-<p class="lead">Gary uses two names on purpose. Pick the one that matches the mess — or ask, and we’ll match the method to the surface.</p>
 <div class="compare">
 <article>
 <h3>Classic Wash</h3>
-<p><b>Water only — no chemicals.</b> Best for everyday dirt buildup and minor stain buildup.</p>
+<p><b>Water only, no chemicals.</b> Best for everyday dirt buildup or minor stain buildup.</p>
 </article>
 <article>
 <h3>Cleaning</h3>
-<p><b>With cleaning solutions / chemicals.</b> Best for deep stains, greasy or oily driveways, algae growth, and slippery surfaces.</p>
+<p><b>Cleaning solution and chemicals.</b> Best for deep stains, greasy or oily driveways, algae growth, and slippery surfaces.</p>
 </article>
 </div>
-<p class="safety"><b>Surface safety note:</b> Any surface can get a gentle <b>Soft Wash</b>, but delicate surfaces like <b>roofs</b> and some <b>vinyl sidings</b> cannot be hit with <b>2900 PSI</b> high pressure — we match the pressure and method to every surface.</p>
+<aside class="pair-callout">
+<h3>Best Outcome: Pair Both Together</h3>
+<p>Pair Cleaning with a Classic Wash: chemicals break down deep-seated grime and oils first, then the high-pressure wash knocks loose harder stains that chemicals alone can’t get out.</p>
+</aside>
+<p class="safety"><b>Surface safety:</b> Soft Wash works on any surface. Roofs and some vinyl siding cannot take 2900 PSI — we match pressure and method to the surface.</p>
 </section>
 
-<section class="price-board" id="pricing" aria-label="Ballpark pricing board">
-<p class="eyebrow">Ballpark pricing board</p>
-<h2>Know the range before we roll up</h2>
-<div class="start-range">
-<div><b>Services Starting At: $125 – $250</b>
-<p class="hint">Starting range per service. Upper end covers chemical soft-soak cleaning + follow-up pressure wash.</p></div>
-<span>$125 – $250</span>
-</div>
-<div class="pkg">
-<h3>Whole-Home Package (1,500 Sq Ft Home)</h3>
-<p>Includes Driveway + Front &amp; Back Porch Slabs + Roof Soft Wash + Full Home Exterior.</p>
+<section class="price-board astral-card" id="pricing" aria-label="Ballpark pricing board">
+<p class="value-kicker">★ OUT-OF-THIS-WORLD VALUE ★</p>
+<h2>Planetary Prices for Regular Humans</h2>
+<p class="rate-basis">Rates shown are based on a 1,500 sq ft home. Larger or more complex homes, roofs, and slabs may cost more.</p>
+<div class="price-split">
+<article class="price-card featured">
+<p class="eyebrow">Whole-Home Package</p>
+<h3><span class="tone-white">Whole-Home</span> <span class="tone-gold">Package</span></h3>
+<p class="pkg-sub">1,500 sq ft home</p>
+<p>Includes Classic Wash for your driveway, front and back porch slabs, and full home exterior — plus Roof Cleaning.</p>
+<ul class="include-pills">
+<li>Driveway Classic Wash</li>
+<li>Front &amp; Back Porch Slabs Classic Wash</li>
+<li>Full Home Exterior Classic Wash</li>
+<li>Roof Cleaning</li>
+</ul>
+<p class="roof-clean-note">Cleaning uses chemical solutions to kill algae and other growth alongside dirt and grime — it does not include clearing physical buildup like sticks, leaves, or pine needles on your roof, which may cost extra.</p>
 <div class="comp-box">
 <p class="label">Compared to Our Competitor’s Rate</p>
 <p class="strike" aria-label="Competitor rate 847 dollars, struck through">$847</p>
+<p class="off-badge">41% OFF</p>
 <p class="our-price">Our Price</p>
-<p class="our-num">As Low As $500</p>
+<p class="our-num">As Low As <span class="price-pop">$500</span></p>
 </div>
+</article>
+<article class="price-card">
+<p class="eyebrow">Individual Services</p>
+<h3>Individual Services</h3>
+<p class="start-label"><b>Services Starting At: $125 – $250</b></p>
+<p class="start-num">$125 – $250</p>
+<p class="hint">Starting range per service. Each service covers a different part of your home — we offer Slab Service, Roof Service, and Home Service for your exterior walls, and each one gets its own quote.</p>
+</article>
 </div>
 <p class="disclaimer">All rates are subject to change depending on service availability, distance traveled for the service, the requested date and time, the level of grime, and the difficulty of the clean (such as steep or complex roofs).</p>
+<p class="price-note"><b>$25 First-Visit Deposit.</b> First-time customers pay a $25 first-visit deposit when booking, which is counted toward your total balance (waived for returning customers with a Service ID). Refundable if you cancel at least 24 hours before your appointment. The deposit covers fuel expenses if the service provider shows up and you are not home.</p>
 </section>
 
-<section class="game-wrap" id="asteroid-game">
-<p class="eyebrow">Port-side turret</p>
-<h2>Spray incoming asteroids for points</h2>
-<p>You’re mounted on the port side of a starship with a pressure-washer water-gun turret. Blast the rocks before they drift past the hull.</p>
-<button class="btn" type="button" id="game-toggle" aria-expanded="false" aria-controls="game-panel">Launch mini-game</button>
-<div id="game-panel" hidden>
-<p class="hint" id="game-hud">Score 0</p>
-<canvas id="game-canvas" width="960" height="540" aria-label="Port-side asteroid spraying mini-game"></canvas>
-<p><button class="btn ghost sm" type="button" id="game-restart">Restart</button></p>
-</div>
-</section>
-
-<section class="contact-card" id="contact">
+<section class="contact-card astral-frame" id="contact">
 <p class="eyebrow">Contact</p>
 <h2>Water Works Wash and Cleaning Service</h2>
-<p>Phone / Text: <a href="tel:2283837645">228-383-7645</a> · <a href="sms:2283837645">Text 228-383-7645</a></p>
+<p>Call or Text: <a href="tel:2283837645">228-383-7645</a></p>
 <p>Email: <a href="mailto:Waterworksgulfcoast@gmail.com">Waterworksgulfcoast@gmail.com</a></p>
 <p class="hint">Call, text, or email for a consultation on which service may fit your need.</p>
 <div class="cta-row"><a class="btn" href="/wash/book.html">Book Now</a></div>
 </section>
 </div></main>
 <div class="sticky-book"><a class="btn" href="/wash/book.html">Book Now</a></div>
-<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · Our service is out of this world.</p><p class="social"><a href="https://tiktok.com/@gary.tsg" rel="noopener">TikTok</a><a href="terms.html">Terms &amp; Waiver</a><a href="/wash/book.html">Book Now</a><a href="#contact">Contact</a></p><p class="fine">© 2026 Water Works Wash and Cleaning Service · Gary · By appointment · 228-383-7645</p></div></footer>
+<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · <span class="slogan">Our service is out of this world.</span></p><p class="social"><a href="https://tiktok.com/@gary.tsg" rel="noopener">TikTok</a><a href="terms.html">Terms &amp; Waiver</a><a href="/wash/book.html">Book Now</a><a href="#contact">Contact</a></p><p class="fine">© 2026 Water Works Wash and Cleaning Service · By appointment · 228-383-7645</p></div></footer>
 <script type="module" src="marketing.js"></script>
 </body></html>
