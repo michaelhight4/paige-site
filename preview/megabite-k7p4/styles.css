@@ -190,13 +190,13 @@ h3 {
 .nav-desktop {
   display: none;
   margin-left: auto;
-  gap: 18px;
+  gap: 12px;
 }
 
 .nav-desktop a {
   color: var(--navy);
   text-decoration: none;
-  font-size: 1.15rem;
+  font-size: 1.02rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -318,7 +318,7 @@ h3 {
 
 .hero {
   position: relative;
-  min-height: min(88vh, 760px);
+  min-height: calc(100svh - var(--header-h) - var(--bar-h));
   display: grid;
   align-items: end;
   color: var(--white);
@@ -342,12 +342,24 @@ h3 {
     linear-gradient(180deg, rgba(11, 31, 75, 0.15) 0%, rgba(11, 31, 75, 0.55) 100%);
 }
 
+.hero-logo {
+  position: absolute;
+  z-index: 2;
+  top: 12px;
+  left: 16px;
+  width: min(36vw, 128px);
+  height: auto;
+  transform: none;
+  pointer-events: none;
+  filter: drop-shadow(0 10px 18px rgba(6, 18, 46, 0.35));
+}
+
 .hero-copy {
   position: relative;
   z-index: 1;
   width: min(var(--max), calc(100% - 32px));
   margin: 0 auto;
-  padding: 48px 0 40px;
+  padding: 152px 0 18px;
 }
 
 .hero-kicker {
@@ -476,8 +488,319 @@ h3 {
   object-fit: cover;
 }
 
-.trip-split img {
+.trip-split img,
+.trip-hero img {
   aspect-ratio: 4 / 3;
+}
+
+.trip-hero {
+  margin: 28px 0 24px;
+}
+
+.trip-hero img {
+  width: 100%;
+  object-fit: cover;
+}
+
+.included-every {
+  margin: 28px 0 32px;
+  padding: 22px;
+  background: var(--mist);
+  border: 1px solid var(--line);
+}
+
+.included-every h3 {
+  margin-bottom: 12px;
+}
+
+.included-every-list {
+  display: grid;
+  gap: 8px;
+}
+
+.time-prompt {
+  margin: 8px 0 22px;
+}
+
+.trip-tiers,
+.species-grid,
+.policy-grid,
+.archive-grid,
+.hotel-grid,
+.info-grid {
+  display: grid;
+  gap: 18px;
+}
+
+.trip-tiers article,
+.snapper-trip,
+.species-grid article,
+.policy-grid article,
+.archive-grid article,
+.hotel-grid article {
+  background: var(--white);
+  border: 1px solid var(--line);
+  padding: 18px;
+}
+
+.trip-tiers h3,
+.snapper-trip h3,
+.species-grid h3,
+.policy-grid h3,
+.hotel-grid h3,
+.archive-grid h3 {
+  margin-bottom: 8px;
+}
+
+.trip-tiers p,
+.snapper-trip p,
+.species-grid p,
+.policy-grid p,
+.hotel-grid p,
+.archive-grid p {
+  color: var(--muted);
+}
+
+.trip-tiers .trip-price,
+.snapper-trip .trip-price,
+.trip-tiers .step-up {
+  color: var(--navy);
+}
+
+.trip-price {
+  font-family: var(--display);
+  font-size: 2rem;
+  font-weight: 800;
+  color: var(--navy);
+  margin: 0 0 6px;
+}
+
+.trip-price span,
+.trip-guest-rates {
+  display: block;
+  font-family: var(--body);
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.trip-guest-rates {
+  margin: 0 0 12px;
+}
+
+.step-up {
+  color: var(--navy);
+  font-weight: 600;
+}
+
+.trip-tiers ul,
+.snapper-trip {
+  margin-top: 12px;
+}
+
+.trip-tiers .btn-book,
+.snapper-trip .btn-book,
+.captain-grid .btn-read {
+  margin-top: 14px;
+  width: 100%;
+}
+
+.btn-read {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid var(--navy);
+  color: var(--navy);
+  text-decoration: none;
+  font-family: var(--display);
+  font-weight: 800;
+  font-size: 1.15rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.btn-read:hover {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.captain-page h1 {
+  font-size: clamp(2rem, 5vw, 3.4rem);
+}
+
+.captain-page h2 {
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.captain-detail {
+  display: grid;
+  gap: 24px;
+}
+
+.captain-detail img.portrait {
+  width: min(100%, 420px);
+}
+
+.captain-detail p + p {
+  margin-top: 12px;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 18px;
+  font-weight: 600;
+}
+
+.jump-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 16px 0 8px;
+}
+
+.jump-links a {
+  font-weight: 600;
+}
+
+.catch-limit {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--navy);
+  font-size: 0.95rem;
+}
+
+.directions-grid,
+.boat-photos {
+  display: grid;
+  gap: 24px;
+  margin-top: 22px;
+}
+
+.boat-photos img {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.photo-placeholder {
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  background: var(--mist);
+  border: 1px dashed var(--line);
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.tide-widget {
+  margin-top: 22px;
+  padding: 22px;
+  background: var(--mist);
+  border: 1px solid var(--line);
+}
+
+.tide-status,
+.tide-direction {
+  margin: 0 0 12px;
+}
+
+.tide-direction {
+  font-family: var(--display);
+  font-size: 1.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+
+.tide-list {
+  list-style: none;
+  margin: 0 0 14px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.tide-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.tide-fallback {
+  margin: 0;
+}
+
+.snapper-trip {
+  margin-top: 18px;
+}
+
+.featured-trip {
+  border-color: var(--blue);
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+
+.tab-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 22px 0 16px;
+}
+
+.tab-list button {
+  appearance: none;
+  border: 1px solid var(--navy);
+  background: var(--white);
+  color: var(--navy);
+  min-height: 44px;
+  padding: 8px 14px;
+  font-family: var(--display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.tab-list button[aria-selected="true"] {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.tab-panel[hidden] {
+  display: none;
+}
+
+.tab-panel p + p,
+.policy-grid p + p {
+  margin-top: 10px;
+}
+
+.bio {
+  margin-top: 12px;
+}
+
+.bio summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--navy);
+}
+
+.bio p,
+.bio ol {
+  margin-top: 8px;
+}
+
+.spec-list {
+  margin-top: 12px;
+}
+
+.spec-list li + li {
+  margin-top: 6px;
 }
 
 .trip-copy {
@@ -884,14 +1207,52 @@ code {
   color: var(--white);
 }
 
+@media (max-width: 759px) {
+  .hero h1 {
+    font-size: 2.05rem;
+    margin-bottom: 0.38em;
+  }
+
+  .hero-kicker {
+    margin-bottom: 8px;
+    font-size: 0.92rem;
+    letter-spacing: 0.1em;
+  }
+
+  .hero-sub {
+    font-size: 0.94rem;
+    line-height: 1.38;
+  }
+
+  .hero-badges {
+    margin: 10px 0;
+  }
+
+  .hero-badges span {
+    font-size: 0.95rem;
+    padding: 5px 8px;
+  }
+
+  .hero-copy {
+    padding: 146px 0 12px;
+  }
+
+  .hero-logo {
+    width: min(34vw, 120px);
+  }
+}
+
 @media (min-width: 760px) {
   body {
     padding-bottom: 0;
   }
 
-  .nav-desktop,
-  .phone-link {
+  .nav-desktop {
     display: flex;
+  }
+
+  .phone-link {
+    display: none;
   }
 
   .nav-toggle,
@@ -904,8 +1265,25 @@ code {
     margin-left: 0;
   }
 
+  .hero {
+    min-height: min(88vh, 760px);
+  }
+
   .hero-photo {
     object-position: 32% 50%;
+  }
+
+  .hero-logo {
+    top: auto;
+    left: auto;
+    right: clamp(18px, 3.4vw, 48px);
+    bottom: clamp(18px, 3.2vh, 36px);
+    width: clamp(168px, 16vw, 228px);
+    transform: none;
+  }
+
+  .hero-copy {
+    padding: 48px 0 40px;
   }
 
   .trust ul {
@@ -933,7 +1311,13 @@ code {
   }
 
   .captain-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 28px;
+  }
+
+  .captain-detail {
+    grid-template-columns: 0.8fr 1.2fr;
+    align-items: start;
   }
 
   .rate-row {
@@ -958,15 +1342,58 @@ code {
   .catch-mosaic .span-2 img {
     aspect-ratio: 16 / 10;
   }
+
+  .policy-grid,
+  .archive-grid,
+  .hotel-grid,
+  .directions-grid,
+  .boat-photos {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .included-every-list {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .species-grid,
+  .info-grid {
+    grid-template-columns: 1fr 1fr;
+  }
 }
 
 @media (min-width: 1100px) {
-  .captain-grid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-
   .hero-copy {
     padding: 72px 0 56px;
+  }
+
+  .hero-logo {
+    width: clamp(196px, 15vw, 248px);
+    right: clamp(28px, 4vw, 64px);
+    bottom: clamp(24px, 4vh, 44px);
+  }
+
+  .nav-desktop {
+    gap: 16px;
+  }
+
+  .nav-desktop a {
+    font-size: 1.12rem;
+  }
+
+  .phone-link {
+    display: flex;
+  }
+
+  .trip-tiers {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .species-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .info-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
