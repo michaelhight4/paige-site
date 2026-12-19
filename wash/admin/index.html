@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#050b1c">
 <link rel="stylesheet" href="../../home.css">
-<link rel="stylesheet" href="../wash.css">
+<link rel="stylesheet" href="../wash.css?v=7">
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
@@ -41,9 +41,10 @@
 <footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · <span class="slogan">Our service is out of this world.</span></p><p class="fine">© 2026 Water Works Wash and Cleaning Service admin · times shown in CT · 228-383-7645</p></div></footer>
 <script src="../vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import { mountAdmin } from './admin-wash.js';
-import { isDemoForced } from '../store.js';
+import { mountAdmin } from './admin-wash.js?v=7';
+import { isDemoForced } from '../store.js?v=7';
 import { mountSpaceBackground } from '../space-bg.js';
+import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config.js';
 mountSpaceBackground(document.getElementById('space-bg'));
 const gate = document.getElementById('gate');
 const app = document.getElementById('app');
@@ -53,27 +54,52 @@ const startDemo = async () => {
   gate.hidden = true; app.hidden = false;
   await mountAdmin(app, { mode: 'demo' });
 };
+function googleGate(message) {
+  gate.hidden = false;
+  gate.innerHTML = `<div class="account-card"><p class="st-msg">${message}</p>
+    <p><button class="btn google-btn" type="button" id="google-signin">Sign in with Google</button></p>
+    <p class="st-msg"><button class="btn ghost" type="button" id="demo-go">Open demo mode on this device</button></p>
+    <p class="err" id="admin-auth-err" role="alert"></p></div>`;
+  document.getElementById('demo-go').onclick = startDemo;
+}
 if (isDemoForced()) { startDemo(); }
 else {
   try {
     const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.45.4');
-    const sb = createClient('https://kjdubkeowcyuoazvpoyt.supabase.co', 'sb_publishable_NZC6vzmXDYRLnRh2vDHWAg_VCDi3FQc', { auth: { persistSession: true, autoRefreshToken: true } });
+    const sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+    const bindGoogle = () => {
+      const btn = document.getElementById('google-signin');
+      if (!btn) return;
+      btn.onclick = async () => {
+        const errEl = document.getElementById('admin-auth-err');
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: { redirectTo: window.location.origin + '/wash/admin/' },
+        });
+        if (error && errEl) errEl.textContent = error.message;
+      };
+    };
     const { data: { session } } = await sb.auth.getSession();
     if (!session || session.user.is_anonymous) {
-      gate.innerHTML = '<p class="st-msg">Admins only. Sign in with an admin account, or open demo mode on this device.</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>';
-      document.getElementById('demo-go').onclick = startDemo;
+      googleGate('Admins only. Sign in with Google, or open demo mode on this device.');
+      bindGoogle();
     } else {
       const { data: me, error } = await sb.rpc('admin_me');
       if (error || !me) {
-        gate.innerHTML = '<p class="st-msg">Admins only. This account can’t use admin tools.</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>';
-        document.getElementById('demo-go').onclick = startDemo;
+        googleGate('Admins only. This account can’t use admin tools. Sign in with the owner Google account, or open demo mode on this device.');
+        bindGoogle();
+        const out = document.createElement('p');
+        out.className = 'st-msg';
+        out.innerHTML = '<button class="btn ghost" type="button" id="admin-sign-out">Sign Out</button>';
+        gate.querySelector('.account-card')?.appendChild(out);
+        document.getElementById('admin-sign-out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
       } else {
         gate.hidden = true; app.hidden = false;
         await mountAdmin(app, { mode: 'live', sb, token: session.access_token });
       }
     }
   } catch (err) {
-    gate.innerHTML = `<p class="st-msg">Could not start live admin: ${String(err && err.message || err)}</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>`;
+    googleGate(`Could not start live admin: ${String(err && err.message || err)}`);
     document.getElementById('demo-go').onclick = startDemo;
   }
 }
