@@ -164,6 +164,11 @@ body.wash-book .surf-grid{grid-template-columns:1fr}
 .sqft-box,.estimate-board,.package-check{margin:14px 0}
 .estimate-board{border-radius:16px;padding:16px 18px}
 .est-line,.combined-est{display:flex;justify-content:space-between;gap:12px;margin:6px 0;color:#e8f6ff}
+.est-subtotal{margin-top:10px;padding-top:10px;border-top:1px solid rgba(56,189,248,.35);font-weight:800}
+.est-discount{margin:8px 0;padding:8px 10px;border-radius:10px;border:1px solid rgba(74,222,128,.5);background:rgba(34,211,238,.12);color:#67e8f9;font-weight:800}
+.est-discount b{color:#4ade80}
+.combined-est{margin-top:12px;align-items:center;font-weight:800}
+.combined-est .price-pop{font:900 clamp(22px,4vw,32px)/1.1 var(--disp)}
 .svc-est{margin-left:auto;color:var(--ww-yellow);font-weight:800}
 .pre-disclaimer{margin:12px 0 0;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(251,191,36,.55);background:rgba(251,191,36,.1);color:#fde68a}
 .check{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700}

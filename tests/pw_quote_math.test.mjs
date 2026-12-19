@@ -16,27 +16,28 @@ const surfaces = [
 const q = quoteLines(surfaces, DEFAULT_RATES, DEFAULT_SETTINGS.minimum_charge);
 assert.equal(q.lines.length, 4);
 assert.equal(q.lines.find((l) => l.surface_type === 'pad' && l.service_type === 'pressure_wash').line_total, 90);
-assert.equal(q.lines.find((l) => l.surface_type === 'pad' && l.service_type === 'soft_wash').line_total, 42);
+assert.equal(q.lines.find((l) => l.surface_type === 'pad' && l.service_type === 'soft_wash').line_total, 30);
 assert.equal(q.lines.find((l) => l.surface_type === 'home').line_total, 414);
 assert.equal(q.lines.find((l) => l.surface_type === 'roof').line_total, 440);
-assert.equal(q.total, 986);
+assert.equal(q.total, 974);
 assert.equal(pricePerSqft(90, 600), 0.15);
 assert.deepEqual(preEstimateService(1500), { low: 125, high: 250 });
 assert.equal(preEstimateService(100).low, 125);
-assert.equal(preEstimatePackage(1500).low, 500);
+assert.equal(preEstimatePackage(1500).low, 498.75);
 const combo = buildPreEstimate(1500, [
   { surface_type: 'pad', pressure_wash: true, soft_wash: true },
 ], false);
 assert.equal(combo.lines.length, 2);
-assert.equal(combo.combined.low, 250);
+assert.equal(combo.combined.low, 185);
 
 const tiny = applyMinimum(40, 75);
 assert.equal(tiny.total, 75);
 assert.equal(tiny.minimum_applied, true);
 
-const fuel = fuelCost(32, 16, 3.15);
-assert.equal(fuel.gallons, 2);
-assert.equal(fuel.cost, 6.3);
+assert.equal(DEFAULT_SETTINGS.truck_mpg, 8);
+const fuel = fuelCost(32, DEFAULT_SETTINGS.truck_mpg, 3.15);
+assert.equal(fuel.gallons, 4);
+assert.equal(fuel.cost, 12.6);
 
 const cost = costAnalysis({
   lines: q.lines, revenue: q.total, roundTripMiles: 24,

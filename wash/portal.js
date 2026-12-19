@@ -1,6 +1,9 @@
 import { STRIPE_PUBLISHABLE_KEY, TOS_VERSION, BUSINESS_NAME } from './config.js';
-import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange } from './quote-math.js';
+import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange, previewServiceRange } from './quote-math.js?v=6';
 import { isDemoForced, portalCall, setupIntentCall } from './store.js';
+import { mountSpaceBackground } from './space-bg.js';
+
+mountSpaceBackground(document.getElementById('space-bg'));
 
 const $ = (id) => document.getElementById(id);
 const started = Date.now();
@@ -20,10 +23,16 @@ function currentEstimate() {
   return buildPreEstimate(currentSqft(), selectedServices(), !!$('whole-home')?.checked);
 }
 
+function discountRange(low, high) {
+  return `-$${Math.round(low)} – -$${Math.round(high)}`;
+}
+
 function estimateNote(est) {
   if (!est.sqft || (!est.lines.length && !est.wholeHome)) return '';
   const lines = est.lines.map((l) => `${l.label} ${moneyRange(l.low, l.high)}`).join('; ');
-  return `Pre-estimate: ${est.sqft} sq ft · Combined ${moneyRange(est.combined.low, est.combined.high)}${lines ? ` · ${lines}` : ''}`;
+  const discount = est.discountApplied ? ` · ${est.discountLabel} ${discountRange(est.discount.low, est.discount.high)}` : '';
+  const totalLabel = est.discountApplied ? 'New Estimated Total' : 'Estimated Total';
+  return `Pre-estimate: ${est.sqft} sq ft · Subtotal ${moneyRange(est.subtotal.low, est.subtotal.high)}${discount} · ${totalLabel} ${moneyRange(est.combined.low, est.combined.high)}${lines ? ` · ${lines}` : ''}`;
 }
 
 function renderEstimate() {
@@ -32,11 +41,12 @@ function renderEstimate() {
   const combinedEl = $('combined-est');
   if (!board || !linesEl || !combinedEl) return;
   const sq = currentSqft();
+  const selected = selectedServices();
+  const wholeHome = !!$('whole-home')?.checked;
   document.querySelectorAll('[data-est]').forEach((el) => {
     if (!(sq > 0)) { el.textContent = ''; return; }
-    const range = buildPreEstimate(sq, [{ surface_type: el.dataset.s, pressure_wash: el.dataset.v === 'pressure_wash', soft_wash: el.dataset.v === 'soft_wash' }]);
-    const line = range.lines[0];
-    el.textContent = line ? moneyRange(line.low, line.high) : '';
+    const range = previewServiceRange(sq, el.dataset.s, el.dataset.v, selected, wholeHome);
+    el.textContent = moneyRange(range.low, range.high);
   });
   const est = currentEstimate();
   if (!(sq > 0) || !est.lines.length) {
@@ -44,8 +54,14 @@ function renderEstimate() {
     return;
   }
   board.hidden = false;
-  linesEl.innerHTML = est.lines.map((l) => `<p class="est-line"><span>${esc(l.label)}</span><b>${esc(moneyRange(l.low, l.high))}</b></p>`).join('');
-  combinedEl.innerHTML = `<b>Combined Pre-Estimate Range: ${esc(moneyRange(est.combined.low, est.combined.high))}</b>`;
+  const rows = est.lines.map((l) => `<p class="est-line"><span>${esc(l.label)}</span><b>${esc(moneyRange(l.low, l.high))}</b></p>`);
+  rows.push(`<p class="est-line est-subtotal"><span>Subtotal</span><b>${esc(moneyRange(est.subtotal.low, est.subtotal.high))}</b></p>`);
+  if (est.discountApplied) {
+    rows.push(`<p class="est-line est-discount"><span>${esc(est.discountLabel)}</span><b>${esc(discountRange(est.discount.low, est.discount.high))}</b></p>`);
+  }
+  linesEl.innerHTML = rows.join('');
+  const totalLabel = est.discountApplied ? 'New Estimated Total' : 'Estimated Total';
+  combinedEl.innerHTML = `<span>${esc(totalLabel)}</span><b class="price-pop">${esc(moneyRange(est.combined.low, est.combined.high))}</b>`;
 }
 
 function surfacesHtml(repeat) {
