@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../home.css">
-<link rel="stylesheet" href="wash.css?v=8">
+<link rel="stylesheet" href="wash.css?v=10">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
 </head>
@@ -21,6 +21,7 @@
 <nav aria-label="Main"><ul class="tabs sub-tabs">
 <li><a href="/wash/">Water Works</a></li>
 <li><a href="/wash/book.html" aria-current="page">Book Now</a></li>
+<li><a href="/wash/account.html">My Account / Sign In</a></li>
 <li><a href="/wash/terms.html">Terms &amp; Waiver</a></li>
 <li><a href="#contact">Contact</a></li>
 </ul></nav></div></header>
@@ -30,36 +31,12 @@
 <h1>Book a Service Now</h1>
 <p class="hint">We’ll call ahead to confirm you’re home and that obstacles are moved.</p>
 
-<section class="account-card" id="account-card" aria-labelledby="account-h">
-<p class="eyebrow">Customer account</p>
-<h2 id="account-h">Sign in to Water Works</h2>
-<p class="hint">Returning customers can sign in to see past services, print receipts, and book again with the $25 first-visit deposit waived.</p>
-<div id="account-signed-out">
-<button class="btn google-btn" type="button" id="google-signin">Sign in with Google</button>
-<form id="magic-form" class="magic-form">
-<div class="f"><label for="magic-email">Email Sign-In Link</label><input id="magic-email" name="magic-email" type="email" autocomplete="email" maxlength="120" placeholder="you@email.com"></div>
-<button class="btn ghost" type="submit" id="magic-btn">Email me a sign-in link</button>
-</form>
-<p class="hint" id="magic-msg" hidden></p>
-<p class="err" id="auth-err" role="alert"></p>
-</div>
-<div id="account-signed-in" hidden>
-<p class="account-email" id="account-email"></p>
-<div class="actions">
-<button class="btn" type="button" id="book-repeat-btn">Book Repeat Service ($25 deposit waived)</button>
-<button class="btn ghost" type="button" id="sign-out">Sign Out</button>
-</div>
-<div id="history-wrap">
-<h3>Past Services &amp; Receipts</h3>
-<div id="history-list"><p class="hint">Loading past services…</p></div>
-</div>
-</div>
-</section>
-
 <div class="toggle" role="group" aria-label="Booking type">
 <button type="button" id="mode-first" aria-pressed="true">Book first visit / on-site quote</button>
 <button type="button" id="mode-repeat" aria-pressed="false">Book a Repeat Service</button>
 </div>
+
+<p class="hint" id="account-link-wrap">Signed-in customers can manage visits and receipts on <a href="/wash/account.html">My Account</a>.</p>
 
 <form id="lookup" hidden>
 <div class="f"><label for="lookup-q">Phone number or street address</label><input id="lookup-q" name="lookup-q" type="text" autocomplete="on" placeholder="Phone number or street address" required></div>
@@ -102,17 +79,17 @@
 <label class="check"><input type="radio" name="pay" value="card" checked> Card, Apple Pay, or Google Pay (secured by Stripe)</label>
 <label class="check"><input type="radio" name="pay" value="cash"> I’ll pay in cash</label>
 <p class="pay-badges" aria-label="Accepted payment methods"><span>Card</span><span>Apple Pay</span><span>Google Pay</span></p>
-<p class="notice" id="cash-note" hidden><b>Paying in cash is fine</b> — 50% of the job total is due in cash upfront when I arrive as the deposit before work starts (remaining 50% on completion).</p>
-<label class="check" id="cash-ok-row" hidden><input id="cash-ok" type="checkbox"> I understand 50% of the job total is due in cash upfront on arrival, before work starts.</label>
-<label class="check" id="cash-card-row" hidden><input id="cash-card" type="checkbox" checked> Also keep a card on file for the $25 First-Visit Deposit. The card is stored, not charged today.</label>
+<p class="notice" id="cash-note" hidden><b>Paying in cash is fine</b> — 50% of the remaining job balance is due in cash upfront when I arrive, before work starts (remaining 50% on completion). First-time visits still pay the $25 First-Visit Deposit online with Card, Apple Pay, or Google Pay.</p>
+<label class="check" id="cash-ok-row" hidden><input id="cash-ok" type="checkbox"> I understand 50% of the remaining job balance is due in cash upfront on arrival, before work starts.</label>
 </fieldset>
 
 <div id="deposit-box" class="notice">
-<b>$25 First-Visit Deposit.</b> First-time customers pay a $25 first-visit deposit when booking, which is counted toward your total balance (waived for returning customers).
-<p class="fineprint">Refundable if you cancel at least 24 hours before your appointment. The deposit covers fuel expenses if the service provider shows up and you are not home.</p>
+<b>$25 First-Visit Deposit</b>
+<p>The $25 fee is a one-time fee that is deducted from your total service balance. The deposit protects us from being sent to false addresses or empty homes.</p>
+<p class="fineprint">Refundable if you cancel at least 24 hours before your appointment.</p>
 </div>
 <div id="repeat-pay" class="notice" hidden>
-<b>No $25 First-Visit Deposit on repeat visits.</b> Returning customers have this deposit waived. Your rates are already locked. A card on file lets us charge at least 50% upfront on-site, or 100% in full, before work begins.
+<b>Repeat visit.</b> Your rates are already locked. A card on file lets us charge at least 50% upfront on-site, or 100% in full, before work begins.
 </div>
 
 <div class="card-box" id="card-wrap">
@@ -145,17 +122,6 @@
 <div id="thanks" hidden></div>
 </section>
 
-<dialog class="receipt-dlg" id="receipt-dlg" aria-labelledby="receipt-h">
-<div id="receipt-print">
-<h2 id="receipt-h">Water Works Wash and Cleaning Service</h2>
-<div id="receipt-body"></div>
-</div>
-<div class="actions no-print">
-<button class="btn" type="button" id="print-receipt">Print / Save PDF</button>
-<form method="dialog"><button class="btn ghost" value="close">Close</button></form>
-</div>
-</dialog>
-
 <section class="contact-card" id="contact">
 <p class="eyebrow">Contact</p>
 <h2>Water Works Wash and Cleaning Service</h2>
@@ -164,5 +130,5 @@
 </section>
 </div></main>
 <footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · <span class="slogan">Our service is out of this world.</span></p><p class="social"><a href="/wash/">Water Works</a><a href="terms.html">Terms &amp; Waiver</a><a href="#contact">Contact</a></p><p class="fine">© 2026 Water Works Wash and Cleaning Service · By appointment · 228-383-7645</p></div></footer>
-<script type="module" src="portal.js?v=8"></script>
+<script type="module" src="portal.js?v=10"></script>
 </body></html>

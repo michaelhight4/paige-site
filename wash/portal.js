@@ -1,7 +1,7 @@
 import { STRIPE_PUBLISHABLE_KEY, TOS_VERSION, BUSINESS_NAME, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange, previewServiceRange } from './quote-math.js?v=8';
-import { isDemoForced, portalCall, setupIntentCall, accountCall } from './store.js?v=8';
-import { lookupProperty, hasPropertyIntel, MIN_LOOKUP_CHARS } from './property-lookup.js?v=8';
+import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange, previewServiceRange, isConfirmedReturning, requiresFirstVisitDeposit, bookingRequiresOnlineCard } from './quote-math.js?v=10';
+import { isDemoForced, portalCall, setupIntentCall, accountCall } from './store.js?v=10';
+import { lookupProperty, hasPropertyIntel, MIN_LOOKUP_CHARS } from './property-lookup.js?v=10';
 import { mountSpaceBackground } from './space-bg.js';
 
 mountSpaceBackground(document.getElementById('space-bg'));
@@ -11,6 +11,7 @@ const started = Date.now();
 const stayOnPage = new URLSearchParams(location.search).get('stay') === '1';
 let mode = 'first';
 let lookup = null;
+let returningConfirmed = false;
 let stripe = null;
 let elements = null;
 let paymentEl = null;
@@ -113,15 +114,25 @@ function applyLastServices(list) {
   }
 }
 
+function wantsRepeatView() {
+  return new URLSearchParams(location.search).get('repeat') === '1';
+}
+
+function prefillFromQuery() {
+  const params = new URLSearchParams(location.search);
+  if (params.get('name') && $('name') && !$('name').value) $('name').value = params.get('name');
+  if (params.get('email') && $('email') && !$('email').value) $('email').value = params.get('email');
+}
+
 function setMode(next) {
   mode = next;
   $('mode-first').setAttribute('aria-pressed', String(mode === 'first'));
   $('mode-repeat').setAttribute('aria-pressed', String(mode === 'repeat'));
   $('lookup').hidden = mode !== 'repeat';
   $('first-fields').hidden = false;
-  $('deposit-box').hidden = mode !== 'first' || !!lookup?.deposit_waived;
-  $('repeat-pay').hidden = !(mode === 'repeat' || lookup?.deposit_waived);
-  $('surfaces').innerHTML = surfacesHtml(mode === 'repeat');
+  $('deposit-box').hidden = !requiresFirstVisitDeposit(returningConfirmed);
+  $('repeat-pay').hidden = requiresFirstVisitDeposit(returningConfirmed);
+  $('surfaces').innerHTML = surfacesHtml(mode === 'repeat' && returningConfirmed);
   if (lookup?.last_services) applyLastServices(lookup.last_services);
   updatePayUi();
   renderEstimate();
@@ -132,19 +143,17 @@ function payMethod() {
 }
 
 function isRepeatBooking() {
-  return mode === 'repeat' || !!lookup?.deposit_waived;
+  return returningConfirmed === true;
 }
 
 function needsCard() {
-  if (payMethod() === 'card') return true;
-  return !isRepeatBooking() && $('cash-card').checked;
+  return bookingRequiresOnlineCard({ returningConfirmed, payInCash: payMethod() === 'cash' });
 }
 
 function updatePayUi() {
   const cash = payMethod() === 'cash';
   $('cash-note').hidden = !cash;
   $('cash-ok-row').hidden = !cash;
-  $('cash-card-row').hidden = !(cash && !isRepeatBooking());
   $('card-wrap').hidden = !needsCard();
   $('submit-btn').textContent = needsCard()
     ? (isRepeatBooking() ? 'Save booking and card on file' : 'Pay $25 deposit and save booking')
@@ -293,7 +302,7 @@ function lookupName(prefill) {
 function applyReturning(prefill, extras = {}) {
   lookup = {
     ...prefill,
-    deposit_waived: true,
+    returning: true,
     first_name: prefill.first_name || '',
     last_name: prefill.last_name || '',
     address: prefill.address || extras.address || '',
@@ -302,6 +311,7 @@ function applyReturning(prefill, extras = {}) {
     last_services: prefill.last_services || [],
     phone: extras.phone || prefill.phone || $('phone').value,
   };
+  returningConfirmed = true;
   const name = lookupName(lookup);
   if (name) $('name').value = name;
   if (lookup.address) $('address').value = lookup.address;
@@ -311,11 +321,21 @@ function applyReturning(prefill, extras = {}) {
   const lockedSq = (lookup.surfaces || []).map((s) => Number(s.sq_ft || 0)).find((n) => n > 0);
   if (lockedSq && !$('sqft').value) $('sqft').value = String(lockedSq);
   $('repeat-card').hidden = false;
-  $('repeat-card').innerHTML = `<div class="okbox"><b>Welcome back! Your $25 first-visit deposit is waived.</b>
+  $('repeat-card').innerHTML = `<div class="okbox"><b>Welcome back.</b>
     <p>${esc(name || lookup.first_name || 'Returning customer')} · ${esc(lookup.address || '')}</p>
     <p>Locked rates are shown on each service when they are on file.</p></div>`;
   setMode('repeat');
   if (stripeReady) mountWalletElements();
+}
+
+async function confirmReturningFromBackend(payload = {}) {
+  try {
+    const res = await portalCall('check_returning', payload, accessToken());
+    if (isConfirmedReturning(res)) returningConfirmed = true;
+    return res;
+  } catch {
+    return { ok: false, returning: false };
+  }
 }
 
 async function runLookup(raw) {
@@ -471,7 +491,6 @@ function showSignedIn(email) {
 async function refreshAccount() {
   if (!session?.access_token && !isDemoForced()) {
     account = null;
-    showSignedOut();
     return;
   }
   const data = await accountCall('history', {}, session?.access_token || 'demo');
@@ -480,15 +499,21 @@ async function refreshAccount() {
     return;
   }
   account = data;
-  showSignedIn(data.account?.email || session?.user?.email || '');
-  renderHistory(data.jobs || []);
+  if (session?.user?.email && $('email') && !$('email').value) $('email').value = session.user.email;
+  if (data.account?.name && $('name') && !$('name').value) $('name').value = data.account.name;
+  if (mode === 'repeat') {
+    await confirmReturningFromBackend({
+      email: data.account?.email || session?.user?.email || undefined,
+      phone: $('phone')?.value || undefined,
+      address: $('address')?.value || undefined,
+    });
+    setMode('repeat');
+    if (stripeReady) mountWalletElements();
+  }
 }
 
 async function startAuth() {
-  if (isDemoForced()) {
-    showSignedOut();
-    return;
-  }
+  if (isDemoForced()) return;
   const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.45.4');
   sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
   const { data } = await sb.auth.getSession();
@@ -496,14 +521,12 @@ async function startAuth() {
   sb.auth.onAuthStateChange(async (_event, next) => {
     session = next && !next.user?.is_anonymous ? next : null;
     if (session) {
-      try { await refreshAccount(); } catch (err) { $('auth-err').textContent = err.message; }
+      try { await refreshAccount(); } catch { /* booking stays available */ }
     } else {
       account = null;
-      showSignedOut();
     }
   });
   if (session) await refreshAccount();
-  else showSignedOut();
 }
 
 async function bookRepeatFromAccount() {
@@ -516,16 +539,15 @@ async function bookRepeatFromAccount() {
     $('address').value = latest.address;
     try {
       const { res } = await runLookup(latest.address);
-      if (res.returning && res.prefill) applyReturning(res.prefill, { address: latest.address });
+      if (isConfirmedReturning(res) && res.prefill) applyReturning(res.prefill, { address: latest.address });
     } catch { /* keep the typed address */ }
   }
   $('book').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-$('mode-first').onclick = () => { lookup = null; $('repeat-card').hidden = true; setMode('first'); if (stripeReady) mountWalletElements(); };
-$('mode-repeat').onclick = () => { setMode('repeat'); if (stripeReady) mountWalletElements(); };
+$('mode-first').onclick = () => { lookup = null; returningConfirmed = false; $('repeat-card').hidden = true; setMode('first'); if (stripeReady) mountWalletElements(); };
+$('mode-repeat').onclick = () => { setMode('repeat'); if (session) confirmReturningFromBackend({ email: session.user?.email }).then(() => { setMode('repeat'); if (stripeReady) mountWalletElements(); }); else if (stripeReady) mountWalletElements(); };
 document.querySelectorAll('input[name=pay]').forEach((el) => el.addEventListener('change', updatePayUi));
-$('cash-card').addEventListener('change', updatePayUi);
 
 $('lookup').addEventListener('submit', async (e) => {
   e.preventDefault();
@@ -538,7 +560,7 @@ $('lookup').addEventListener('submit', async (e) => {
         : 'No matching previous visit was found.';
       return;
     }
-    if (!res.returning || !res.prefill) {
+    if (!isConfirmedReturning(res) || !res.prefill) {
       $('lookup-err').textContent = res.matched_by === 'address_ambiguous'
         ? 'More than one visit matches that address. Try the phone number on file.'
         : 'No matching previous visit was found for that phone number or street address.';
@@ -680,7 +702,7 @@ $('book-form').addEventListener('submit', async (e) => {
       <p>${esc(estimateNote(est) || '')}</p>
       <p>Preferred date: ${esc($('date').value)}</p>
       <p>${payMethod() === 'cash' ? 'Cash job: 50% is due in cash on arrival before work starts.' : (card.deposit_paid_cents === 2500 ? 'Card, Apple Pay, or Google Pay saved. The $25 First-Visit Deposit was charged and counts toward your total balance.' : 'Payment method saved. $0 due at booking.')}</p>
-      <p>${isRepeatBooking() ? `Locked total preview: ${moneyFmt(quoted)}. $25 First-Visit Deposit waived for returning customers.` : '$25 First-Visit Deposit: first-time customers pay a $25 first-visit deposit when booking, which is counted toward your total balance. Refundable if you cancel at least 24 hours before your appointment. The deposit covers fuel expenses if the service provider shows up and you are not home.'}</p>
+      <p>${isRepeatBooking() ? `Locked total preview: ${moneyFmt(quoted)}. Repeat visit booked with your rates already on file.` : '$25 First-Visit Deposit: The $25 fee is a one-time fee that is deducted from your total service balance. The deposit protects us from being sent to false addresses or empty homes. Refundable if you cancel at least 24 hours before your appointment.'}</p>
       <p>Release &amp; Liability Waiver signed by ${esc(tosName)}.</p>
       ${card.card_last4 ? `<p>Card on file: ${esc(card.card_brand || 'card')} ···· ${esc(card.card_last4)}</p>` : ''}
       <p class="hint">${BUSINESS_NAME} will call ahead, confirm the on-site quote, then charge the card or collect cash before work begins.</p></div>`;
@@ -691,43 +713,9 @@ $('book-form').addEventListener('submit', async (e) => {
   }
 });
 
-$('google-signin')?.addEventListener('click', async () => {
-  $('auth-err').textContent = '';
-  if (!sb) { $('auth-err').textContent = 'Sign-in is unavailable in demo mode.'; return; }
-  const { error } = await sb.auth.signInWithOAuth({
-    provider: 'google',
-    options: { redirectTo: window.location.origin + '/wash/book.html' },
-  });
-  if (error) $('auth-err').textContent = error.message;
-});
-
-$('magic-form')?.addEventListener('submit', async (e) => {
-  e.preventDefault();
-  $('auth-err').textContent = '';
-  $('magic-msg').hidden = true;
-  const email = $('magic-email').value.trim();
-  if (!email) { $('auth-err').textContent = 'Enter the email for your sign-in link.'; return; }
-  if (!sb) { $('auth-err').textContent = 'Sign-in is unavailable in demo mode.'; return; }
-  const { error } = await sb.auth.signInWithOtp({
-    email,
-    options: { emailRedirectTo: window.location.origin + '/wash/book.html' },
-  });
-  if (error) { $('auth-err').textContent = error.message; return; }
-  $('magic-msg').hidden = false;
-  $('magic-msg').textContent = 'Check your email for the Water Works sign-in link.';
-});
-
-$('sign-out')?.addEventListener('click', async () => {
-  if (sb) await sb.auth.signOut();
-  session = null;
-  account = null;
-  showSignedOut();
-});
-$('book-repeat-btn')?.addEventListener('click', () => { bookRepeatFromAccount().catch((err) => { $('auth-err').textContent = err.message; }); });
-$('print-receipt')?.addEventListener('click', () => window.print());
-
 $('date').min = todayCT();
-setMode('first');
+prefillFromQuery();
+setMode(wantsRepeatView() ? 'repeat' : 'first');
 const sticky = document.querySelector('.sticky-book');
 const book = document.getElementById('book');
 if (sticky && book && 'IntersectionObserver' in window) {
@@ -741,6 +729,4 @@ mountStripe().catch((err) => {
   }
   $('form-err').textContent = err.message || 'Could not start live card setup.';
 });
-startAuth().catch((err) => {
-  $('auth-err').textContent = err.message || 'Could not start customer sign-in.';
-});
+startAuth().catch(() => { /* booking stays available without account tools */ });

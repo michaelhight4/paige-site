@@ -18,6 +18,8 @@ assert.doesNotMatch(terms, /Paige Pressure Washing/);
 assert.doesNotMatch(terms, /Water Works Pressure and Cleaning Service/);
 assert.match(portal, /Water Works Wash and Cleaning Service/);
 assert.match(terms, /will not repair, replace, or resolve/);
+assert.match(terms, /All services scheduled and completed will be charged\. Accepting services is authorization to charge your card for provided services\./);
+assert.doesNotMatch(terms, /Friday/);
 assert.match(book, /electronically sign this Release/);
 assert.match(book, /tos-name/);
 assert.match(schema, /tos_signature_name/);

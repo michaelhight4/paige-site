@@ -290,6 +290,18 @@ body.wash-page .btn.google-btn:hover,body.admin-wash .btn.google-btn:hover{box-s
 .sqft-chip{display:inline-flex;align-items:center;margin:8px 0 0;padding:8px 12px;border-radius:999px;border:1px solid rgba(56,189,248,.55);background:rgba(8,20,48,.9);color:#dbeafe;font:700 14px var(--body);cursor:pointer}
 .sqft-chip:hover{box-shadow:0 0 16px rgba(56,189,248,.35)}
 .jobcard .property-intel,.jobcard .phone-quote{margin-top:12px}
+body.wash-page .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:12px 0}
+body.wash-page .cal b,body.wash-page .cal span{min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--ww-mut)}
+body.wash-page .cal button{min-height:44px;border-radius:var(--ww-inner,13px);border:1px solid rgba(56,189,248,.35);background:rgba(8,20,48,.82);color:var(--ww-ink);cursor:pointer;font:700 16px var(--body)}
+body.wash-page .cal button.has{box-shadow:inset 0 -3px #fde047;color:#fde047}
+body.wash-page .cal button[aria-pressed=true]{background:#fde047;color:#1a1200}
+.account-home,.account-actions{margin:0 0 16px}
+.account-actions .btn{min-width:180px}
+.date-card,.date-jumps{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.date-card{flex-direction:column;align-items:flex-start;min-width:180px;padding:14px 16px;border-radius:var(--ww-inner,13px);border:1px solid rgba(253,224,71,.55);background:rgba(8,20,48,.9);color:#f4f7ff;cursor:pointer;text-align:left}
+.date-card b{color:#fde047}
+.date-card span{color:var(--ww-mut);font-size:14px}
+#future-detail,#past-detail,#schedule-panel{margin-top:16px}
 dialog.receipt-dlg{max-width:720px;width:calc(100% - 24px);max-height:88vh;overflow:auto;background:#fff;color:#12203a;border:1px solid #cbd5e1;border-radius:20px;padding:clamp(22px,4vw,32px)}
 dialog.receipt-dlg h2,dialog.receipt-dlg p,dialog.receipt-dlg td,dialog.receipt-dlg th{color:#12203a}
 dialog.receipt-dlg .hint{color:#475569}

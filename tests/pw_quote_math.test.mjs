@@ -15,11 +15,14 @@ const surfaces = [
 
 const q = quoteLines(surfaces, DEFAULT_RATES, DEFAULT_SETTINGS.minimum_charge);
 assert.equal(q.lines.length, 4);
-assert.equal(q.lines.find((l) => l.surface_type === 'pad' && l.service_type === 'pressure_wash').line_total, 90);
-assert.equal(q.lines.find((l) => l.surface_type === 'pad' && l.service_type === 'soft_wash').line_total, 30);
-assert.equal(q.lines.find((l) => l.surface_type === 'home').line_total, 414);
-assert.equal(q.lines.find((l) => l.surface_type === 'roof').line_total, 440);
-assert.equal(q.total, 974);
+assert.equal(q.lines.find((l) => l.surface_type === 'pad' && l.service_type === 'pressure_wash').line_total, 75);
+assert.equal(q.lines.find((l) => l.surface_type === 'pad' && l.service_type === 'soft_wash').line_total, 28.2);
+assert.equal(q.lines.find((l) => l.surface_type === 'home').line_total, 300.6);
+assert.equal(q.lines.find((l) => l.surface_type === 'roof').line_total, 334);
+assert.equal(q.subtotal, 737.8);
+assert.equal(q.discountApplied, true);
+assert.equal(q.discount, 36.89);
+assert.equal(q.total, 700.91);
 assert.equal(pricePerSqft(90, 600), 0.15);
 assert.deepEqual(preEstimateService(1500), { low: 125, high: 250 });
 assert.equal(preEstimateService(100).low, 125);
@@ -30,7 +33,8 @@ const combo = buildPreEstimate(1500, [
 assert.equal(combo.lines.length, 2);
 assert.equal(combo.combined.low, 185);
 
-const tiny = applyMinimum(40, 75);
+assert.equal(DEFAULT_SETTINGS.minimum_charge, 75);
+const tiny = applyMinimum(40, DEFAULT_SETTINGS.minimum_charge);
 assert.equal(tiny.total, 75);
 assert.equal(tiny.minimum_applied, true);
 

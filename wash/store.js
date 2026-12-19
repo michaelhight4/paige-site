@@ -2,13 +2,13 @@
 // Demo mode keeps the full quote, ledger, map, and card-on-file UI usable before Stripe/Supabase are wired.
 import {
   DEFAULT_SETTINGS, DEFAULT_RATES, DEFAULT_CHEMICALS, DEFAULT_USAGE,
-  normalizeAddress, normalizePhone, last4, newServiceId, todayCT, quoteLines, costAnalysis, roundTripMiles,
+  normalizeAddress, normalizePhone, last4, newServiceId, todayCT, quoteLines, costAnalysis, roundTripMiles, canEditUpcomingJob,
 } from './quote-math.js';
 import { FUNCTIONS_BASE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, STRIPE_PUBLISHABLE_KEY } from './config.js';
 import { regionOf } from './route-math.js';
 import { demoPropertyIntel } from './property-lookup.js';
 
-const KEY = 'pw_demo_v2';
+const KEY = 'pw_demo_v4';
 
 const CITY = {
   gulfport: { lat: 30.3674, lng: -89.0928 },
@@ -67,8 +67,26 @@ function seed() {
   jobs[2].preferred_date = today;
   jobs[2].tos_signature_name = 'Dana Brooks';
   jobs[0].property_intel = demoPropertyIntel(clients[0].address);
+  jobs[0].status = 'paid';
+  jobs[0].scheduled_date = '2026-11-15';
+  jobs[0].preferred_date = '2026-11-15';
+  jobs[0].quoted_total = 612;
+  jobs[0].amount_paid_cents = 61200;
+  jobs[0].receipt_number = 'WW-2026-AVA001';
   jobs[1].property_intel = null;
   jobs[2].property_intel = null;
+  const july = demoJob(clients[0], '2027-07-17', 'scheduled', [{ surface_type: 'pad', pressure_wash: true }, { surface_type: 'home', pressure_wash: true }, { surface_type: 'roof', soft_wash: true }], 0, 'not_required');
+  july.quoted_total = 498.75;
+  july.req_notes = 'Please call when you arrive.';
+  const december = demoJob(clients[0], '2027-12-18', 'scheduled', [{ surface_type: 'home', pressure_wash: true, soft_wash: true }], 0, 'not_required');
+  december.quoted_total = 250;
+  const unpaid = demoJob(clients[0], '2026-12-12', 'scheduled', [{ surface_type: 'pad', pressure_wash: true }], 0, 'not_required');
+  unpaid.status = 'payment_not_collected';
+  unpaid.quoted_total = 300;
+  unpaid.amount_paid_cents = 5000;
+  unpaid.balance_due_cents = 25000;
+  unpaid.scheduled_date = '2026-12-12';
+  jobs.push(july, december, unpaid);
   return {
     settings: { ...DEFAULT_SETTINGS },
     rates: DEFAULT_RATES.map((r) => ({ ...r })),
@@ -182,7 +200,7 @@ export async function accountCall(action, payload, token) {
 
 function demoSetup(payload) {
   const last = String(payload.demo_last4 || '4242').replace(/\D/g, '').slice(-4) || '4242';
-  const returning = !!(payload.service_id || payload.returning || payload.request_type === 'repeat_booking');
+  const returning = payload.returning === true;
   return {
     demo: true,
     mode: returning ? 'setup' : 'payment',
@@ -261,7 +279,7 @@ function demoPortal(action, payload) {
     };
   }
   if (action === 'submit_request') {
-    if (!payload.tos_accepted || !String(payload.tos_signature_name || '').trim()) return { ok: false, error: 'tos_required' };
+    if (!payload.tos_accepted || !String(payload.tos_signature_name || payload.tos_signed_name || '').trim()) return { ok: false, error: 'tos_required' };
     const job = {
       id: uid(),
       client_id: null,
@@ -283,7 +301,7 @@ function demoPortal(action, payload) {
       card_exp_month: payload.card_exp_month || null, card_exp_year: payload.card_exp_year || null,
       card_on_file: !!payload.stripe_payment_method_id,
       tos_accepted_at: payload.tos_accepted_at || null, tos_version: payload.tos_version || null,
-      tos_signature_name: payload.tos_signature_name || null,
+      tos_signature_name: payload.tos_signature_name || payload.tos_signed_name || null,
       inspection_notes: '', preexisting_damage_flags: [],
       property_intel: payload.property_intel && typeof payload.property_intel === 'object' ? payload.property_intel : null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
@@ -339,9 +357,28 @@ function findDemoReturning(db, payload) {
   return null;
 }
 
+function demoProfile(db) {
+  const client = db.clients.find((c) => c.email === 'ava@example.com') || db.clients[0];
+  const completed = db.jobs.some((j) => j.client_id === client?.id && (j.status === 'paid' || (j.amount_paid_cents || 0) > 0));
+  const sq = (client?.surfaces || []).map((s) => Number(s.sq_ft || 0)).find((n) => n > 0) || 1750;
+  return {
+    name: client?.name || 'Ava Martin',
+    phone: client?.phone || '+12285550101',
+    address: client?.address || '412 Courthouse Rd, Gulfport, MS',
+    email: client?.email || 'ava@example.com',
+    sqft: sq,
+    service_id: client?.service_id || null,
+    has_completed_service: completed,
+    tos_signed_name: client?.name || 'Ava Martin',
+    tos_signature_name: client?.name || 'Ava Martin',
+    surfaces: client?.surfaces || [],
+  };
+}
+
 function demoAccount(action, payload) {
   const db = loadDemo();
-  const jobs = db.jobs.filter((j) => j.req_email).slice(0, 8).map((j) => ({
+  const profile = demoProfile(db);
+  const jobs = db.jobs.filter((j) => String(j.req_email || '').toLowerCase() === profile.email || j.client_id === db.clients.find((c) => c.email === profile.email)?.id).map((j) => ({
     job_id: j.id,
     service_id: j.service_id,
     request_type: j.request_type,
@@ -350,7 +387,11 @@ function demoAccount(action, payload) {
     booked_at: j.created_at,
     preferred_date: j.preferred_date,
     scheduled_date: j.scheduled_date,
+    scheduled_time: j.scheduled_time,
     address: j.req_address,
+    notes: j.req_notes || '',
+    req_notes: j.req_notes || '',
+    req_sqft: j.req_sqft || profile.sqft,
     services: j.req_services || [],
     quoted_total: j.quoted_total || 0,
     adjusted_total: j.adjusted_total,
@@ -365,16 +406,56 @@ function demoAccount(action, payload) {
     receipt_number: j.receipt_number || null,
     receipt_requested: !!j.receipt_requested,
     receipt_available: (j.amount_paid_cents || 0) > 0 || j.status === 'paid' || !!j.receipt_requested,
+    pre_estimate_low: j.pre_estimate_low || null,
+    pre_estimate_high: j.pre_estimate_high || null,
   }));
   if (action === 'history' || action === 'me') {
     return {
       ok: true,
       demo: true,
-      account: { email: 'demo@example.com', name: 'Demo Customer' },
+      account: { email: profile.email, name: profile.name },
+      profile,
       jobs,
       is_admin: false,
       admin_redirect: null,
     };
+  }
+  if (action === 'update_upcoming_job') {
+    const job = db.jobs.find((j) => j.id === payload.job_id);
+    if (!job) return { ok: false, error: 'not_found' };
+    const gate = canEditUpcomingJob(job);
+    if (!gate.ok) return { ok: false, error: 'edit_locked', message: gate.reason };
+    if (Array.isArray(payload.req_services)) job.req_services = payload.req_services;
+    if (payload.req_notes != null) job.req_notes = String(payload.req_notes).slice(0, 800);
+    if (payload.preferred_date) {
+      job.preferred_date = payload.preferred_date;
+      job.scheduled_date = payload.preferred_date;
+    }
+    if (payload.req_sqft != null) job.req_sqft = Number(payload.req_sqft) || job.req_sqft;
+    job.updated_at = new Date().toISOString();
+    saveDemo(db);
+    return { ok: true, job_id: job.id };
+  }
+  if (action === 'create_balance_payment_intent') {
+    const job = db.jobs.find((j) => j.id === payload.job_id);
+    if (!job) return { ok: false, error: 'not_found' };
+    const total = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
+    const due = Math.max(0, total - (job.amount_paid_cents || 0));
+    if (!(due > 0)) return { ok: false, error: 'no_balance_due', message: 'This visit has no remaining balance.' };
+    return { ok: true, demo: true, amount_cents: due, client_secret: 'demo_balance', payment_intent_id: `pi_demo_${String(job.id).slice(0, 8)}` };
+  }
+  if (action === 'confirm_balance_payment') {
+    const job = db.jobs.find((j) => j.id === payload.job_id);
+    if (!job) return { ok: false, error: 'not_found' };
+    const total = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
+    const due = Math.max(0, total - (job.amount_paid_cents || 0));
+    job.amount_paid_cents = (job.amount_paid_cents || 0) + due;
+    job.balance_due_cents = 0;
+    if (total > 0) job.status = 'paid';
+    job.receipt_available = true;
+    job.updated_at = new Date().toISOString();
+    saveDemo(db);
+    return { ok: true, demo: true, job_id: job.id, amount_paid_cents: job.amount_paid_cents, balance_due_cents: 0 };
   }
   if (action === 'receipt' || action === 'request_receipt') {
     const job = db.jobs.find((j) => j.id === payload.job_id) || db.jobs[0];
@@ -509,6 +590,22 @@ export function demoApi() {
       saveDemo(d);
       return { ok: true, demo: true, job: j, charged_cents: kind === 'refund' ? 0 : amountCents };
     },
+    refundPayment(job, payload) {
+      const d = loadDemo();
+      const j = d.jobs.find((x) => x.id === job.id) || job;
+      const amount = Math.max(0, Math.round(Number(payload.amount_cents) || 0));
+      const paid = Math.max(j.amount_paid_cents || 0, j.deposit_status === 'paid' ? (j.deposit_amount_cents || 0) : 0);
+      if (!(amount > 0) || amount > paid) return { ok: false, error: 'invalid_refund_amount' };
+      j.amount_paid_cents = Math.max(0, (j.amount_paid_cents || 0) - amount);
+      const total = Math.round(((j.adjusted_total ?? j.quoted_total) || 0) * 100);
+      j.balance_due_cents = Math.max(0, total - j.amount_paid_cents);
+      if (j.amount_paid_cents === 0) j.deposit_status = j.deposit_status === 'paid' ? 'refunded' : j.deposit_status;
+      j.refund_reason = payload.reason || '';
+      j.cash_refund = !!payload.cash_refund;
+      j.updated_at = new Date().toISOString();
+      saveDemo(d);
+      return { ok: true, demo: true, job: j, refunded_cents: amount };
+    },
   };
   return api;
 }
@@ -516,17 +613,32 @@ export function demoApi() {
 export function liveQuote(client, jobSurfaces, db) {
   const surfaces = (client?.surfaces || []).map((s) => {
     const sel = (jobSurfaces || []).find((x) => x.surface_type === s.surface_type) || {};
-    return { ...s, pressure_wash: !!sel.pressure_wash, soft_wash: !!sel.soft_wash, grime_level: sel.grime_level || s.default_grime };
+    return {
+      ...s,
+      sq_ft: sel.sq_ft != null && sel.sq_ft !== '' ? Number(sel.sq_ft) : s.sq_ft,
+      pressure_wash: sel.pressure_wash != null ? !!sel.pressure_wash : !!s.pressure_wash,
+      soft_wash: sel.soft_wash != null ? !!sel.soft_wash : !!s.soft_wash,
+      grime_level: sel.grime_level || s.grime_level || s.default_grime,
+      override_pressure: sel.override_pressure ?? s.override_pressure,
+      override_soft: sel.override_soft ?? s.override_soft,
+    };
   });
   return quoteLines(surfaces, db.rates, db.settings.minimum_charge);
 }
 
+export function jobHasOnsiteAdjust(job) {
+  if (job?.adjusted_total != null && job.adjusted_total !== '') return true;
+  return (job?.req_services || []).some((s) => s.sq_ft != null || s.override_pressure != null || s.override_soft != null || s.grime_level);
+}
+
 export function jobCost(job, client, db) {
-  const q = job.baseline_quote || liveQuote(client, job.req_services, db);
+  const live = liveQuote(client, job.req_services, db);
+  const q = jobHasOnsiteAdjust(job) ? live : (job.baseline_quote || live);
   const miles = client?.round_trip_miles || 0;
+  const revenue = job.adjusted_total ?? q.total ?? job.quoted_total ?? 0;
   return costAnalysis({
-    lines: q.lines || [], revenue: q.total || job.quoted_total || 0, roundTripMiles: miles,
-    settings: db.settings, chemicals: db.chemicals, usage: db.usage,
+    lines: q.lines || [], revenue, roundTripMiles: miles,
+    settings: db.settings, chemicals: db.chemicals, usage: db.usage, pay_in_cash: !!job?.pay_in_cash,
   });
 }
 
@@ -604,6 +716,23 @@ export async function createLiveApi(opts) {
       });
       const j = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(j.error || `On-site charge failed (${r.status})`);
+      await refresh();
+      return j;
+    },
+    async refundPayment(job, payload) {
+      const r = await fetch(`${FUNCTIONS_BASE}/pw-charge-onsite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${opts.token}` },
+        body: JSON.stringify({
+          action: 'refund_payment',
+          job_id: job.id,
+          amount_cents: payload.amount_cents,
+          reason: payload.reason || '',
+          cash_refund: !!payload.cash_refund,
+        }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `Refund failed (${r.status})`);
       await refresh();
       return j;
     },
