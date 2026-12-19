@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Water Works Wash and Cleaning Service Admin | Paige Industries</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#050b1c">
+<link rel="stylesheet" href="../../home.css">
+<link rel="stylesheet" href="../wash.css">
+<link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
+</head>
+<body class="sub-page admin-wash">
+<a class="skip" href="#main">Skip to content</a>
+<div class="banner-demo" id="demo-banner" hidden>Demo / offline mode — data stays in this browser. Connect Supabase to use live jobs.</div>
+<header class="top"><div class="wrap bar">
+<a class="logo" href="/wash/"><img class="brand-icon" src="/assets/wash/water-works-mascot.jpg" alt="" width="40" height="40">Water <b>Works</b></a>
+<nav aria-label="Main"><ul class="tabs sub-tabs">
+<li><a href="/wash/">Water Works</a></li><li><a href="/admin.html">Site admin</a></li><li><a href="/">Home</a></li>
+</ul></nav></div></header>
+<main id="main" class="panel"><div class="wrap">
+<div class="st-head"><div><p class="eyebrow">Water Works Wash and Cleaning Service · owner only</p><h1>Quote, cost, <span>and route</span></h1></div></div>
+<div id="gate" aria-live="polite"><p class="st-msg">Checking admin access…</p></div>
+<div id="app" hidden>
+<div class="admin-tabs" role="tablist" aria-label="Wash admin">
+<button role="tab" data-tab="inbox" aria-selected="true">Inbox</button>
+<button role="tab" data-tab="clients">Clients</button>
+<button role="tab" data-tab="jobs">Jobs &amp; Ledger</button>
+<button role="tab" data-tab="history">History</button>
+<button role="tab" data-tab="calendar">Calendar</button>
+<button role="tab" data-tab="map">Map</button>
+<button role="tab" data-tab="route">Route</button>
+<button role="tab" data-tab="settings">Settings</button>
+</div>
+<section id="panel" aria-live="polite"></section>
+</div>
+</div></main>
+<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · Our service is out of this world.</p><p class="fine">© 2026 Paige Industries · Water Works Wash and Cleaning Service admin · times shown in CT</p></div></footer>
+<script src="../vendor/leaflet/leaflet.js"></script>
+<script type="module">
+// Same gate as admin.html. Demo mode is available so Gary can test quoting, ledger, map, and routes before Supabase is applied.
+import { mountAdmin } from './admin-wash.js';
+import { isDemoForced } from '../store.js';
+const gate = document.getElementById('gate');
+const app = document.getElementById('app');
+const startDemo = () => {
+  localStorage.setItem('pw_force_demo', '1');
+  document.getElementById('demo-banner').hidden = false;
+  gate.hidden = true; app.hidden = false;
+  mountAdmin(app, { mode: 'demo' });
+};
+if (isDemoForced()) { startDemo(); }
+else {
+  try {
+    const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.45.4');
+    const sb = createClient('https://kjdubkeowcyuoazvpoyt.supabase.co', 'sb_publishable_NZC6vzmXDYRLnRh2vDHWAg_VCDi3FQc', { auth: { persistSession: true, autoRefreshToken: true } });
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session || session.user.is_anonymous) {
+      gate.innerHTML = '<p class="st-msg">Admins only. <a href="/">Sign in on the home page</a> with an admin account.</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>';
+      document.getElementById('demo-go').onclick = startDemo;
+    } else {
+      const { data: me, error } = await sb.rpc('admin_me');
+      if (error || !me) {
+        gate.innerHTML = '<p class="st-msg">Admins only. This account can’t use admin tools.</p><p class="st-msg"><button class="btn" type="button" id="demo-go">Open demo mode on this device</button></p>';
+        document.getElementById('demo-go').onclick = startDemo;
+      } else {
+        gate.hidden = true; app.hidden = false;
+        mountAdmin(app, { mode: 'live', sb, token: session.access_token });
+      }
+    }
+  } catch {
+    startDemo();
+  }
+}
+</script>
+</body></html>

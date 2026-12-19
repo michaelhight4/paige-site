@@ -1,0 +1,316 @@
+// Shared pressure-wash quote, cost, and margin math. Pure functions — no DOM, no network.
+export const SURFACES = ['pad', 'home', 'roof'];
+export const SERVICES = ['pressure_wash', 'soft_wash'];
+export const GRIME = ['clean', 'mild', 'dirty'];
+export const SURFACE_LABEL = { pad: 'Pad / Driveway', home: 'House / Building', roof: 'Roof' };
+export const SERVICE_LABEL = { pressure_wash: 'Pressure Wash', soft_wash: 'Soft Wash' };
+export const GRIME_LABEL = { clean: 'Clean', mild: 'Mild', dirty: 'Dirty' };
+export const STATUS_LABEL = {
+  pending_review: 'Pending review',
+  scheduled: 'Scheduled',
+  paid: 'Paid',
+  customer_contact: 'Customer Contact',
+  services_declined: 'Services Declined',
+  payment_not_collected: 'Payment Not Collected',
+  cancelled: 'Cancelled',
+};
+
+export const DEFAULT_SETTINGS = {
+  business_name: 'Water Works Wash and Cleaning Service',
+  business_short_name: 'Water Works',
+  home_base_address: 'Gulfport, MS',
+  home_lat: 30.3674,
+  home_lng: -89.0928,
+  fuel_price_per_gal: 3.15,
+  truck_mpg: 16,
+  default_labor_rate_per_hr: 0,
+  labor_enabled: false,
+  minimum_charge: 75,
+  service_id_prefix: 'PW',
+  sms_enabled: false,
+  sms_template_confirmation: 'Hi {name}, your {services} at {address} is confirmed for {date}. We will call ahead before we arrive. Reply STOP to opt out. – Water Works Wash and Cleaning Service',
+  due_repeat_months: 12,
+  owner_phone: '',
+  owner_email: 'paigehauling@gmail.com',
+  deposit_cents: 2500,
+  cash_upfront_pct: 50,
+};
+
+// Starter rates ~20–30% below typical Mississippi Gulf Coast averages. Fully editable in Settings.
+export const DEFAULT_RATES = [
+  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.12, enabled: true },
+  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.15, enabled: true },
+  { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.19, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.05, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.07, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.09, enabled: true },
+  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.14, enabled: true },
+  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.18, enabled: true },
+  { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.23, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.06, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.08, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.09, enabled: true },
+  { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.18, enabled: false },
+  { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.22, enabled: false },
+  { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.28, enabled: false },
+  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.22, enabled: true },
+  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.27, enabled: true },
+  { surface_type: 'roof', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.33, enabled: true },
+];
+
+export const DEFAULT_CHEMICALS = [
+  { id: 'sh', name: 'Sodium hypochlorite (SH)', unit: 'gal', cost_per_unit: 4.5, active: true },
+  { id: 'surf', name: 'Surfactant', unit: 'oz', cost_per_unit: 0.18, active: true },
+  { id: 'deg', name: 'Degreaser', unit: 'oz', cost_per_unit: 0.22, active: true },
+];
+
+export const DEFAULT_USAGE = [
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0.15 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0.25 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0.4 },
+  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 2 },
+  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 4 },
+  { chemical_id: 'deg', surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 6 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 0.3 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 0.45 },
+  { chemical_id: 'sh', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 0.6 },
+  { chemical_id: 'surf', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 4 },
+  { chemical_id: 'surf', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 6 },
+  { chemical_id: 'surf', surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 8 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 0.2 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 0.35 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 0.5 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', units_per_1000_sqft: 3 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', units_per_1000_sqft: 5 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', units_per_1000_sqft: 7 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 0.4 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 0.6 },
+  { chemical_id: 'sh', surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 0.85 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 5 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 7 },
+  { chemical_id: 'surf', surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 10 },
+  { chemical_id: 'sh', surface_type: 'roof', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 0.6 },
+  { chemical_id: 'sh', surface_type: 'roof', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 0.9 },
+  { chemical_id: 'sh', surface_type: 'roof', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 1.2 },
+  { chemical_id: 'surf', surface_type: 'roof', service_type: 'soft_wash', grime_level: 'clean', units_per_1000_sqft: 6 },
+  { chemical_id: 'surf', surface_type: 'roof', service_type: 'soft_wash', grime_level: 'mild', units_per_1000_sqft: 8 },
+  { chemical_id: 'surf', surface_type: 'roof', service_type: 'soft_wash', grime_level: 'dirty', units_per_1000_sqft: 12 },
+];
+
+export const money = (n) => (Math.round((Number(n) || 0) * 100) / 100);
+export const moneyFmt = (n) => money(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+export const num = (n, d = 0) => {
+  const x = Number(n);
+  return Number.isFinite(x) ? x : d;
+};
+
+export function rateKey(surface, service, grime) {
+  return `${surface}|${service}|${grime}`;
+}
+
+export function rateMap(rates) {
+  const m = new Map();
+  for (const r of rates || []) m.set(rateKey(r.surface_type, r.service_type, r.grime_level), r);
+  return m;
+}
+
+export function lookupRate(rates, surface, service, grime) {
+  const row = (rates instanceof Map ? rates : rateMap(rates)).get(rateKey(surface, service, grime));
+  if (!row || row.enabled === false) return null;
+  return num(row.rate_per_sqft, 0);
+}
+
+export function linePrice(sqft, rate, override) {
+  if (override != null && override !== '' && Number.isFinite(Number(override))) return money(override);
+  return money(num(sqft) * num(rate));
+}
+
+export function pricePerSqft(price, sqft) {
+  const s = num(sqft);
+  if (!(s > 0)) return 0;
+  return money(num(price) / s);
+}
+
+export function applyMinimum(total, minimum) {
+  const t = money(total);
+  const m = money(minimum);
+  if (t > 0 && t < m) return { total: m, minimum_applied: true, raw: t };
+  return { total: t, minimum_applied: false, raw: t };
+}
+
+export function quoteLines(surfaces, rates, minimum) {
+  const lines = [];
+  for (const s of surfaces || []) {
+    const sq = num(s.sq_ft);
+    const grime = GRIME.includes(s.grime_level) ? s.grime_level : (s.default_grime || 'mild');
+    for (const service of SERVICES) {
+      const on = service === 'pressure_wash' ? !!s.pressure_wash : !!s.soft_wash;
+      if (!on) continue;
+      const rate = lookupRate(rates, s.surface_type, service, grime);
+      if (rate == null) continue;
+      const override = service === 'pressure_wash' ? s.override_pressure : s.override_soft;
+      const locked = service === 'pressure_wash' ? s.locked_pressure_wash_price : s.locked_soft_wash_price;
+      const useLocked = s.use_locked && locked != null && locked !== '';
+      const price = useLocked ? money(locked) : linePrice(sq, rate, override);
+      lines.push({
+        surface_type: s.surface_type,
+        service_type: service,
+        sq_ft: sq,
+        grime_level: grime,
+        rate_per_sqft: useLocked ? pricePerSqft(price, sq) : rate,
+        line_total: price,
+        price_per_sqft: pricePerSqft(price, sq),
+        source: useLocked ? 'locked' : (override != null && override !== '' ? 'onsite_adjust' : 'quoted'),
+      });
+    }
+  }
+  const raw = money(lines.reduce((a, l) => a + l.line_total, 0));
+  const min = applyMinimum(raw, minimum);
+  return { lines, raw_total: raw, total: min.total, minimum_applied: min.minimum_applied };
+}
+
+export function fuelCost(roundTripMiles, mpg, pricePerGal) {
+  const miles = Math.max(0, num(roundTripMiles));
+  const m = num(mpg);
+  const gallons = m > 0 ? miles / m : 0;
+  return { gallons: money(gallons), cost: money(gallons * num(pricePerGal)) };
+}
+
+export function chemicalProjection(lines, chemicals, usage) {
+  const chemById = new Map((chemicals || []).filter((c) => c.active !== false).map((c) => [c.id, c]));
+  const breakdown = [];
+  let total = 0;
+  for (const line of lines || []) {
+    for (const u of usage || []) {
+      if (u.chemical_id && u.surface_type === line.surface_type && u.service_type === line.service_type && u.grime_level === line.grime_level) {
+        const chem = chemById.get(u.chemical_id);
+        if (!chem) continue;
+        const units = money((num(line.sq_ft) / 1000) * num(u.units_per_1000_sqft));
+        const cost = money(units * num(chem.cost_per_unit));
+        breakdown.push({ chemical_id: chem.id, name: chem.name, unit: chem.unit, units, cost, surface_type: line.surface_type, service_type: line.service_type });
+        total += cost;
+      }
+    }
+  }
+  return { breakdown, cost: money(total) };
+}
+
+export function laborCost(minutes, ratePerHr, enabled) {
+  if (!enabled) return 0;
+  return money((num(minutes) / 60) * num(ratePerHr));
+}
+
+export function costAnalysis({ lines, revenue, roundTripMiles, settings, chemicals, usage, laborMinutes }) {
+  const fuel = fuelCost(roundTripMiles, settings.truck_mpg, settings.fuel_price_per_gal);
+  const chem = chemicalProjection(lines, chemicals, usage);
+  const labor = laborCost(laborMinutes, settings.default_labor_rate_per_hr, settings.labor_enabled);
+  const totalCost = money(fuel.cost + chem.cost + labor);
+  const rev = money(revenue);
+  const profit = money(rev - totalCost);
+  const margin = rev > 0 ? money((profit / rev) * 100) : 0;
+  const travelShare = rev > 0 ? fuel.cost / rev : 0;
+  const chemShare = rev > 0 ? chem.cost / rev : 0;
+  const expenseShare = rev > 0 ? totalCost / rev : 0;
+  const flags = [];
+  if (rev > 0 && expenseShare >= 0.28) flags.push('Travel and chemical costs are eating into margin. Consider charging above the base rate.');
+  else if (rev > 0 && travelShare >= 0.12) flags.push('Round-trip fuel is a large share of this quote. Consider a travel add-on.');
+  if (rev > 0 && margin < 40) flags.push('Projected margin is under 40%. Review sq ft, grime, and mileage before locking.');
+  if (profit < 0) flags.push('Projected cost is higher than the quote. Raise the price before accepting.');
+  return {
+    round_trip_miles: money(roundTripMiles),
+    fuel_gallons: fuel.gallons,
+    projected_fuel_cost: fuel.cost,
+    projected_chem_breakdown: chem.breakdown,
+    projected_chem_cost: chem.cost,
+    projected_labor_cost: labor,
+    projected_total_cost: totalCost,
+    projected_revenue: rev,
+    projected_profit: profit,
+    projected_margin_pct: margin,
+    travel_share: money(travelShare * 100),
+    chem_share: money(chemShare * 100),
+    flags,
+    tone: profit < 0 || margin < 25 ? 'bad' : (margin < 40 || flags.length ? 'warn' : 'good'),
+  };
+}
+
+export function actualsVariance(projected, actual) {
+  const pc = money(projected?.projected_total_cost);
+  const ac = money(actual?.actual_total_cost);
+  const pp = money(projected?.projected_profit);
+  const ap = money(actual?.actual_profit);
+  const pm = money(projected?.projected_margin_pct);
+  const am = money(actual?.actual_margin_pct);
+  return {
+    variance_cost: money(ac - pc),
+    variance_profit: money(ap - pp),
+    variance_margin_pct: money(am - pm),
+  };
+}
+
+export function paymentPlan(total, paidCents, depositCents, applyDeposit) {
+  const t = money(total);
+  const paid = money((num(paidCents) + (applyDeposit ? num(depositCents) : 0)) / 100);
+  const half = money(t * 0.5);
+  return {
+    total: t,
+    half,
+    paid,
+    balance: money(Math.max(0, t - paid)),
+    min_upfront: half,
+  };
+}
+
+export function haversineMiles(aLat, aLng, bLat, bLng) {
+  const toRad = (d) => (d * Math.PI) / 180;
+  const R = 3958.8;
+  const dLat = toRad(bLat - aLat);
+  const dLng = toRad(bLng - aLng);
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) * Math.sin(dLng / 2) ** 2;
+  return money(2 * R * Math.asin(Math.min(1, Math.sqrt(s))));
+}
+
+export function roundTripMiles(home, job) {
+  if (!home || !job || home.lat == null || job.lat == null) return 0;
+  return money(haversineMiles(home.lat, home.lng, job.lat, job.lng) * 2 * 1.25);
+}
+
+export function normalizeAddress(s) {
+  return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+export function normalizePhone(s) {
+  const d = String(s || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('1')) return `+${d}`;
+  if (d.length === 10) return `+1${d}`;
+  return d ? `+${d}` : '';
+}
+
+export function last4(phone) {
+  const d = String(phone || '').replace(/\D/g, '');
+  return d.slice(-4);
+}
+
+export function newServiceId(prefix, n) {
+  const p = String(prefix || 'PW').replace(/[^A-Za-z0-9]/g, '') || 'PW';
+  return `${p}-${String(n).padStart(4, '0')}`;
+}
+
+export function canRefundDeposit(job, now = new Date()) {
+  if (!job || job.deposit_status !== 'paid') return { ok: false, reason: 'No paid deposit to refund.' };
+  const when = job.scheduled_date || job.preferred_date;
+  if (!when) return { ok: true, warn: 'No appointment date on file. Confirm the 24-hour window before refunding.' };
+  const appt = new Date(`${when}T${job.scheduled_time || '08:00'}:00`);
+  const hours = (appt.getTime() - now.getTime()) / 36e5;
+  if (hours >= 24) return { ok: true, hours };
+  return { ok: true, warn: `Appointment is ${Math.max(0, hours).toFixed(1)} hours away. Policy refunds only if canceled at least 24 hours ahead.`, hours, inside_window: true };
+}
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const ct = (t) => (t ? new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }).format(new Date(t)) + ' CT' : '—');
+export const ctDate = (t) => {
+  if (!t) return '—';
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(String(t)) ? new Date(`${t}T12:00:00-06:00`) : new Date(t);
+  return new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric' }).format(d);
+};
+export const todayCT = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
