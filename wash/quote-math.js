@@ -5,13 +5,34 @@ export const GRIME = ['clean', 'mild', 'dirty'];
 export const SURFACE_LABEL = { pad: 'Driveway & Porch Slabs', home: 'Home Exterior / Commercial', roof: 'Roof Soft Wash Cleaning' };
 export const SERVICE_LABEL = { pressure_wash: 'Classic Wash / Pressure Wash', soft_wash: 'Soft Wash / Cleaning' };
 export const PRE_ESTIMATE = {
-  serviceLowPerSqft: 125 / 1500, // $0.083/sq ft, $125 at 1,500 sq ft
-  serviceHighPerSqft: 250 / 1500, // $0.167/sq ft, $250 at 1,500 sq ft
-  packageLowPerSqft: 500 / 1500, // $0.333/sq ft, As Low As $500 at 1,500 sq ft
-  serviceFloorLow: 125,
-  serviceFloorHigh: 250,
+  padLowPerSqft: 125 / 1500, // $125 at 1,500 sq ft
+  padHighPerSqft: 250 / 1500, // $250 at 1,500 sq ft
+  homeLowPerSqft: 150 / 1500, // $0.10/sq ft, $150 at 1,500 sq ft
+  homeHighPerSqft: 250 / 1500, // $0.167/sq ft, $250 at 1,500 sq ft
+  roofLowPerSqft: 250 / 1500, // $250 at 1,500 sq ft
+  roofHighPerSqft: 350 / 1500, // $350 at 1,500 sq ft
+  addonSoftWashLowPerSqft: 60 / 1500, // $0.04/sq ft, $60 at 1,500 sq ft
+  addonSoftWashHighPerSqft: 80 / 1500, // $0.0533/sq ft, $80 at 1,500 sq ft
+  padFloorLow: 125,
+  padFloorHigh: 250,
+  homeFloorLow: 150,
+  homeFloorHigh: 250,
+  roofFloorLow: 250,
+  roofFloorHigh: 350,
+  addonSoftWashFloorLow: 60,
+  addonSoftWashFloorHigh: 80,
+  addonSoftWashCap: 200,
   packageFloor: 500,
   anchorSqft: 1500,
+};
+export const WHOLE_HOME_DISCOUNT = 0.05;
+export const WHOLE_HOME_MULTIPLIER = 1 - WHOLE_HOME_DISCOUNT;
+export const WHOLE_HOME_DISCOUNT_LABEL = 'Whole-Home Package Discount (5% off)';
+export const ADDON_SOFT_WASH_SURFACES = ['pad', 'home'];
+export const ESTIMATE_SURFACE_LABEL = {
+  pad: 'Driveway & Porch Slabs',
+  home: 'Home Exterior',
+  roof: 'Roof Soft Wash Cleaning',
 };
 export const GRIME_LABEL = { clean: 'Clean', mild: 'Mild', dirty: 'Dirty' };
 export const STATUS_LABEL = {
@@ -31,7 +52,7 @@ export const DEFAULT_SETTINGS = {
   home_lat: 30.3674,
   home_lng: -89.0928,
   fuel_price_per_gal: 3.15,
-  truck_mpg: 16,
+  truck_mpg: 8,
   default_labor_rate_per_hr: 0,
   labor_enabled: false,
   minimum_charge: 75,
@@ -50,15 +71,15 @@ export const DEFAULT_RATES = [
   { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.12, enabled: true },
   { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.15, enabled: true },
   { surface_type: 'pad', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.19, enabled: true },
-  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.05, enabled: true },
-  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.07, enabled: true },
-  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.09, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.04, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.05, enabled: true },
+  { surface_type: 'pad', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.06, enabled: true },
   { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.14, enabled: true },
   { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.18, enabled: true },
   { surface_type: 'home', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.23, enabled: true },
-  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.06, enabled: true },
-  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.08, enabled: true },
-  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.09, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'clean', rate_per_sqft: 0.04, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'mild', rate_per_sqft: 0.05, enabled: true },
+  { surface_type: 'home', service_type: 'soft_wash', grime_level: 'dirty', rate_per_sqft: 0.06, enabled: true },
   { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'clean', rate_per_sqft: 0.18, enabled: false },
   { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'mild', rate_per_sqft: 0.22, enabled: false },
   { surface_type: 'roof', service_type: 'pressure_wash', grime_level: 'dirty', rate_per_sqft: 0.28, enabled: false },
@@ -144,52 +165,141 @@ export function moneyRange(low, high) {
   return `$${Math.round(low)} – $${Math.round(high)}`;
 }
 
-export function preEstimateService(sqft) {
+function rangedEstimate(sqft, lowPer, highPer, floorLow, floorHigh, cap) {
   const sq = Math.max(0, num(sqft));
-  const rawLow = sq * PRE_ESTIMATE.serviceLowPerSqft;
-  const rawHigh = sq * PRE_ESTIMATE.serviceHighPerSqft;
-  return {
-    low: Math.max(PRE_ESTIMATE.serviceFloorLow, Math.round(rawLow)),
-    high: Math.max(PRE_ESTIMATE.serviceFloorHigh, Math.round(rawHigh)),
-  };
+  let low = Math.max(floorLow, Math.round(sq * lowPer));
+  let high = Math.max(floorHigh, Math.round(sq * highPer));
+  if (cap != null) {
+    low = Math.min(cap, low);
+    high = Math.min(cap, high);
+  }
+  return { low, high: Math.max(low, high) };
+}
+
+export function preEstimateService(sqft, surface = 'pad') {
+  if (surface === 'roof') {
+    return rangedEstimate(sqft, PRE_ESTIMATE.roofLowPerSqft, PRE_ESTIMATE.roofHighPerSqft, PRE_ESTIMATE.roofFloorLow, PRE_ESTIMATE.roofFloorHigh);
+  }
+  if (surface === 'home') {
+    return rangedEstimate(sqft, PRE_ESTIMATE.homeLowPerSqft, PRE_ESTIMATE.homeHighPerSqft, PRE_ESTIMATE.homeFloorLow, PRE_ESTIMATE.homeFloorHigh);
+  }
+  return rangedEstimate(sqft, PRE_ESTIMATE.padLowPerSqft, PRE_ESTIMATE.padHighPerSqft, PRE_ESTIMATE.padFloorLow, PRE_ESTIMATE.padFloorHigh);
+}
+
+export function preEstimateAddonSoftWash(sqft) {
+  return rangedEstimate(
+    sqft,
+    PRE_ESTIMATE.addonSoftWashLowPerSqft,
+    PRE_ESTIMATE.addonSoftWashHighPerSqft,
+    PRE_ESTIMATE.addonSoftWashFloorLow,
+    PRE_ESTIMATE.addonSoftWashFloorHigh,
+    PRE_ESTIMATE.addonSoftWashCap,
+  );
+}
+
+export function hasClassicWash(services) {
+  return (services || []).some((s) => s.pressure_wash && s.surface_type !== 'roof');
+}
+
+export function hasWholeHomeCore(services) {
+  const list = services || [];
+  const pad = list.find((s) => s.surface_type === 'pad');
+  const home = list.find((s) => s.surface_type === 'home');
+  const roof = list.find((s) => s.surface_type === 'roof');
+  return !!(pad?.pressure_wash && home?.pressure_wash && roof?.soft_wash);
+}
+
+export function wholeHomeApplies(services, wholeHome = false) {
+  return !!wholeHome || hasWholeHomeCore(services);
+}
+
+export function softWashIsAddon(surface, services, wholeHome = false) {
+  if (!ADDON_SOFT_WASH_SURFACES.includes(surface)) return false;
+  return wholeHomeApplies(services, wholeHome) || hasClassicWash(services);
+}
+
+export function previewServiceRange(sqft, surface, service, services, wholeHome = false) {
+  if (service === 'soft_wash' && softWashIsAddon(surface, services, wholeHome)) {
+    return preEstimateAddonSoftWash(sqft);
+  }
+  return preEstimateService(sqft, surface);
+}
+
+function estimateLineLabel(surface, service, addon) {
+  if (surface === 'roof') return ESTIMATE_SURFACE_LABEL.roof;
+  const surfaceLabel = ESTIMATE_SURFACE_LABEL[surface] || SURFACE_LABEL[surface] || surface;
+  const serviceLabel = service === 'pressure_wash' ? SERVICE_LABEL.pressure_wash : SERVICE_LABEL.soft_wash;
+  return `${surfaceLabel}: ${serviceLabel}${addon ? ' (Add-On)' : ''}`;
+}
+
+function pushServiceLine(lines, sq, surface, service, services, wholeHome) {
+  const addon = service === 'soft_wash' && softWashIsAddon(surface, services, wholeHome);
+  const range = addon ? preEstimateAddonSoftWash(sq) : preEstimateService(sq, surface);
+  lines.push({
+    key: `${surface}-${service === 'pressure_wash' ? 'wash' : 'clean'}`,
+    surface_type: surface,
+    service_type: service,
+    label: estimateLineLabel(surface, service, addon),
+    addon,
+    ...range,
+  });
+}
+
+function sumLines(lines) {
+  return (lines || []).reduce((acc, line) => ({
+    low: money(acc.low + line.low),
+    high: money(acc.high + line.high),
+  }), { low: 0, high: 0 });
 }
 
 export function preEstimatePackage(sqft) {
-  const sq = Math.max(0, num(sqft));
-  const low = Math.max(PRE_ESTIMATE.packageFloor, Math.round(sq * PRE_ESTIMATE.packageLowPerSqft));
-  const high = Math.max(low, Math.round(sq * PRE_ESTIMATE.serviceHighPerSqft * 3));
-  return { low, high };
+  return buildPreEstimate(sqft, [
+    { surface_type: 'pad', pressure_wash: true, soft_wash: false },
+    { surface_type: 'home', pressure_wash: true, soft_wash: false },
+    { surface_type: 'roof', pressure_wash: false, soft_wash: true },
+  ], true).combined;
 }
 
 export function buildPreEstimate(sqft, services, wholeHome = false) {
   const sq = Math.max(0, num(sqft));
+  const packageOn = wholeHomeApplies(services, wholeHome);
   const lines = [];
-  if (wholeHome) {
-    const pack = preEstimatePackage(sq);
-    lines.push({ key: 'whole_home', label: 'Whole-Home Package', ...pack });
-  }
-  for (const s of services || []) {
-    if (s.pressure_wash && s.surface_type !== 'roof') {
-      lines.push({
-        key: `${s.surface_type}-wash`,
-        label: `${SURFACE_LABEL[s.surface_type] || s.surface_type}: ${SERVICE_LABEL.pressure_wash}`,
-        ...preEstimateService(sq),
-      });
+  if (packageOn) {
+    pushServiceLine(lines, sq, 'pad', 'pressure_wash', services, true);
+    pushServiceLine(lines, sq, 'home', 'pressure_wash', services, true);
+    pushServiceLine(lines, sq, 'roof', 'soft_wash', services, true);
+    for (const s of services || []) {
+      if (s.soft_wash && ADDON_SOFT_WASH_SURFACES.includes(s.surface_type)) {
+        pushServiceLine(lines, sq, s.surface_type, 'soft_wash', services, true);
+      }
     }
-    if (s.soft_wash) {
-      lines.push({
-        key: `${s.surface_type}-clean`,
-        label: `${SURFACE_LABEL[s.surface_type] || s.surface_type}: ${SERVICE_LABEL.soft_wash}`,
-        ...preEstimateService(sq),
-      });
+  } else {
+    for (const s of services || []) {
+      if (s.pressure_wash && s.surface_type !== 'roof') {
+        pushServiceLine(lines, sq, s.surface_type, 'pressure_wash', services, false);
+      }
+      if (s.soft_wash) {
+        pushServiceLine(lines, sq, s.surface_type, 'soft_wash', services, false);
+      }
     }
   }
-  const serviceLines = lines.filter((l) => l.key !== 'whole_home');
-  const pack = lines.find((l) => l.key === 'whole_home');
-  const combined = pack
-    ? { low: pack.low, high: pack.high }
-    : serviceLines.reduce((acc, line) => ({ low: acc.low + line.low, high: acc.high + line.high }), { low: 0, high: 0 });
-  return { sqft: sq, lines, combined, wholeHome: !!wholeHome };
+  const subtotal = sumLines(lines);
+  const discount = packageOn
+    ? { low: money(subtotal.low * WHOLE_HOME_DISCOUNT), high: money(subtotal.high * WHOLE_HOME_DISCOUNT) }
+    : { low: 0, high: 0 };
+  const combined = packageOn
+    ? { low: money(subtotal.low * WHOLE_HOME_MULTIPLIER), high: money(subtotal.high * WHOLE_HOME_MULTIPLIER) }
+    : subtotal;
+  return {
+    sqft: sq,
+    lines,
+    subtotal,
+    discount,
+    discountApplied: packageOn,
+    discountLabel: packageOn ? WHOLE_HOME_DISCOUNT_LABEL : '',
+    combined,
+    wholeHome: packageOn,
+  };
 }
 
 export function applyMinimum(total, minimum) {
