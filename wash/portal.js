@@ -1,6 +1,7 @@
 import { STRIPE_PUBLISHABLE_KEY, TOS_VERSION, BUSINESS_NAME, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
-import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange, previewServiceRange } from './quote-math.js?v=7';
-import { isDemoForced, portalCall, setupIntentCall, accountCall } from './store.js?v=7';
+import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange, previewServiceRange } from './quote-math.js?v=8';
+import { isDemoForced, portalCall, setupIntentCall, accountCall } from './store.js?v=8';
+import { lookupProperty, hasPropertyIntel, MIN_LOOKUP_CHARS } from './property-lookup.js?v=8';
 import { mountSpaceBackground } from './space-bg.js';
 
 mountSpaceBackground(document.getElementById('space-bg'));
@@ -18,6 +19,10 @@ let stripeReady = false;
 let sb = null;
 let session = null;
 let account = null;
+let propertyIntel = null;
+let propertyIntelAddress = '';
+let propertyLookupTimer = 0;
+let propertyLookupSeq = 0;
 
 function accessToken() {
   return session?.access_token || '';
@@ -548,7 +553,74 @@ $('lookup').addEventListener('submit', async (e) => {
   }
 });
 
-$('sqft')?.addEventListener('input', renderEstimate);
+function hideSqftChip() {
+  const chip = $('sqft-chip');
+  if (chip) chip.hidden = true;
+}
+
+function showSqftChip(intel) {
+  const chip = $('sqft-chip');
+  if (!chip) return;
+  const sq = Number(intel?.projected_home_sqft);
+  if (!(sq > 0) || String($('sqft')?.value || '').trim()) {
+    chip.hidden = true;
+    return;
+  }
+  chip.hidden = false;
+  chip.textContent = `Public record footprint: ~${Math.round(sq).toLocaleString('en-US')} sq ft — Use this`;
+}
+
+async function runPropertyLookup() {
+  const address = ($('address')?.value || '').trim();
+  if (address.length < MIN_LOOKUP_CHARS) {
+    propertyIntel = null;
+    propertyIntelAddress = '';
+    hideSqftChip();
+    return;
+  }
+  if (propertyIntel && propertyIntelAddress === address && hasPropertyIntel(propertyIntel)) {
+    showSqftChip(propertyIntel);
+    return;
+  }
+  const seq = ++propertyLookupSeq;
+  try {
+    const intel = await lookupProperty(address, { demoFallback: isDemoForced() });
+    if (seq !== propertyLookupSeq) return;
+    propertyIntel = intel;
+    propertyIntelAddress = address;
+    showSqftChip(intel);
+  } catch {
+    if (seq !== propertyLookupSeq) return;
+    propertyIntel = null;
+    propertyIntelAddress = '';
+    hideSqftChip();
+  }
+}
+
+function schedulePropertyLookup() {
+  clearTimeout(propertyLookupTimer);
+  propertyLookupTimer = setTimeout(() => { runPropertyLookup(); }, 350);
+}
+
+$('address')?.addEventListener('blur', schedulePropertyLookup);
+$('address')?.addEventListener('input', () => {
+  const address = ($('address')?.value || '').trim();
+  if (propertyIntelAddress && address !== propertyIntelAddress) {
+    propertyIntel = null;
+    hideSqftChip();
+  }
+});
+$('sqft-chip')?.addEventListener('click', () => {
+  const sq = Number(propertyIntel?.projected_home_sqft);
+  if (!(sq > 0) || String($('sqft')?.value || '').trim()) return;
+  $('sqft').value = String(Math.round(sq));
+  hideSqftChip();
+  renderEstimate();
+});
+$('sqft')?.addEventListener('input', () => {
+  if (String($('sqft')?.value || '').trim()) hideSqftChip();
+  renderEstimate();
+});
 $('whole-home')?.addEventListener('change', () => {
   if ($('whole-home').checked) {
     document.querySelectorAll('[data-s="pad"][data-v="pressure_wash"], [data-s="home"][data-v="pressure_wash"], [data-s="roof"][data-v="soft_wash"]').forEach((el) => { el.checked = true; });
@@ -582,6 +654,9 @@ $('book-form').addEventListener('submit', async (e) => {
     const quoted = isRepeatBooking() ? lockedTotal() : 0;
     const est = currentEstimate();
     const noteBits = [$('notes').value.trim(), estimateNote(est)].filter(Boolean);
+    if ((!propertyIntel || propertyIntelAddress !== address) && address.length >= MIN_LOOKUP_CHARS) {
+      await runPropertyLookup();
+    }
     const res = await portalCall('submit_request', {
       request_type: isRepeatBooking() ? 'repeat_booking' : 'on_site_quote',
       service_id: lookup?.service_id || null,
@@ -591,6 +666,7 @@ $('book-form').addEventListener('submit', async (e) => {
       pay_in_cash: payMethod() === 'cash', quoted_total: quoted, card_on_file: !!card.stripe_payment_method_id,
       deposit_paid_cents: card.deposit_paid_cents || 0, payment_intent_id: card.payment_intent_id || null,
       tos_accepted: true, tos_signature_name: tosName, tos_accepted_at: new Date().toISOString(), tos_version: TOS_VERSION,
+      property_intel: hasPropertyIntel(propertyIntel) && propertyIntelAddress === address ? propertyIntel : null,
       ...card,
     }, accessToken());
     if (!res.ok) throw new Error(res.error || 'Could not save the booking.');

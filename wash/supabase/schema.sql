@@ -74,6 +74,7 @@ create table if not exists public.pw_clients (
   card_last4 text,
   card_exp_month int,
   card_exp_year int,
+  property_intel jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -134,6 +135,7 @@ create table if not exists public.pw_jobs (
   sms_confirmation_sent_at timestamptz,
   sms_sid text,
   sms_status text,
+  property_intel jsonb,
   owner_notified_at timestamptz,
   canceled_at timestamptz,
   completed_at timestamptz,
