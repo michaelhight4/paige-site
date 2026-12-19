@@ -31,6 +31,7 @@ A booking cannot be submitted until the customer checks the Terms box and types 
    - `pw-charge-onsite`
    - `pw-sms`
    - `pw-geo`
+   - `pw-property-lookup`
 3. Set function secrets:
    - `PW_STRIPE_SECRET_KEY` (or `STRIPE_SECRET_KEY`)
    - `PW_STRIPE_PUBLISHABLE_KEY`
@@ -45,5 +46,5 @@ python3 -m http.server 8080
 # open http://127.0.0.1:8080/wash/
 # open http://127.0.0.1:8080/wash/book.html?demo=1
 # open http://127.0.0.1:8080/wash/admin/?demo=1
-node --test tests/pw_quote_math.test.mjs tests/pw_tos.test.mjs tests/pw_wash_pages.test.mjs
+node --test tests/pw_*.test.mjs
 ```

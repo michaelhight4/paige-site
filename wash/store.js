@@ -6,8 +6,9 @@ import {
 } from './quote-math.js';
 import { FUNCTIONS_BASE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, STRIPE_PUBLISHABLE_KEY } from './config.js';
 import { regionOf } from './route-math.js';
+import { demoPropertyIntel } from './property-lookup.js';
 
-const KEY = 'pw_demo_v1';
+const KEY = 'pw_demo_v2';
 
 const CITY = {
   gulfport: { lat: 30.3674, lng: -89.0928 },
@@ -62,9 +63,12 @@ function seed() {
   jobs[2].service_id = null;
   jobs[2].req_name = 'Dana Brooks';
   jobs[2].req_phone = '+12285550177';
-  jobs[2].req_address = '220 Government St, Gulfport, MS';
+  jobs[2].req_address = '1512 45th Ave, Gulfport, MS';
   jobs[2].preferred_date = today;
   jobs[2].tos_signature_name = 'Dana Brooks';
+  jobs[0].property_intel = demoPropertyIntel(clients[0].address);
+  jobs[1].property_intel = null;
+  jobs[2].property_intel = null;
   return {
     settings: { ...DEFAULT_SETTINGS },
     rates: DEFAULT_RATES.map((r) => ({ ...r })),
@@ -281,6 +285,7 @@ function demoPortal(action, payload) {
       tos_accepted_at: payload.tos_accepted_at || null, tos_version: payload.tos_version || null,
       tos_signature_name: payload.tos_signature_name || null,
       inspection_notes: '', preexisting_damage_flags: [],
+      property_intel: payload.property_intel && typeof payload.property_intel === 'object' ? payload.property_intel : null,
       created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
     };
     if (payload.service_id) {

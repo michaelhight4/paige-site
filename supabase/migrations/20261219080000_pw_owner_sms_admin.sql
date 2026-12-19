@@ -180,7 +180,7 @@ begin
       req_services, req_notes, preferred_date, scheduled_date, scheduled_time, status,
       baseline_quote, baseline_frozen_at, quoted_total, adjusted_total, amount_paid_cents,
       balance_due_cents, payment_method, pay_in_cash, deposit_amount_cents, deposit_status,
-      apply_deposit_to_balance, inspection_notes, preexisting_damage_flags
+      apply_deposit_to_balance, inspection_notes, preexisting_damage_flags, property_intel
     ) values (
       coalesce(jid, gen_random_uuid()),
       nullif(p->>'client_id', '')::uuid,
@@ -205,7 +205,8 @@ begin
       coalesce(p->>'deposit_status', 'not_required'),
       coalesce((p->>'apply_deposit_to_balance')::boolean, true),
       p->>'inspection_notes',
-      coalesce(p->'preexisting_damage_flags', '[]'::jsonb)
+      coalesce(p->'preexisting_damage_flags', '[]'::jsonb),
+      p->'property_intel'
     ) returning * into rec;
   else
     update public.pw_jobs set
@@ -233,6 +234,7 @@ begin
       apply_deposit_to_balance = coalesce((p->>'apply_deposit_to_balance')::boolean, apply_deposit_to_balance),
       inspection_notes = coalesce(p->>'inspection_notes', inspection_notes),
       preexisting_damage_flags = coalesce(p->'preexisting_damage_flags', preexisting_damage_flags),
+      property_intel = case when p ? 'property_intel' then p->'property_intel' else property_intel end,
       updated_at = now()
     where id = jid
     returning * into rec;

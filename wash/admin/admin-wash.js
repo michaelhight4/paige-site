@@ -1,9 +1,12 @@
 import {
   esc, ct, ctDate, moneyFmt, todayCT, SURFACES, SERVICES, GRIME, SURFACE_LABEL, SERVICE_LABEL, GRIME_LABEL, STATUS_LABEL,
   quoteLines, costAnalysis, canRefundDeposit, paymentPlan, normalizeAddress,
-} from '../quote-math.js';
-import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js';
+} from '../quote-math.js?v=8';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=8';
 import { buildManifest, regionOf } from '../route-math.js';
+import {
+  lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
+} from '../property-lookup.js?v=8';
 
 export async function mountAdmin(root, opts) {
   const api = opts.mode === 'demo' ? demoApi() : await createLiveApi(opts);
@@ -24,8 +27,59 @@ export async function mountAdmin(root, opts) {
   }
 
   const RENDER = { inbox, clients, jobs, history, calendar, map: mapView, route, settings };
+  let quickIntel = null;
 
   function db() { return api.data(); }
+
+  function bindQuickQuote() {
+    const form = root.querySelector('#quick-quote-form');
+    const input = root.querySelector('#qq-address');
+    const err = root.querySelector('#qq-err');
+    const out = root.querySelector('#qq-results');
+    if (!form || !input || !out) return;
+    const run = async () => {
+      err.textContent = '';
+      const address = input.value.trim();
+      if (address.length < MIN_LOOKUP_CHARS) {
+        err.textContent = 'Enter a street address to look up.';
+        return;
+      }
+      const btn = root.querySelector('#qq-go');
+      if (btn) btn.disabled = true;
+      out.hidden = false;
+      out.innerHTML = '<p class="hint">Looking up public records…</p>';
+      try {
+        quickIntel = await lookupProperty(address, { demoFallback: api.mode === 'demo' });
+        const sq = quickIntel.projected_home_sqft || '';
+        out.innerHTML = `${propertyIntelHtml(quickIntel)}${phoneQuoteHtml(sq, quickIntel, db().settings)}`;
+        bindQuickSqft();
+      } catch (e) {
+        quickIntel = null;
+        out.hidden = true;
+        err.textContent = e.message || 'Property lookup failed.';
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    };
+    form.onsubmit = (e) => { e.preventDefault(); run(); };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); run(); }
+    });
+  }
+
+  function bindQuickSqft() {
+    const inp = root.querySelector('#qq-sqft');
+    if (!inp) return;
+    inp.oninput = () => {
+      const box = root.querySelector('#qq-results .phone-quote');
+      if (!box || !quickIntel) return;
+      const wrap = document.createElement('div');
+      wrap.innerHTML = phoneQuoteHtml(inp.value, quickIntel, db().settings);
+      box.replaceWith(wrap.firstElementChild);
+      bindQuickSqft();
+      root.querySelector('#qq-sqft')?.focus();
+    };
+  }
 
   function inbox() {
     const rows = api.jobs().filter((j) => j.status === 'pending_review');
@@ -43,6 +97,7 @@ export async function mountAdmin(root, opts) {
       ${esc(svcText(j.req_services))}<br>
       ${j.req_notes ? `${esc(j.req_notes)}<br>` : ''}
       ${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))}` : 'Waiver not signed'}</p>${cash}${card}${dep}
+      ${jobIntelBlock(j)}
       <div class="actions">
         <button class="btn sm" data-open="${esc(j.id)}">Open in Quote Engine</button>
         <button class="btn sm" data-accept="${esc(j.id)}">Accept &amp; Lock In</button>
@@ -55,6 +110,30 @@ export async function mountAdmin(root, opts) {
     panel.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => openQuote(b.dataset.open));
     panel.querySelectorAll('[data-accept]').forEach((b) => b.onclick = () => acceptJob(b.dataset.accept));
     panel.querySelectorAll('[data-decline]').forEach((b) => b.onclick = () => setStatus(b.dataset.decline, 'services_declined', 'Declined from inbox'));
+    bindLookups();
+  }
+
+  function bindLookups() {
+    panel.querySelectorAll('[data-lookup]').forEach((b) => {
+      b.onclick = () => lookupJobProperty(b.dataset.lookup, b);
+    });
+  }
+
+  async function lookupJobProperty(id, btn) {
+    const job = api.job(id);
+    const err = panel.querySelector(`[data-lookup-err="${id}"]`);
+    if (!job) return;
+    if (btn) btn.disabled = true;
+    if (err) err.textContent = '';
+    try {
+      const intel = await lookupProperty(job.req_address, { demoFallback: api.mode === 'demo' });
+      job.property_intel = intel;
+      await api.saveJob(job);
+      show(tab);
+    } catch (e) {
+      if (err) err.textContent = e.message || 'Property lookup failed.';
+      if (btn) btn.disabled = false;
+    }
   }
 
   function svcText(list) {
@@ -286,6 +365,7 @@ export async function mountAdmin(root, opts) {
     panel.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => saveActuals(b.dataset.act));
     panel.querySelectorAll('[data-ref]').forEach((b) => b.onclick = () => charge(api.job(b.dataset.ref), 'refund'));
     panel.querySelectorAll('[data-insp-save]').forEach((b) => b.onclick = () => saveInspection(b.dataset.inspSave));
+    bindLookups();
   }
 
   async function saveInspection(id) {
@@ -302,6 +382,7 @@ export async function mountAdmin(root, opts) {
     return `<article class="jobcard"><h3>${esc(j.req_name)} · ${esc(STATUS_LABEL[j.status] || j.status)}</h3>
       <p class="meta">${esc(j.req_address)} · ${esc(ctDate(j.scheduled_date || j.preferred_date))} · quoted ${moneyFmt(j.quoted_total || 0)}
       ${j.baseline_frozen_at ? ' · baseline frozen ' + esc(ct(j.baseline_frozen_at)) : ''}</p>
+      ${jobIntelBlock(j)}
       ${j.pay_in_cash ? '<span class="badge cash">Collect 50% Cash Upfront</span>' : ''}
       <p class="hint">${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))} · ${esc(j.tos_version || '')}` : 'Waiver not signed'}</p>
       ${base ? `<p class="hint">Frozen baseline: ${(base.lines || []).map((l) => `${esc(SURFACE_LABEL[l.surface_type])} ${esc(SERVICE_LABEL[l.service_type])} ${moneyFmt(l.line_total)}`).join(' · ')} · total ${moneyFmt(base.total)}</p>` : ''}
@@ -517,5 +598,6 @@ export async function mountAdmin(root, opts) {
     panel.querySelector('#reset-d').onclick = () => { api.reset(); settings(); };
   }
 
+  bindQuickQuote();
   show('inbox');
 }
