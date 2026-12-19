@@ -15,6 +15,11 @@ assert.match(html, /https:\/\/teammegabite\.com\/booking-calendar\//);
 assert.match(html, /captain@teammegabite\.com/);
 assert.match(html, /© 2009 - 2026 MEGA-BITE FISHING CHARTERS, LLC\./);
 assert.match(html, /Biloxi Fishing Charters — Inshore, Offshore &amp; Red Snapper Fishing/);
+assert.match(html, /class="hero-logo"/);
+assert.match(html, /assets\/mega-bite-logo\.png/);
+assert.match(css, /\.hero-logo \{/);
+assert.match(css, /padding: 152px 0 18px/);
+assert.match(css, /min-height: calc\(100svh - var\(--header-h\) - var\(--bar-h\)\)/);
 assert.match(html, /Now Booking 2027 Fishing Trips &amp; Red Snapper/);
 assert.match(html, /Trips Starting at \$575/);
 
@@ -124,12 +129,18 @@ function walkPreview(dir, files = []) {
 }
 
 const previewRoot = decodeURIComponent(new URL('../preview/megabite-k7p4/', import.meta.url).pathname);
+const logoPng = readFileSync(new URL('../preview/megabite-k7p4/assets/mega-bite-logo.png', import.meta.url));
+assert.equal(logoPng.subarray(0, 8).toString('binary'), '\x89PNG\r\n\x1a\n');
+assert.ok(logoPng.length > 200000, 'hero logo should be a high-resolution PNG');
+
 for (const file of walkPreview(previewRoot)) {
+  if (!/\.(html|css|js)$/i.test(file)) continue;
   const text = readFileSync(file, 'utf8');
   assert.doesNotMatch(text, /Dustin/i, `${file} must not mention Dustin`);
   assert.doesNotMatch(text, /Ewing/i, `${file} must not mention Ewing`);
   if (file.endsWith('.html')) {
     assert.match(text, /<meta name="robots" content="noindex, nofollow, noarchive">/);
+    assert.match(text, /mega-bite-logo\.png/);
   }
 }
 
