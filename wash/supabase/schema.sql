@@ -246,7 +246,12 @@ begin
     'clients', (select coalesce(jsonb_agg(to_jsonb(c) || jsonb_build_object('surfaces', (
         select coalesce(jsonb_agg(to_jsonb(s)), '[]'::jsonb) from public.pw_client_surfaces s where s.client_id = c.id
       ))), '[]'::jsonb) from public.pw_clients c),
-    'jobs', (select coalesce(jsonb_agg(to_jsonb(j) order by j.created_at desc), '[]'::jsonb) from public.pw_jobs j)
+    'jobs', (select coalesce(jsonb_agg(
+        to_jsonb(j) || jsonb_build_object(
+          'actuals', (select to_jsonb(a) from public.pw_job_actuals a where a.job_id = j.id)
+        )
+        order by j.created_at desc
+      ), '[]'::jsonb) from public.pw_jobs j)
   );
 end $$;
 
@@ -256,6 +261,8 @@ begin
   perform public.pw_need_admin();
   update public.pw_settings set
     home_base_address = coalesce(p->>'home_base_address', home_base_address),
+    home_lat = coalesce((p->>'home_lat')::double precision, home_lat),
+    home_lng = coalesce((p->>'home_lng')::double precision, home_lng),
     fuel_price_per_gal = coalesce((p->>'fuel_price_per_gal')::numeric, fuel_price_per_gal),
     truck_mpg = coalesce((p->>'truck_mpg')::numeric, truck_mpg),
     minimum_charge = coalesce((p->>'minimum_charge')::numeric, minimum_charge),
@@ -320,6 +327,23 @@ insert into public.pw_chemicals (id, name, unit, cost_per_unit, active) values
   ('surf','Surfactant','oz',0.18,true),
   ('deg','Degreaser','oz',0.22,true)
 on conflict do nothing;
+
+create table if not exists public.pw_expenses (
+  id uuid primary key default gen_random_uuid(),
+  category text not null check (category in ('gas', 'repairs', 'tools', 'chemicals', 'other')),
+  amount_cents integer not null check (amount_cents >= 0),
+  card_used text not null default '',
+  notes text not null default '',
+  expense_at timestamptz not null default now(),
+  created_at timestamptz not null default now(),
+  created_by uuid references auth.users(id)
+);
+alter table public.pw_expenses enable row level security;
+drop policy if exists pw_expenses_admin_all on public.pw_expenses;
+create policy pw_expenses_admin_all on public.pw_expenses for all to authenticated
+  using (exists (select 1 from public.admins a where a.user_id = auth.uid()))
+  with check (exists (select 1 from public.admins a where a.user_id = auth.uid()));
+grant select, insert, update, delete on public.pw_expenses to authenticated;
 
 insert into public.pw_chemical_usage (chemical_id, surface_type, service_type, grime_level, units_per_1000_sqft) values
   ('sh','pad','pressure_wash','clean',0.15), ('sh','pad','pressure_wash','mild',0.25), ('sh','pad','pressure_wash','dirty',0.40),

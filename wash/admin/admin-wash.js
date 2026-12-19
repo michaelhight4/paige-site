@@ -2,12 +2,14 @@ import {
   esc, ct, ctDate, moneyFmt, todayCT, SURFACES, SERVICES, GRIME, SURFACE_LABEL, SERVICE_LABEL, GRIME_LABEL, STATUS_LABEL,
   quoteLines, costAnalysis, canRefundDeposit, paymentPlan, normalizeAddress, roundTripMiles,
   WHOLE_HOME_DISCOUNT_LABEL, jobBalanceDueCents, jobHasPaidAmount, jobPaidCents, nextFridayDate, isCompletedUnpaidJob, formatAccountDate,
-} from '../quote-math.js?v=11';
-import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=11';
+  EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, yearExpenseRollup, yearMileageRollup, dollarsToCents,
+  expensesYearCsv, mileageYearCsv, MONTH_LABELS, chicagoYear, IRS_MILEAGE_RATE,
+} from '../quote-math.js?v=12';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=12';
 import { buildManifest, regionOf } from '../route-math.js';
 import {
   lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
-} from '../property-lookup.js?v=11';
+} from '../property-lookup.js?v=12';
 
 export async function mountAdmin(root, opts) {
   const api = opts.mode === 'demo' ? demoApi() : await createLiveApi(opts);
@@ -19,6 +21,9 @@ export async function mountAdmin(root, opts) {
   let calMonth = todayCT().slice(0, 7);
   let calDay = todayCT();
   let map;
+  let expenseYear = Number(todayCT().slice(0, 4));
+  let expenseFilter = 'all';
+  let homeGeo = null;
 
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
   function show(id) {
@@ -27,7 +32,7 @@ export async function mountAdmin(root, opts) {
     RENDER[id]();
   }
 
-  const RENDER = { inbox, clients, jobs, history, calendar, map: mapView, route, settings };
+  const RENDER = { inbox, clients, jobs, history, calendar, map: mapView, route, expenses, settings };
   let quickIntel = null;
 
   function db() { return api.data(); }
@@ -876,11 +881,182 @@ export async function mountAdmin(root, opts) {
     };
   }
 
+  function localDateTimeValue(d = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+
+  function downloadCsv(filename, csv) {
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = filename;
+    a.click();
+  }
+
+  function yearChoices() {
+    const years = new Set([Number(todayCT().slice(0, 4)), expenseYear]);
+    for (const j of api.jobs()) {
+      const y = chicagoYear(j.scheduled_date || j.preferred_date || j.paid_at || j.completed_at);
+      if (y) years.add(y);
+    }
+    for (const e of api.expenses()) {
+      const y = chicagoYear(e.expense_at);
+      if (y) years.add(y);
+    }
+    return [...years].sort((a, b) => b - a);
+  }
+
+  function expenses() {
+    const year = expenseYear;
+    const allExpenses = api.expenses();
+    const rollup = yearExpenseRollup({ jobs: api.jobs(), expenses: allExpenses, year });
+    const mileage = yearMileageRollup({ jobs: api.jobs(), clients: api.clients(), settings: db().settings, year });
+    const ledger = allExpenses
+      .filter((e) => chicagoYear(e.expense_at) === year)
+      .filter((e) => expenseFilter === 'all' || e.category === expenseFilter)
+      .sort((a, b) => String(b.expense_at).localeCompare(String(a.expense_at)));
+    const home = db().settings.home_base_address || 'Home base';
+    panel.innerHTML = `<h2>Expenses &amp; Year Breakdown</h2>
+      <div class="year-bar">
+        <div class="f"><label for="exp-year">Year</label>
+          <select id="exp-year">${yearChoices().map((y) => `<option value="${y}" ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select>
+        </div>
+        <div class="actions">
+          <button class="btn sm" id="exp-csv" type="button">Export Year CSV</button>
+          <button class="btn ghost sm" id="mile-csv" type="button">Export Mileage Log CSV</button>
+        </div>
+      </div>
+      <div class="cards">
+        <div class="sc"><b>${moneyFmt(rollup.grossRevenue)}</b><span>Gross Revenue Collected</span></div>
+        <div class="sc"><b>${moneyFmt(rollup.stripeFees)}</b><span>Estimated Stripe Fees</span></div>
+        <div class="sc"><b>${moneyFmt(rollup.totalExpenses)}</b><span>Logged Business Expenses</span></div>
+        <div class="sc"><b>${moneyFmt(rollup.netProfit)}</b><span>True Net Profit</span></div>
+        <div class="sc"><b>${esc(String(rollup.marginPct))}%</b><span>Net margin</span></div>
+      </div>
+      <p class="hint">True Net Profit = Gross Revenue − Stripe Fees − Logged Business Expenses. Mileage is tracked separately for tax prep.</p>
+      <div class="cost year-cost">
+        <div class="rowline"><span>Gas</span><b>${moneyFmt(rollup.byCategory.gas)}</b></div>
+        <div class="rowline"><span>Repairs</span><b>${moneyFmt(rollup.byCategory.repairs)}</b></div>
+        <div class="rowline"><span>Tools</span><b>${moneyFmt(rollup.byCategory.tools)}</b></div>
+        <div class="rowline"><span>Chemicals</span><b>${moneyFmt(rollup.byCategory.chemicals)}</b></div>
+        <div class="rowline"><span>Other</span><b>${moneyFmt(rollup.byCategory.other)}</b></div>
+        <div class="rowline"><span>Total Expenses</span><b>${moneyFmt(rollup.totalExpenses)}</b></div>
+      </div>
+      <h3>Monthly expenses</h3>
+      <table class="rates"><thead><tr><th>Month</th><th>Logged expenses</th></tr></thead><tbody>
+        ${MONTH_LABELS.map((label, i) => `<tr><td>${label}</td><td>${moneyFmt(rollup.monthly[i + 1] || 0)}</td></tr>`).join('')}
+      </tbody></table>
+      <h3>Year Mileage Summary</h3>
+      <div class="cards">
+        <div class="sc"><b>${esc(String(mileage.totalMiles))}</b><span>Total Business Miles</span></div>
+        <div class="sc"><b>${esc(String(mileage.gallons))} gal</b><span>Estimated Fuel Used at ${esc(String(mileage.mpg))} MPG</span></div>
+        <div class="sc"><b>${moneyFmt(mileage.irsDeduction)}</b><span>Estimated IRS Mileage Deduction at $${IRS_MILEAGE_RATE.toFixed(2)}/mi</span></div>
+      </div>
+      <p class="hint">IRS amount is an estimate for tax prep, using $${IRS_MILEAGE_RATE.toFixed(2)} per business mile. Round-trip miles are Home Base → Job Address → Home Base from ${esc(home)}.</p>
+      <h3>Add an Expense</h3>
+      <form id="exp-form" class="expense-form">
+        <div class="f"><label for="exp-cat">Category</label>
+          <select id="exp-cat">${EXPENSE_CATEGORIES.map((c) => `<option value="${c}">${esc(EXPENSE_CATEGORY_LABEL[c])}</option>`).join('')}</select>
+        </div>
+        <div class="f"><label for="exp-cost">Cost ($)</label><input id="exp-cost" type="number" min="0" step="0.01" required></div>
+        <div class="f"><label for="exp-card">Card / Payment Method Used</label><input id="exp-card" placeholder="Business Visa ••1234, Personal Debit, or Cash"></div>
+        <div class="f"><label for="exp-notes">Notes</label><textarea id="exp-notes" rows="2"></textarea></div>
+        <div class="f"><label for="exp-when">Date &amp; Time</label><input id="exp-when" type="datetime-local" required></div>
+        <p class="err" id="exp-err" role="alert"></p>
+        <button class="btn" type="submit">Add Expense</button>
+      </form>
+      <h3>Expense Ledger</h3>
+      <div class="f"><label for="exp-filter">Filter by category</label>
+        <select id="exp-filter">
+          <option value="all" ${expenseFilter === 'all' ? 'selected' : ''}>All categories</option>
+          ${EXPENSE_CATEGORIES.map((c) => `<option value="${c}" ${expenseFilter === c ? 'selected' : ''}>${esc(EXPENSE_CATEGORY_LABEL[c])}</option>`).join('')}
+        </select>
+      </div>
+      ${ledger.map((e) => `<article class="jobcard expense-row">
+        <h3>${moneyFmt((e.amount_cents || 0) / 100)} · <span class="badge exp-${esc(e.category)}">${esc(EXPENSE_CATEGORY_LABEL[e.category] || e.category)}</span></h3>
+        <p class="meta">${esc(ct(e.expense_at))} · ${esc(e.card_used || 'Payment method not noted')}</p>
+        <p>${esc(e.notes || 'No notes')}</p>
+        <button class="btn ghost sm" type="button" data-del-exp="${esc(e.id)}">Delete</button>
+      </article>`).join('') || '<p class="hint">No expenses logged for this year yet.</p>'}
+      <h3>Mileage Tracker</h3>
+      ${mileage.trips.map((t) => `<article class="jobcard mile-row">
+        <h3>${esc(ctDate(t.date))} · ${esc(t.customer)}</h3>
+        <p class="meta">${esc(home)} → ${esc(t.address)} → ${esc(home)}</p>
+        <p class="hint">${t.source === 'odometer' ? 'Odometer override' : 'Estimated round trip'} · Est. Fuel ${esc(String(t.gallons))} gal</p>
+        <div class="mile-edit">
+          <div class="f"><label for="mi-${esc(t.job.id)}">Round-Trip Miles</label>
+            <input id="mi-${esc(t.job.id)}" data-mile="${esc(t.job.id)}" type="number" min="0" step="0.1" value="${esc(String(t.miles))}">
+          </div>
+          <button class="btn sm" type="button" data-save-mile="${esc(t.job.id)}">Save</button>
+        </div>
+      </article>`).join('') || '<p class="hint">No scheduled, paid, or completed jobs in this year.</p>'}`;
+
+    const when = panel.querySelector('#exp-when');
+    if (when && !when.value) when.value = localDateTimeValue();
+    panel.querySelector('#exp-year').onchange = () => {
+      expenseYear = Number(panel.querySelector('#exp-year').value);
+      expenses();
+    };
+    panel.querySelector('#exp-filter').onchange = () => {
+      expenseFilter = panel.querySelector('#exp-filter').value;
+      expenses();
+    };
+    panel.querySelector('#exp-csv').onclick = () => downloadCsv(`water-works-expenses-${year}.csv`, expensesYearCsv(allExpenses, year));
+    panel.querySelector('#mile-csv').onclick = () => downloadCsv(`water-works-mileage-${year}.csv`, mileageYearCsv(mileage.trips, home));
+    panel.querySelector('#exp-form').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const err = panel.querySelector('#exp-err');
+      err.textContent = '';
+      const cents = dollarsToCents(panel.querySelector('#exp-cost').value);
+      const whenVal = panel.querySelector('#exp-when').value;
+      if (cents == null) { err.textContent = 'Enter a cost of $0 or more.'; return; }
+      if (!whenVal) { err.textContent = 'Pick the date and time for this expense.'; return; }
+      try {
+        await api.addExpense({
+          category: panel.querySelector('#exp-cat').value,
+          amount_cents: cents,
+          card_used: panel.querySelector('#exp-card').value.trim(),
+          notes: panel.querySelector('#exp-notes').value.trim(),
+          expense_at: new Date(whenVal).toISOString(),
+        });
+        expenseYear = chicagoYear(new Date(whenVal).toISOString()) || expenseYear;
+        expenses();
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    };
+    panel.querySelectorAll('[data-del-exp]').forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm('Delete this expense?')) return;
+        await api.deleteExpense(b.dataset.delExp);
+        expenses();
+      };
+    });
+    panel.querySelectorAll('[data-save-mile]').forEach((b) => {
+      b.onclick = async () => {
+        const id = b.dataset.saveMile;
+        const miles = Number(panel.querySelector(`[data-mile="${id}"]`).value);
+        if (!Number.isFinite(miles) || miles < 0) return;
+        const job = api.job(id);
+        job.actuals = { ...(job.actuals || {}), actual_miles: miles, logged_at: new Date().toISOString() };
+        job.round_trip_miles = miles;
+        await api.saveJob(job);
+        expenses();
+      };
+    });
+  }
+
   function settings() {
     const s = db().settings;
+    const lat = homeGeo?.lat ?? s.home_lat;
+    const lng = homeGeo?.lng ?? s.home_lng;
     panel.innerHTML = `<h2>Settings</h2>
       <div class="f"><label>Business name</label><input id="bn" value="${esc(s.business_name || 'Water Works Wash and Cleaning Service')}"></div>
-      <div class="f"><label>Home base</label><input id="hb" value="${esc(s.home_base_address)}"></div>
+      <div class="f"><label for="hb">Home Base Address</label><input id="hb" value="${esc(s.home_base_address)}" placeholder="Street address, city, MS"></div>
+      <div class="actions"><button class="btn sm" id="geo-home" type="button">Geocode</button></div>
+      <p class="hint" id="home-geo">Home base coordinates: ${esc(String(lat ?? '—'))}, ${esc(String(lng ?? '—'))}. Round-trip job miles start and end here.</p>
+      <p class="err" id="home-geo-err" role="alert"></p>
       <div class="f"><label>Fuel $/gal</label><input id="fp" type="number" step="0.01" value="${esc(String(s.fuel_price_per_gal))}"></div>
       <div class="f"><label>Truck MPG</label><input id="mpg" type="number" step="0.1" value="${esc(String(s.truck_mpg))}"></div>
       <div class="f"><label>Minimum charge</label><input id="mn" type="number" value="${esc(String(s.minimum_charge))}"></div>
@@ -896,15 +1072,32 @@ export async function mountAdmin(root, opts) {
       <div class="actions"><button class="btn" id="save-s" type="button">Save settings</button>
       <button class="btn ghost" id="reset-d" type="button">Reset demo data</button></div>
       <p class="hint">SMS stays on tap-to-text until a provider is registered. Webhook hooks live in the pw-sms and pw-portal Edge Functions.</p>`;
+    panel.querySelector('#geo-home').onclick = async () => {
+      const err = panel.querySelector('#home-geo-err');
+      err.textContent = '';
+      const address = panel.querySelector('#hb').value.trim();
+      if (address.length < 5) { err.textContent = 'Enter the full home base street address.'; return; }
+      try {
+        const geo = await api.geocodeAddress(address);
+        if (geo?.lat == null || geo?.lng == null) throw new Error('Could not geocode that home base address.');
+        homeGeo = { lat: Number(geo.lat), lng: Number(geo.lng) };
+        panel.querySelector('#home-geo').textContent = `Home base coordinates: ${homeGeo.lat}, ${homeGeo.lng}. Save settings to use this pin for round-trip miles.`;
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    };
     panel.querySelector('#save-s').onclick = async () => {
       await api.saveSettings({
         business_name: panel.querySelector('#bn').value,
         home_base_address: panel.querySelector('#hb').value,
+        home_lat: homeGeo?.lat ?? db().settings.home_lat,
+        home_lng: homeGeo?.lng ?? db().settings.home_lng,
         fuel_price_per_gal: Number(panel.querySelector('#fp').value),
         truck_mpg: Number(panel.querySelector('#mpg').value),
         minimum_charge: Number(panel.querySelector('#mn').value),
         due_repeat_months: Number(panel.querySelector('#due').value),
       });
+      homeGeo = null;
       const rates = db().rates.map((r, i) => ({ ...r, rate_per_sqft: Number(panel.querySelector(`[data-rate="${i}"]`).value), enabled: panel.querySelector(`[data-en="${i}"]`).checked }));
       await api.saveRates(rates);
       const chemicals = db().chemicals.map((c, i) => ({ ...c, cost_per_unit: Number(panel.querySelector(`[data-chem="${i}"]`).value) }));

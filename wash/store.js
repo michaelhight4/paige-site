@@ -94,9 +94,24 @@ function seed() {
     usage: DEFAULT_USAGE.map((u) => ({ ...u })),
     clients,
     jobs,
+    expenses: seedExpenses(),
     status_log: [],
     next_sid: 1004,
   };
+}
+
+function seedExpenses() {
+  return [
+    { id: uid(), category: 'gas', amount_cents: 7842, card_used: 'Business Visa •••• 1234', notes: 'Truck fill-up before Biloxi jobs', expense_at: '2026-03-12T07:40:00-05:00', created_at: '2026-03-12T07:41:00-05:00', created_by: null },
+    { id: uid(), category: 'chemicals', amount_cents: 12650, card_used: 'Business Visa •••• 1234', notes: 'SH and surfactant restock', expense_at: '2026-04-08T15:10:00-05:00', created_at: '2026-04-08T15:11:00-05:00', created_by: null },
+    { id: uid(), category: 'tools', amount_cents: 8999, card_used: 'Personal Debit', notes: 'Replacement surface cleaner', expense_at: '2026-06-21T11:05:00-05:00', created_at: '2026-06-21T11:06:00-05:00', created_by: null },
+    { id: uid(), category: 'repairs', amount_cents: 21400, card_used: 'Business Visa •••• 1234', notes: 'Pump seal kit and labor', expense_at: '2026-08-03T16:25:00-05:00', created_at: '2026-08-03T16:26:00-05:00', created_by: null },
+    { id: uid(), category: 'gas', amount_cents: 6920, card_used: 'Cash', notes: 'Highway fill on the way to Ocean Springs', expense_at: '2026-11-14T06:55:00-06:00', created_at: '2026-11-14T06:56:00-06:00', created_by: null },
+    { id: uid(), category: 'other', amount_cents: 3500, card_used: 'Cash', notes: 'Dump / wash-water disposal', expense_at: '2026-11-16T18:10:00-06:00', created_at: '2026-11-16T18:11:00-06:00', created_by: null },
+    { id: uid(), category: 'gas', amount_cents: 7105, card_used: 'Business Visa •••• 1234', notes: 'December route fuel', expense_at: '2026-12-10T08:20:00-06:00', created_at: '2026-12-10T08:21:00-06:00', created_by: null },
+    { id: uid(), category: 'chemicals', amount_cents: 4825, card_used: 'Personal Debit', notes: 'Prior-year SH leftover restock', expense_at: '2025-10-02T13:00:00-05:00', created_at: '2025-10-02T13:01:00-05:00', created_by: null },
+    { id: uid(), category: 'repairs', amount_cents: 15600, card_used: 'Cash', notes: 'Prior-year trailer tire', expense_at: '2025-07-19T10:45:00-05:00', created_at: '2025-07-19T10:46:00-05:00', created_by: null },
+  ];
 }
 
 function demoClient(name, phone, email, address, service_id, surfaces) {
@@ -131,7 +146,14 @@ function demoJob(client, date, status, services, deposit, depositStatus) {
 export function loadDemo() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const data = JSON.parse(raw);
+      if (!Array.isArray(data.expenses)) {
+        data.expenses = seedExpenses();
+        saveDemo(data);
+      }
+      return data;
+    }
   } catch { /* reset */ }
   const data = seed();
   saveDemo(data);
@@ -606,6 +628,35 @@ export function demoApi() {
       saveDemo(d);
       return { ok: true, demo: true, job: j, refunded_cents: amount };
     },
+    expenses() {
+      return [...(loadDemo().expenses || [])].sort((a, b) => String(b.expense_at).localeCompare(String(a.expense_at)));
+    },
+    addExpense(input) {
+      const d = loadDemo();
+      d.expenses = d.expenses || [];
+      const row = {
+        id: uid(),
+        category: input.category,
+        amount_cents: Math.max(0, Math.round(Number(input.amount_cents) || 0)),
+        card_used: String(input.card_used || ''),
+        notes: String(input.notes || ''),
+        expense_at: input.expense_at || new Date().toISOString(),
+        created_at: new Date().toISOString(),
+        created_by: null,
+      };
+      d.expenses.unshift(row);
+      saveDemo(d);
+      return row;
+    },
+    deleteExpense(id) {
+      const d = loadDemo();
+      d.expenses = (d.expenses || []).filter((e) => e.id !== id);
+      saveDemo(d);
+      return { ok: true };
+    },
+    geocodeAddress(address) {
+      return { ...guessGeo(address), mileage_source: 'demo' };
+    },
   };
   return api;
 }
@@ -643,7 +694,7 @@ export function jobCost(job, client, db) {
 }
 
 export async function createLiveApi(opts) {
-  const cache = { settings: {}, rates: [], chemicals: [], usage: [], clients: [], jobs: [], status_log: [] };
+  const cache = { settings: {}, rates: [], chemicals: [], usage: [], clients: [], jobs: [], status_log: [], expenses: [] };
   async function rpc(name, args) {
     const { data, error } = await opts.sb.rpc(name, args || {});
     if (error) throw new Error(error.message || `RPC ${name} failed`);
@@ -658,6 +709,9 @@ export async function createLiveApi(opts) {
     cache.clients = boot?.clients || [];
     cache.jobs = boot?.jobs || [];
     cache.status_log = boot?.status_log || [];
+    const { data: expenseRows, error: expenseError } = await opts.sb.from('pw_expenses').select('*').order('expense_at', { ascending: false });
+    if (expenseError) throw new Error(expenseError.message || 'Could not load expenses');
+    cache.expenses = expenseRows || [];
     return cache;
   }
   await refresh();
@@ -735,6 +789,31 @@ export async function createLiveApi(opts) {
       if (!r.ok) throw new Error(j.error || `Refund failed (${r.status})`);
       await refresh();
       return j;
+    },
+    expenses() { return cache.expenses; },
+    async addExpense(input) {
+      const { data: auth } = await opts.sb.auth.getUser();
+      const row = {
+        category: input.category,
+        amount_cents: Math.max(0, Math.round(Number(input.amount_cents) || 0)),
+        card_used: String(input.card_used || ''),
+        notes: String(input.notes || ''),
+        expense_at: input.expense_at || new Date().toISOString(),
+        created_by: auth?.user?.id || null,
+      };
+      const { data, error } = await opts.sb.from('pw_expenses').insert(row).select().single();
+      if (error) throw new Error(error.message || 'Could not save expense');
+      await refresh();
+      return data;
+    },
+    async deleteExpense(id) {
+      const { error } = await opts.sb.from('pw_expenses').delete().eq('id', id);
+      if (error) throw new Error(error.message || 'Could not delete expense');
+      await refresh();
+      return { ok: true };
+    },
+    async geocodeAddress(address) {
+      return fn('pw-geo', { address }, opts.token);
     },
   };
 }

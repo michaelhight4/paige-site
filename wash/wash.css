@@ -186,6 +186,21 @@ body.wash-book .surf-grid{grid-template-columns:1fr}
 .admin-tabs button{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--glass);color:var(--ink);font:800 14px var(--body);cursor:pointer}
 .admin-tabs button[aria-selected=true]{background:var(--ww-blue);color:#04101f}
 .jobcard,.clientcard,.stop{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--glass);margin:0 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}
+.sc{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--glass)}
+.sc b{display:block;font:800 22px var(--disp);color:#fde047}
+.sc span{display:block;color:var(--mut);font-size:13px;margin-top:4px}
+.year-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin:0 0 14px}
+.year-bar .f{margin:0;min-width:140px}
+.year-cost{margin:8px 0 18px}
+.expense-form{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--glass);margin:0 0 16px}
+.mile-edit{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end}
+.mile-edit .f{margin:0}
+.badge.exp-gas{background:#1d4e89;color:#dbeafe}
+.badge.exp-repairs{background:#7c2d12;color:#ffedd5}
+.badge.exp-tools{background:#3f3f46;color:#f4f4f5}
+.badge.exp-chemicals{background:#14532d;color:#dcfce7}
+.badge.exp-other{background:#3b0764;color:#f3e8ff}
 .jobcard h3,.clientcard h3,.stop h3{margin:0 0 6px;font:800 17px var(--disp);color:#fff}
 .meta{color:var(--mut);font-size:14px;margin:0 0 8px}
 .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
