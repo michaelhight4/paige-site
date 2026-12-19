@@ -127,5 +127,7 @@ assert.match(adminJs, /Unpaid balance — process on Friday/);
 assert.match(adminJs, /Charge Remaining Balance Now/);
 assert.match(adminJs, /Cancel booking/);
 assert.match(adminJs, /Move \/ reschedule date/);
+assert.match(adminJs, /clientDrafts/);
+assert.match(adminJs, /if \(!Array\.isArray\(clientDrafts\[c\.id\]\)\)/);
 
 console.log('pw_booking_admin ok');

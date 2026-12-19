@@ -545,7 +545,14 @@ async function bookRepeatFromAccount() {
   $('book').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-$('mode-first').onclick = () => { lookup = null; returningConfirmed = false; $('repeat-card').hidden = true; setMode('first'); if (stripeReady) mountWalletElements(); };
+$('mode-first').onclick = () => {
+  lookup = null;
+  returningConfirmed = false;
+  $('repeat-card').hidden = true;
+  ['name', 'address', 'phone', 'email'].forEach((id) => { if ($(id)) $(id).value = ''; });
+  setMode('first');
+  if (stripeReady) mountWalletElements();
+};
 $('mode-repeat').onclick = () => { setMode('repeat'); if (session) confirmReturningFromBackend({ email: session.user?.email }).then(() => { setMode('repeat'); if (stripeReady) mountWalletElements(); }); else if (stripeReady) mountWalletElements(); };
 document.querySelectorAll('input[name=pay]').forEach((el) => el.addEventListener('change', updatePayUi));
 

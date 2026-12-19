@@ -210,7 +210,7 @@ body.wash-book .surf-grid{grid-template-columns:1fr}
 .badge.card{background:#174a2c;color:#c9ffd9}
 .badge.warn{background:#4a1726;color:#ffd0da}
 .cost{display:grid;gap:8px}
-.cost .rowline{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
+.cost .rowline,.rowline{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid var(--line);padding:6px 0}
 .tone-good{color:#6fe39a}.tone-warn{color:#f0c45c}.tone-bad{color:#ff8fa3}
 .flag{border-left:3px solid #f0c45c;padding:8px 10px;background:rgba(240,196,92,.08);margin:8px 0;color:#ffe7a8}
 #map{height:min(62vh,520px);border-radius:14px;border:1px solid var(--line);margin:10px 0}
@@ -225,7 +225,8 @@ body.wash-book .surf-grid{grid-template-columns:1fr}
 .split2{display:grid;gap:12px}
 @media(min-width:900px){.split2{grid-template-columns:1.2fr .8fr}}
 .wash-page input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.wash-page select,.wash-page textarea,
-.admin-wash input,.admin-wash select,.admin-wash textarea{min-height:48px;width:100%;max-width:none;box-sizing:border-box;padding:12px 14px;border-radius:13px;border:1px solid #6c76b0;background:#0b0e26;color:var(--ink);font:16px var(--body)}
+.admin-wash input:not([type=checkbox]):not([type=radio]):not([type=hidden]),.admin-wash select,.admin-wash textarea{min-height:48px;width:100%;max-width:none;box-sizing:border-box;padding:12px 14px;border-radius:13px;border:1px solid #6c76b0;background:#0b0e26;color:var(--ink);font:16px var(--body)}
+.admin-wash input[type=checkbox],.admin-wash input[type=radio]{width:20px;height:20px;min-height:20px;padding:0;accent-color:#fbbf24}
 body.wash-page .btn,body.admin-wash .btn{border-radius:14px}
 body.wash-page .notice,body.wash-page .waiver,body.wash-page .price-note,body.wash-page .fineprint{border-radius:14px;padding:16px 18px}
 .f{margin-bottom:12px}

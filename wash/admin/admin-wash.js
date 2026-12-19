@@ -4,12 +4,12 @@ import {
   WHOLE_HOME_DISCOUNT_LABEL, jobBalanceDueCents, jobHasPaidAmount, jobPaidCents, nextFridayDate, isCompletedUnpaidJob, formatAccountDate,
   EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, yearExpenseRollup, yearMileageRollup, dollarsToCents,
   expensesYearCsv, mileageYearCsv, MONTH_LABELS, chicagoYear, IRS_MILEAGE_RATE,
-} from '../quote-math.js?v=12';
-import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=12';
+} from '../quote-math.js?v=13';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=13';
 import { buildManifest, regionOf } from '../route-math.js';
 import {
   lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
-} from '../property-lookup.js?v=12';
+} from '../property-lookup.js?v=13';
 
 export async function mountAdmin(root, opts) {
   const api = opts.mode === 'demo' ? demoApi() : await createLiveApi(opts);
@@ -24,6 +24,7 @@ export async function mountAdmin(root, opts) {
   let expenseYear = Number(todayCT().slice(0, 4));
   let expenseFilter = 'all';
   let homeGeo = null;
+  const clientDrafts = {};
 
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
   function show(id) {
@@ -89,11 +90,11 @@ export async function mountAdmin(root, opts) {
   }
 
   function costBreakdownHtml(cost) {
-    return `<div class="rowline"><span>Fuel</span><b>${esc(String(cost.fuel_gallons))} gal · ${moneyFmt(cost.projected_fuel_cost)}</b></div>
+    return `<div class="cost"><div class="rowline"><span>Fuel</span><b>${esc(String(cost.fuel_gallons))} gal · ${moneyFmt(cost.projected_fuel_cost)}</b></div>
       <div class="rowline"><span>Chemicals</span><b>${moneyFmt(cost.projected_chem_cost)}</b></div>
       <div class="rowline"><span>Stripe processing fee</span><b>${moneyFmt(cost.projected_stripe_fee)}</b></div>
       <div class="rowline"><span>Projected cost</span><b>${moneyFmt(cost.projected_total_cost)}</b></div>
-      <div class="rowline"><span>Profit / margin</span><b class="tone-${cost.tone}">${moneyFmt(cost.projected_profit)} · ${esc(String(cost.projected_margin_pct))}%</b></div>`;
+      <div class="rowline"><span>Profit / margin</span><b class="tone-${cost.tone}">${moneyFmt(cost.projected_profit)} · ${esc(String(cost.projected_margin_pct))}%</b></div></div>`;
   }
 
   function quickCostHtml(sq) {
@@ -104,7 +105,7 @@ export async function mountAdmin(root, opts) {
       lines: q.lines, revenue: q.total, roundTripMiles: miles,
       settings: db().settings, chemicals: db().chemicals, usage: db().usage, pay_in_cash: false,
     });
-    return `<div class="rowline"><span>Admin quote total</span><b>${moneyFmt(q.total)}</b></div>${costBreakdownHtml(cost)}`;
+    return `<div class="cost"><div class="rowline"><span>Admin quote total</span><b>${moneyFmt(q.total)}</b></div></div>${costBreakdownHtml(cost)}`;
   }
 
   function travelMiles(intel) {
@@ -493,25 +494,31 @@ export async function mountAdmin(root, opts) {
       const c = await api.upsertClient({ name: 'New client', phone: '', email: '', address: 'Gulfport, MS', surfaces: SURFACES.map((surface_type) => ({ surface_type, sq_ft: 0, default_grime: 'mild' })) });
       selectedClient = c.id; clients();
     };
-    panel.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { selectedClient = b.dataset.c; clients(); });
+    panel.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
+      if (selectedClient) delete clientDrafts[selectedClient];
+      selectedClient = b.dataset.c;
+      clients();
+    });
     if (client) bindClient(client);
   }
 
   function clientEditor(c) {
     const job = selectedJob && selectedJob.client_id === c.id ? api.job(selectedJob.id) : api.jobs().find((j) => j.client_id === c.id && ['pending_review', 'scheduled', 'customer_contact'].includes(j.status));
-    const surfaces = (c.surfaces || SURFACES.map((surface_type) => ({ surface_type, sq_ft: 0, default_grime: 'mild' }))).map((s) => {
-      const req = (job?.req_services || []).find((x) => x.surface_type === s.surface_type) || {};
-      return {
-        ...s,
-        sq_ft: req.sq_ft != null && req.sq_ft !== '' ? Number(req.sq_ft) : s.sq_ft,
-        pressure_wash: s.pressure_wash ?? !!req.pressure_wash,
-        soft_wash: s.soft_wash ?? !!req.soft_wash,
-        grime_level: req.grime_level || s.grime_level || s.default_grime || 'mild',
-        override_pressure: req.override_pressure ?? s.override_pressure ?? '',
-        override_soft: req.override_soft ?? s.override_soft ?? '',
-      };
-    });
-    c._draft = surfaces;
+    if (!Array.isArray(clientDrafts[c.id])) {
+      clientDrafts[c.id] = (c.surfaces || SURFACES.map((surface_type) => ({ surface_type, sq_ft: 0, default_grime: 'mild' }))).map((s) => {
+        const req = (job?.req_services || []).find((x) => x.surface_type === s.surface_type) || {};
+        return {
+          ...s,
+          sq_ft: req.sq_ft != null && req.sq_ft !== '' ? Number(req.sq_ft) : s.sq_ft,
+          pressure_wash: s.pressure_wash ?? !!req.pressure_wash,
+          soft_wash: s.soft_wash ?? !!req.soft_wash,
+          grime_level: req.grime_level || s.grime_level || s.default_grime || 'mild',
+          override_pressure: req.override_pressure ?? s.override_pressure ?? '',
+          override_soft: req.override_soft ?? s.override_soft ?? '',
+        };
+      });
+    }
+    const surfaces = clientDrafts[c.id];
     const q = quoteLines(surfaces, db().rates, db().settings.minimum_charge);
     const cost = costAnalysis({ lines: q.lines, revenue: q.total, roundTripMiles: c.round_trip_miles || 0, settings: db().settings, chemicals: db().chemicals, usage: db().usage, pay_in_cash: !!job?.pay_in_cash });
     return `<div class="box"><h2>${esc(c.name)}</h2>
@@ -553,7 +560,7 @@ export async function mountAdmin(root, opts) {
   }
 
   function bindClient(c) {
-    const draft = () => c._draft;
+    const draft = () => clientDrafts[c.id];
     panel.querySelectorAll('[data-sq]').forEach((inp) => inp.oninput = () => { draft()[+inp.dataset.sq].sq_ft = Number(inp.value) || 0; refreshQuote(c, inp); });
     panel.querySelectorAll('[data-ov-pw]').forEach((inp) => inp.oninput = () => { draft()[+inp.dataset.ovPw].override_pressure = inp.value === '' ? '' : Number(inp.value); refreshQuote(c, inp); });
     panel.querySelectorAll('[data-ov-sw]').forEach((inp) => inp.oninput = () => { draft()[+inp.dataset.ovSw].override_soft = inp.value === '' ? '' : Number(inp.value); refreshQuote(c, inp); });
@@ -563,6 +570,7 @@ export async function mountAdmin(root, opts) {
     panel.querySelector('#save-c').onclick = async () => {
       const surfaces = draft();
       await api.upsertClient({ ...c, name: panel.querySelector('#cn').value, phone: panel.querySelector('#cp').value, email: panel.querySelector('#ce').value, address: panel.querySelector('#ca').value, surfaces });
+      delete clientDrafts[c.id];
       const job = selectedJob && selectedJob.client_id === c.id ? api.job(selectedJob.id) : api.jobs().find((j) => j.client_id === c.id && ['pending_review', 'scheduled', 'customer_contact'].includes(j.status));
       if (job) {
         const q = quoteLines(surfaces, db().rates, db().settings.minimum_charge);
@@ -584,6 +592,7 @@ export async function mountAdmin(root, opts) {
         return { ...s, locked_pressure_wash_price: pw ? pw.line_total : s.locked_pressure_wash_price, locked_soft_wash_price: sw ? sw.line_total : s.locked_soft_wash_price, locked_at: new Date().toISOString() };
       });
       await api.upsertClient({ ...c, surfaces });
+      delete clientDrafts[c.id];
       clients();
     };
     panel.querySelector('#sid-c').onclick = async () => { c.service_id = await api.nextServiceId(); await api.upsertClient(c); clients(); };
