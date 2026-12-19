@@ -30,6 +30,17 @@ assert.match(html, /1–4 Guests/);
 assert.match(html, /data-guests="5"/);
 assert.match(html, /data-guests="6"/);
 
+assert.match(html, /Captain Bryan K\. Cuevas/);
+assert.match(html, /Captain Kyle Powell/);
+assert.match(html, /Captain Haydon Smith/);
+assert.doesNotMatch(bundle, /Dustin/i);
+assert.doesNotMatch(bundle, /Ewing/i);
+assert.doesNotMatch(bundle, /img_2999_157302510321069303809223/);
+assert.doesNotMatch(bundle, /Guiding with Mega-Bite since May 2021/);
+assert.match(css, /\.captain-grid \{\s*grid-template-columns: repeat\(3, minmax\(0, 1fr\)\);/s);
+assert.doesNotMatch(css, /\.captain-grid \{\s*grid-template-columns: repeat\(4,/s);
+assert.doesNotMatch(css, /\.captain-grid \{\s*grid-template-columns: repeat\(2,/s);
+
 assert.doesNotMatch(bundle, /paigegames\.net/i);
 assert.doesNotMatch(bundle, /Paige Industries/i);
 assert.doesNotMatch(bundle, /Water Works/i);
