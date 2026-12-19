@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { createSim } from '../wash/game/asteroidSim.js';
-import config from '../wash/game/asteroidConfig.json' with { type: 'json' };
 
 const index = readFileSync(new URL('../wash/index.html', import.meta.url), 'utf8');
 const book = readFileSync(new URL('../wash/book.html', import.meta.url), 'utf8');
@@ -10,7 +8,9 @@ const admin = readFileSync(new URL('../wash/admin/index.html', import.meta.url),
 const setup = readFileSync(new URL('../supabase/functions/pw-setup-intent/index.ts', import.meta.url), 'utf8');
 const store = readFileSync(new URL('../wash/store.js', import.meta.url), 'utf8');
 const adminJs = readFileSync(new URL('../wash/admin/admin-wash.js', import.meta.url), 'utf8');
-const simSrc = readFileSync(new URL('../wash/game/asteroidSim.js', import.meta.url), 'utf8');
+const marketing = readFileSync(new URL('../wash/marketing.js', import.meta.url), 'utf8');
+const spaceBg = readFileSync(new URL('../wash/space-bg.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../wash/wash.css', import.meta.url), 'utf8');
 
 for (const html of [index, book, terms, admin]) {
   assert.doesNotMatch(html, /Paige Industries/);
@@ -22,31 +22,105 @@ for (const html of [index, book, terms, admin]) {
 }
 assert.match(index, /Our service is out of this world/);
 assert.match(index, /No mystery packages, no padded crew rates/);
+assert.match(index, /Welcome to your new home planet/);
+assert.match(index, /Press Here/);
+assert.match(index, /id="water-works-start"/);
+assert.match(index, /id="hero"/);
+assert.match(index, /Planetary Prices for Regular Humans/);
+assert.match(index, /1,500 sq ft home/);
 assert.match(index, /Services Starting At: \$125 – \$250/);
 assert.match(index, /Starting range per service/);
+assert.match(index, /Each service covers a different part of your home/);
+assert.match(index, /Individual Services/);
+assert.match(index, /Whole-Home Package/);
+assert.match(index, /Includes Classic Wash for your driveway, front and back porch slabs, and full home exterior — plus Roof Cleaning/);
+assert.match(index, /Cleaning uses chemical solutions to kill algae and other growth alongside dirt and grime/);
+assert.match(index, /sticks, leaves, or pine needles/);
 assert.match(index, /As Low As \$500/);
 assert.match(index, /\$847/);
 assert.match(index, /Compared to Our Competitor/);
+assert.match(index, /41% OFF/);
+assert.match(index, /\$25 First-Visit Deposit/);
+assert.match(book, /\$25 First-Visit Deposit/);
+assert.match(terms, /\$25 First-Visit Deposit/);
+assert.doesNotMatch(index, /\$25 refundable first-visit deposit/);
+assert.doesNotMatch(book, /\$25 refundable first-visit deposit/);
+assert.doesNotMatch(terms, /\$25 refundable first-visit deposit/);
+assert.doesNotMatch(book, /held as a card on file/);
+assert.doesNotMatch(terms, /held as a card on file/);
+assert.match(book, /counted toward your total balance/);
+assert.match(terms, /counted toward your total balance/);
+assert.match(index, /counted toward your total balance/);
+assert.match(index, /Best Outcome: Pair Both Together/);
+assert.match(index, /Classic Wash/);
+assert.match(index, /Water only, no chemicals/);
+assert.doesNotMatch(index, /uses two names on purpose/);
+assert.doesNotMatch(index, /Know the range before we roll up/);
+assert.doesNotMatch(index, /Upper end covers chemical/);
 assert.doesNotMatch(index, /1,500 sq ft Home Wash \/ Cleaning/);
 assert.match(index, /href="\/wash\/book.html"/);
 assert.doesNotMatch(index, /id="book-form"/);
+assert.doesNotMatch(index, /card-strip/);
+assert.doesNotMatch(index, /card_5_pricing_comparison\.png/);
+assert.doesNotMatch(index, /mini-game|asteroid-game|game-canvas|game-toggle|Launch mini-game/);
+assert.doesNotMatch(marketing, /card-track|card-lightbox|showCard|asteroidCanvasRenderer|game-toggle/);
+assert.doesNotMatch(css, /game-canvas|game-wrap/);
+assert.match(index, /assets\/sprites\/astronaut_sprite\.png/);
+assert.match(spaceBg, /space_bg\.jpg/);
+assert.match(spaceBg, /starship_sprite\.png/);
+assert.match(spaceBg, /ufo_alien_sprite\.png/);
+assert.match(spaceBg, /asteroid_1\.png/);
 assert.match(book, /id="book-form"/);
+assert.match(book, /wash-book/);
+assert.match(book, /id="sqft"/);
+assert.match(book, /e\.g\. 1500 sq ft/);
+assert.match(book, /Pre-Estimate Only:<\/b> All prices shown are ballpark pre-estimates/);
+assert.match(book, /Combined Pre-Estimate Range|estimate-board/);
+assert.match(css, /clamp\(22px,3.5vw,36px\)/);
+assert.match(css, /--ww-radius:20px/);
+assert.match(css, /--ww-inner:13px/);
+assert.match(css, /max-width:820px/);
 assert.match(book, /228-383-7645/);
 assert.match(book, /Waterworksgulfcoast@gmail.com/);
+assert.match(book, /Card, Apple Pay, or Google Pay \(secured by Stripe\)/);
+assert.match(book, /The deposit covers fuel expenses if the service provider shows up and you are not home/);
+assert.match(book, /lets us charge at least 50%/);
 assert.match(terms, /\/wash\/book.html/);
+for (const html of [index, book, terms]) {
+  assert.match(html, /Call or Text: <a href="tel:2283837645">228-383-7645<\/a>/);
+  assert.doesNotMatch(html, /Phone \/ Text/);
+  assert.doesNotMatch(html, /Text 228-383-7645/);
+}
 assert.match(index, /Orbitron/);
 assert.match(index, /Rajdhani/);
-assert.match(index, /card_5_pricing_comparison\.png/);
 assert.match(setup, /automatic_payment_methods\[enabled\]/);
 assert.doesNotMatch(setup, /payment_method_types/);
+assert.match(setup, /payment_intents/);
+assert.match(setup, /setup_intents/);
+assert.match(setup, /amount: String\(DEPOSIT_CENTS\)/);
+assert.match(setup, /setup_future_usage: "off_session"/);
+assert.match(setup, /Water Works \$25 First-Visit Deposit \(counted toward total balance\)/);
+assert.match(setup, /mode: "payment"/);
+assert.match(setup, /mode: "setup"/);
+const portalJs = readFileSync(new URL('../wash/portal.js', import.meta.url), 'utf8');
+assert.match(portalJs, /confirmPayment/);
+assert.match(portalJs, /confirmSetup/);
+assert.match(portalJs, /applePay: 'auto'/);
+assert.match(portalJs, /googlePay: 'auto'/);
+assert.match(portalJs, /expressCheckout/);
+assert.match(book, /Card, Apple Pay, or Google Pay \(secured by Stripe\)/);
+assert.match(book, /never your full card number or CVC/);
+assert.match(book, /I’ll pay in cash/);
+assert.doesNotMatch(book, /<details|<summary|summary/);
+assert.match(book, /Accepting the terms of service constitutes signing a binding release and liability waiver\./);
+assert.match(book, /href="\/wash\/terms.html" target="_blank" rel="noopener">Read Terms of Service and Release Liability Waiver Here<\/a>/);
 assert.match(store, /createLiveApi/);
 assert.match(adminJs, /createLiveApi/);
 assert.doesNotMatch(adminJs, /return demo\.chargeOnsite/);
-assert.doesNotMatch(simSrc, /\bdocument\b|getContext|querySelector|requestAnimationFrame/);
 
-const sim = createSim(config, 7);
-let snap = sim.snapshot();
-for (let i = 0; i < 90; i++) snap = sim.step(config.fixedDt, { fire: true, aimAngle: 0 });
-assert.ok(snap.score >= 0);
-assert.equal(typeof snap.turret.angle, 'number');
+for (const html of [index, book, terms]) {
+  const withoutHandle = html.replace(/@gary\.tsg/gi, '');
+  assert.doesNotMatch(withoutHandle, /gary/i);
+}
+
 console.log('pw_wash_pages ok');

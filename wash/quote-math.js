@@ -2,8 +2,17 @@
 export const SURFACES = ['pad', 'home', 'roof'];
 export const SERVICES = ['pressure_wash', 'soft_wash'];
 export const GRIME = ['clean', 'mild', 'dirty'];
-export const SURFACE_LABEL = { pad: 'Pad / Driveway', home: 'House / Building', roof: 'Roof' };
-export const SERVICE_LABEL = { pressure_wash: 'Pressure Wash', soft_wash: 'Soft Wash' };
+export const SURFACE_LABEL = { pad: 'Driveway & Porch Slabs', home: 'Home Exterior / Commercial', roof: 'Roof Soft Wash Cleaning' };
+export const SERVICE_LABEL = { pressure_wash: 'Classic Wash / Pressure Wash', soft_wash: 'Soft Wash / Cleaning' };
+export const PRE_ESTIMATE = {
+  serviceLowPerSqft: 125 / 1500, // $0.083/sq ft, $125 at 1,500 sq ft
+  serviceHighPerSqft: 250 / 1500, // $0.167/sq ft, $250 at 1,500 sq ft
+  packageLowPerSqft: 500 / 1500, // $0.333/sq ft, As Low As $500 at 1,500 sq ft
+  serviceFloorLow: 125,
+  serviceFloorHigh: 250,
+  packageFloor: 500,
+  anchorSqft: 1500,
+};
 export const GRIME_LABEL = { clean: 'Clean', mild: 'Mild', dirty: 'Dirty' };
 export const STATUS_LABEL = {
   pending_review: 'Pending review',
@@ -129,6 +138,58 @@ export function pricePerSqft(price, sqft) {
   const s = num(sqft);
   if (!(s > 0)) return 0;
   return money(num(price) / s);
+}
+
+export function moneyRange(low, high) {
+  return `$${Math.round(low)} – $${Math.round(high)}`;
+}
+
+export function preEstimateService(sqft) {
+  const sq = Math.max(0, num(sqft));
+  const rawLow = sq * PRE_ESTIMATE.serviceLowPerSqft;
+  const rawHigh = sq * PRE_ESTIMATE.serviceHighPerSqft;
+  return {
+    low: Math.max(PRE_ESTIMATE.serviceFloorLow, Math.round(rawLow)),
+    high: Math.max(PRE_ESTIMATE.serviceFloorHigh, Math.round(rawHigh)),
+  };
+}
+
+export function preEstimatePackage(sqft) {
+  const sq = Math.max(0, num(sqft));
+  const low = Math.max(PRE_ESTIMATE.packageFloor, Math.round(sq * PRE_ESTIMATE.packageLowPerSqft));
+  const high = Math.max(low, Math.round(sq * PRE_ESTIMATE.serviceHighPerSqft * 3));
+  return { low, high };
+}
+
+export function buildPreEstimate(sqft, services, wholeHome = false) {
+  const sq = Math.max(0, num(sqft));
+  const lines = [];
+  if (wholeHome) {
+    const pack = preEstimatePackage(sq);
+    lines.push({ key: 'whole_home', label: 'Whole-Home Package', ...pack });
+  }
+  for (const s of services || []) {
+    if (s.pressure_wash && s.surface_type !== 'roof') {
+      lines.push({
+        key: `${s.surface_type}-wash`,
+        label: `${SURFACE_LABEL[s.surface_type] || s.surface_type}: ${SERVICE_LABEL.pressure_wash}`,
+        ...preEstimateService(sq),
+      });
+    }
+    if (s.soft_wash) {
+      lines.push({
+        key: `${s.surface_type}-clean`,
+        label: `${SURFACE_LABEL[s.surface_type] || s.surface_type}: ${SERVICE_LABEL.soft_wash}`,
+        ...preEstimateService(sq),
+      });
+    }
+  }
+  const serviceLines = lines.filter((l) => l.key !== 'whole_home');
+  const pack = lines.find((l) => l.key === 'whole_home');
+  const combined = pack
+    ? { low: pack.low, high: pack.high }
+    : serviceLines.reduce((acc, line) => ({ low: acc.low + line.low, high: acc.high + line.high }), { low: 0, high: 0 });
+  return { sqft: sq, lines, combined, wholeHome: !!wholeHome };
 }
 
 export function applyMinimum(total, minimum) {

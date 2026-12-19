@@ -36,11 +36,12 @@ export async function mountAdmin(root, opts) {
   function jobCard(j) {
     const cash = j.pay_in_cash ? '<span class="badge cash">Collect 50% Cash Upfront</span>' : '';
     const card = j.card_on_file || j.card_last4 ? `<span class="badge card">Card on file · ${esc(j.card_brand || 'card')} ···· ${esc(j.card_last4 || '')}</span>` : '';
-    const dep = j.deposit_status === 'card_on_file' || j.deposit_status === 'paid' ? `<span class="badge">${esc(j.deposit_status === 'paid' ? 'Deposit Paid' : 'Deposit card on file')}</span>` : '';
+    const dep = j.deposit_status === 'card_on_file' || j.deposit_status === 'paid' ? `<span class="badge">${esc(j.deposit_status === 'paid' ? `Deposit Paid · $${((j.amount_paid_cents || j.deposit_amount_cents || 2500) / 100).toFixed(0)} counted toward balance` : 'Deposit card on file')}</span>` : '';
     return `<article class="jobcard"><h3>${esc(j.req_name)}</h3>
       <p class="meta">${esc(j.req_address)} · <a href="tel:${esc(j.req_phone)}">${esc(j.req_phone)}</a><br>
       ${esc(j.request_type === 'repeat_booking' ? 'Repeat · ' + (j.service_id || '') : 'Needs on-site quote')} · preferred ${esc(ctDate(j.preferred_date))}<br>
       ${esc(svcText(j.req_services))}<br>
+      ${j.req_notes ? `${esc(j.req_notes)}<br>` : ''}
       ${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))}` : 'Waiver not signed'}</p>${cash}${card}${dep}
       <div class="actions">
         <button class="btn sm" data-open="${esc(j.id)}">Open in Quote Engine</button>

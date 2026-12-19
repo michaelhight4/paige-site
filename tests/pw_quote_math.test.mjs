@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {
   DEFAULT_RATES, DEFAULT_SETTINGS, DEFAULT_CHEMICALS, DEFAULT_USAGE,
   quoteLines, costAnalysis, pricePerSqft, applyMinimum, fuelCost, canRefundDeposit,
+  preEstimateService, preEstimatePackage, buildPreEstimate,
   esc, ct, last4, normalizePhone, paymentPlan,
 } from '../wash/quote-math.js';
 import { clusterOrder, googleMapsLegs, regionOf, twoOpt } from '../wash/route-math.js';
@@ -20,6 +21,14 @@ assert.equal(q.lines.find((l) => l.surface_type === 'home').line_total, 414);
 assert.equal(q.lines.find((l) => l.surface_type === 'roof').line_total, 440);
 assert.equal(q.total, 986);
 assert.equal(pricePerSqft(90, 600), 0.15);
+assert.deepEqual(preEstimateService(1500), { low: 125, high: 250 });
+assert.equal(preEstimateService(100).low, 125);
+assert.equal(preEstimatePackage(1500).low, 500);
+const combo = buildPreEstimate(1500, [
+  { surface_type: 'pad', pressure_wash: true, soft_wash: true },
+], false);
+assert.equal(combo.lines.length, 2);
+assert.equal(combo.combined.low, 250);
 
 const tiny = applyMinimum(40, 75);
 assert.equal(tiny.total, 75);

@@ -168,15 +168,22 @@ export async function setupIntentCall(payload) {
 
 function demoSetup(payload) {
   const last = String(payload.demo_last4 || '4242').replace(/\D/g, '').slice(-4) || '4242';
+  const returning = !!payload.service_id;
   return {
     demo: true,
-    client_secret: `demo_seti_${uid()}`,
+    mode: returning ? 'setup' : 'payment',
+    amount_cents: returning ? 0 : 2500,
+    client_secret: returning ? `demo_seti_${uid()}` : `demo_pi_${uid()}`,
+    payment_intent_id: returning ? null : `pi_demo_${last}`,
+    setup_intent_id: returning ? `seti_demo_${last}` : null,
     stripe_customer_id: `cus_demo_${last}`,
+    customer_id: `cus_demo_${last}`,
     stripe_payment_method_id: `pm_demo_${last}`,
     card_brand: payload.demo_brand || 'visa',
     card_last4: last,
     card_exp_month: Number(payload.demo_exp_month) || 12,
     card_exp_year: Number(payload.demo_exp_year) || 2030,
+    deposit_paid_cents: returning ? 0 : 2500,
   };
 }
 
@@ -213,9 +220,11 @@ function demoPortal(action, payload) {
       req_address: payload.address, req_services: payload.services || [], req_notes: payload.notes || '',
       preferred_date: payload.preferred_date, scheduled_date: null, scheduled_time: null,
       status: 'pending_review', baseline_quote: null, quoted_total: payload.quoted_total || 0,
-      amount_paid_cents: 0, balance_due_cents: 0, payment_method: payload.pay_in_cash ? 'cash' : 'card',
+      balance_due_cents: 0, payment_method: payload.pay_in_cash ? 'cash' : 'card',
       pay_in_cash: !!payload.pay_in_cash, deposit_amount_cents: payload.request_type === 'repeat_booking' ? 0 : 2500,
-      deposit_status: payload.request_type === 'repeat_booking' ? 'not_required' : (payload.card_on_file ? 'card_on_file' : 'pending'),
+      deposit_status: payload.request_type === 'repeat_booking' ? 'not_required' : (Number(payload.deposit_paid_cents) === 2500 ? 'paid' : (payload.card_on_file ? 'card_on_file' : 'pending')),
+      amount_paid_cents: payload.request_type === 'repeat_booking' ? 0 : (Number(payload.deposit_paid_cents) === 2500 ? 2500 : 0),
+      stripe_payment_intent_id: payload.payment_intent_id || payload.stripe_payment_intent_id || null,
       apply_deposit_to_balance: true, sms_opt_in: !!payload.sms_opt_in,
       stripe_customer_id: payload.stripe_customer_id || null,
       stripe_payment_method_id: payload.stripe_payment_method_id || null,
