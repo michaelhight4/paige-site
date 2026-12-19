@@ -2,9 +2,10 @@
 
 Short display name: **Water Works**. Full legal / waiver name: **Water Works Wash and Cleaning Service**.
 
-Public portal: `https://paigegames.net/wash/`  
-Admin: `https://paigegames.net/wash/admin/`  
-Terms & waiver: `https://paigegames.net/wash/terms.html`
+Public portal: `/wash/`  
+Booking: `/wash/book.html`  
+Admin: `/wash/admin/`  
+Terms & waiver: `/wash/terms.html`
 
 Until Supabase and Stripe are connected, both pages run in **local demo mode** (`?demo=1` or the admin “Open demo mode” button). Demo data stays in the browser.
 
@@ -41,7 +42,8 @@ A booking cannot be submitted until the customer checks the Terms box and types 
 
 ```bash
 python3 -m http.server 8080
-# open http://127.0.0.1:8080/wash/?demo=1
+# open http://127.0.0.1:8080/wash/
+# open http://127.0.0.1:8080/wash/book.html?demo=1
 # open http://127.0.0.1:8080/wash/admin/?demo=1
-node --test tests/pw_quote_math.test.mjs tests/pw_tos.test.mjs
+node --test tests/pw_quote_math.test.mjs tests/pw_tos.test.mjs tests/pw_wash_pages.test.mjs
 ```

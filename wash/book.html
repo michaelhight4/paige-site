@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a Service Now | Water Works Wash and Cleaning Service</title>
+<meta name="description" content="Book Water Works Wash and Cleaning Service. First-visit on-site quote or returning Service ID booking.">
+<meta name="theme-color" content="#050b1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../home.css">
+<link rel="stylesheet" href="wash.css">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
+<link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
+</head>
+<body class="sub-page wash-page">
+<canvas id="space-bg" aria-hidden="true"></canvas>
+<a class="skip" href="#main">Skip to content</a>
+<div class="banner-demo" id="demo-banner" hidden>Demo mode: bookings stay on this device until Supabase and Stripe are connected.</div>
+<header class="top"><div class="wrap bar">
+<a class="logo" href="/wash/"><img class="brand-icon" src="/assets/wash/water-works-mascot.jpg" alt="" width="40" height="40">Water <b>Works</b></a>
+<nav aria-label="Main"><ul class="tabs sub-tabs">
+<li><a href="/wash/">Water Works</a></li>
+<li><a href="/wash/book.html" aria-current="page">Book Now</a></li>
+<li><a href="/wash/terms.html">Terms &amp; Waiver</a></li>
+<li><a href="#contact">Contact</a></li>
+</ul></nav></div></header>
+<main id="main" class="panel"><div class="wrap">
+<section class="book box" id="book">
+<p class="slogan">Our service is out of this world.</p>
+<h1>Book a Service Now</h1>
+<p class="hint">We’ll call ahead to confirm you’re home and that obstacles are moved.</p>
+<div class="toggle" role="group" aria-label="Booking type">
+<button type="button" id="mode-first" aria-pressed="true">Book first visit / on-site quote</button>
+<button type="button" id="mode-repeat" aria-pressed="false">Book a repeat service (Service ID)</button>
+</div>
+
+<form id="lookup" hidden>
+<div class="f"><label for="sid">Service ID</label><input id="sid" name="sid" autocomplete="off" placeholder="PW-1001" required></div>
+<div class="f"><label for="sid-phone">Phone on file</label><input id="sid-phone" type="tel" inputmode="tel" autocomplete="tel" required></div>
+<p class="err" id="lookup-err" role="alert"></p>
+<button class="btn" type="submit">Look up locked rates</button>
+</form>
+<div id="repeat-card" hidden></div>
+
+<form id="book-form" novalidate>
+<p class="hp"><label>Company <input name="company" tabindex="-1" autocomplete="off"></label></p>
+<div id="first-fields">
+<div class="f"><label for="name">Name *</label><input id="name" name="name" autocomplete="name" required maxlength="80"></div>
+<div class="f"><label for="address">Service address *</label><input id="address" name="address" autocomplete="street-address" required maxlength="160"></div>
+<div class="f"><label for="phone">Phone *</label><input id="phone" name="phone" type="tel" autocomplete="tel" required><p class="hint">We’ll call ahead to confirm you’re home and that obstacles are moved.</p></div>
+<div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" maxlength="120"></div>
+</div>
+<fieldset class="surf-grid" id="surfaces">
+<legend>Requested services</legend>
+</fieldset>
+<div class="f"><label for="date">Preferred date *</label><input id="date" name="date" type="date" required></div>
+<div class="f"><label for="notes">Notes</label><textarea id="notes" name="notes" rows="3" maxlength="500" placeholder="Gate codes, pets, parking, problem areas"></textarea></div>
+<label class="check"><input id="sms" type="checkbox"> Text me a confirmation about this booking. Reply STOP to opt out.</label>
+
+<fieldset>
+<legend>Payment</legend>
+<label class="check"><input type="radio" name="pay" value="card" checked> Keep a card on file — Gary charges on-site after the quote (50% minimum, or 100%)</label>
+<label class="check"><input type="radio" name="pay" value="cash"> I’ll pay in cash</label>
+<p class="notice" id="cash-note" hidden><b>Paying in cash is fine</b> — 50% of the job total is due in cash upfront when I arrive as the deposit before work starts (remaining 50% on completion).</p>
+<label class="check" id="cash-ok-row" hidden><input id="cash-ok" type="checkbox"> I understand 50% of the job total is due in cash upfront on arrival, before work starts.</label>
+<label class="check" id="cash-card-row" hidden><input id="cash-card" type="checkbox" checked> Also keep a card on file for first-visit no-show protection ($25). The card is stored, not charged today.</label>
+</fieldset>
+
+<div id="deposit-box" class="notice">
+<b>$25 refundable first-visit deposit</b> is held as a card on file, not charged when you book. Gary can charge it on-site, or if he arrives and nobody is home.
+<p class="fineprint">Refundable if you cancel at least 24 hours before your appointment. This deposit covers my fuel expenses if I show up and you're not home.</p>
+</div>
+<div id="repeat-pay" class="notice" hidden>
+<b>No $25 deposit on repeat visits.</b> Your rates are already locked. A card on file lets Gary charge at least 50% upfront on-site, or 100% in full, before work begins.
+</div>
+
+<div class="card-box" id="card-wrap">
+<label>Card on file</label>
+<p class="hint">Card numbers go to Stripe only. This site stores brand, last 4, and expiration — never the full card number or CVC.</p>
+<div id="card-element"></div>
+<div class="demo-card" id="demo-card" hidden>
+<input id="demo-pan" inputmode="numeric" maxlength="19" placeholder="Demo card number (not stored)" autocomplete="off">
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
+<input id="demo-exp-m" inputmode="numeric" maxlength="2" placeholder="MM">
+<input id="demo-exp-y" inputmode="numeric" maxlength="4" placeholder="YYYY">
+<input id="demo-cvc" inputmode="numeric" maxlength="4" placeholder="CVC (not stored)">
+</div>
+<p class="hint">Stripe keys are not configured yet, so this demo form keeps only brand + last 4 on this device.</p>
+</div>
+</div>
+
+<div class="waiver">
+<details>
+<summary>Terms of Service &amp; Release and Liability Waiver (summary)</summary>
+<p><b>Water Works Wash and Cleaning Service</b> (“Water Works”) uses <b>cleaning solutions and pressurized water</b> (pressure washing and/or soft washing). Water Works Wash and Cleaning Service is not liable for pre-existing damage, wear and tear, improper prior installation or work, or unsecured items. Hidden damage revealed after dirt or algae is removed is excluded. You must close windows and doors, move vehicles and belongings, secure pets, and provide exterior water.</p>
+<p><b>Accepting the Terms of Service constitutes signing a binding Release and Liability Waiver</b> releasing Water Works Wash and Cleaning Service, the company, and the service provider from any claims or damages falling under that excluded scope.</p>
+<p><a href="terms.html">Read the full Terms of Service &amp; Liability Waiver</a> · <button type="button" class="btn ghost sm" id="open-waiver">Open waiver</button></p>
+</details>
+</div>
+<label class="check"><input id="tos" type="checkbox" required> By checking this box and typing my full name below, I electronically sign this Release &amp; Liability Waiver and agree to the Terms of Service.</label>
+<p class="hint">Accepting the Terms of Service constitutes signing a binding Release and Liability Waiver releasing Water Works Wash and Cleaning Service, the company, and the service provider from any claims or damages falling under the excluded scope (pre-existing damage, wear and tear, improper prior installation/work, and unsecured items).</p>
+<div class="f"><label for="tos-name">Typed full name (electronic signature) *</label><input id="tos-name" name="tos-name" autocomplete="name" maxlength="80" required placeholder="Type your full legal name"></div>
+
+<dialog class="waiver-dlg" id="waiver-dlg" aria-labelledby="waiver-h">
+<h2 id="waiver-h">Release &amp; Liability Waiver</h2>
+<p>Water Works Wash and Cleaning Service uses cleaning solutions and pressurized water. Accepting the Terms of Service constitutes signing a binding Release and Liability Waiver. Water Works Wash and Cleaning Service is not liable for pre-existing damage, wear and tear, improper installation, or unsecured items.</p>
+<p><a href="terms.html">Open the full Terms of Service &amp; Liability Waiver</a></p>
+<form method="dialog"><button class="btn" value="close">Close</button></form>
+</dialog>
+
+<p class="err" id="form-err" role="alert"></p>
+<button class="btn" type="submit" id="submit-btn">Save booking and card on file</button>
+</form>
+<div id="thanks" hidden></div>
+</section>
+
+<section class="contact-card" id="contact">
+<p class="eyebrow">Contact</p>
+<h2>Water Works Wash and Cleaning Service</h2>
+<p>Phone / Text: <a href="tel:2283837645">228-383-7645</a> · <a href="sms:2283837645">Text 228-383-7645</a></p>
+<p>Email: <a href="mailto:Waterworksgulfcoast@gmail.com">Waterworksgulfcoast@gmail.com</a></p>
+</section>
+</div></main>
+<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · Our service is out of this world.</p><p class="social"><a href="/wash/">Water Works</a><a href="terms.html">Terms &amp; Waiver</a><a href="#contact">Contact</a></p><p class="fine">© 2026 Water Works Wash and Cleaning Service · Gary · By appointment · 228-383-7645</p></div></footer>
+<script type="module" src="book.js"></script>
+</body></html>

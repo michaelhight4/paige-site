@@ -20,7 +20,7 @@ create table if not exists public.pw_settings (
   sms_enabled boolean not null default false,
   due_repeat_months int not null default 12,
   owner_phone text,
-  owner_email text default 'paigehauling@gmail.com',
+  owner_email text default 'Waterworksgulfcoast@gmail.com',
   deposit_cents int not null default 2500,
   updated_at timestamptz not null default now()
 );
@@ -132,6 +132,8 @@ create table if not exists public.pw_jobs (
   preexisting_damage_flags jsonb not null default '[]'::jsonb,
   sms_opt_in boolean not null default false,
   sms_confirmation_sent_at timestamptz,
+  sms_sid text,
+  sms_status text,
   owner_notified_at timestamptz,
   canceled_at timestamptz,
   completed_at timestamptz,

@@ -101,7 +101,7 @@ async function submit(body: Record<string, unknown>) {
 }
 
 async function notifyOwner(job: Record<string, unknown>) {
-  const to = env("PW_OWNER_EMAIL") || "paigehauling@gmail.com";
+  const to = env("PW_OWNER_EMAIL") || "Waterworksgulfcoast@gmail.com";
   const key = env("RESEND_API_KEY") || env("PW_RESEND_API_KEY");
   const text = `New Water Works Wash and Cleaning Service booking: ${job.req_name} · ${job.req_address} · ${job.req_phone} · deposit ${job.deposit_status} · cash ${job.pay_in_cash}`;
   if (key) {

@@ -220,4 +220,11 @@ const book = document.getElementById('book');
 if (sticky && book && 'IntersectionObserver' in window) {
   new IntersectionObserver(([entry]) => { sticky.hidden = entry.isIntersecting; }, { threshold: 0.15 }).observe(book);
 }
-mountStripe().catch(() => { $('demo-card').hidden = false; $('demo-banner').hidden = false; });
+mountStripe().catch((err) => {
+  if (isDemoForced()) {
+    $('demo-card').hidden = false;
+    $('demo-banner').hidden = false;
+    return;
+  }
+  $('form-err').textContent = err.message || 'Could not start live card setup.';
+});

@@ -4,24 +4,28 @@
 <title>Terms of Service &amp; Liability Waiver | Water Works Wash and Cleaning Service</title>
 <meta name="description" content="Terms of Service and binding Release and Liability Waiver for Water Works Wash and Cleaning Service.">
 <meta name="theme-color" content="#050b1c">
-<meta property="og:image" content="https://paigegames.net/assets/wash/water-works-hero.jpg">
+<meta property="og:image" content="/assets/wash/water-works-hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../home.css">
 <link rel="stylesheet" href="wash.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
-<link rel="canonical" href="https://paigegames.net/wash/terms.html">
 </head>
 <body class="sub-page wash-page">
+<canvas id="space-bg" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="wrap bar">
 <a class="logo" href="/wash/"><img class="brand-icon" src="/assets/wash/water-works-mascot.jpg" alt="" width="40" height="40">Water <b>Works</b></a>
 <nav aria-label="Main"><ul class="tabs sub-tabs">
 <li><a href="/wash/">Water Works</a></li>
+<li><a href="/wash/book.html">Book Now</a></li>
 <li><a href="/wash/terms.html" aria-current="page">Terms &amp; Waiver</a></li>
-<li><a href="/contact.html">Contact</a></li>
+<li><a href="#contact">Contact</a></li>
 </ul></nav></div></header>
 <main id="main" class="panel"><div class="wrap terms">
-<p class="eyebrow">Water Works Wash and Cleaning Service · Paige Industries · version 2026-12-18-v1</p>
+<p class="eyebrow">Water Works Wash and Cleaning Service · version 2026-12-18-v1</p>
 <h1>Terms of Service &amp; <span>Liability Waiver</span></h1>
 <p class="lead">These Terms of Service include a binding Release and Liability Waiver. Checking the acceptance box and typing your full name on the booking form is your electronic signature.</p>
 
@@ -69,11 +73,21 @@
 
 <section>
 <h2>7. Scheduling and contact</h2>
-<p>We call ahead to confirm you are home and that obstacles are moved. Confirmation texts are sent only if you opt in. Reply STOP to opt out.</p>
+<p>We call ahead to confirm you are home and that obstacles are moved. Confirmation texts are sent only if you opt in. Reply STOP to opt out. Contact Water Works Wash and Cleaning Service at <a href="tel:2283837645">228-383-7645</a> or <a href="mailto:Waterworksgulfcoast@gmail.com">Waterworksgulfcoast@gmail.com</a>.</p>
 </section>
 
 <p class="notice"><b>Electronic signature reminder.</b> Accepting the Terms of Service on the booking form, including typing your full name, is your electronic signature on this Release and Liability Waiver with Water Works Wash and Cleaning Service.</p>
-<p class="row"><a class="btn" href="/wash/#book">Back to booking</a></p>
+<p class="row"><a class="btn" href="/wash/">Back to Water Works</a> <a class="btn" href="/wash/book.html">Book a Service Now</a></p>
+<section class="contact-card" id="contact">
+<p class="eyebrow">Contact</p>
+<h2>Water Works Wash and Cleaning Service</h2>
+<p>Phone / Text: <a href="tel:2283837645">228-383-7645</a></p>
+<p>Email: <a href="mailto:Waterworksgulfcoast@gmail.com">Waterworksgulfcoast@gmail.com</a></p>
+</section>
 </div></main>
-<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · Our service is out of this world.</p><p class="social"><a href="/wash/">Water Works</a><a href="/privacy.html">Privacy Policy</a><a href="/contact.html">Contact</a></p><p class="fine">© 2026 Paige Industries · Water Works Wash and Cleaning Service · Gary · Terms version 2026-12-18-v1</p></div></footer>
+<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · Our service is out of this world.</p><p class="social"><a href="/wash/">Water Works</a><a href="/wash/book.html">Book Now</a><a href="#contact">Contact</a></p><p class="fine">© 2026 Water Works Wash and Cleaning Service · Gary · Terms version 2026-12-18-v1</p></div></footer>
+<script type="module">
+import { mountSpaceBackground } from './space-bg.js';
+mountSpaceBackground(document.getElementById('space-bg'));
+</script>
 </body></html>

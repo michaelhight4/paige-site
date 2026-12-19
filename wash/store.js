@@ -4,7 +4,7 @@ import {
   DEFAULT_SETTINGS, DEFAULT_RATES, DEFAULT_CHEMICALS, DEFAULT_USAGE,
   normalizeAddress, normalizePhone, last4, newServiceId, todayCT, quoteLines, costAnalysis, roundTripMiles,
 } from './quote-math.js';
-import { FUNCTIONS_BASE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js';
+import { FUNCTIONS_BASE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, STRIPE_PUBLISHABLE_KEY } from './config.js';
 import { regionOf } from './route-math.js';
 
 const KEY = 'pw_demo_v1';
@@ -134,25 +134,35 @@ async function fn(name, body, token) {
   const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token || SUPABASE_PUBLISHABLE_KEY}` };
   const r = await fetch(`${FUNCTIONS_BASE}/${name}`, { method: 'POST', headers, body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Function ${name} failed`);
+  if (!r.ok) throw new Error(j.error || `Function ${name} failed (${r.status})`);
+  if (j && j.error && j.ok === false) throw new Error(j.error);
   return j;
+}
+
+export function liveModeConfigured() {
+  return !isDemoForced();
 }
 
 export async function portalCall(action, payload) {
   if (isDemoForced()) return demoPortal(action, payload);
   try {
     return await fn('pw-portal', { action, ...payload });
-  } catch {
-    return demoPortal(action, payload);
+  } catch (err) {
+    throw new Error(err.message || 'Live booking service failed.');
   }
 }
 
 export async function setupIntentCall(payload) {
   if (isDemoForced()) return demoSetup(payload);
   try {
-    return await fn('pw-setup-intent', payload);
-  } catch {
-    return demoSetup(payload);
+    const res = await fn('pw-setup-intent', payload);
+    if (res?.demo && (STRIPE_PUBLISHABLE_KEY || res.stripe_publishable_key)) {
+      throw new Error('Live card setup returned demo mode while Stripe is configured.');
+    }
+    if (res?.demo && !STRIPE_PUBLISHABLE_KEY) return demoSetup(payload);
+    return res;
+  } catch (err) {
+    throw new Error(err.message || 'Live card setup failed.');
   }
 }
 
@@ -347,6 +357,86 @@ export function jobCost(job, client, db) {
     lines: q.lines || [], revenue: q.total || job.quoted_total || 0, roundTripMiles: miles,
     settings: db.settings, chemicals: db.chemicals, usage: db.usage,
   });
+}
+
+export async function createLiveApi(opts) {
+  const cache = { settings: {}, rates: [], chemicals: [], usage: [], clients: [], jobs: [], status_log: [] };
+  async function rpc(name, args) {
+    const { data, error } = await opts.sb.rpc(name, args || {});
+    if (error) throw new Error(error.message || `RPC ${name} failed`);
+    return data;
+  }
+  async function refresh() {
+    const boot = await rpc('pw_admin_bootstrap');
+    cache.settings = boot?.settings || {};
+    cache.rates = boot?.rates || [];
+    cache.chemicals = boot?.chemicals || [];
+    cache.usage = boot?.usage || [];
+    cache.clients = boot?.clients || [];
+    cache.jobs = boot?.jobs || [];
+    cache.status_log = boot?.status_log || [];
+    return cache;
+  }
+  await refresh();
+  return {
+    mode: 'live',
+    refresh,
+    data: () => cache,
+    save: () => cache,
+    reset: () => { throw new Error('Live admin cannot reset production data from this button.'); },
+    settings: () => cache.settings,
+    async saveSettings(patch) {
+      cache.settings = await rpc('pw_admin_save_settings', { p: patch });
+      return cache.settings;
+    },
+    async saveRates(rates) {
+      cache.rates = await rpc('pw_admin_save_rates', { p: rates });
+    },
+    async saveChemicals(chemicals) {
+      cache.chemicals = await rpc('pw_admin_save_chemicals', { p: chemicals });
+    },
+    clients: () => cache.clients,
+    jobs: () => cache.jobs,
+    client(id) { return cache.clients.find((c) => c.id === id); },
+    job(id) { return cache.jobs.find((j) => j.id === id); },
+    async upsertClient(input) {
+      const saved = await rpc('pw_admin_upsert_client', { p: input });
+      await refresh();
+      return cache.clients.find((c) => c.id === saved.id) || saved;
+    },
+    async nextServiceId() {
+      return rpc('pw_admin_next_service_id');
+    },
+    async saveJob(job) {
+      const saved = await rpc('pw_admin_save_job', { p: job });
+      await refresh();
+      return cache.jobs.find((j) => j.id === saved.id) || saved;
+    },
+    async logStatus(job_id, from_status, to_status, note) {
+      await rpc('pw_admin_log_status', { p_job_id: job_id, p_from: from_status, p_to: to_status, p_note: note || '' });
+      await refresh();
+    },
+    statusLog(job_id) { return cache.status_log.filter((r) => r.job_id === job_id); },
+    history(q) {
+      const n = String(q || '').toLowerCase();
+      const clients = cache.clients.filter((c) => !n || `${c.normalized_address || ''} ${c.name || ''} ${c.service_id || ''}`.toLowerCase().includes(n));
+      return clients.map((c) => ({
+        client: c,
+        jobs: cache.jobs.filter((j) => j.client_id === c.id || String(j.req_address || '').toLowerCase().includes(n)),
+      }));
+    },
+    async chargeOnsite(job, kind, amountCents) {
+      const r = await fetch(`${FUNCTIONS_BASE}/pw-charge-onsite`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${opts.token}` },
+        body: JSON.stringify({ job_id: job.id, kind, amount_cents: amountCents }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `On-site charge failed (${r.status})`);
+      await refresh();
+      return j;
+    },
+  };
 }
 
 export { regionOf, SUPABASE_URL };
