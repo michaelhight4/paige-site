@@ -1,0 +1,352 @@
+// Local/demo store + optional Supabase/Edge Function bridge.
+// Demo mode keeps the full quote, ledger, map, and card-on-file UI usable before Stripe/Supabase are wired.
+import {
+  DEFAULT_SETTINGS, DEFAULT_RATES, DEFAULT_CHEMICALS, DEFAULT_USAGE,
+  normalizeAddress, normalizePhone, last4, newServiceId, todayCT, quoteLines, costAnalysis, roundTripMiles,
+} from './quote-math.js';
+import { FUNCTIONS_BASE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL } from './config.js';
+import { regionOf } from './route-math.js';
+
+const KEY = 'pw_demo_v1';
+
+const CITY = {
+  gulfport: { lat: 30.3674, lng: -89.0928 },
+  biloxi: { lat: 30.3960, lng: -88.8853 },
+  'ocean springs': { lat: 30.4113, lng: -88.8278 },
+  'long beach': { lat: 30.3505, lng: -89.1528 },
+  "d'iberville": { lat: 30.4263, lng: -88.8909 },
+  gautier: { lat: 30.3858, lng: -88.6117 },
+  'pass christian': { lat: 30.3157, lng: -89.2475 },
+  'bay st louis': { lat: 30.3088, lng: -89.3300 },
+};
+
+export function uid() {
+  return globalThis.crypto?.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+export function guessGeo(address) {
+  const a = normalizeAddress(address);
+  for (const [city, g] of Object.entries(CITY)) {
+    if (a.includes(city.replace(/[^a-z0-9]+/g, ' '))) {
+      const jitter = ((a.length % 17) - 8) * 0.002;
+      return { lat: g.lat + jitter, lng: g.lng + jitter / 2, geocode_status: 'city' };
+    }
+  }
+  return { lat: 30.3674 + ((a.length % 11) - 5) * 0.01, lng: -89.0928 + ((a.length % 9) - 4) * 0.01, geocode_status: 'approx' };
+}
+
+function seed() {
+  const today = todayCT();
+  const clients = [
+    demoClient('Ava Martin', '2285550101', 'ava@example.com', '412 Courthouse Rd, Gulfport, MS', 'PW-1001', {
+      pad: { sq_ft: 640, default_grime: 'mild', locked_pressure_wash_price: 96, locked_soft_wash_price: 45 },
+      home: { sq_ft: 1750, default_grime: 'mild', locked_pressure_wash_price: 315, locked_soft_wash_price: 140 },
+      roof: { sq_ft: 1900, default_grime: 'clean', locked_soft_wash_price: 418 },
+    }),
+    demoClient('Ben Carter', '2285550144', 'ben@example.com', '88 Howard Ave, Biloxi, MS', 'PW-1002', {
+      pad: { sq_ft: 520, default_grime: 'dirty', locked_pressure_wash_price: 99 },
+      home: { sq_ft: 1600, default_grime: 'mild', locked_pressure_wash_price: 288, locked_soft_wash_price: 128 },
+    }),
+    demoClient('Chris Nguyen', '2285550199', '', '15 Porter Ave, Ocean Springs, MS', 'PW-1003', {
+      home: { sq_ft: 2100, default_grime: 'dirty', locked_pressure_wash_price: 483 },
+      roof: { sq_ft: 2200, default_grime: 'mild', locked_soft_wash_price: 594 },
+    }),
+  ];
+  const jobs = [
+    demoJob(clients[0], today, 'scheduled', [{ surface_type: 'pad', pressure_wash: true }, { surface_type: 'home', pressure_wash: true, soft_wash: true }], 2500, 'paid'),
+    demoJob(clients[1], today, 'scheduled', [{ surface_type: 'pad', pressure_wash: true }, { surface_type: 'home', soft_wash: true }], 0, 'not_required'),
+    demoJob(clients[2], today, 'pending_review', [{ surface_type: 'roof', soft_wash: true }], 2500, 'card_on_file'),
+  ];
+  jobs[2].request_type = 'on_site_quote';
+  jobs[2].client_id = null;
+  jobs[2].service_id = null;
+  jobs[2].req_name = 'Dana Brooks';
+  jobs[2].req_phone = '+12285550177';
+  jobs[2].req_address = '220 Government St, Gulfport, MS';
+  jobs[2].preferred_date = today;
+  jobs[2].tos_signature_name = 'Dana Brooks';
+  return {
+    settings: { ...DEFAULT_SETTINGS },
+    rates: DEFAULT_RATES.map((r) => ({ ...r })),
+    chemicals: DEFAULT_CHEMICALS.map((c) => ({ ...c })),
+    usage: DEFAULT_USAGE.map((u) => ({ ...u })),
+    clients,
+    jobs,
+    status_log: [],
+    next_sid: 1004,
+  };
+}
+
+function demoClient(name, phone, email, address, service_id, surfaces) {
+  const geo = guessGeo(address);
+  const home = { lat: DEFAULT_SETTINGS.home_lat, lng: DEFAULT_SETTINGS.home_lng };
+  return {
+    id: uid(), service_id, name, phone: normalizePhone(phone), email, address,
+    normalized_address: normalizeAddress(address), ...geo,
+    round_trip_miles: roundTripMiles(home, geo), mileage_source: 'approx',
+    notes: '', sms_opt_in: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    stripe_customer_id: null, stripe_payment_method_id: null, card_brand: null, card_last4: null, card_exp_month: null, card_exp_year: null,
+    surfaces: Object.entries(surfaces).map(([surface_type, s]) => ({ id: uid(), surface_type, ...s })),
+  };
+}
+
+function demoJob(client, date, status, services, deposit, depositStatus) {
+  return {
+    id: uid(), client_id: client.id, service_id: client.service_id, request_type: 'repeat_booking',
+    req_name: client.name, req_phone: client.phone, req_email: client.email, req_address: client.address,
+    req_services: services, req_notes: '', preferred_date: date, scheduled_date: status === 'scheduled' ? date : null,
+    scheduled_time: status === 'scheduled' ? '09:00' : null, status,
+    baseline_quote: null, quoted_total: 0, adjusted_total: null, amount_paid_cents: 0, balance_due_cents: 0,
+    payment_method: 'card', pay_in_cash: false, deposit_amount_cents: deposit, deposit_status: depositStatus,
+    apply_deposit_to_balance: true, created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    stripe_customer_id: null, stripe_payment_method_id: null, card_brand: deposit ? 'visa' : null, card_last4: deposit ? '4242' : null,
+    card_exp_month: deposit ? 12 : null, card_exp_year: deposit ? 2030 : null, card_on_file: !!deposit,
+    tos_signature_name: client.name, tos_accepted_at: new Date().toISOString(), tos_version: '2026-12-18-v1',
+    inspection_notes: '', preexisting_damage_flags: [],
+  };
+}
+
+export function loadDemo() {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (raw) return JSON.parse(raw);
+  } catch { /* reset */ }
+  const data = seed();
+  saveDemo(data);
+  return data;
+}
+
+export function saveDemo(data) {
+  localStorage.setItem(KEY, JSON.stringify(data));
+}
+
+export function resetDemo() {
+  localStorage.removeItem(KEY);
+  return loadDemo();
+}
+
+export function isDemoForced() {
+  const q = new URLSearchParams(location.search);
+  return q.get('demo') === '1' || localStorage.getItem('pw_force_demo') === '1';
+}
+
+async function fn(name, body, token) {
+  const headers = { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token || SUPABASE_PUBLISHABLE_KEY}` };
+  const r = await fetch(`${FUNCTIONS_BASE}/${name}`, { method: 'POST', headers, body: JSON.stringify(body || {}) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Function ${name} failed`);
+  return j;
+}
+
+export async function portalCall(action, payload) {
+  if (isDemoForced()) return demoPortal(action, payload);
+  try {
+    return await fn('pw-portal', { action, ...payload });
+  } catch {
+    return demoPortal(action, payload);
+  }
+}
+
+export async function setupIntentCall(payload) {
+  if (isDemoForced()) return demoSetup(payload);
+  try {
+    return await fn('pw-setup-intent', payload);
+  } catch {
+    return demoSetup(payload);
+  }
+}
+
+function demoSetup(payload) {
+  const last = String(payload.demo_last4 || '4242').replace(/\D/g, '').slice(-4) || '4242';
+  return {
+    demo: true,
+    client_secret: `demo_seti_${uid()}`,
+    stripe_customer_id: `cus_demo_${last}`,
+    stripe_payment_method_id: `pm_demo_${last}`,
+    card_brand: payload.demo_brand || 'visa',
+    card_last4: last,
+    card_exp_month: Number(payload.demo_exp_month) || 12,
+    card_exp_year: Number(payload.demo_exp_year) || 2030,
+  };
+}
+
+function demoPortal(action, payload) {
+  const db = loadDemo();
+  if (action === 'lookup_service_id') {
+    const sid = String(payload.service_id || '').trim().toUpperCase();
+    const phone4 = last4(payload.phone);
+    const c = db.clients.find((x) => x.service_id === sid && last4(x.phone) === phone4);
+    if (!c) return { ok: false, error: 'not_found' };
+    return {
+      ok: true,
+      client: {
+        first_initial: (c.name || '?').slice(0, 1),
+        last_name: (c.name || '').split(' ').slice(-1)[0],
+        address: c.address,
+        service_id: c.service_id,
+        surfaces: (c.surfaces || []).map((s) => ({
+          surface_type: s.surface_type, sq_ft: s.sq_ft,
+          locked_pressure_wash_price: s.locked_pressure_wash_price ?? null,
+          locked_soft_wash_price: s.locked_soft_wash_price ?? null,
+        })),
+      },
+    };
+  }
+  if (action === 'submit_request') {
+    if (!payload.tos_accepted || !String(payload.tos_signature_name || '').trim()) return { ok: false, error: 'tos_required' };
+    const job = {
+      id: uid(),
+      client_id: null,
+      service_id: payload.service_id || null,
+      request_type: payload.request_type,
+      req_name: payload.name, req_phone: normalizePhone(payload.phone), req_email: payload.email || '',
+      req_address: payload.address, req_services: payload.services || [], req_notes: payload.notes || '',
+      preferred_date: payload.preferred_date, scheduled_date: null, scheduled_time: null,
+      status: 'pending_review', baseline_quote: null, quoted_total: payload.quoted_total || 0,
+      amount_paid_cents: 0, balance_due_cents: 0, payment_method: payload.pay_in_cash ? 'cash' : 'card',
+      pay_in_cash: !!payload.pay_in_cash, deposit_amount_cents: payload.request_type === 'repeat_booking' ? 0 : 2500,
+      deposit_status: payload.request_type === 'repeat_booking' ? 'not_required' : (payload.card_on_file ? 'card_on_file' : 'pending'),
+      apply_deposit_to_balance: true, sms_opt_in: !!payload.sms_opt_in,
+      stripe_customer_id: payload.stripe_customer_id || null,
+      stripe_payment_method_id: payload.stripe_payment_method_id || null,
+      card_brand: payload.card_brand || null, card_last4: payload.card_last4 || null,
+      card_exp_month: payload.card_exp_month || null, card_exp_year: payload.card_exp_year || null,
+      card_on_file: !!payload.stripe_payment_method_id,
+      tos_accepted_at: payload.tos_accepted_at || null, tos_version: payload.tos_version || null,
+      tos_signature_name: payload.tos_signature_name || null,
+      inspection_notes: '', preexisting_damage_flags: [],
+      created_at: new Date().toISOString(), updated_at: new Date().toISOString(),
+    };
+    if (payload.service_id) {
+      const c = db.clients.find((x) => x.service_id === String(payload.service_id).toUpperCase());
+      if (c) {
+        job.client_id = c.id;
+        job.req_name = c.name;
+        job.req_address = c.address;
+        if (payload.stripe_payment_method_id) Object.assign(c, cardFields(payload));
+      }
+    }
+    db.jobs.unshift(job);
+    saveDemo(db);
+    return { ok: true, demo: true, job_id: job.id, status: job.status, deposit_status: job.deposit_status };
+  }
+  if (action === 'public_config') {
+    return { ok: true, demo: true, stripe_publishable_key: '', minimum_charge: db.settings.minimum_charge };
+  }
+  return { ok: false, error: 'unknown_action' };
+}
+
+function cardFields(p) {
+  return {
+    stripe_customer_id: p.stripe_customer_id || null,
+    stripe_payment_method_id: p.stripe_payment_method_id || null,
+    card_brand: p.card_brand || null,
+    card_last4: p.card_last4 || null,
+    card_exp_month: p.card_exp_month || null,
+    card_exp_year: p.card_exp_year || null,
+  };
+}
+
+export function demoApi() {
+  const api = {
+    mode: 'demo',
+    data: () => loadDemo(),
+    save: (d) => saveDemo(d),
+    reset: () => resetDemo(),
+    settings: () => loadDemo().settings,
+    saveSettings(patch) {
+      const d = loadDemo(); d.settings = { ...d.settings, ...patch }; saveDemo(d); return d.settings;
+    },
+    saveRates(rates) { const d = loadDemo(); d.rates = rates; saveDemo(d); },
+    saveChemicals(chemicals) { const d = loadDemo(); d.chemicals = chemicals; saveDemo(d); },
+    clients: () => loadDemo().clients,
+    jobs: () => loadDemo().jobs,
+    client(id) { return loadDemo().clients.find((c) => c.id === id); },
+    job(id) { return loadDemo().jobs.find((j) => j.id === id); },
+    upsertClient(input) {
+      const d = loadDemo();
+      let c = input.id ? d.clients.find((x) => x.id === input.id) : null;
+      const geo = guessGeo(input.address);
+      const home = { lat: d.settings.home_lat, lng: d.settings.home_lng };
+      if (!c) {
+        c = { id: uid(), service_id: input.service_id || newServiceId(d.settings.service_id_prefix, d.next_sid++), surfaces: [], created_at: new Date().toISOString(), sms_opt_in: true, notes: '' };
+        d.clients.push(c);
+      }
+      Object.assign(c, {
+        name: input.name, phone: normalizePhone(input.phone), email: input.email || '', address: input.address,
+        normalized_address: normalizeAddress(input.address), notes: input.notes || '',
+        ...geo, round_trip_miles: input.round_trip_miles ?? roundTripMiles(home, geo),
+        mileage_source: input.mileage_source || 'approx', updated_at: new Date().toISOString(),
+      });
+      if (input.surfaces) c.surfaces = input.surfaces;
+      saveDemo(d);
+      return c;
+    },
+    nextServiceId() {
+      const d = loadDemo();
+      const id = newServiceId(d.settings.service_id_prefix, d.next_sid++);
+      saveDemo(d);
+      return id;
+    },
+    saveJob(job) {
+      const d = loadDemo();
+      const i = d.jobs.findIndex((j) => j.id === job.id);
+      job.updated_at = new Date().toISOString();
+      if (i >= 0) d.jobs[i] = job; else d.jobs.unshift(job);
+      saveDemo(d);
+      return job;
+    },
+    logStatus(job_id, from_status, to_status, note) {
+      const d = loadDemo();
+      d.status_log.unshift({ id: uid(), job_id, from_status, to_status, note: note || '', changed_at: new Date().toISOString() });
+      saveDemo(d);
+    },
+    statusLog(job_id) { return loadDemo().status_log.filter((r) => r.job_id === job_id); },
+    history(q) {
+      const n = normalizeAddress(q);
+      const d = loadDemo();
+      const clients = d.clients.filter((c) => !n || c.normalized_address.includes(n) || normalizeAddress(c.name).includes(n) || String(c.service_id).toLowerCase().includes(n));
+      return clients.map((c) => ({
+        client: c,
+        jobs: d.jobs.filter((j) => j.client_id === c.id || normalizeAddress(j.req_address) === c.normalized_address),
+      }));
+    },
+    chargeOnsite(job, kind, amountCents) {
+      const d = loadDemo();
+      const j = d.jobs.find((x) => x.id === job.id) || job;
+      if (kind === 'refund') {
+        j.deposit_status = 'refunded';
+        j.amount_paid_cents = Math.max(0, (j.amount_paid_cents || 0) - (j.deposit_amount_cents || 0));
+      } else {
+        j.amount_paid_cents = (j.amount_paid_cents || 0) + amountCents;
+        if (kind === 'deposit' || kind === 'noshow') j.deposit_status = 'paid';
+        const total = Math.round(((j.adjusted_total ?? j.quoted_total) || 0) * 100);
+        j.balance_due_cents = Math.max(0, total - j.amount_paid_cents);
+        if (j.balance_due_cents === 0 && total > 0) j.status = 'paid';
+      }
+      j.updated_at = new Date().toISOString();
+      saveDemo(d);
+      return { ok: true, demo: true, job: j, charged_cents: kind === 'refund' ? 0 : amountCents };
+    },
+  };
+  return api;
+}
+
+export function liveQuote(client, jobSurfaces, db) {
+  const surfaces = (client?.surfaces || []).map((s) => {
+    const sel = (jobSurfaces || []).find((x) => x.surface_type === s.surface_type) || {};
+    return { ...s, pressure_wash: !!sel.pressure_wash, soft_wash: !!sel.soft_wash, grime_level: sel.grime_level || s.default_grime };
+  });
+  return quoteLines(surfaces, db.rates, db.settings.minimum_charge);
+}
+
+export function jobCost(job, client, db) {
+  const q = job.baseline_quote || liveQuote(client, job.req_services, db);
+  const miles = client?.round_trip_miles || 0;
+  return costAnalysis({
+    lines: q.lines || [], revenue: q.total || job.quoted_total || 0, roundTripMiles: miles,
+    settings: db.settings, chemicals: db.chemicals, usage: db.usage,
+  });
+}
+
+export { regionOf, SUPABASE_URL };
