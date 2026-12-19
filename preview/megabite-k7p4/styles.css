@@ -161,15 +161,17 @@ h3 {
 }
 
 .brand img {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
+  width: auto;
+  height: auto;
+  max-height: 46px;
+  max-width: min(52vw, 196px);
+  object-fit: contain;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 0.6px rgba(11, 31, 75, 0.7)) drop-shadow(0 1px 1px rgba(11, 31, 75, 0.28));
 }
 
 .brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1;
+  display: none;
 }
 
 .brand-text strong {
@@ -232,6 +234,8 @@ h3 {
   padding: 10px 16px;
   border: 0;
   min-height: 44px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .btn-book:hover {
@@ -345,13 +349,13 @@ h3 {
 .hero-logo {
   position: absolute;
   z-index: 2;
-  top: 12px;
-  left: 16px;
-  width: min(36vw, 128px);
+  top: 10px;
+  left: 50%;
+  width: min(92vw, 352px);
   height: auto;
-  transform: none;
+  transform: translateX(-50%);
   pointer-events: none;
-  filter: drop-shadow(0 10px 18px rgba(6, 18, 46, 0.35));
+  filter: drop-shadow(0 8px 16px rgba(6, 18, 46, 0.42));
 }
 
 .hero-copy {
@@ -1159,10 +1163,10 @@ code {
 }
 
 .site-footer img {
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
+  width: min(240px, 78vw);
+  height: auto;
   margin-bottom: 12px;
+  filter: drop-shadow(0 0 0.7px rgba(11, 31, 75, 0.4));
 }
 
 .socials {
@@ -1208,6 +1212,20 @@ code {
 }
 
 @media (max-width: 759px) {
+  .header-inner {
+    gap: 8px;
+  }
+
+  .brand img {
+    max-height: 40px;
+    max-width: min(42vw, 158px);
+  }
+
+  .header-actions .btn-book {
+    padding: 8px 12px;
+    font-size: 1.02rem;
+  }
+
   .hero h1 {
     font-size: 2.05rem;
     margin-bottom: 0.38em;
@@ -1237,8 +1255,15 @@ code {
     padding: 146px 0 12px;
   }
 
+  .hero-shade {
+    background:
+      linear-gradient(180deg, rgba(11, 31, 75, 0.5) 0%, rgba(11, 31, 75, 0.22) 24%, rgba(11, 31, 75, 0.58) 100%),
+      linear-gradient(90deg, rgba(11, 31, 75, 0.62) 0%, rgba(11, 31, 75, 0.28) 100%);
+  }
+
   .hero-logo {
-    width: min(34vw, 120px);
+    width: min(92vw, 340px);
+    filter: drop-shadow(0 1px 0 rgba(6, 18, 46, 0.7)) drop-shadow(0 8px 18px rgba(6, 18, 46, 0.62));
   }
 }
 
@@ -1276,9 +1301,9 @@ code {
   .hero-logo {
     top: auto;
     left: auto;
-    right: clamp(18px, 3.4vw, 48px);
+    right: clamp(18px, 3.2vw, 44px);
     bottom: clamp(18px, 3.2vh, 36px);
-    width: clamp(168px, 16vw, 228px);
+    width: clamp(280px, 30vw, 400px);
     transform: none;
   }
 
@@ -1367,8 +1392,8 @@ code {
   }
 
   .hero-logo {
-    width: clamp(196px, 15vw, 248px);
-    right: clamp(28px, 4vw, 64px);
+    width: clamp(340px, 28vw, 440px);
+    right: clamp(28px, 3.6vw, 56px);
     bottom: clamp(24px, 4vh, 44px);
   }
 
