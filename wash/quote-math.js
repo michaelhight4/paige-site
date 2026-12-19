@@ -505,14 +505,9 @@ export function newServiceId(prefix, n) {
   return `${p}-${String(n).padStart(4, '0')}`;
 }
 
-export function canRefundDeposit(job, now = new Date()) {
+export function canRefundDeposit(job) {
   if (!job || job.deposit_status !== 'paid') return { ok: false, reason: 'No paid deposit to refund.' };
-  const when = job.scheduled_date || job.preferred_date;
-  if (!when) return { ok: true, warn: 'No appointment date on file. Confirm the 24-hour window before refunding.' };
-  const appt = new Date(`${when}T${job.scheduled_time || '08:00'}:00`);
-  const hours = (appt.getTime() - now.getTime()) / 36e5;
-  if (hours >= 24) return { ok: true, hours };
-  return { ok: true, warn: `Appointment is ${Math.max(0, hours).toFixed(1)} hours away. Policy refunds only if canceled at least 24 hours ahead.`, hours, inside_window: true };
+  return { ok: true };
 }
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

@@ -323,6 +323,7 @@ function applyReturning(prefill, extras = {}) {
   $('repeat-card').hidden = false;
   $('repeat-card').innerHTML = `<div class="okbox"><b>Welcome back.</b>
     <p>${esc(name || lookup.first_name || 'Returning customer')} · ${esc(lookup.address || '')}</p>
+    <p>After your first completed service, you'll never have to pay this deposit again.</p>
     <p>Locked rates are shown on each service when they are on file.</p></div>`;
   setMode('repeat');
   if (stripeReady) mountWalletElements();
@@ -667,7 +668,7 @@ $('book-form').addEventListener('submit', async (e) => {
   if (!services.length && !$('whole-home')?.checked) { $('form-err').textContent = 'Pick at least one Classic Wash or Soft Wash / Cleaning.'; return; }
   if (!(currentSqft() > 0)) { $('form-err').textContent = 'Enter square footage for the pre-estimate.'; return; }
   if (!$('date').value) { $('form-err').textContent = 'Pick a preferred date.'; return; }
-  if (payMethod() === 'cash' && !$('cash-ok').checked) { $('form-err').textContent = 'Confirm the 50% cash-upfront notice.'; return; }
+  if (payMethod() === 'cash' && !$('cash-ok').checked) { $('form-err').textContent = 'Confirm that you will pay in cash for this service.'; return; }
   if (!$('tos').checked) { $('form-err').textContent = 'Accept the Terms of Service and electronically sign the Release and Liability Waiver.'; return; }
   const tosName = $('tos-name').value.trim();
   if (tosName.length < 3) { $('form-err').textContent = 'Type your full name as your electronic signature.'; return; }
@@ -708,8 +709,8 @@ $('book-form').addEventListener('submit', async (e) => {
       <p>${esc(svc)}</p>
       <p>${esc(estimateNote(est) || '')}</p>
       <p>Preferred date: ${esc($('date').value)}</p>
-      <p>${payMethod() === 'cash' ? 'Cash job: 50% is due in cash on arrival before work starts.' : (card.deposit_paid_cents === 2500 ? 'Card, Apple Pay, or Google Pay saved. The $25 First-Visit Deposit was charged and counts toward your total balance.' : 'Payment method saved. $0 due at booking.')}</p>
-      <p>${isRepeatBooking() ? `Locked total preview: ${moneyFmt(quoted)}. Repeat visit booked with your rates already on file.` : '$25 First-Visit Deposit: The $25 fee is a one-time fee that is deducted from your total service balance. The deposit protects us from being sent to false addresses or empty homes. Refundable if you cancel at least 24 hours before your appointment.'}</p>
+      <p>${payMethod() === 'cash' ? 'Cash job: payment for the service will be collected in cash.' : (card.deposit_paid_cents === 2500 ? 'Card, Apple Pay, or Google Pay saved. The $25 First-Visit Deposit was charged and is deducted from your total service balance.' : 'Payment method saved. $0 due at booking.')}</p>
+      <p>${isRepeatBooking() ? `Locked total preview: ${moneyFmt(quoted)}. Repeat visit booked with your rates already on file. After your first completed service, you'll never have to pay this deposit again.` : '$25 First-Visit Deposit: The $25 fee is a one-time fee that is deducted from your total service balance. The deposit protects us from being sent to false addresses or empty homes. After your first completed service, you\'ll never have to pay this deposit again.'}</p>
       <p>Release &amp; Liability Waiver signed by ${esc(tosName)}.</p>
       ${card.card_last4 ? `<p>Card on file: ${esc(card.card_brand || 'card')} ···· ${esc(card.card_last4)}</p>` : ''}
       <p class="hint">${BUSINESS_NAME} will call ahead, confirm the on-site quote, then charge the card or collect cash before work begins.</p></div>`;
