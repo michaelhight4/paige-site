@@ -1,12 +1,13 @@
-import { STRIPE_PUBLISHABLE_KEY, TOS_VERSION, BUSINESS_NAME } from './config.js';
-import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange, previewServiceRange } from './quote-math.js?v=6';
-import { isDemoForced, portalCall, setupIntentCall } from './store.js';
+import { STRIPE_PUBLISHABLE_KEY, TOS_VERSION, BUSINESS_NAME, SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from './config.js';
+import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPreEstimate, moneyRange, previewServiceRange } from './quote-math.js?v=7';
+import { isDemoForced, portalCall, setupIntentCall, accountCall } from './store.js?v=7';
 import { mountSpaceBackground } from './space-bg.js';
 
 mountSpaceBackground(document.getElementById('space-bg'));
 
 const $ = (id) => document.getElementById(id);
 const started = Date.now();
+const stayOnPage = new URLSearchParams(location.search).get('stay') === '1';
 let mode = 'first';
 let lookup = null;
 let stripe = null;
@@ -14,6 +15,13 @@ let elements = null;
 let paymentEl = null;
 let expressEl = null;
 let stripeReady = false;
+let sb = null;
+let session = null;
+let account = null;
+
+function accessToken() {
+  return session?.access_token || '';
+}
 
 function currentSqft() {
   return Number($('sqft')?.value || 0);
@@ -87,15 +95,29 @@ function selectedServices() {
   })).filter((s) => s.pressure_wash || s.soft_wash);
 }
 
+function applyLastServices(list) {
+  for (const s of list || []) {
+    if (s.pressure_wash) {
+      const el = document.querySelector(`[data-s="${s.surface_type}"][data-v="pressure_wash"]`);
+      if (el) el.checked = true;
+    }
+    if (s.soft_wash) {
+      const el = document.querySelector(`[data-s="${s.surface_type}"][data-v="soft_wash"]`);
+      if (el) el.checked = true;
+    }
+  }
+}
+
 function setMode(next) {
   mode = next;
   $('mode-first').setAttribute('aria-pressed', String(mode === 'first'));
   $('mode-repeat').setAttribute('aria-pressed', String(mode === 'repeat'));
   $('lookup').hidden = mode !== 'repeat';
-  $('first-fields').hidden = mode === 'repeat' && !!lookup;
-  $('deposit-box').hidden = mode !== 'first';
-  $('repeat-pay').hidden = mode !== 'repeat';
+  $('first-fields').hidden = false;
+  $('deposit-box').hidden = mode !== 'first' || !!lookup?.deposit_waived;
+  $('repeat-pay').hidden = !(mode === 'repeat' || lookup?.deposit_waived);
   $('surfaces').innerHTML = surfacesHtml(mode === 'repeat');
+  if (lookup?.last_services) applyLastServices(lookup.last_services);
   updatePayUi();
   renderEstimate();
 }
@@ -104,19 +126,23 @@ function payMethod() {
   return document.querySelector('input[name=pay]:checked')?.value || 'card';
 }
 
+function isRepeatBooking() {
+  return mode === 'repeat' || !!lookup?.deposit_waived;
+}
+
 function needsCard() {
   if (payMethod() === 'card') return true;
-  return mode === 'first' && $('cash-card').checked;
+  return !isRepeatBooking() && $('cash-card').checked;
 }
 
 function updatePayUi() {
   const cash = payMethod() === 'cash';
   $('cash-note').hidden = !cash;
   $('cash-ok-row').hidden = !cash;
-  $('cash-card-row').hidden = !(cash && mode === 'first');
+  $('cash-card-row').hidden = !(cash && !isRepeatBooking());
   $('card-wrap').hidden = !needsCard();
   $('submit-btn').textContent = needsCard()
-    ? (mode === 'first' ? 'Pay $25 deposit and save booking' : 'Save booking and card on file')
+    ? (isRepeatBooking() ? 'Save booking and card on file' : 'Pay $25 deposit and save booking')
     : 'Send cash booking request';
 }
 
@@ -141,7 +167,7 @@ async function mountStripe() {
 function mountWalletElements() {
   try { paymentEl?.unmount(); } catch { /* first mount */ }
   try { expressEl?.unmount(); } catch { /* first mount */ }
-  const firstVisit = mode !== 'repeat';
+  const firstVisit = !isRepeatBooking();
   elements = stripe.elements({
     mode: firstVisit ? 'payment' : 'setup',
     amount: firstVisit ? 2500 : undefined,
@@ -182,20 +208,20 @@ function demoCardPayload() {
   const yy = Number($('demo-exp-y').value);
   if (pan.length < 12 || last4.length !== 4) throw new Error('Enter a demo card number. Only the last 4 digits are kept.');
   if (!(mm >= 1 && mm <= 12) || !(yy >= 2026)) throw new Error('Enter a valid demo expiration.');
-  // PAN and CVC stay in the input fields and are never written to storage or sent to Supabase.
   $('demo-pan').value = '';
   $('demo-cvc').value = '';
   return { demo_last4: last4, demo_brand: pan.startsWith('5') ? 'mastercard' : 'visa', demo_exp_month: mm, demo_exp_year: yy };
 }
 
-async function collectCard(name, email, phone) {
+async function collectCard(name, email, phone, address) {
   if (!needsCard()) return {};
   const setup = await setupIntentCall({
-    name, email, phone,
+    name, email, phone, address,
     service_id: lookup?.service_id || null,
-    request_type: mode === 'repeat' ? 'repeat_booking' : 'on_site_quote',
+    request_type: isRepeatBooking() ? 'repeat_booking' : 'on_site_quote',
+    returning: isRepeatBooking(),
     ...(stripeReady ? {} : demoCardPayload()),
-  });
+  }, accessToken());
   if (stripeReady) {
     const { error: submitError } = await elements.submit();
     if (submitError) throw new Error(submitError.message);
@@ -238,12 +264,257 @@ function lockedTotal() {
   if (!lookup) return 0;
   let t = 0;
   for (const s of selectedServices()) {
-    const row = lookup.surfaces.find((x) => x.surface_type === s.surface_type);
+    const row = (lookup.surfaces || []).find((x) => x.surface_type === s.surface_type);
     if (!row) continue;
     if (s.pressure_wash) t += Number(row.locked_pressure_wash_price || 0);
     if (s.soft_wash) t += Number(row.locked_soft_wash_price || 0);
   }
   return t;
+}
+
+function classifyLookup(raw) {
+  const value = String(raw || '').trim();
+  if (/^PW-[A-Z0-9-]{3,}$/i.test(value)) return { kind: 'sid', service_id: value.toUpperCase() };
+  const digits = value.replace(/\D/g, '');
+  const compact = value.replace(/[\s().+-]/g, '');
+  if (digits.length >= 10 && digits.length <= 11 && /^\d+$/.test(compact)) return { kind: 'phone', phone: value };
+  return { kind: 'address', address: value };
+}
+
+function lookupName(prefill) {
+  return [prefill?.first_name, prefill?.last_name].filter(Boolean).join(' ').trim();
+}
+
+function applyReturning(prefill, extras = {}) {
+  lookup = {
+    ...prefill,
+    deposit_waived: true,
+    first_name: prefill.first_name || '',
+    last_name: prefill.last_name || '',
+    address: prefill.address || extras.address || '',
+    service_id: prefill.service_id || null,
+    surfaces: prefill.surfaces || [],
+    last_services: prefill.last_services || [],
+    phone: extras.phone || prefill.phone || $('phone').value,
+  };
+  const name = lookupName(lookup);
+  if (name) $('name').value = name;
+  if (lookup.address) $('address').value = lookup.address;
+  if (lookup.phone) $('phone').value = lookup.phone;
+  if (prefill.email && !$('email').value) $('email').value = prefill.email;
+  if (session?.user?.email && !$('email').value) $('email').value = session.user.email;
+  const lockedSq = (lookup.surfaces || []).map((s) => Number(s.sq_ft || 0)).find((n) => n > 0);
+  if (lockedSq && !$('sqft').value) $('sqft').value = String(lockedSq);
+  $('repeat-card').hidden = false;
+  $('repeat-card').innerHTML = `<div class="okbox"><b>Welcome back! Your $25 first-visit deposit is waived.</b>
+    <p>${esc(name || lookup.first_name || 'Returning customer')} · ${esc(lookup.address || '')}</p>
+    <p>Locked rates are shown on each service when they are on file.</p></div>`;
+  setMode('repeat');
+  if (stripeReady) mountWalletElements();
+}
+
+async function runLookup(raw) {
+  const classified = classifyLookup(raw);
+  if (classified.kind === 'sid') {
+    const phone = $('phone').value.trim();
+    const address = $('address').value.trim();
+    if (!phone && !address) {
+      throw new Error('Enter the phone number or street address on file to find this visit.');
+    }
+    const res = await portalCall('lookup_returning', {
+      phone: phone || undefined,
+      address: address || undefined,
+      service_id: classified.service_id,
+    }, accessToken());
+    return { res, classified, phone, address };
+  }
+  const payload = classified.kind === 'phone' ? { phone: classified.phone } : { address: classified.address };
+  const res = await portalCall('lookup_returning', payload, accessToken());
+  return { res, classified, phone: classified.phone || '', address: classified.address || '' };
+}
+
+function payLabel(job) {
+  const code = String(job.payment_method || '').toLowerCase();
+  if (code === 'apple_pay') return 'Apple Pay';
+  if (code === 'google_pay') return 'Google Pay';
+  if (code === 'cash') return 'Cash';
+  if (code === 'other' || code === 'in_person' || code === 'check') return 'In-Person';
+  if (job.payment_method_label) {
+    if (/apple/i.test(job.payment_method_label)) return 'Apple Pay';
+    if (/google/i.test(job.payment_method_label)) return 'Google Pay';
+    if (/cash/i.test(job.payment_method_label)) return 'Cash';
+    if (/in person|check/i.test(job.payment_method_label)) return 'In-Person';
+  }
+  return 'Card';
+}
+
+function statusLabel(status) {
+  const map = {
+    paid: 'Paid',
+    partially_paid: 'Partially Paid',
+    unpaid: 'Unpaid',
+    refunded: 'Refunded',
+  };
+  return map[status] || status || '—';
+}
+
+function moneyFromCents(cents) {
+  return moneyFmt((Number(cents) || 0) / 100);
+}
+
+function jobDate(job) {
+  return job.scheduled_date || job.preferred_date || (job.booked_at || '').slice(0, 10) || '—';
+}
+
+function serviceText(list) {
+  return (list || []).map((s) => {
+    if (s.label) return s.label;
+    const surface = SURFACE_LABEL[s.surface_type] || s.surface_type || '';
+    const svc = SERVICE_LABEL[s.service_type] || [s.pressure_wash && SERVICE_LABEL.pressure_wash, s.soft_wash && SERVICE_LABEL.soft_wash].filter(Boolean).join(' + ');
+    const amount = s.amount != null ? ` ${moneyFmt(s.amount)}` : '';
+    return `${[surface, svc].filter(Boolean).join(': ')}${amount}`.trim();
+  }).filter(Boolean).join(' · ') || 'Services on file';
+}
+
+function renderHistory(jobs) {
+  const box = $('history-list');
+  if (!jobs?.length) {
+    box.innerHTML = '<p class="hint">No past services are on this account yet. Book a visit and it will show up here.</p>';
+    return;
+  }
+  box.innerHTML = jobs.map((job) => {
+    const receiptBtn = job.receipt_available || job.receipt_number
+      ? `<button class="btn sm" type="button" data-receipt="${esc(job.job_id)}">View / Print Receipt</button>`
+      : `<button class="btn ghost sm" type="button" data-request-receipt="${esc(job.job_id)}">Request Receipt</button>`;
+    return `<article class="history-card">
+      <h3>${esc(jobDate(job))} · ${esc(job.status_label || job.status || '')}</h3>
+      <p class="meta">${esc(job.address || '')}</p>
+      <p>${esc(serviceText(job.services))}</p>
+      <p>Total ${esc(moneyFmt(job.total || 0))} · ${esc(payLabel(job))} · Deposit applied ${esc(moneyFromCents(job.deposit_applied_cents))}</p>
+      <div class="actions">${receiptBtn}</div>
+    </article>`;
+  }).join('');
+  box.querySelectorAll('[data-receipt]').forEach((btn) => {
+    btn.onclick = () => openReceipt(btn.dataset.receipt, 'receipt');
+  });
+  box.querySelectorAll('[data-request-receipt]').forEach((btn) => {
+    btn.onclick = () => openReceipt(btn.dataset.requestReceipt, 'request_receipt');
+  });
+}
+
+function receiptItemRows(items) {
+  return (items || []).map((item) => {
+    const label = item.label || [SURFACE_LABEL[item.surface_type] || item.surface_type, SERVICE_LABEL[item.service_type] || item.service_type].filter(Boolean).join(' · ') || 'Service';
+    const amount = item.amount != null ? moneyFmt(item.amount) : '—';
+    return `<tr><td>${esc(label)}</td><td>${esc(amount)}</td></tr>`;
+  }).join('') || '<tr><td>Services</td><td>—</td></tr>';
+}
+
+function renderReceipt(receipt) {
+  const biz = receipt.business || {};
+  const totals = receipt.totals || {};
+  const pay = receipt.payment || {};
+  const discount = totals.bundle_discount;
+  const discountText = discount == null || discount === ''
+    ? (totals.adjustment_note || '—')
+    : (typeof discount === 'number' ? moneyFmt(discount) : String(discount));
+  const stripeLink = pay.stripe_receipt_url
+    ? `<p><a href="${esc(pay.stripe_receipt_url)}" target="_blank" rel="noopener">View Stripe receipt</a></p>`
+    : '';
+  $('receipt-body').innerHTML = `
+    <p class="receipt-contact">${esc(biz.phone_label || 'Call or Text: 228-383-7645')}<br>${esc(biz.email || 'Waterworksgulfcoast@gmail.com')}</p>
+    <p><b>Receipt</b> ${esc(receipt.receipt_number || '—')}<br>
+    Receipt date: ${esc((receipt.receipt_date || receipt.issued_at || '').slice(0, 10) || '—')}<br>
+    Service date: ${esc(receipt.job?.service_date || '—')}</p>
+    <p><b>${esc(receipt.customer?.name || 'Customer')}</b><br>${esc(receipt.customer?.address || '')}</p>
+    <table class="receipt-table"><thead><tr><th>Service</th><th>Amount</th></tr></thead><tbody>${receiptItemRows(receipt.items)}</tbody></table>
+    <p>Subtotal: ${esc(moneyFmt(totals.quoted_total ?? totals.total ?? 0))}</p>
+    <p>Bundle discount / adjustment: ${esc(discountText)}</p>
+    <p>Deposit applied: ${esc(moneyFromCents(totals.deposit_applied_cents))}</p>
+    <p>Amount paid: ${esc(moneyFromCents(totals.amount_paid_cents))}</p>
+    <p>Balance due: ${esc(moneyFromCents(totals.balance_due_cents))}</p>
+    <p>Payment method: ${esc(payLabel(pay))}</p>
+    <p>Payment status: ${esc(statusLabel(pay.status))}</p>
+    ${stripeLink}
+    <p class="hint">${esc(receipt.footer || 'Thank you for choosing Water Works Wash and Cleaning Service.')}</p>`;
+  $('receipt-dlg').showModal();
+}
+
+async function openReceipt(jobId, action) {
+  $('auth-err').textContent = '';
+  try {
+    const res = await accountCall(action, { job_id: jobId }, accessToken() || (isDemoForced() ? 'demo' : ''));
+    if (!res.ok || !res.receipt) throw new Error(res.message || res.error || 'Could not load that receipt.');
+    renderReceipt(res.receipt);
+    if (action === 'request_receipt') await refreshAccount();
+  } catch (err) {
+    $('auth-err').textContent = err.message || 'Could not load that receipt.';
+  }
+}
+
+function showSignedOut() {
+  $('account-signed-out').hidden = false;
+  $('account-signed-in').hidden = true;
+}
+
+function showSignedIn(email) {
+  $('account-signed-out').hidden = true;
+  $('account-signed-in').hidden = false;
+  $('account-email').textContent = email || '';
+}
+
+async function refreshAccount() {
+  if (!session?.access_token && !isDemoForced()) {
+    account = null;
+    showSignedOut();
+    return;
+  }
+  const data = await accountCall('history', {}, session?.access_token || 'demo');
+  if (data.is_admin === true && !stayOnPage) {
+    location.replace(data.admin_redirect || '/wash/admin/');
+    return;
+  }
+  account = data;
+  showSignedIn(data.account?.email || session?.user?.email || '');
+  renderHistory(data.jobs || []);
+}
+
+async function startAuth() {
+  if (isDemoForced()) {
+    showSignedOut();
+    return;
+  }
+  const { createClient } = await import('https://esm.sh/@supabase/supabase-js@2.45.4');
+  sb = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+  const { data } = await sb.auth.getSession();
+  session = data.session && !data.session.user?.is_anonymous ? data.session : null;
+  sb.auth.onAuthStateChange(async (_event, next) => {
+    session = next && !next.user?.is_anonymous ? next : null;
+    if (session) {
+      try { await refreshAccount(); } catch (err) { $('auth-err').textContent = err.message; }
+    } else {
+      account = null;
+      showSignedOut();
+    }
+  });
+  if (session) await refreshAccount();
+  else showSignedOut();
+}
+
+async function bookRepeatFromAccount() {
+  setMode('repeat');
+  const latest = (account?.jobs || [])[0];
+  if (session?.user?.email) $('email').value = session.user.email;
+  if (account?.account?.name && !$('name').value) $('name').value = account.account.name;
+  if (latest?.address) {
+    $('lookup-q').value = latest.address;
+    $('address').value = latest.address;
+    try {
+      const { res } = await runLookup(latest.address);
+      if (res.returning && res.prefill) applyReturning(res.prefill, { address: latest.address });
+    } catch { /* keep the typed address */ }
+  }
+  $('book').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 $('mode-first').onclick = () => { lookup = null; $('repeat-card').hidden = true; setMode('first'); if (stripeReady) mountWalletElements(); };
@@ -254,15 +525,27 @@ $('cash-card').addEventListener('change', updatePayUi);
 $('lookup').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('lookup-err').textContent = '';
-  const res = await portalCall('lookup_service_id', { service_id: $('sid').value, phone: $('sid-phone').value });
-  if (!res.ok) { $('lookup-err').textContent = 'No matching Service ID and phone were found.'; return; }
-  lookup = res.client;
-  $('repeat-card').hidden = false;
-  $('repeat-card').innerHTML = `<div class="okbox"><b>${esc(lookup.first_initial)}. ${esc(lookup.last_name)}</b><p>${esc(lookup.address)}</p><p>Service ID ${esc(lookup.service_id)} · locked rates shown on each sector.</p></div>`;
-  $('first-fields').hidden = true;
-  $('surfaces').innerHTML = surfacesHtml(true);
-  renderEstimate();
-  if (stripeReady) mountWalletElements();
+  try {
+    const { res, classified, phone, address } = await runLookup($('lookup-q').value);
+    if (!res.ok) {
+      $('lookup-err').textContent = res.error === 'phone_or_address_required'
+        ? 'Enter a phone number or street address.'
+        : 'No matching previous visit was found.';
+      return;
+    }
+    if (!res.returning || !res.prefill) {
+      $('lookup-err').textContent = res.matched_by === 'address_ambiguous'
+        ? 'More than one visit matches that address. Try the phone number on file.'
+        : 'No matching previous visit was found for that phone number or street address.';
+      return;
+    }
+    applyReturning(res.prefill, {
+      phone: classified.kind === 'phone' ? classified.phone : phone,
+      address: classified.kind === 'address' ? classified.address : address,
+    });
+  } catch (err) {
+    $('lookup-err').textContent = err.message || 'Could not look up that visit.';
+  }
 });
 
 $('sqft')?.addEventListener('input', renderEstimate);
@@ -287,20 +570,20 @@ $('book-form').addEventListener('submit', async (e) => {
   if (!$('tos').checked) { $('form-err').textContent = 'Accept the Terms of Service and electronically sign the Release and Liability Waiver.'; return; }
   const tosName = $('tos-name').value.trim();
   if (tosName.length < 3) { $('form-err').textContent = 'Type your full name as your electronic signature.'; return; }
-  const name = mode === 'repeat' && lookup ? `${lookup.first_initial}. ${lookup.last_name}` : $('name').value.trim();
-  const address = mode === 'repeat' && lookup ? lookup.address : $('address').value.trim();
-  const phone = mode === 'repeat' ? $('sid-phone').value : $('phone').value;
-  const email = $('email').value.trim();
-  if (mode === 'first' && (!name || !address || !phone)) { $('form-err').textContent = 'Name, address, and phone are required.'; return; }
-  if (mode === 'repeat' && !lookup) { $('form-err').textContent = 'Look up your Service ID first.'; return; }
+  const name = $('name').value.trim() || lookupName(lookup);
+  const address = $('address').value.trim() || lookup?.address || '';
+  const phone = $('phone').value.trim() || lookup?.phone || '';
+  const email = $('email').value.trim() || session?.user?.email || '';
+  if (!name || !address || !phone) { $('form-err').textContent = 'Name, address, and phone are required.'; return; }
+  if (mode === 'repeat' && !lookup) { $('form-err').textContent = 'Find your previous visit with a phone number or street address first.'; return; }
   $('submit-btn').disabled = true;
   try {
-    const card = await collectCard(name, email, phone);
-    const quoted = mode === 'repeat' ? lockedTotal() : 0;
+    const card = await collectCard(name, email, phone, address);
+    const quoted = isRepeatBooking() ? lockedTotal() : 0;
     const est = currentEstimate();
     const noteBits = [$('notes').value.trim(), estimateNote(est)].filter(Boolean);
     const res = await portalCall('submit_request', {
-      request_type: mode === 'repeat' ? 'repeat_booking' : 'on_site_quote',
+      request_type: isRepeatBooking() ? 'repeat_booking' : 'on_site_quote',
       service_id: lookup?.service_id || null,
       name, address, phone, email, services, notes: noteBits.join('\n').slice(0, 1200),
       sq_ft: currentSqft(), pre_estimate_low: est.combined.low, pre_estimate_high: est.combined.high,
@@ -309,7 +592,7 @@ $('book-form').addEventListener('submit', async (e) => {
       deposit_paid_cents: card.deposit_paid_cents || 0, payment_intent_id: card.payment_intent_id || null,
       tos_accepted: true, tos_signature_name: tosName, tos_accepted_at: new Date().toISOString(), tos_version: TOS_VERSION,
       ...card,
-    });
+    }, accessToken());
     if (!res.ok) throw new Error(res.error || 'Could not save the booking.');
     $('book-form').hidden = true;
     $('lookup').hidden = true;
@@ -321,7 +604,7 @@ $('book-form').addEventListener('submit', async (e) => {
       <p>${esc(estimateNote(est) || '')}</p>
       <p>Preferred date: ${esc($('date').value)}</p>
       <p>${payMethod() === 'cash' ? 'Cash job: 50% is due in cash on arrival before work starts.' : (card.deposit_paid_cents === 2500 ? 'Card, Apple Pay, or Google Pay saved. The $25 First-Visit Deposit was charged and counts toward your total balance.' : 'Payment method saved. $0 due at booking.')}</p>
-      <p>${mode === 'first' ? '$25 First-Visit Deposit: first-time customers pay a $25 first-visit deposit when booking, which is counted toward your total balance. Refundable if you cancel at least 24 hours before your appointment. The deposit covers fuel expenses if the service provider shows up and you are not home.' : `Locked total preview: ${moneyFmt(quoted)}. $25 First-Visit Deposit waived for returning customers with a Service ID.`}</p>
+      <p>${isRepeatBooking() ? `Locked total preview: ${moneyFmt(quoted)}. $25 First-Visit Deposit waived for returning customers.` : '$25 First-Visit Deposit: first-time customers pay a $25 first-visit deposit when booking, which is counted toward your total balance. Refundable if you cancel at least 24 hours before your appointment. The deposit covers fuel expenses if the service provider shows up and you are not home.'}</p>
       <p>Release &amp; Liability Waiver signed by ${esc(tosName)}.</p>
       ${card.card_last4 ? `<p>Card on file: ${esc(card.card_brand || 'card')} ···· ${esc(card.card_last4)}</p>` : ''}
       <p class="hint">${BUSINESS_NAME} will call ahead, confirm the on-site quote, then charge the card or collect cash before work begins.</p></div>`;
@@ -331,6 +614,41 @@ $('book-form').addEventListener('submit', async (e) => {
     $('submit-btn').disabled = false;
   }
 });
+
+$('google-signin')?.addEventListener('click', async () => {
+  $('auth-err').textContent = '';
+  if (!sb) { $('auth-err').textContent = 'Sign-in is unavailable in demo mode.'; return; }
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: 'google',
+    options: { redirectTo: window.location.origin + '/wash/book.html' },
+  });
+  if (error) $('auth-err').textContent = error.message;
+});
+
+$('magic-form')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('auth-err').textContent = '';
+  $('magic-msg').hidden = true;
+  const email = $('magic-email').value.trim();
+  if (!email) { $('auth-err').textContent = 'Enter the email for your sign-in link.'; return; }
+  if (!sb) { $('auth-err').textContent = 'Sign-in is unavailable in demo mode.'; return; }
+  const { error } = await sb.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: window.location.origin + '/wash/book.html' },
+  });
+  if (error) { $('auth-err').textContent = error.message; return; }
+  $('magic-msg').hidden = false;
+  $('magic-msg').textContent = 'Check your email for the Water Works sign-in link.';
+});
+
+$('sign-out')?.addEventListener('click', async () => {
+  if (sb) await sb.auth.signOut();
+  session = null;
+  account = null;
+  showSignedOut();
+});
+$('book-repeat-btn')?.addEventListener('click', () => { bookRepeatFromAccount().catch((err) => { $('auth-err').textContent = err.message; }); });
+$('print-receipt')?.addEventListener('click', () => window.print());
 
 $('date').min = todayCT();
 setMode('first');
@@ -346,4 +664,7 @@ mountStripe().catch((err) => {
     return;
   }
   $('form-err').textContent = err.message || 'Could not start live card setup.';
+});
+startAuth().catch((err) => {
+  $('auth-err').textContent = err.message || 'Could not start customer sign-in.';
 });

@@ -264,6 +264,28 @@ body.admin-wash input,body.admin-wash select,body.admin-wash textarea,body.admin
 }
 .brand-icon,.foot-brand img,.svc-photo,.svc-photo figcaption,#map,.hero-banner{border-radius:14px}
 body.wash-page .hero-banner{border-radius:18px}
+.account-card,.history-card,.magic-form{margin:16px 0;padding:clamp(18px,3vw,28px);border-radius:var(--ww-radius,20px);border:2.5px solid rgba(56,189,248,.75);background:rgba(8,20,48,.82);box-shadow:0 0 24px rgba(56,189,248,.28), inset 0 0 18px rgba(56,189,248,.1)}
+.account-card h2,.account-card h3,.history-card h3{margin:0 0 10px}
+.account-email{color:#fff;font-weight:800;margin:0 0 12px}
+body.wash-page .btn.google-btn,body.admin-wash .btn.google-btn{width:100%;max-width:420px;background:#fff;color:#1f2937;border:1px solid #dadce0}
+body.wash-page .btn.google-btn:hover,body.admin-wash .btn.google-btn:hover{box-shadow:0 0 22px rgba(255,255,255,.35);color:#1f2937}
+.magic-form{padding:16px 18px}
+#lookup{margin:0 0 18px}
+#lookup .btn{margin-top:4px}
+.history-card{margin:12px 0}
+dialog.receipt-dlg{max-width:720px;width:calc(100% - 24px);max-height:88vh;overflow:auto;background:#fff;color:#12203a;border:1px solid #cbd5e1;border-radius:20px;padding:clamp(22px,4vw,32px)}
+dialog.receipt-dlg h2,dialog.receipt-dlg p,dialog.receipt-dlg td,dialog.receipt-dlg th{color:#12203a}
+dialog.receipt-dlg .hint{color:#475569}
+.receipt-contact{font-weight:800}
+.receipt-table{width:100%;border-collapse:collapse;margin:14px 0}
+.receipt-table th,.receipt-table td{padding:10px 8px;border-bottom:1px solid #dbe3f0;text-align:left}
+.receipt-table td:last-child,.receipt-table th:last-child{text-align:right}
+@media print{
+  body *{visibility:hidden!important}
+  #receipt-dlg,#receipt-dlg *{visibility:visible!important}
+  #receipt-dlg{position:absolute;inset:0;max-width:none;width:100%;max-height:none;border:0;border-radius:0;box-shadow:none;background:#fff;color:#111}
+  .no-print,.no-print *{display:none!important;visibility:hidden!important}
+}
 @media (prefers-reduced-motion:reduce){
   .svc-card,.down-arrow,.price-pop{transition:none;animation:none}
   .price-pop{color:#fde047;text-shadow:0 0 10px #fde047,0 0 22px #facc15}

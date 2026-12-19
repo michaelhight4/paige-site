@@ -143,19 +143,19 @@ export function liveModeConfigured() {
   return !isDemoForced();
 }
 
-export async function portalCall(action, payload) {
+export async function portalCall(action, payload, token) {
   if (isDemoForced()) return demoPortal(action, payload);
   try {
-    return await fn('pw-portal', { action, ...payload });
+    return await fn('pw-portal', { action, ...payload }, token);
   } catch (err) {
     throw new Error(err.message || 'Live booking service failed.');
   }
 }
 
-export async function setupIntentCall(payload) {
+export async function setupIntentCall(payload, token) {
   if (isDemoForced()) return demoSetup(payload);
   try {
-    const res = await fn('pw-setup-intent', payload);
+    const res = await fn('pw-setup-intent', payload, token);
     if (res?.demo && (STRIPE_PUBLISHABLE_KEY || res.stripe_publishable_key)) {
       throw new Error('Live card setup returned demo mode while Stripe is configured.');
     }
@@ -166,9 +166,19 @@ export async function setupIntentCall(payload) {
   }
 }
 
+export async function accountCall(action, payload, token) {
+  if (!token) throw new Error('Sign in to view your Water Works account.');
+  if (isDemoForced()) return demoAccount(action, payload);
+  try {
+    return await fn('pw-account', { action, ...(payload || {}) }, token);
+  } catch (err) {
+    throw new Error(err.message || 'Could not load your Water Works account.');
+  }
+}
+
 function demoSetup(payload) {
   const last = String(payload.demo_last4 || '4242').replace(/\D/g, '').slice(-4) || '4242';
-  const returning = !!payload.service_id;
+  const returning = !!(payload.service_id || payload.returning || payload.request_type === 'repeat_booking');
   return {
     demo: true,
     mode: returning ? 'setup' : 'payment',
@@ -189,6 +199,43 @@ function demoSetup(payload) {
 
 function demoPortal(action, payload) {
   const db = loadDemo();
+  if (action === 'lookup_returning' || action === 'check_returning') {
+    const match = findDemoReturning(db, payload);
+    if (action === 'check_returning') {
+      return { ok: true, returning: !!match, matched_by: match?.matched_by || null, deposit_waived: !!match, signed_in: false };
+    }
+    if (!match) {
+      const phone = String(payload.phone || '').replace(/\D/g, '');
+      const addr = String(payload.address || '').trim();
+      if (phone.length < 10 && addr.length < 6) return { ok: false, error: 'phone_or_address_required' };
+      return { ok: true, returning: false, matched_by: null };
+    }
+    const c = match.client;
+    const j = match.job;
+    const name = String(c?.name || j?.req_name || '').trim();
+    const parts = name.split(/\s+/);
+    return {
+      ok: true,
+      returning: true,
+      matched_by: match.matched_by,
+      deposit_waived: true,
+      request_type: 'repeat_booking',
+      prefill: {
+        first_name: parts[0] || '',
+        last_name: match.matched_by === 'address' ? '' : (parts.length > 1 ? parts[parts.length - 1] : ''),
+        address: c?.address || j?.req_address || payload.address || '',
+        phone: c?.phone || j?.req_phone || payload.phone || '',
+        email: c?.email || j?.req_email || '',
+        service_id: c?.service_id || j?.service_id || null,
+        surfaces: (c?.surfaces || []).map((s) => ({
+          surface_type: s.surface_type, sq_ft: s.sq_ft,
+          locked_pressure_wash_price: s.locked_pressure_wash_price ?? null,
+          locked_soft_wash_price: s.locked_soft_wash_price ?? null,
+        })),
+        last_services: Array.isArray(j?.req_services) ? j.req_services : [],
+      },
+    };
+  }
   if (action === 'lookup_service_id') {
     const sid = String(payload.service_id || '').trim().toUpperCase();
     const phone4 = last4(payload.phone);
@@ -251,6 +298,116 @@ function demoPortal(action, payload) {
   }
   if (action === 'public_config') {
     return { ok: true, demo: true, stripe_publishable_key: '', minimum_charge: db.settings.minimum_charge };
+  }
+  return { ok: false, error: 'unknown_action' };
+}
+
+function digitsPhone(phone) {
+  let d = String(phone || '').replace(/\D/g, '');
+  if (d.length === 11 && d.startsWith('1')) d = d.slice(1);
+  return d;
+}
+
+function findDemoReturning(db, payload) {
+  const phone = digitsPhone(payload.phone);
+  const addr = normalizeAddress(payload.address);
+  const sid = String(payload.service_id || '').trim().toUpperCase();
+  const email = String(payload.email || '').trim().toLowerCase();
+  if (email) {
+    const c = db.clients.find((x) => String(x.email || '').trim().toLowerCase() === email);
+    if (c) return { matched_by: 'email_signin', client: c, job: db.jobs.find((j) => j.client_id === c.id) || null };
+  }
+  if (sid) {
+    const c = db.clients.find((x) => String(x.service_id || '').toUpperCase() === sid);
+    if (c) return { matched_by: 'service_id', client: c, job: db.jobs.find((j) => j.client_id === c.id) || null };
+  }
+  if (phone.length === 10) {
+    const c = db.clients.find((x) => digitsPhone(x.phone) === phone);
+    if (c) return { matched_by: 'phone', client: c, job: db.jobs.find((j) => j.client_id === c.id) || null };
+    const j = db.jobs.find((x) => digitsPhone(x.req_phone) === phone);
+    if (j) return { matched_by: 'phone', client: db.clients.find((c) => c.id === j.client_id) || null, job: j };
+  }
+  if (addr.length >= 6) {
+    const c = db.clients.find((x) => normalizeAddress(x.address) === addr || normalizeAddress(x.address).startsWith(addr) || addr.startsWith(normalizeAddress(x.address)));
+    if (c) return { matched_by: 'address', client: c, job: db.jobs.find((j) => j.client_id === c.id) || null };
+  }
+  return null;
+}
+
+function demoAccount(action, payload) {
+  const db = loadDemo();
+  const jobs = db.jobs.filter((j) => j.req_email).slice(0, 8).map((j) => ({
+    job_id: j.id,
+    service_id: j.service_id,
+    request_type: j.request_type,
+    status: j.status,
+    status_label: j.status,
+    booked_at: j.created_at,
+    preferred_date: j.preferred_date,
+    scheduled_date: j.scheduled_date,
+    address: j.req_address,
+    services: j.req_services || [],
+    quoted_total: j.quoted_total || 0,
+    adjusted_total: j.adjusted_total,
+    total: j.adjusted_total ?? j.quoted_total ?? 0,
+    amount_paid_cents: j.amount_paid_cents || 0,
+    balance_due_cents: j.balance_due_cents || 0,
+    deposit_amount_cents: j.deposit_amount_cents || 0,
+    deposit_status: j.deposit_status,
+    deposit_applied_cents: j.deposit_status === 'paid' ? (j.deposit_amount_cents || 0) : 0,
+    payment_method: j.pay_in_cash ? 'cash' : 'card',
+    payment_method_label: j.pay_in_cash ? 'Cash' : 'Card',
+    receipt_number: j.receipt_number || null,
+    receipt_requested: !!j.receipt_requested,
+    receipt_available: (j.amount_paid_cents || 0) > 0 || j.status === 'paid' || !!j.receipt_requested,
+  }));
+  if (action === 'history' || action === 'me') {
+    return {
+      ok: true,
+      demo: true,
+      account: { email: 'demo@example.com', name: 'Demo Customer' },
+      jobs,
+      is_admin: false,
+      admin_redirect: null,
+    };
+  }
+  if (action === 'receipt' || action === 'request_receipt') {
+    const job = db.jobs.find((j) => j.id === payload.job_id) || db.jobs[0];
+    if (!job) return { ok: false, error: 'not_found' };
+    if (action === 'request_receipt') {
+      job.receipt_requested = true;
+      job.receipt_number = job.receipt_number || `WW-2026-${String(job.id).slice(0, 8).toUpperCase()}`;
+      saveDemo(db);
+    }
+    return {
+      ok: true,
+      receipt: {
+        receipt_number: job.receipt_number || `WW-2026-${String(job.id).slice(0, 8).toUpperCase()}`,
+        receipt_date: job.updated_at || job.created_at,
+        business: {
+          name: 'Water Works Wash and Cleaning Service',
+          phone_label: 'Call or Text: 228-383-7645',
+          email: 'Waterworksgulfcoast@gmail.com',
+        },
+        customer: { name: job.req_name, address: job.req_address },
+        job: { service_date: job.scheduled_date || job.preferred_date, status_label: job.status },
+        items: (job.req_services || []).map((s) => ({ surface_type: s.surface_type, service_type: s.pressure_wash ? 'pressure_wash' : 'soft_wash', amount: null })),
+        totals: {
+          quoted_total: job.quoted_total || 0,
+          total: job.adjusted_total ?? job.quoted_total ?? 0,
+          bundle_discount: null,
+          deposit_applied_cents: job.deposit_status === 'paid' ? (job.deposit_amount_cents || 0) : 0,
+          amount_paid_cents: job.amount_paid_cents || 0,
+          balance_due_cents: job.balance_due_cents || 0,
+        },
+        payment: {
+          method: job.pay_in_cash ? 'cash' : 'card',
+          method_label: job.pay_in_cash ? 'Cash' : 'Card',
+          status: (job.amount_paid_cents || 0) > 0 ? 'paid' : 'unpaid',
+          stripe_receipt_url: null,
+        },
+      },
+    };
   }
   return { ok: false, error: 'unknown_action' };
 }
