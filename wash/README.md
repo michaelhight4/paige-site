@@ -6,6 +6,7 @@ Public portal: `/wash/`
 Booking: `/wash/book.html`  
 Account: `/wash/account.html`  
 Admin: `/wash/admin/`  
+Field reference (admin tab): **Pressure washing for dummies** — SH mix calculator, Gulfport suppliers, nozzles, Gisam care.
 Terms & waiver: `/wash/terms.html`
 
 Until Supabase and Stripe are connected, both pages run in **local demo mode** (`?demo=1` or the admin “Open demo mode” button). Demo data stays in the browser.

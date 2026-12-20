@@ -10,6 +10,9 @@ import { buildManifest, regionOf } from '../route-math.js';
 import {
   lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
 } from '../property-lookup.js?v=13';
+import {
+  FIELD_TAB_ID, loadFieldState, saveFieldState, fieldReferenceHtml, bindFieldReference,
+} from './field-reference.js?v=14';
 
 export async function mountAdmin(root, opts) {
   const api = opts.mode === 'demo' ? demoApi() : await createLiveApi(opts);
@@ -25,15 +28,17 @@ export async function mountAdmin(root, opts) {
   let expenseFilter = 'all';
   let homeGeo = null;
   const clientDrafts = {};
+  let fieldState = loadFieldState(typeof localStorage === 'undefined' ? null : localStorage);
 
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
   function show(id) {
     tab = id;
     tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
+    root.querySelector(`[data-tab="${id}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
     RENDER[id]();
   }
 
-  const RENDER = { inbox, clients, jobs, history, calendar, map: mapView, route, expenses, settings };
+  const RENDER = { inbox, clients, jobs, history, calendar, map: mapView, route, expenses, settings, [FIELD_TAB_ID]: fieldReference };
   let quickIntel = null;
 
   function db() { return api.data(); }
@@ -1053,6 +1058,15 @@ export async function mountAdmin(root, opts) {
         await api.saveJob(job);
         expenses();
       };
+    });
+  }
+
+  function fieldReference() {
+    panel.innerHTML = fieldReferenceHtml(fieldState);
+    bindFieldReference(panel, fieldState, (next) => {
+      fieldState = next;
+      saveFieldState(typeof localStorage === 'undefined' ? null : localStorage, fieldState);
+      fieldReference();
     });
   }
 
