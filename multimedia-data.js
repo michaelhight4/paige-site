@@ -66,7 +66,7 @@ window.MM_FREE_GAMES=[
  {id:"kilumen",title:"Kilumen",sub:"Start of a Journey",tag:"Alpha",img:"assets/home/kilumen-card.webp",blurb:"A 2D open-world creature battler. Find, raise and battle creatures across a wide world.",play:"/kilumen/",page:"/games/kilumen.html"},
  {id:"boundwake",title:"Boundwake",sub:"Fantasy life",tag:"Alpha",img:"assets/home/boundwake-card.webp",blurb:"A fantasy life sim. Age a year at a time, train skills, awaken mana, enter tournaments, and walk the realms.",play:"/boundwake/",page:"/games/boundwake.html"},
  {id:"lifeline",title:"Lifeline",sub:"",tag:"Playable now",img:"assets/home/lifeline-card.webp",blurb:"A text life sim. Tap Age, live a year, and decide what kind of life it turns into: school, jobs, love, fame.",play:"/play/",page:"/games/lifeline.html"},
- {id:"heapstorm",title:"Heapstorm",sub:"No Mercy style card game",tag:"Playable now",img:"assets/home/heapstorm-card.webp",blurb:"A fast multiplayer card game in the No Mercy style. Stack draw cards, swap hands, and survive the storm. Play online with a room code or invite link, or play vs bots.",play:"/heapstorm/",page:null},
+ {id:"heapstorm",title:"Heapstorm",sub:"No Quarter",tag:"Playable now",img:"assets/home/heapstorm-card.webp",blurb:"A fast, brutal multiplayer card game. Stack draw cards, bounce penalties with Reverse, swap hands in the storm, and survive. Play online with a room code or invite link, or play vs bots.",play:"/heapstorm/",page:null},
  {id:"riftward",title:"Riftward",sub:"",tag:"In maintenance",img:"assets/home/riftward-card-v2.webp",blurb:"A 2D fantasy MMO RPG set around Briar Gate. Currently being rebuilt.",play:null,page:"/games/riftward.html"}
 ];
 window.MM_PAID_GAMES=[
