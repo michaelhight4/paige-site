@@ -330,6 +330,42 @@ body.part-timer #divider, body.part-timer #goalPill, body.part-timer #frameMat, 
 body.part-timer #timerBox { left: 0; top: 0; }
 body.part-quest #divider, body.part-quest #goalPill, body.part-quest #frameMat, body.part-quest #timerBox, body.part-quest #lvlupVid { display: none !important; }
 body.part-quest #questBox { left: 0; top: 0; }
+
+/* ---------- 6. ALERT / STAGE LAYER (upper facecam band, above the divider y:530) ---------- */
+#stage {
+  position: absolute; left: 140px; top: 196px; width: 800px; height: 330px;
+  z-index: 30; pointer-events: none; overflow: visible;
+}
+#stage img, #stage video { image-rendering: pixelated; }
+#stScene { position: absolute; left: 80px; bottom: 0; width: 640px; height: 256px; display: none; }
+#stCaption { position: absolute; left: 0; right: 0; top: 22px; text-align: center; font-size: 20px; color: var(--gold); display: none; }
+.st-card { position: absolute; left: 0; top: 60px; width: 800px; display: none; }
+.st-card img { width: 800px; display: block; }
+.st-card .t1, .st-card .t2 { position: absolute; white-space: nowrap; overflow: hidden; }
+#stGuild .t1 { left: 124px; top: 34px; font-size: 26px; color: var(--gold); max-width: 640px; }
+#stGuild .t2 { left: 124px; top: 90px; font-size: 22px; color: var(--bone); max-width: 640px; }
+#stGuild.show { display: block; animation: stDrop .4s steps(5); }
+@keyframes stDrop { from { transform: translateY(-120px); } }
+#stRegion .t1 { left: 80px; right: 80px; top: 66px; text-align: center; font-size: 26px; color: var(--gold); }
+#stRegion.show { display: block; animation: stDrop .4s steps(5); }
+#stRule {
+  position: absolute; left: 40px; right: 40px; top: 110px; display: none; padding: 22px 18px; text-align: center;
+  background: #28243c; border: 6px solid var(--ink); outline: 4px solid #9c2e3a; box-shadow: inset 0 6px #5c587a;
+}
+#stRule .a { font-size: 16px; color: #ff8a8a; } #stRule .b { font-size: 24px; color: var(--gold); margin-top: 14px; }
+
+/* Vote card: centered in the upper band, bottom edge at y:516, always above the divider (y:530) */
+#voteCard {
+  position: absolute; left: 140px; top: 236px; width: 800px; height: 280px;
+  display: none; z-index: 31; pointer-events: none;
+}
+#voteCard img { width: 800px; display: block; image-rendering: pixelated; }
+#voteCard .opt { position: absolute; left: 124px; font-size: 16px; color: var(--bone); width: 520px; white-space: nowrap; overflow: hidden; }
+#voteCard .cnt { position: absolute; left: 660px; font-size: 20px; color: var(--gold); }
+#voteCard .timer { position: absolute; right: 40px; top: 250px; font-size: 14px; color: var(--gold); }
+
+/* part-mode never shows the alert layer or vote card */
+body.part-mode #stage, body.part-mode #voteCard { display: none !important; }
 </style></head>
 <body>
 <div id="root">
@@ -413,6 +449,20 @@ body.part-quest #questBox { left: 0; top: 0; }
 
   <video id="lvlupVid" src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_levelup_banner.webm" muted playsinline></video>
   <audio id="sfxLevel" src="./art/02_Art_Remake/Sounds/hud_levelup_banner.wav"></audio>
+
+  <!-- Alert / stage layer (kill scenes, raid, guild follow cards, region cards, rule pick) -->
+  <div id="stage">
+    <div id="stCaption" class="ol"></div>
+    <video id="stScene" playsinline></video>
+    <div class="st-card" id="stGuild"><img id="stGuildImg" alt=""><div class="t1 ol"></div><div class="t2 ol"></div></div>
+    <div class="st-card" id="stRegion"><img src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/region_new_card_blank.png" alt=""><div class="t1 ol"></div></div>
+    <div id="stRule"><div class="a ol">CHAT HAS SPOKEN - REGION RULE</div><div class="b ol"></div></div>
+  </div>
+  <!-- Region rule vote card -->
+  <div id="voteCard"><img src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/region_rule_vote_card.png" alt=""><div class="timer ol"></div></div>
+  <audio id="stSfxGuild" src="./art/02_Art_Remake/Sounds/alert_follow_guild.wav" preload="auto"></audio>
+  <audio id="stSfxRegion" src="./art/02_Art_Remake/Sounds/hud_levelup_banner.wav" preload="auto"></audio>
+  <audio id="stSfxRaid" src="./art/02_Art_Remake/Sounds/alert_raid_war_party.wav" preload="auto"></audio>
 
   <!-- Safe-zone alignment guide (?safe=1) -->
   <div id="safeGuide">
@@ -621,6 +671,107 @@ renderHearts(5, 5, null);
 const SB_URL = 'https://svsvjhertztdubbhidxf.supabase.co';
 const SB_KEY = 'sb_publishable_eZYoaVXm8pOvSNiEFr30GQ_8yHasOuw';
 const REST = SB_URL + '/rest/v1/stream_overlay_state?id=eq.main&select=state,last_event,event_seq,updated_at';
+// ---------- Alert / stage layer (mirrors StreamMod public/stage.html) ----------
+const ST_ART = './art/02_Art_Remake/';
+const ST_TIERS = ['stone', 'bronze', 'silver', 'gold', 'adamantite'];
+const ST_SCENES = {
+  chicken: 'Kill_Scenes/scene_chicken.webm',
+  slime: 'Kill_Scenes/scene_slime.webm',
+  skeleton: 'Kill_Scenes/scene_skeleton.webm',
+  zombie: 'Kill_Scenes/scene_zombie.webm',
+  golem: 'Kill_Scenes/scene_golem.webm',
+  lilith: 'Kill_Scenes/scene_lilith.webm',
+  raid: 'Overlays_and_Scenes/Pack_2/alert_raid_war_party.webm'
+};
+const stageEnabled = !['divider', 'goal', 'timer', 'quest'].includes(part);
+if (mute) {
+  ['stScene', 'stSfxGuild', 'stSfxRegion', 'stSfxRaid', 'lvlupVid', 'sfxLevel'].forEach(id => { const el = $(id); if (el) el.muted = true; });
+}
+function stSfx(id) {
+  if (mute || !stageEnabled) return;
+  const a = $(id); if (!a) return;
+  try { a.currentTime = 0; } catch (e) {}
+  a.muted = false;
+  const p = a.play(); if (p && p.catch) p.catch(() => {});
+}
+let stHideTimer = null;
+function stHideAll() {
+  ['stScene', 'stCaption'].forEach(i => $(i).style.display = 'none');
+  ['stGuild', 'stRegion'].forEach(i => $(i).classList.remove('show'));
+  $('stRule').style.display = 'none';
+  const v = $('stScene'); try { v.pause(); } catch (e) {}
+}
+function stPlayScene(v, src) {
+  v.src = src;
+  v.style.display = 'block';
+  try { v.currentTime = 0; } catch (e) {}
+  v.muted = mute;
+  const retryMuted = () => { v.muted = true; const p2 = v.play(); if (p2 && p2.catch) p2.catch(() => {}); };
+  const p = v.play();
+  if (p && p.catch) p.catch(retryMuted);
+}
+function stagePlay(item) {
+  if (!stageEnabled || !item) return;
+  stHideAll(); clearTimeout(stHideTimer);
+  let src = item.src ? artSrc(item.src) : null;
+  if (!src && item.kind === 'scene' && ST_SCENES[item.scene]) src = ST_ART + ST_SCENES[item.scene];
+  if (item.kind === 'scene' && src) {
+    stPlayScene($('stScene'), src);
+    if (item.caption) { $('stCaption').textContent = item.caption; $('stCaption').style.display = 'block'; }
+  } else if (item.kind === 'guildcard') {
+    const t = Number(item.tier);
+    $('stGuildImg').src = ST_ART + 'Overlays_and_Scenes/rank_card_' + (ST_TIERS[t] || 'stone') + '.png';
+    $('stGuild').querySelector('.t1').textContent = item.user || '';
+    $('stGuild').querySelector('.t2').textContent = item.line || '';
+    $('stGuild').classList.add('show'); stSfx('stSfxGuild');
+  } else if (item.kind === 'region') {
+    $('stRegion').querySelector('.t1').textContent = item.region || '';
+    $('stRegion').classList.add('show'); stSfx('stSfxRegion');
+  } else if (item.kind === 'rulepick') {
+    $('stRule').querySelector('.b').textContent = item.rule || 'NO RULE';
+    $('stRule').style.display = 'block'; stSfx('stSfxRegion');
+  }
+  stHideTimer = setTimeout(stHideAll, (Number(item.seconds) || 4) * 1000);
+}
+
+let stVote = null, stVoteTick = null, stVoteKey = null;
+function renderVote(v) {
+  const box = $('voteCard');
+  const key = v && !v.closed ? JSON.stringify([v.options, v.counts, v.endsAt]) : '';
+  if (key === stVoteKey) return;
+  stVoteKey = key;
+  stVote = v;
+  box.querySelectorAll('.opt,.cnt').forEach(e => e.remove());
+  if (!v || v.closed || !Array.isArray(v.options) || !stageEnabled) {
+    box.style.display = 'none'; clearInterval(stVoteTick); return;
+  }
+  v.options.forEach((o, i) => {
+    const d = document.createElement('div'); d.className = 'opt ol'; d.style.top = (78 + i * 64) + 'px'; d.textContent = o; box.appendChild(d);
+    const c = document.createElement('div'); c.className = 'cnt ol'; c.style.top = (74 + i * 64) + 'px'; c.textContent = (v.counts && v.counts[i] != null) ? v.counts[i] : 0; box.appendChild(c);
+  });
+  box.style.display = 'block';
+  clearInterval(stVoteTick);
+  const upd = () => {
+    const s = Math.max(0, Math.round(((Number(v.endsAt) || 0) - Date.now()) / 1000));
+    box.querySelector('.timer').textContent = s + 's  TYPE 1 2 3';
+  };
+  upd(); stVoteTick = setInterval(upd, 500);
+}
+
+function handleOverlayEvent(lev) {
+  if (!lev || !lev.type) return;
+  const type = lev.type;
+  const data = lev.data;
+  const ts = Number(lev.ts) || 0;
+  const fresh = !ts || (Date.now() - ts < 30000);
+  if (type === 'xp') { if (fresh) sparks(); }
+  else if (type === 'levelup') { if (fresh) playLevelUp(); }
+  else if (type === 'play') { if (fresh) stagePlay(data); }
+  else if (type === 'stop') { clearTimeout(stHideTimer); stHideAll(); }
+  else if (type === 'vote') { renderVote(data); }
+  else if (type === 'lives') { /* hearts follow state.lives in render() */ }
+}
+
 let lastSeq = null;
 let lastUpdated = null;
 
@@ -635,10 +786,9 @@ function applyRow(row, isInitial) {
   const updated = row.updated_at || '';
   const changed = lastSeq == null || seq !== lastSeq || updated !== lastUpdated;
   if (changed) render(row.state);
+  if (row.state && typeof row.state === 'object' && 'vote' in row.state) renderVote(row.state.vote);
   if (!isInitial && lastSeq != null && seq > lastSeq && row.last_event) {
-    const type = row.last_event && row.last_event.type;
-    if (type === 'xp') sparks();
-    if (type === 'levelup') playLevelUp();
+    handleOverlayEvent(row.last_event);
   }
   lastSeq = seq;
   lastUpdated = updated;
