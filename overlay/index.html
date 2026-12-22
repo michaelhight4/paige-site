@@ -367,7 +367,7 @@ body.part-quest #questBox { left: 0; top: 0; }
 /* part-mode never shows the alert layer or vote card */
 body.part-mode #stage, body.part-mode #voteCard { display: none !important; }
 </style></head>
-<body>
+<body data-overlay-build="v3">
 <div id="root">
   <!-- Top-Right Translucent Gift-Goal Pill -->
   <div id="goalPill">
@@ -453,7 +453,7 @@ body.part-mode #stage, body.part-mode #voteCard { display: none !important; }
   <!-- Alert / stage layer (kill scenes, raid, guild follow cards, region cards, rule pick) -->
   <div id="stage">
     <div id="stCaption" class="ol"></div>
-    <video id="stScene" playsinline></video>
+    <video id="stScene" muted playsinline preload="auto"></video>
     <div class="st-card" id="stGuild"><img id="stGuildImg" alt=""><div class="t1 ol"></div><div class="t2 ol"></div></div>
     <div class="st-card" id="stRegion"><img src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/region_new_card_blank.png" alt=""><div class="t1 ol"></div></div>
     <div id="stRule"><div class="a ol">CHAT HAS SPOKEN - REGION RULE</div><div class="b ol"></div></div>
@@ -695,24 +695,43 @@ function stSfx(id) {
   const p = a.play(); if (p && p.catch) p.catch(() => {});
 }
 let stHideTimer = null;
+let stQueue = [];
+let stActive = false;
 function stHideAll() {
   ['stScene', 'stCaption'].forEach(i => $(i).style.display = 'none');
   ['stGuild', 'stRegion'].forEach(i => $(i).classList.remove('show'));
   $('stRule').style.display = 'none';
   const v = $('stScene'); try { v.pause(); } catch (e) {}
+  stActive = false;
+}
+function stStopAll() {
+  stQueue = [];
+  clearTimeout(stHideTimer);
+  stHideAll();
 }
 function stPlayScene(v, src) {
-  v.src = src;
   v.style.display = 'block';
-  try { v.currentTime = 0; } catch (e) {}
+  v.onended = () => { v.style.display = 'none'; };
+  v.onerror = (e) => { console.warn('stScene error', src, e); };
+  const abs = new URL(src, location.href).href;
+  if (v.currentSrc !== abs && v.src !== src) {
+    v.src = src;
+    try { v.load(); } catch (e) {}
+  } else {
+    try { v.currentTime = 0; } catch (e) {}
+  }
   v.muted = mute;
   const retryMuted = () => { v.muted = true; const p2 = v.play(); if (p2 && p2.catch) p2.catch(() => {}); };
-  const p = v.play();
-  if (p && p.catch) p.catch(retryMuted);
+  try {
+    const p = v.play();
+    if (p && p.catch) p.catch(retryMuted);
+  } catch (e) {
+    retryMuted();
+  }
 }
-function stagePlay(item) {
-  if (!stageEnabled || !item) return;
+function stPlayNow(item) {
   stHideAll(); clearTimeout(stHideTimer);
+  stActive = true;
   let src = item.src ? artSrc(item.src) : null;
   if (!src && item.kind === 'scene' && ST_SCENES[item.scene]) src = ST_ART + ST_SCENES[item.scene];
   if (item.kind === 'scene' && src) {
@@ -731,7 +750,20 @@ function stagePlay(item) {
     $('stRule').querySelector('.b').textContent = item.rule || 'NO RULE';
     $('stRule').style.display = 'block'; stSfx('stSfxRegion');
   }
-  stHideTimer = setTimeout(stHideAll, (Number(item.seconds) || 4) * 1000);
+  const durMs = Math.max(2500, Math.min(12000, (Number(item.seconds) || 4) * 1000));
+  stHideTimer = setTimeout(() => {
+    stHideAll();
+    if (stQueue.length) stPlayNow(stQueue.shift());
+  }, durMs);
+}
+function stagePlay(item) {
+  if (!stageEnabled || !item) return;
+  if (stActive) {
+    if (stQueue.length >= 4) stQueue.shift();
+    stQueue.push(item);
+    return;
+  }
+  stPlayNow(item);
 }
 
 let stVote = null, stVoteTick = null, stVoteKey = null;
@@ -767,7 +799,7 @@ function handleOverlayEvent(lev) {
   if (type === 'xp') { if (fresh) sparks(); }
   else if (type === 'levelup') { if (fresh) playLevelUp(); }
   else if (type === 'play') { if (fresh) stagePlay(data); }
-  else if (type === 'stop') { clearTimeout(stHideTimer); stHideAll(); }
+  else if (type === 'stop') { stStopAll(); }
   else if (type === 'vote') { renderVote(data); }
   else if (type === 'lives') { /* hearts follow state.lives in render() */ }
 }
