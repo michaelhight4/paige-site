@@ -773,6 +773,7 @@ function handleOverlayEvent(lev) {
 }
 
 let lastSeq = null;
+let seenEventIds = null;
 let lastUpdated = null;
 
 function seqNum(v) {
@@ -787,7 +788,21 @@ function applyRow(row, isInitial) {
   const changed = lastSeq == null || seq !== lastSeq || updated !== lastUpdated;
   if (changed) render(row.state);
   if (row.state && typeof row.state === 'object' && 'vote' in row.state) renderVote(row.state.vote);
-  if (!isInitial && lastSeq != null && seq > lastSeq && row.last_event) {
+  const evs = row.state && Array.isArray(row.state.overlayEvents) ? row.state.overlayEvents : null;
+  if (evs) {
+    // Preferred path: the pusher embeds the recent event log in state, so bursts
+    // (e.g. follow = play guild card + xp) are never lost between polls.
+    if (isInitial || seenEventIds == null) {
+      seenEventIds = new Set(evs.map(e => e && e.id));
+    } else {
+      evs.forEach(e => {
+        if (!e || !e.id || seenEventIds.has(e.id)) return;
+        seenEventIds.add(e.id);
+        handleOverlayEvent(e);
+      });
+      if (seenEventIds.size > 500) seenEventIds = new Set(evs.map(e => e && e.id));
+    }
+  } else if (!isInitial && lastSeq != null && seq > lastSeq && row.last_event) {
     handleOverlayEvent(row.last_event);
   }
   lastSeq = seq;
