@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Stream Mod - TikTok Vertical Overlay (1080x1920)</title>
+<style>
+@font-face { font-family: px; src: url('./art/LiveKit/03_Alerts_and_Sounds/PressStart2P-Regular.ttf'); }
+:root {
+  --ink: #0b0810;
+  --deep: #14101f;
+  --stone: #28243c;
+  --edge: #5c587a;
+  --gold: #ffd65a;
+  --gold2: #c98520;
+  --bone: #f6f0e2;
+  --crimson: #e5383b;
+  --crimson2: #9c2e3a;
+  --green: #6bcb4b;
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  width: 1080px; height: 1920px;
+  background: transparent;
+  overflow: hidden;
+  font-family: px, monospace;
+  color: var(--bone);
+  user-select: none;
+}
+#root {
+  position: absolute; left: 0; top: 0;
+  width: 1080px; height: 1920px;
+  transform-origin: 0 0;
+}
+.ol {
+  text-shadow: 2px 0 var(--ink), -2px 0 var(--ink), 0 2px var(--ink), 0 -2px var(--ink), 2px 2px var(--ink);
+}
+
+/* ---------- 1. TOP-RIGHT TRANSLUCENT GIFT-GOAL PILL (x:684, y:242, w:372, h:86) ---------- */
+#goalPill {
+  position: absolute; left: 684px; top: 242px; width: 372px; height: 86px;
+  background: rgba(16, 12, 28, 0.80);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--gold2), 0 4px 0 rgba(0,0,0,0.45);
+  padding: 9px 12px 8px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.gp-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.gp-label {
+  display: flex; align-items: center; gap: 7px;
+  font-size: 10px; color: var(--gold); letter-spacing: 0.4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px;
+}
+.gp-coin {
+  width: 16px; height: 16px; flex: 0 0 16px;
+  background: var(--gold); border: 2px solid var(--ink);
+  box-shadow: inset 2px 2px 0 #fff2b2, inset -2px -2px 0 var(--gold2);
+}
+.gp-num {
+  font-size: 11px; color: var(--bone); white-space: nowrap;
+}
+.gp-sub {
+  font-size: 10px; color: var(--bone); opacity: 0.92;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gp-bar {
+  position: relative; width: 100%; height: 12px;
+  background: #120e1c; border: 2px solid var(--ink);
+  box-shadow: inset 0 2px 0 #2e2944;
+  overflow: hidden;
+}
+.gp-fill {
+  position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+  background: linear-gradient(180deg, #ffe588 0%, #f0b840 55%, #b87018 100%);
+  transition: width .4s steps(8);
+}
+
+/* ---------- 2. HIGH-CONTRAST CENTER DIVIDER BAR (x:0, y:530, w:1080, h:152) ---------- */
+#divider {
+  position: absolute; left: 0; top: 530px; width: 1080px; height: 152px;
+  background:
+    repeating-linear-gradient(90deg, rgba(92,88,122,0.12) 0 44px, rgba(11,8,16,0.28) 44px 48px),
+    repeating-linear-gradient(180deg, rgba(92,88,122,0.08) 0 24px, rgba(11,8,16,0.22) 24px 27px),
+    linear-gradient(180deg, #241f38 0%, #171324 100%);
+  border-top: 5px solid var(--ink);
+  border-bottom: 5px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--edge), inset 0 -3px 0 #3a3554;
+  padding: 9px 18px 8px;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.div-row1 {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  height: 54px;
+}
+.lives-box {
+  flex: 0 0 490px; height: 54px;
+  background: rgba(11, 8, 16, 0.72);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 2px 0 #423d5e;
+  padding: 0 14px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.lives-tag {
+  font-size: 11px; color: #ff8e91; letter-spacing: 0.5px; white-space: nowrap;
+}
+#hearts {
+  display: flex; align-items: center; gap: 7px;
+}
+.heart {
+  width: 30px; height: 28px; display: block;
+  image-rendering: pixelated;
+  transform-origin: center;
+}
+.heart.pop { animation: heartPop .35s steps(4); }
+@keyframes heartPop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.35) translateY(-3px); }
+  100% { transform: scale(1); }
+}
+.lives-count {
+  font-size: 13px; color: var(--bone); white-space: nowrap;
+}
+
+.guild-box {
+  flex: 1; height: 54px; min-width: 0;
+  background: rgba(11, 8, 16, 0.72);
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 2px 0 var(--gold2);
+  padding: 0 14px 0 10px;
+  display: flex; align-items: center; gap: 12px;
+}
+#guildBadge {
+  width: 40px; height: 40px; flex: 0 0 40px;
+  image-rendering: pixelated; object-fit: contain;
+}
+.guild-meta {
+  min-width: 0; flex: 1;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.guild-kicker {
+  font-size: 9px; color: var(--gold); letter-spacing: 0.6px;
+}
+.guild-val {
+  font-size: 13px; color: var(--bone);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+/* Giant high-contrast Mishta-style Goal Banner */
+.goal-banner {
+  position: relative;
+  width: 100%; height: 68px;
+  background: var(--bone);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 0 0 3px var(--gold2);
+  padding: 0 16px 6px;
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  overflow: hidden;
+}
+.gb-left {
+  display: flex; align-items: center; gap: 12px; min-width: 0; flex: 1;
+}
+.gb-arrow {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--crimson); color: var(--bone);
+  border: 3px solid var(--ink);
+  padding: 6px 10px; font-size: 12px; white-space: nowrap; flex: 0 0 auto;
+}
+.gb-text {
+  font-size: 16px; color: #0e0a16; letter-spacing: 0.3px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.gb-pill {
+  flex: 0 0 auto;
+  background: #14101f; color: var(--gold);
+  border: 3px solid var(--ink);
+  padding: 8px 12px; font-size: 13px; white-space: nowrap;
+}
+.gb-bar {
+  position: absolute; left: 3px; right: 3px; bottom: 3px; height: 8px;
+  background: #d2c8b4; border-top: 2px solid var(--ink);
+}
+.gb-fill {
+  height: 100%; width: 0%;
+  background: var(--crimson);
+  transition: width .4s steps(8);
+}
+
+/* ---------- 3. OPEN-BORDER GAMEPLAY MAT + FRAME (y:682..1267, cutout x:56..936 y:694..1189) ---------- */
+#frameMat {
+  position: absolute; left: 0; top: 682px; width: 1080px; height: 585px;
+  pointer-events: none;
+}
+.mat-bar {
+  position: absolute;
+  background:
+    repeating-linear-gradient(90deg, rgba(92,88,122,0.09) 0 40px, rgba(11,8,16,0.22) 40px 44px),
+    repeating-linear-gradient(180deg, rgba(92,88,122,0.07) 0 22px, rgba(11,8,16,0.18) 22px 25px),
+    rgba(16, 12, 26, 0.94);
+}
+.mat-top    { left: 0; top: 0; width: 1080px; height: 12px; }
+.mat-left   { left: 0; top: 12px; width: 56px; height: 495px; }
+.mat-right  { left: 936px; top: 12px; width: 144px; height: 495px; }
+.mat-bottom { left: 0; top: 507px; width: 1080px; height: 78px; border-bottom: 4px solid var(--ink); box-shadow: inset 0 -3px 0 #3a3554; }
+.game-bezel {
+  position: absolute; left: 50px; top: 6px; width: 892px; height: 507px;
+  border: 6px solid var(--ink);
+  box-shadow: inset 0 0 0 2px var(--edge), 0 0 0 2px #3b3656;
+  background: transparent;
+}
+.rivet {
+  position: absolute; width: 8px; height: 8px;
+  background: var(--gold); border: 2px solid var(--ink);
+}
+.rivet.tl { left: -5px; top: -5px; }
+.rivet.tr { right: -5px; top: -5px; }
+.rivet.bl { left: -5px; bottom: -5px; }
+.rivet.br { right: -5px; bottom: -5px; }
+
+/* ---------- 4. BOTTOM-LEFT TIMER + LEVEL/KILLS PILL (x:24, y:1196, w:322, h:64) ---------- */
+#timerBox {
+  position: absolute; left: 24px; top: 1196px; width: 322px; height: 64px;
+  background: var(--stone);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--edge), inset 0 -3px 0 #181426;
+  padding: 6px 12px;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+}
+.tm-left { display: flex; flex-direction: column; gap: 5px; }
+.tm-kicker { font-size: 8px; color: #b7b0d6; letter-spacing: 0.6px; }
+#timerVal { font-size: 16px; color: var(--gold); letter-spacing: 0.8px; }
+#timerVal.paused { color: #a8a2c4; }
+.tm-right {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(11,8,16,0.65); border: 2px solid var(--ink);
+  padding: 6px 9px;
+}
+#skullIcon { width: 28px; height: 26px; image-rendering: pixelated; }
+#skullIcon.hop { animation: hop .3s steps(3); }
+@keyframes hop { 50% { transform: translateY(-6px); } }
+.tm-kills { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; }
+#lvMini { font-size: 10px; color: var(--gold); }
+#killMini { font-size: 12px; color: var(--bone); }
+
+/* ---------- 5. BOTTOM-RIGHT QUEST MAP + XP BAR (x:358, y:1196, w:584, h:64) ---------- */
+#questBox {
+  position: absolute; left: 358px; top: 1196px; width: 584px; height: 64px;
+  background: var(--stone);
+  border: 4px solid var(--ink);
+  box-shadow: inset 0 3px 0 var(--edge), inset 0 -3px 0 #181426;
+  padding: 6px 12px 6px 10px;
+  display: flex; align-items: center; gap: 10px;
+}
+#crestIcon { width: 38px; height: 44px; flex: 0 0 38px; image-rendering: pixelated; }
+.qb-body {
+  flex: 1; min-width: 0;
+  display: flex; flex-direction: column; justify-content: space-between; height: 46px;
+}
+.qb-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.qb-region {
+  font-size: 10px; color: var(--gold);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 260px;
+}
+.qb-nodes {
+  display: flex; align-items: center; gap: 6px;
+}
+.qnode {
+  width: 12px; height: 12px;
+  background: #3e3a58; border: 2px solid var(--ink);
+}
+.qnode.done { background: var(--bone); }
+.qnode.cur  { background: var(--gold); box-shadow: 0 0 0 1px var(--gold2); }
+.qb-xpwrap {
+  display: flex; align-items: center; gap: 10px;
+}
+.qb-barframe {
+  position: relative; width: 320px; height: 22px; flex: 0 0 320px;
+  background: url('./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_xp_bar_frame.png') 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+#xpFill {
+  position: absolute; left: 5px; top: 4px; height: 14px; width: 0px;
+  background: url('./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_xp_bar_fill.png') 0 0 / 310px 14px;
+  image-rendering: pixelated;
+  transition: width .4s steps(8);
+}
+.spark {
+  position: absolute; width: 5px; height: 5px; background: var(--gold);
+  animation: spark .45s steps(4) forwards;
+}
+@keyframes spark { to { transform: translate(var(--dx), var(--dy)); opacity: 0; } }
+#xpLabel {
+  font-size: 10px; color: var(--bone); white-space: nowrap;
+}
+#lvlupVid {
+  position: absolute; left: 320px; top: 1012px; width: 440px; height: 176px;
+  display: none; pointer-events: none; z-index: 20;
+}
+
+/* ---------- OPTIONAL SAFE-ZONE GUIDE (&safe=1) ---------- */
+#safeGuide {
+  position: absolute; inset: 0; display: none; pointer-events: none; z-index: 50;
+}
+.sz {
+  position: absolute;
+  background: repeating-linear-gradient(-45deg, rgba(229,56,59,0.26) 0 12px, rgba(229,56,59,0.10) 12px 24px);
+  border: 2px dashed #ff5c60;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; color: #ffd4d6; text-align: center;
+}
+.sz-top    { left: 0; top: 0; width: 1080px; height: 230px; }
+.sz-right  { left: 950px; top: 960px; width: 130px; height: 960px; writing-mode: vertical-rl; }
+.sz-bottom { left: 0; top: 1267px; width: 1080px; height: 653px; }
+.snap-box {
+  position: absolute; border: 3px dashed #3de8ff;
+  display: flex; align-items: flex-start; justify-content: flex-start;
+  padding: 10px; font-size: 12px; color: #7ef2ff;
+  background: rgba(61, 232, 255, 0.05);
+}
+.snap-cam  { left: 0; top: 0; width: 1080px; height: 530px; align-items: flex-end; }
+.snap-game { left: 56px; top: 694px; width: 880px; height: 495px; }
+
+/* ---------- MODULAR ?part= OVERRIDES ---------- */
+body.part-mode, body.part-mode #root { width: auto; height: auto; }
+body.part-divider #goalPill, body.part-divider #frameMat, body.part-divider #timerBox, body.part-divider #questBox, body.part-divider #lvlupVid { display: none !important; }
+body.part-divider #divider { left: 0; top: 0; }
+body.part-goal #divider, body.part-goal #frameMat, body.part-goal #timerBox, body.part-goal #questBox, body.part-goal #lvlupVid { display: none !important; }
+body.part-goal #goalPill { left: 0; top: 0; }
+body.part-timer #divider, body.part-timer #goalPill, body.part-timer #frameMat, body.part-timer #questBox, body.part-timer #lvlupVid { display: none !important; }
+body.part-timer #timerBox { left: 0; top: 0; }
+body.part-quest #divider, body.part-quest #goalPill, body.part-quest #frameMat, body.part-quest #timerBox, body.part-quest #lvlupVid { display: none !important; }
+body.part-quest #questBox { left: 0; top: 0; }
+</style></head>
+<body>
+<div id="root">
+  <!-- Top-Right Translucent Gift-Goal Pill -->
+  <div id="goalPill">
+    <div class="gp-top">
+      <div class="gp-label ol"><span class="gp-coin"></span><span id="giftTitle">GIFT GOAL</span></div>
+      <div class="gp-num ol" id="giftNum">0 / 500</div>
+    </div>
+    <div class="gp-sub ol" id="giftText">GOLEM BOSS</div>
+    <div class="gp-bar"><div class="gp-fill" id="giftFill"></div></div>
+  </div>
+
+  <!-- High-Contrast Center Divider Bar -->
+  <div id="divider">
+    <div class="div-row1">
+      <div class="lives-box">
+        <span class="lives-tag ol">LIVES</span>
+        <div id="hearts"></div>
+        <span class="lives-count ol" id="livesCount">5/5</span>
+      </div>
+      <div class="guild-box">
+        <img id="guildBadge" src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_crest.png" alt="">
+        <div class="guild-meta">
+          <div class="guild-kicker ol">TOP ADVENTURER</div>
+          <div class="guild-val ol" id="guildVal">JOIN THE GUILD!</div>
+        </div>
+      </div>
+    </div>
+    <div class="goal-banner">
+      <div class="gb-left">
+        <span class="gb-arrow" id="likeTargetTag">750 LIKES</span>
+        <span class="gb-text" id="likeGoalText">CHAT PICKS NEXT RULE</span>
+      </div>
+      <div class="gb-pill" id="likeGoalNum">0 / 750</div>
+      <div class="gb-bar"><div class="gb-fill" id="likeGoalFill"></div></div>
+    </div>
+  </div>
+
+  <!-- Open-Border Gameplay Mat & Frame -->
+  <div id="frameMat">
+    <div class="mat-bar mat-top"></div>
+    <div class="mat-bar mat-left"></div>
+    <div class="mat-bar mat-right"></div>
+    <div class="mat-bar mat-bottom"></div>
+    <div class="game-bezel">
+      <span class="rivet tl"></span><span class="rivet tr"></span>
+      <span class="rivet bl"></span><span class="rivet br"></span>
+    </div>
+  </div>
+
+  <!-- Bottom-Left Stream Timer + Level/Kills -->
+  <div id="timerBox">
+    <div class="tm-left">
+      <div class="tm-kicker ol" id="timerState">LIVE TIMER</div>
+      <div class="ol" id="timerVal">00:00:00</div>
+    </div>
+    <div class="tm-right">
+      <img id="skullIcon" src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_skull_icon.png" alt="">
+      <div class="tm-kills">
+        <div class="ol" id="lvMini">LV 1</div>
+        <div class="ol" id="killMini">0</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom-Right Quest Map + XP Bar -->
+  <div id="questBox">
+    <img id="crestIcon" src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_crest.png" alt="">
+    <div class="qb-body">
+      <div class="qb-top">
+        <div class="qb-region ol" id="regionTxt">DUNGEON DEPTHS</div>
+        <div class="qb-nodes" id="questNodes"></div>
+      </div>
+      <div class="qb-xpwrap">
+        <div class="qb-barframe" id="xpBarFrame"><div id="xpFill"></div></div>
+        <div class="ol" id="xpLabel">0/100 XP</div>
+      </div>
+    </div>
+  </div>
+
+  <video id="lvlupVid" src="./art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_levelup_banner.webm" muted playsinline></video>
+  <audio id="sfxLevel" src="./art/02_Art_Remake/Sounds/hud_levelup_banner.wav"></audio>
+
+  <!-- Safe-zone alignment guide (?safe=1) -->
+  <div id="safeGuide">
+    <div class="snap-box snap-cam ol">FACECAM SLOT: x=0 y=0 w=1080 h=536 (keep face below y=230)</div>
+    <div class="snap-box snap-game ol">GAMEPLAY SLOT (16:9): x=56 y=694 w=880 h=495</div>
+    <div class="sz sz-top ol">TIKTOK TOP SAFE ZONE (12% · y 0-230)</div>
+    <div class="sz sz-right ol">TIKTOK RIGHT RAIL (x 950-1080)</div>
+    <div class="sz sz-bottom ol">TIKTOK BOTTOM SAFE ZONE (34% · y 1267-1920 · COMMENTS &amp; GIFTS)</div>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const qs = new URLSearchParams(location.search);
+const part = (qs.get('part') || '').toLowerCase();
+const scale = Number(qs.get('scale') || 1);
+const mute = qs.get('mute') === '1';
+const safe = qs.get('safe') === '1';
+
+if (['divider', 'goal', 'timer', 'quest'].includes(part)) {
+  document.body.classList.add('part-mode', 'part-' + part);
+}
+if (scale && scale !== 1) $('root').style.transform = `scale(${scale})`;
+if (safe) $('safeGuide').style.display = 'block';
+
+function heartSvg(filled) {
+  const fill = filled ? '#e5383b' : '#2d2842';
+  const hi   = filled ? '#ff8b8e' : '#433d5e';
+  const sh   = filled ? '#9c1e2a' : '#1b172b';
+  return `<svg class="heart" viewBox="0 0 11 10" shape-rendering="crispEdges">
+    <path d="M2 0h2v1h1v1h1V1h1V0h2v1h1v1h1v3h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V2h1V1h1z" fill="#0b0810"/>
+    <path d="M2 1h2v1h1v1h1V2h1V1h2v1h1v3H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1V2h1z" fill="${fill}"/>
+    <path d="M2 2h1v1H2zM3 2h1v1H3z" fill="${hi}"/>
+    <path d="M8 4h1v1H8zM7 5h1v1H7zM6 6h1v1H6zM5 7h1v1H5z" fill="${sh}"/>
+  </svg>`;
+}
+
+let lastState = null;
+let timerInfo = { running: true, elapsedMs: 0, startedAt: Date.now() };
+
+function fmtTime(ms) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const h = String(Math.floor(total / 3600)).padStart(2, '0');
+  const m = String(Math.floor((total % 3600) / 60)).padStart(2, '0');
+  const s = String(total % 60).padStart(2, '0');
+  return `${h}:${m}:${s}`;
+}
+
+function tickTimer() {
+  const ms = timerInfo.elapsedMs + (timerInfo.running ? Math.max(0, Date.now() - timerInfo.startedAt) : 0);
+  $('timerVal').textContent = fmtTime(ms);
+  $('timerVal').className = 'ol' + (timerInfo.running ? '' : ' paused');
+  $('timerState').textContent = timerInfo.running ? 'LIVE TIMER' : 'TIMER PAUSED';
+}
+setInterval(tickTimer, 500);
+
+function renderHearts(lives, maxLives, popIdx) {
+  const box = $('hearts');
+  let html = '';
+  for (let i = 0; i < maxLives; i++) html += heartSvg(i < lives);
+  box.innerHTML = html;
+  $('livesCount').textContent = `${lives}/${maxLives}`;
+  if (popIdx != null && box.children[popIdx]) {
+    box.children[popIdx].classList.add('pop');
+  }
+}
+
+function sparks() {
+  const frame = $('xpBarFrame');
+  const tipX = parseFloat($('xpFill').style.width) || 20;
+  for (let i = 0; i < 6; i++) {
+    const d = document.createElement('div');
+    d.className = 'spark';
+    d.style.left = Math.min(310, tipX + 6) + 'px';
+    d.style.top = '10px';
+    d.style.setProperty('--dx', (Math.random() * 28 - 14) + 'px');
+    d.style.setProperty('--dy', (-8 - Math.random() * 22) + 'px');
+    frame.appendChild(d);
+    setTimeout(() => d.remove(), 500);
+  }
+}
+
+function artSrc(path) {
+  const fallback = './art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_crest.png';
+  if (!path) return fallback;
+  const p = String(path);
+  if (p.startsWith('/art/')) return '.' + p;
+  return p;
+}
+
+function isEmptyState(s) {
+  return !s || typeof s !== 'object' || Array.isArray(s) || Object.keys(s).length === 0;
+}
+
+function playLevelUp() {
+  const v = $('lvlupVid');
+  v.style.display = 'block'; v.currentTime = 0; v.play().catch(() => {});
+  v.onended = () => v.style.display = 'none';
+  if (!mute) { const a = $('sfxLevel'); a.currentTime = 0; a.play().catch(() => {}); }
+}
+
+function render(s) {
+  try {
+    if (isEmptyState(s)) return;
+    // Lives
+    const maxL = s.maxLives || 5;
+    const curL = s.lives != null ? s.lives : maxL;
+    let popIdx = null;
+    if (lastState && lastState.lives !== curL) {
+      popIdx = curL < lastState.lives ? curL : Math.max(0, curL - 1);
+    }
+    renderHearts(curL, maxL, popIdx);
+
+    // Top Adventurer / Guild Rank
+    if (s.topAdventurer && s.topAdventurer.name) {
+      $('guildBadge').src = artSrc(s.topAdventurer.badge);
+      $('guildVal').textContent = `${s.topAdventurer.name.toUpperCase()} · ${s.topAdventurer.rank}`;
+    } else {
+      $('guildBadge').src = './art/02_Art_Remake/Overlays_and_Scenes/Pack_2/hud_crest.png';
+      $('guildVal').textContent = 'FOLLOW TO JOIN GUILD';
+    }
+
+    // Giant High-Contrast Like Goal Banner
+    const lg = s.likeGoal || { target: 750, text: 'CHAT PICKS NEXT RULE' };
+    const lTarget = Math.max(1, Number(lg.target || 750));
+    const lCur = s.likes || 0;
+    $('likeTargetTag').textContent = `${lTarget} LIKES`;
+    $('likeGoalText').textContent = lg.text || 'NEXT MILESTONE';
+    $('likeGoalNum').textContent = `${lCur} / ${lTarget}`;
+    $('likeGoalFill').style.width = Math.min(100, Math.round((lCur / lTarget) * 100)) + '%';
+
+    // Top-Right Gift-Goal Pill
+    const gg = s.giftGoal || { target: 500, text: 'GOLEM BOSS' };
+    const gTarget = Math.max(1, Number(gg.target || 500));
+    const gCur = s.coins || 0;
+    $('giftNum').textContent = `${gCur} / ${gTarget}`;
+    $('giftText').textContent = gg.text || 'NEXT GIFT GOAL';
+    $('giftFill').style.width = Math.min(100, Math.round((gCur / gTarget) * 100)) + '%';
+
+    // Timer + Level + Kills
+    if (s.timer) { timerInfo = s.timer; tickTimer(); }
+    $('lvMini').textContent = 'LV ' + (s.level != null ? s.level : 1);
+    $('killMini').textContent = String(s.kills || 0);
+    if (lastState && s.kills > lastState.kills) {
+      $('skullIcon').classList.remove('hop');
+      void $('skullIcon').offsetWidth;
+      $('skullIcon').classList.add('hop');
+    }
+
+    // Quest Map + XP Bar
+    const region = s.region || 'DUNGEON DEPTHS';
+    const regText = s.rule ? `${region} · ${s.rule}` : region;
+    $('regionTxt').textContent = regText;
+    const nBox = $('questNodes');
+    nBox.innerHTML = '';
+    const nCount = s.nodesPerRegion || 5;
+    const node = s.node != null ? s.node : 0;
+    for (let i = 0; i < nCount; i++) {
+      const d = document.createElement('div');
+      d.className = 'qnode' + (i < node ? ' done' : i === node ? ' cur' : '');
+      nBox.appendChild(d);
+    }
+    const xp = Number(s.xp) || 0;
+    const xpNeeded = Math.max(1, Number(s.xpNeeded) || 100);
+    const xpW = Math.round(310 * Math.min(1, xp / xpNeeded));
+    $('xpFill').style.width = xpW + 'px';
+    $('xpLabel').textContent = `${xp}/${xpNeeded} XP`;
+
+    lastState = s;
+  } catch (err) {
+    console.warn('overlay render skipped', err);
+  }
+}
+
+renderHearts(5, 5, null);
+(function seedQuestNodes() {
+  const nBox = $('questNodes');
+  for (let i = 0; i < 5; i++) {
+    const d = document.createElement('div');
+    d.className = 'qnode' + (i === 0 ? ' cur' : '');
+    nBox.appendChild(d);
+  }
+})();
+
+const SB_URL = 'https://svsvjhertztdubbhidxf.supabase.co';
+const SB_KEY = 'sb_publishable_eZYoaVXm8pOvSNiEFr30GQ_8yHasOuw';
+const REST = SB_URL + '/rest/v1/stream_overlay_state?id=eq.main&select=state,last_event,event_seq,updated_at';
+let lastSeq = null;
+let lastUpdated = null;
+
+function seqNum(v) {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function applyRow(row, isInitial) {
+  if (!row) return;
+  const seq = seqNum(row.event_seq);
+  const updated = row.updated_at || '';
+  const changed = lastSeq == null || seq !== lastSeq || updated !== lastUpdated;
+  if (changed) render(row.state);
+  if (!isInitial && lastSeq != null && seq > lastSeq && row.last_event) {
+    const type = row.last_event && row.last_event.type;
+    if (type === 'xp') sparks();
+    if (type === 'levelup') playLevelUp();
+  }
+  lastSeq = seq;
+  lastUpdated = updated;
+}
+
+async function fetchOverlayRow() {
+  const res = await fetch(REST, {
+    headers: {
+      apikey: SB_KEY,
+      Authorization: 'Bearer ' + SB_KEY,
+      Accept: 'application/json'
+    }
+  });
+  if (!res.ok) throw new Error('overlay rest ' + res.status);
+  const rows = await res.json();
+  return Array.isArray(rows) && rows[0] ? rows[0] : null;
+}
+
+async function pollOverlay(isInitial) {
+  try {
+    const row = await fetchOverlayRow();
+    if (row) applyRow(row, isInitial || lastSeq == null);
+  } catch (err) {
+    console.warn('overlay poll failed', err);
+  }
+}
+
+pollOverlay(true);
+setInterval(() => pollOverlay(false), 2500);
+
+window.__overlayApplyRow = applyRow;
+</script>
+
+<script type="module">
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+const SB_URL = 'https://svsvjhertztdubbhidxf.supabase.co';
+const SB_KEY = 'sb_publishable_eZYoaVXm8pOvSNiEFr30GQ_8yHasOuw';
+try {
+  const sb = createClient(SB_URL, SB_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+  sb.channel('stream-overlay-main')
+    .on('postgres_changes', {
+      event: 'UPDATE',
+      schema: 'public',
+      table: 'stream_overlay_state',
+      filter: 'id=eq.main'
+    }, (payload) => {
+      if (payload && payload.new && window.__overlayApplyRow) {
+        window.__overlayApplyRow(payload.new, false);
+      }
+    })
+    .subscribe();
+} catch (err) {
+  console.warn('overlay realtime unavailable', err);
+}
+</script>
+</body></html>
