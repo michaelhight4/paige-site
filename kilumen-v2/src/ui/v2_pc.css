@@ -104,3 +104,14 @@ body .pg-dot { background: #c22c22; } body .pg-btb:not(.on) { color: #4a2fc0; }
 
 /* Change keys */
 .ky .kcaps kbd { min-width: 3em; padding: 2px 10px; font-size: max(13px, .9em) !important; } .ky kbd.on { background: var(--sun); color: var(--ink); animation: ui-breathe-op 1s ease-in-out infinite; }
+
+/* phone tiles share the panel's height, however many apps are in */
+.ui-apps { min-height: 100%; grid-auto-rows: 1fr; }
+/* Summary: the creature at 3x (4x from 1080p, 6x at 1440p, 8x at 4K) on a ground shadow; description and skills under the bars */
+.sum-stage { --s: 3; } .sum-stage .ui-sprite { width: calc(128px * var(--s)); height: calc(128px * var(--s)); z-index: 1; margin-top: -8%; }
+.sum-stage::after { content: ''; position: absolute; left: 50%; top: calc(50% + 43px * var(--s)); width: calc(92px * var(--s)); height: calc(14px * var(--s)); margin-left: calc(-44px * var(--s)); border-radius: 50%; background: rgba(28, 34, 74, .3); }
+@media (min-height: 1000px) and (min-width: 1640px) { .sum-stage { --s: 4; } } @media (min-height: 1300px) and (min-width: 2200px) { .sum-stage { --s: 6; } } @media (min-height: 1950px) and (min-width: 3300px) { .sum-stage { --s: 8; } }
+.sum-blurb { margin: 16px 0 0; line-height: 1.5; max-width: 60ch; } .sum-h { margin: 20px 0 8px; padding-top: 14px; border-top: 2px dashed rgba(58, 36, 51, .3); font-size: 1.05em; }
+/* no contacts yet: one panel */
+.sys-split > :only-child { grid-column: 1 / -1; }
+@media (max-height: 999px) { .sum-skills .ui-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .sum-skills .ui-row { padding-right: 6px; } }

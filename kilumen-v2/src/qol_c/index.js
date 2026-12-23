@@ -61,7 +61,7 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
     const scr = origSummary.call(this, i), oHandle = scr.handle, oHint = scr.hint;
     const opts = () => [...(flags.stats ? [['stats', T('summary.stats', 'Stats')]] : []), ...(flags.rename ? [['rename', T('summary.rename', 'Rename')]] : [])];
     if (!opts().length) return scr;
-    scr.hint = () => ui.hintText([['A', T('summary.more', 'More')], ['◀▶', 'Page'], ['▲▼', 'Creature'], ['B', T('back', 'Back')]]);
+    scr.hint = () => ui.hintText([['A', T('summary.more', 'More')], ...(ui.party().length > 1 ? [['◀▶', 'Creature']] : []), ['B', T('back', 'Back')]]);
     scr.handle = async (inp) => {
       if (!inp.a) return oHandle(inp);
       const o = opts(), c = ui.party()[scr.idx]; if (!c) return;

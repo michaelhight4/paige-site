@@ -57,8 +57,13 @@ Checked in the running game at 1280x800 and 1920x1080 (keyboard, mouse, pad code
 | 47 | Prompts | "Press A" shown to keyboard players, "Press F" to gamepad players | fixed |
 | 48 | Text | "route 1" and "elite fighters" are on the vault's blocked list | fixed (Trail 1, top fighters) |
 | 49 | Contrast | Fullness number 1.4 : 1, RITA's tip badge 2.7 : 1, three more under 4.5 : 1 | fixed; `rich.mjs` now measures it on solid backgrounds |
-| 50 | RTX look | On Lane 1's branch the shader does not compile, so the whole lighting look is off: `rtx.js` line 133 has a `//` comment with code after it on the same line | **Lane 1** (message sent) |
+| 50 | RTX look | On Lane 1's branch the shader does not compile, so the whole lighting look is off: `rtx.js` line 133 has a `//` comment with code after it on the same line | fixed by Lane 1 (911fcdf5, with a guard test) |
 | 51 | Battle | Lane 1's drawn stone discs in caves now sit on top of the painted spots, and the far one touches your HP card at 1080p | Lane 1 (decide if they are still needed) |
+| 52 | Site | V2 was called "Desktop edition", with no word on mobile (owner update, Dec 23) | fixed: card, tag, ticker, page, page description, game description and manifest say it is reworked without support for mobile to maximize quality for players on PC |
+| 53 | Site | A phone that opened V2 loaded the whole game and then had no way to play it | fixed (short note, link to the original, "Open V2 anyway") |
+| 54 | Menus | Phone tiles left the bottom of their panel empty | fixed |
+| 55 | Contacts | With no contacts, the same sentence showed twice and the hint offered Call / Remove | fixed |
+| 56 | Summary | Small creature low in a big box, facts in a third of the panel, skills behind a tab | fixed (3x to 8x creature on a shadow, facts and skills together) |
 
 Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be walked through. The "ghost" squares it lists are drawn by the engine (hall puzzle pieces, lab props), lie in forest, or are sealed on purpose (Aurelith 53,44, between three cafe tables; opening it fails the reachability test).
 
@@ -93,6 +98,10 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
 - [BOT-DECIDED] A key that is already in use — refuse it; take it away; the two actions change places — chose change places, so no action is ever left without a key. Arrows, Enter, Space, Z and Esc are fixed.
 - [BOT-DECIDED] Where changed keys are kept — in the save; in the browser — chose the browser, since they belong to the PC and not to the game.
 - [BOT-DECIDED] Window sizes to check — the prompt's two; the vault's list — chose both (stricter): `KV2_SIZES=all`.
+- [BOT-DECIDED] V2 label — replace the subtitle only; the owner's sentence wherever V2 is listed — chose the sentence, plus the tag "Alpha · PC only, no mobile". V1's card and page are unchanged.
+- [BOT-DECIDED] Phones that open V2 — let it load; block it; a note with a way through — chose the note (`index.html`, before the game loads). It shows only when touch is the only pointer, so touch-screen laptops go straight in. `?pc=1` skips it.
+- [BOT-DECIDED] Summary — two tabs as in V1; one page — chose one page. All four directions now change creature.
+- [BOT-DECIDED] Commit signatures — the setup ruleset (rule 9) says no AI signatures in commits, so there are none.
 
 ## 3. Tests
 - Changed for PC only: rtx_look, rtb_xy, caves_r78 (quest HUD), v0109_flicker_perf (fit check), touch_input_standard (chip).
@@ -101,7 +110,8 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
 - Browser checks, all with `KV2_PW=<dir with playwright-core>`: `tools/qa_v2/tour.mjs` (screens), `feel.mjs` (movement and dialogue), `battle.mjs` and `rtb.mjs` (HUD overlap), `grid.mjs` (squares, feet, walk-behind), `perf.mjs` (frames, menu time).
 - 1080p on this PC: about 7 ms per frame walking in Brookhollow and on Trail 1, 7-14 ms in Aurelith; menus open in 30-62 ms. Building a map takes one 100-500 ms frame.
 - `tools/qa_v2/input.mjs` plays Storage, names, save copies, panels, a real-time battle and the title with the keyboard and a simulated gamepad (90 checks). `rich.mjs` shoots the mid-game screens and lists cut or tiny text. A real gamepad has still not been tried.
-- `feel.mjs` passes, first walk included (item 28).
+- `feel.mjs` failed now and then because the PC was busy: key holds were timed from outside the page (a "140 ms" press was really 267 ms). It now times the real hold and takes a disturbed run again. It opens the audio device first, so it no longer covers the first key press (item 28). A profile of three 14-second walks found no stall in game code.
+- `tools/qa_v2/site.mjs` checks the V2 label on the games page and game page, V1 beside it, the phone note and that PCs never see it.
 - `tools/qa_v2/stage.mjs` checks all backdrops at every size: on their spots, clear of the cards, away from the edges.
 - Trial merge of all three lanes (Dec 23, evening, thrown away afterwards): same 7 missing-tool failures, 90 of 90 input checks, no HUD overlap, walk-behind roof and city spots PASS, about 7 ms per frame. Only item 50 was broken.
 - Shots: `shots/v2_ux/`.

@@ -596,8 +596,8 @@ export class GameUI {
     };
   }
 
-  scr_summary(i = 0) {
-    const party = this.party(); let page = 0;
+  scr_summary(i = 0) { // V2: facts and skills share one page (a PC screen has room for both), so every direction changes creature
+    const party = this.party();
     const L = this.T('system_party.summary_labels.labels', {}), K = this.T('catalogue.kilindex_labels', {});
     const gemFor = (c) => { const t = this.scene.warmth?.creatures?.[c.species]; const st = c.warmth >= 75 ? 3 : c.warmth >= 50 ? 2 : c.warmth >= 20 ? 1 : 0; const pal = t?.stages?.[String(st)]; return pal ? Object.values(pal)[3] : '#b076ec'; };
     const scr = { scr: 'summary', pat: 'chevron', title: 'Summary', glyph: 'kilindex', sel: 0, cols: 1, idx: i, count: () => 0,
@@ -608,20 +608,18 @@ export class GameUI {
           <dt>${esc(L.element || 'Element')}</dt><dd>${sp.el.map(elChip).join(' ')}</dd><dt>${esc(L.warmth || 'Crystal')}</dt><dd><i class="ui-gem" style="--gem:${gemFor(c)}"></i></dd>${Number.isFinite(c.weight_kg) ? `<dt>${esc(L.weight || 'Weight')}</dt><dd>${c.weight_kg} kg</dd>` : ''}
           <dt>${esc(L.met || 'Met in')}</dt><dd>${esc(sp.found.split(',')[0] || '—')}</dd></dl>
           <div class="bar-row" style="margin-top:10px"><b>HP</b><div class="bar" data-lvl="${lvlOf(f)}"><i style="width:${f * 100}%"></i></div><span>${st.hp}/${st.hpMax}</span></div>
-          <div class="bar-row" style="margin-top:6px"><b>XP</b><div class="bar xp"><i style="width:${st.xp}%"></i></div><span>${st.xp}%</span></div>`;
+          <div class="bar-row" style="margin-top:6px"><b>XP</b><div class="bar xp"><i style="width:${st.xp}%"></i></div><span>${st.xp}%</span></div>${sp.blurb ? `<p class="sum-blurb">${esc(sp.blurb)}</p>` : ''}`;
         const skills = `<ul class="ui-list">${skillsFor(c.species).map((s) => `<li class="ui-row" data-el="${s.el}" data-pat="stripes" style="padding-left:12px"${tipAttr(s.name, `${ELEMENT_LABEL(s.el)} skill · Power ${s.power ?? '?'} · ${L.energy || 'Energy'} ${s.en}/${s.enMax}`)}><span class="plate" style="padding:0 10px">${esc(s.name)}</span><span class="ui-spacer"></span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(L.energy || 'Energy')} ${s.en}/${s.enMax}</span></li>`).join('')}</ul>`;
-        return `<div class="ui-body"><div class="ui-col ui-grow"><div class="ui-stagebox ui-grow" data-el="${sp.el[0]}" data-pat="waves" data-scroll>
+        return `<div class="ui-body"><div class="ui-col ui-grow"><div class="ui-stagebox ui-grow sum-stage" data-el="${sp.el[0]}" data-pat="waves" data-scroll>
           <img class="ui-sprite idle" src="${front(c.species)}" alt="${esc(sp.name)}"></div>
           <div class="plate ui-pad" style="display:flex;gap:10px;align-items:center"><span class="grow" style="font-size:1.2em">${esc(c.nickname || sp.name)}${c.variant ? ' ✦' : ''}</span><span class="lv">${esc(L.level || 'Lv.')}${st.level}</span><span class="soft">${esc(sp.name)}</span></div></div>
-          <div class="ui-col ui-grow"><div class="ui-tabs"><div class="ui-tab ${page === 0 ? 'on' : ''}" data-tab="0">Info</div><div class="ui-tab ${page === 1 ? 'on' : ''}" data-tab="1">Skills</div></div>
-          <div class="plate ui-pad ui-grow ui-scroll">${page === 0 ? info : skills}</div></div></div>`;
+          <div class="ui-col ui-grow"><div class="plate ui-pad ui-grow ui-scroll">${info}<h3 class="sum-h">Skills</h3><div class="sum-skills">${skills}</div></div></div></div>`;
       },
-      hint: () => this.hintText([['◀▶', 'Page'], ['▲▼', 'Creature'], ['B', 'Back']]),
-      onTab: (t) => { page = t; this.rerender(); },
-      onLR: (d) => { page = (page + d + 2) % 2; this.rerender(); },
+      hint: () => this.hintText([...(party.length > 1 ? [['◀▶', 'Creature']] : []), ['B', 'Back']]),
+      onLR: (d) => { scr.idx = (scr.idx + d + party.length) % party.length; this.rerender(); },
       handle: ({ dir, a, b }) => {
         if (dir === 'left' || dir === 'right') scr.onLR(dir === 'left' ? -1 : 1);
-        else if (dir === 'up' || dir === 'down') { scr.idx = (scr.idx + (dir === 'up' ? -1 : 1) + party.length) % party.length; this.rerender(); }
+        else if (dir === 'up' || dir === 'down') scr.onLR(dir === 'up' ? -1 : 1);
         else if (b || a) this.back();
       },
     };
