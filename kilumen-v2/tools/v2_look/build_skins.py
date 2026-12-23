@@ -178,15 +178,17 @@ def snowice():  # pond ice, thawed grass and the snow that drifts over the edge 
     for _ in range(15):  # short glints and a few hair cracks, all along the light
         x, y, L = r.integers(256), r.integers(256), r.integers(10, 26); c = hx('dff2f7') if r.random() < .7 else hx('7fb0cd')
         for i in range(L): ice[(y - i) % 256, (x + i) % 256] = c; ice[(y - i) % 256, (x + i + 1) % 256] = c
-    gr = np.zeros((256, 256, 3)); gr[:] = hx('6fa551')
-    for _ in range(1500):
-        x, y, L = r.integers(256), r.integers(256), r.integers(3, 7); c = hx(['649b50', '79af58', '79af58', '86b75e', '5f964e'][r.integers(5)])
-        for i in range(L): gr[(y - i) % 256, (x + i // 3) % 256] = c
+    gv = np.sin((2 * xx + yy) * w + 1.3 * np.sin((xx - 2 * yy) * w)) + .6 * np.sin((3 * xx - 2 * yy) * w + 1.7 * np.sin(2 * yy * w))  # damp and dry patches: grass just out of the snow
+    gr = np.array([hx(c) for c in ('6b9a5a', '74a35d', '7dab63')])[np.select([gv < -.7, gv < .75], [0, 1], 2)]
+    for _ in range(620):  # short tufts of two or three blades, some still straw-coloured from the winter
+        x, y = r.integers(256), r.integers(256); lit, dark = (('b3b271', '8f9a60') if r.random() < .2 else ('8dba6d', '5f8d53'))
+        for k, L in ((0, 4), (3, 6), (6, 3))[:r.integers(2, 4)]:
+            for i in range(L): gr[(y - i) % 256, (x + k) % 256] = hx(lit if i > 1 else dark); gr[(y - i) % 256, (x + k + 1) % 256] = hx(dark)
     for g in range(16): x, y = g % 4 * 64, g // 4 * 64; P[f'ice_{g % 4}{g // 4}'] = full(ice[y:y + 64, x:x + 64]); P[f'thaw_{g % 4}{g // 4}'] = full(gr[y:y + 64, x:x + 64])
     y, x = np.mgrid[0:64, 0:64].astype(float); wob = lambda t, s: 2.4 * np.sin(t * math.pi / 32 + s) + 1.6 * np.sin(t * math.pi * 3 / 32 + s * 2.3)  # wraps every square, so neighbours meet
     def drift(d):  # d = how deep a point lies inside the snow (px, > 0 = snow)
         q = np.zeros((64, 64, 4))
-        for lo, hi, c, a in ((-5, 0, '2a3a78', 60), (0, 2, 'aebfdc', 255), (2, 5, 'd3def0', 255), (5, 99, 'edf1f6', 255)): k = (d > lo) & (d <= hi); q[k] = [*hx(c), a]
+        for lo, hi, c, a in ((-5, 0, '2a3a78', 60), (0, 2, 'aebfdc', 255), (2, 4, 'd3def0', 255), (4, 7, 'f1f3f6', 255), (7, 99, 'e6ebf4', 255)): k = (d > lo) & (d <= hi); q[k] = [*hx(c), a]
         return q
     D = [11 + wob(x, 0) - y, 11 + wob(y, 1) - (63 - x), 11 + wob(x, 2) - (63 - y), 11 + wob(y, 3) - x]
     for m in range(1, 16):

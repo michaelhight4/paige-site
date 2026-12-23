@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
-const { seaKind, pondKind, cutWater, tideLanes, laneWidth, drawLane } = await import('../src/look/sea.js');
+const { seaKind, pondKind, bareSides, cutWater, tideLanes, laneWidth, drawLane } = await import('../src/look/sea.js');
 const { rampPixels, rampClass } = await import('../src/look/ramps.js');
 const { hasBeyond, groundBeyond, MARGIN } = await import('../src/look/beyond.js');
 const { skinNames } = await import('../src/look/skins.js');
@@ -61,4 +61,7 @@ test('ponds share the calm water in their own colours; specks and weed painted o
 });
 test('every water tile has a colour for every hour: a grade never meets a missing class', () => {
   const grade = { identity: false, map: new Map(), lut: 1 }, lut = (k) => k; for (const t of byId.values()) { if (!seaKind(t.name) && !pondKind(t.name)) continue; const px = new Uint8ClampedArray([44, 100, 168, 255, 250, 252, 255, 255]); assert.doesNotThrow(() => rampPixels(px, rampClass(t.name), grade, lut), t.name); }
+});
+test('open water beside bare land gets a bank on exactly those sides', () => {
+  const m = load('tidewater_coast'); assert.equal(bareSides(m, byId, 12, 31), 1 | 2 | 8); assert.equal(bareSides(m, byId, 12, 32), 8); assert.equal(bareSides(m, byId, 13, 32), 1 | 2); assert.equal(bareSides(load('gullhaven_sea'), byId, 20, 24), 0);
 });

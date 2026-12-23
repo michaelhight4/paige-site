@@ -40,6 +40,11 @@ function cutTile(img, sx, sy, fam) {
   c = document.createElement('canvas'); c.width = c.height = TILE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const d = g.getImageData(0, 0, TILE, TILE); cutWater(d.data, TILE, fam === 'sea' ? 4 : 3, fam === 'bog' ? MURK : fam === 'cave' ? DIM : BLUE); g.putImageData(d, 0, 0); m.set(k, c); return c;
 }
 const nameAt = (m, byId, l, x, y) => (m.inBounds(x, y) ? byId.get(m.tile(l, x, y))?.name || '' : '');
+/** Sides of an open water square that meet land without a shore tile (pure): 1 north, 2 east, 4 south, 8 west. */
+export function bareSides(m, byId, x, y) {
+  const land = (a, b) => { const n = nameAt(m, byId, 'ground', a, b); return n && !seaKind(n) && !/water|bridge|boardwalk|^x_city/.test(n) && !/bridge|boardwalk/.test(nameAt(m, byId, 'decoration', a, b)); };
+  return (land(x, y - 1) ? 1 : 0) | (land(x + 1, y) ? 2 : 0) | (land(x, y + 1) ? 4 : 0) | (land(x - 1, y) ? 8 : 0);
+}
 /** Draw one ground square of sea. false = not a sea square, the caller draws it. */
 export function drawSea(ctx, v, t, idx, x, y) {
   const img = v.stage?.wimg, [kind, cls] = (img && (t._v2sea ??= pondKind(t.name) || [seaKind(t.name), 'water'])) || []; if (!kind) return false;
@@ -52,6 +57,11 @@ export function drawSea(ctx, v, t, idx, x, y) {
   const m = v.map, byId = v.tileset.byId; // a pier to the north keeps the sun off the water at its feet
   if (m._v2pierRev !== (m._v2rev || 0)) { m._v2pierRev = m._v2rev || 0; m._v2pier = new Map(); }
   const k = y * 4096 + x; let p = m._v2pier.get(k); if (p === undefined) { const is = (a, b) => PIER.test(nameAt(m, byId, 'ground', a, b)) || PIER.test(nameAt(m, byId, 'decoration', a, b)); m._v2pier.set(k, p = is(x, y) ? 0 : (is(x, y - 1) ? 1 : 0) | (is(x - 1, y) ? 2 : 0) | (is(x - 1, y - 1) ? 4 : 0)); }
+  if (kind === 'open' && cls === 'water') { // a low earth bank with a foam line where land has no shore tile of its own
+    let b = m._v2pier.get(-1 - k); if (b === undefined) m._v2pier.set(-1 - k, b = bareSides(m, byId, x, y));
+    if (b) for (let i = 0; i < TILE; i += 4) for (let s = 0; s < 4; s++) { if (!(b >> s & 1)) continue; const w = Math.round(Math.sin(i * 0.2 + s * 2) * 1.6 + Math.sin(i * 0.49) * 1.2) + (s === 0 ? 8 : 5);
+      for (const [o, t, c] of [[0, w, rampColour('trail', 0x87604d, v.grade)], [w, 2, rampColour('trail', 0x6a442e, v.grade)], [w + 2, 2, rampColour('water', 0x7ac2e8, v.grade)]]) { ctx.fillStyle = '#' + c.toString(16).padStart(6, '0'); const j = s === 0 || s === 3 ? o : TILE - o - t; if (s & 1) ctx.fillRect(X + j * z, Y + i * z, t * z, 4 * z); else ctx.fillRect(X + i * z, Y + j * z, 4 * z, t * z); } }
+  }
   if (p) { const q = (a, i, j, w, h) => { ctx.fillStyle = `rgba(${bog ? '10,24,30' : '14,24,62'},${a})`; ctx.fillRect(X + i * z, Y + j * z, w * z, h * z); };
     if (p & 1) { const i = p & 6 ? 0 : 10; q(0.4, i, 0, TILE - i, 12); q(0.24, i + (i ? 4 : 0), 12, TILE - i - (i ? 4 : 0), 6); } // under the deck
     if (p & 2) { const j = p & 1 ? 18 : p & 4 ? 0 : 12; q(0.26, 0, j, 12, TILE - j); q(0.14, 12, j, 5, TILE - j); } // beside it
