@@ -1,6 +1,6 @@
 // Lane 2 longer checks in the real game, side by side, about a minute: a full fish catch, the core loop on a gamepad only,
 // and a soak (random keys, menus, battles, map changes) that watches for errors and for voices / particles / beds that pile up.
-// Run: node tools/v2_audio_fx/deep_check.mjs [fish|pad|soak]
+// Run: node tools/v2_audio_fx/deep_check.mjs [fish|pad|soak|long]   (long: four different soaks of 100 s side by side, not part of the normal run)
 import { serve, launch } from './browser.mjs'; import { openGame, sleep } from './game.mjs';
 const only = process.argv[2], sv = await serve(); let bad = 0;
 const ok = (c, name, got) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', name, c && got === undefined ? '' : JSON.stringify(got)); };
@@ -38,10 +38,10 @@ async function pad(br) {
   ok(!(await p.evaluate(battleUp)) && await count(p, 'victory') && await count(p, 'faint'), 'gamepad: A alone wins the battle, victory plays', await p.evaluate('kilumen.fx.battle.log.slice(-6)')); return p;
 }
 
-async function soak(br, seconds = 50) {
+async function soak(br, seconds = 50, seed = 9) {
   const p = await openGame(br, sv.url, { map: 'route1', x: 30, y: 28, party: [{ species: 'rillop', level: 60 }], w: 1920, h: 1080 });
   const MAPS = [['route1', 30, 28, 23], ['house_1f', 10, 4, 12], ['aurelith_cave_e', 6, 4, 12], ['r9_cloudway', 7, 5, 6], ['route_east', 36, 12, 19]], DIR = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], S = [], t0 = Date.now(); let n = 0, fights = 0;
-  let seed = 9; const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   while (Date.now() - t0 < seconds * 1000) {
     const [m, x, y, h] = MAPS[n % MAPS.length]; await p.evaluate((m, x, y, h) => { kilumen.ui.closeAll(); kilumen.scene.setHour(h); kilumen.scene.startWarp({ map: m, x, y, facing: 'down' }, 'dev'); }, m, x, y, h); await p.until((m) => kilumen.scene.map?.name === m && !kilumen.scene.fade, 6000, m);
     for (let i = 0; i < 6; i++) { const k = DIR[Math.floor(r() * 4)]; await p.press(k, 250 + r() * 350); if (r() < 0.2) { await p.press('Escape'); await sleep(200); await p.press('ArrowDown'); await p.press('Escape'); } }
@@ -53,6 +53,6 @@ async function soak(br, seconds = 50) {
   await p.evaluate('kilumen.ui.closeAll()'); await sleep(5000); ok(await p.evaluate("kilumen.audio.duckFactor===1 && !document.querySelector('canvas.v2-wipe') && !document.querySelector('.v2-num')"), 'soak: music level and screen are clean afterwards'); return p;
 }
 
-const jobs = Object.entries({ fish, pad, soak }).filter(([k]) => !only || k === only);
+const jobs = only === 'long' ? [3, 17, 101, 977].map((s) => ['soak ' + s, (br) => soak(br, 100, s)]) : Object.entries({ fish, pad, soak }).filter(([k]) => !only || k === only);
 try { await Promise.all(jobs.map(async ([name, f]) => { const br = await launch(); try { const p = await f(br); ok(!p.errors.length, `${name}: no console errors`, p.errors.length ? p.errors.slice(0, 3) : undefined); } catch (e) { ok(false, name, e.message); } finally { await br.close(); } })); } finally { sv.close(); }
 console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);

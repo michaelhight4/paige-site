@@ -13,6 +13,9 @@ const CLIPS = {
   evolve_water: { run: "kilumen.ui.fx.evolveFx({from:'rillop',hold:1500})", ms: 6500, frames: 20 },
   faint: { battle: 1, run: beat('faint', { s: 'p2' }), ms: 1200, frames: 12 }, levelup: { battle: 1, run: beat('levelup', { s: 'p1' }), ms: 1400, frames: 12 }, sendout: { battle: 1, run: beat('sendout', { s: 'p1' }), ms: 1100, frames: 12 },
   stat_up: { battle: 1, run: beat('boost', { s: 'p1', up: true }), ms: 1100, frames: 8 }, stat_down: { battle: 1, run: beat('boost', { s: 'p2', up: false }), ms: 1100, frames: 8 }, drowsy: { battle: 1, run: beat('status', { s: 'p2', status: 'drowsy' }), ms: 1400, frames: 8 }, scorched: { battle: 1, run: beat('status', { s: 'p2', status: 'scorched' }), ms: 1200, frames: 8 },
+  mode_switch: { run: "import('/kilumen-v2/src/rtb/switch.js?v=v0.2.115-alpha').then((m)=>m.modeFlash('rt'))", ms: 620, frames: 8 },
+  boulder: { at: { map: 'greystone_b1', x: 30, y: 18, facing: 'up' }, run: "(()=>{const s=kilumen.scene;s.log.push({tick:s.tick,type:'boulder',from:[30,17],to:[31,17]})})()", ms: 700, frames: 8 },
+  summit: { at: { map: 'fin_lab1_now', x: 12, y: 11 }, run: "(async()=>{const f=kilumen.scene.r9fx;f.active=true;f.grown=false;f.preload();f.cloud=1;f.row=0;await f.pan(f.centre(),300);f.sfx('cloud_part');const s=f.shake(1400,9);await f.tween(2400,(e)=>{f.cloud=1-e;f.light=e});await s;f.row=1;await f.flashOut('200,160,255',140,700,'guardian',()=>{f.grown=true;f.row=2;kilumen.scene.camFocus=f.centre()});await f.shake(500,6)})()", ms: 5200, frames: 16 },
 };
 const names = argv.length ? argv : ['caught', 'breakout', 'evolve'], sv = await serve(); fs.mkdirSync(OUT, { recursive: true }); let bad = 0;
 /** Contact sheet drawn in the browser: no image library needed. */
@@ -25,7 +28,7 @@ async function sheet(br, file, frames, t0) {
 }
 const jobs = [...names];
 await Promise.all([0, 1, 2].map(async () => { let n; while ((n = jobs.shift())) { const C = CLIPS[n], br = await launch(); try {
-  if (!C) throw new Error('unknown clip'); const p = await openGame(br, sv.url, { w: W, h: H }); await p.evaluate('(()=>{kilumen.scene.hooks.onEncounterTile=null})()'); if (C.battle) await battle(p); await sleep(400);
+  if (!C) throw new Error('unknown clip'); const p = await openGame(br, sv.url, { w: W, h: H, ...C.at }); await p.evaluate('(()=>{kilumen.scene.hooks.onEncounterTile=null})()'); if (C.battle) await battle(p); await sleep(400);
   const all = await p.film(async () => { await p.evaluate(`(()=>{window._t0=performance.timeOrigin+performance.now();window._cues=[];const a=kilumen.audio,o=a.sfx;a.sfx=function(id,...r){_cues.push([id,Math.round(performance.timeOrigin+performance.now()-_t0)]);return o.call(this,id,...r)};void (${C.run})})()`); await sleep(C.ms); });
   const t0 = await p.evaluate('_t0'), pick = []; for (let i = 0; i < C.frames; i++) { const a = C.from || 0, want = t0 + a + ((C.ms - a) * i) / (C.frames - 1); let b = all[0]; for (const f of all) if (f.t <= want + 8) b = f; if (b) pick.push(b); }
   await sheet(br, path.join(OUT, `film_${n}_${W}x${H}.png`), pick, t0); console.log(n, all.length, 'frames, cues', JSON.stringify(await p.evaluate('_cues')), 'errors', p.errors); bad += p.errors.length;

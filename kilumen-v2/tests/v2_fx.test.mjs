@@ -120,3 +120,28 @@ test('capture bursts happen at the crystal, once: the battle\'s later beat is dr
   B.on('caught', { s: 'p2', x: 10, y: 20 }); B.on('caught', { s: 'p2' }); assert.deepEqual(at, [{ x: 10, y: 20 }]); B._capAt -= 4000; B.on('breakout', { s: 'p2' }); assert.equal(at.length, 2);
   const src = read('src/ui/fx_art.js'); for (const b of ['absorb', 'caught', 'breakout', 'reform']) assert.match(src, new RegExp("v2\\('" + b + "'"), b);
 });
+test('world events that report themselves have a sound: boulders, plates, gates, tides, pay', () => {
+  const ids = (e) => logCues(e).map((c) => c[0]); assert.deepEqual(ids({ type: 'boulder' }), ['boulder']); assert.deepEqual(ids({ type: 'puzzle', solved: false }), ['plate']); assert.deepEqual(ids({ type: 'puzzle', solved: true }), ['plate', 'gate']);
+  assert.deepEqual(ids({ type: 'hall_gate_news', opened: null, closed: 1 }), ['gate_shut']); assert.deepEqual(ids({ type: 'hall_gate_news', opened: [1, 2], closed: 1 }), []); assert.deepEqual(ids({ type: 'dailyBonus', amount: 50 }), ['coin']); assert.deepEqual(ids({ type: 'merit', n: 0 }), []);
+});
+const summit = async (store, f) => { // the story effects on a fake clock: every animation frame is 16 ms later
+  const keep = [globalThis.localStorage, globalThis.requestAnimationFrame, performance.now]; let now = 0; const cues = [], scene = { fx2: { sfx: (id, o) => cues.push([id, o]) }, camFocus: { x: 10, y: 10 }, flags: new Set(), map: { json: {} } };
+  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem() {} }; performance.now = () => now; globalThis.requestAnimationFrame = (k) => setImmediate(() => k(now += 16));
+  try { const { makeSummitFx } = await import('../src/region9/summit_fx.js'); const fx = makeSummitFx(scene); let top = 0; const base = fx.tween; void base; Object.defineProperty(fx, 'flash', { get: () => fx._f || 0, set: (v) => { fx._f = v; top = Math.max(top, v); } }); await f(fx, scene); return { cues: cues.map((c) => c[0]), top, last: fx.flash, ms: now }; } finally { [globalThis.localStorage, globalThis.requestAnimationFrame, performance.now] = keep; }
+};
+test('story flashes and quakes follow the options, and are still heard', async () => {
+  const full = await summit({}, (fx) => fx.flashOut('200,160,255', 140, 700, 'guardian')); assert.ok(full.top > 0.95 && full.last === 0); assert.deepEqual(full.cues, ['guardian']);
+  const calm = await summit({ 'kilumen.reduceFlashing': '1' }, (fx) => fx.flashOut('200,160,255', 140, 700, 'guardian')); assert.ok(calm.top <= 0.3 && calm.ms > 1000); assert.deepEqual(calm.cues, ['guardian']);
+  const fade = await summit({ 'kilumen.reduceFlashing': '1' }, (fx) => fx.flashOut('232,228,244', 1400, 2400)); assert.ok(fade.top > 0.95, 'a slow fade is not a flash');
+  const still = await summit({ 'kilumen.screenShake': '0' }, async (fx, s) => { const c = s.camFocus; await fx.shake(500, 9); assert.equal(s.camFocus, c); }); assert.deepEqual(still.cues, ['quake']); assert.equal(still.ms, 0);
+});
+test('real-time battles: never more than three white flashes a second, none when they are off, whole-pixel shake', async () => {
+  const src = read('src/rtb/view.js'); assert.match(src, /Math\.round\(\(Math\.random\(\) - 0\.5\) \* this\.shake\)/); const { RtView } = await import('../src/rtb/view.js'), v = Object.create(RtView.prototype), keep = globalThis.localStorage, store = {}; Object.assign(v, { scene: {}, t: 1, shake: 0 }); globalThis.localStorage = { getItem: (k) => store[k] ?? null };
+  try { assert.equal(v.flashOk(), true); v.t += 0.1; assert.equal(v.flashOk(), false); v.t += 0.3; assert.equal(v.flashOk(), true); store['kilumen.reduceFlashing'] = '1'; v.t += 1; assert.equal(v.flashOk(), false); v.kick(6); assert.equal(v.shake, 6); v.shake = 0; store['kilumen.screenShake'] = '0'; v.kick(6); assert.equal(v.shake, 0); } finally { globalThis.localStorage = keep; }
+  assert.doesNotMatch(read('src/rtb/switch.js').split('/* V2')[1].split('@')[0].split('`')[0], /#fff/);
+});
+test('the summit camera shows the towering Guardian\'s face on every screen size, inside the map', async () => {
+  const { makeSummitFx } = await import('../src/region9/summit_fx.js'), scene = { flags: new Set(), map: { name: 'fin_lab1_now', json: { ondravel: { x: 12, y: 7 } } }, zoom: 2, canvas: { height: 800 } }, fx = makeSummitFx(scene);
+  fx.active = true; fx.row = 1; assert.equal(fx.centre().y, 512 - 128, 'still small before the flash'); fx.grown = true; for (const [h, z] of [[720, 2], [800, 2], [1080, 2], [1440, 3]]) { scene.canvas.height = h; scene.zoom = z; assert.equal(fx.centre().y - h / z / 2, 0, h + ': the view starts at the top of the map'); }
+  scene.canvas.height = 1300; assert.equal((scene.zoom = 2, fx.centre().y), 512 - 288);
+});

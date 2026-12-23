@@ -35,6 +35,7 @@ export async function launch({ args = [] } = {}) {
   const ws = new WebSocket(wsUrl); await new Promise((r, j) => { ws.onopen = r; ws.onerror = j; });
   let id = 0; const wait = new Map(), subs = new Set();
   ws.onmessage = (e) => { const m = JSON.parse(e.data); if (m.id) { const w = wait.get(m.id); wait.delete(m.id); if (m.error) w?.rej(new Error(m.error.message)); else w?.res(m.result); } else for (const f of subs) f(m); };
+  ws.onclose = () => { for (const w of wait.values()) w.rej(new Error('browser closed')); wait.clear(); }; // no call may wait for an answer that cannot come
   const send = (method, params = {}, sessionId) => new Promise((res, rej) => { const n = ++id; wait.set(n, { res, rej }); ws.send(JSON.stringify({ id: n, method, params, sessionId })); });
   return {
     async page(w = 1280, h = 800) {
@@ -58,6 +59,6 @@ export async function launch({ args = [] } = {}) {
         film: async (fn) => { const out = [], sub = (m) => { if (m.sessionId !== sessionId || m.method !== 'Page.screencastFrame') return; out.push({ t: m.params.metadata.timestamp * 1000, data: m.params.data }); s('Page.screencastFrameAck', { sessionId: m.params.sessionId }).catch(() => {}); }; subs.add(sub); await s('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 }); try { await fn(); } finally { await s('Page.stopScreencast'); subs.delete(sub); } return out; },
         shot: async (f) => { const r = await s('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); return f; } };
     },
-    async close() { try { await send('Browser.close'); } catch { /* gone */ } ws.close(); proc.kill(); await sleep(400); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* locked profile: temp dir */ } },
+    async close() { try { await Promise.race([send('Browser.close'), sleep(2000)]); } catch { /* gone */ } ws.close(); proc.kill(); await sleep(400); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* locked profile: temp dir */ } },
   };
 }
