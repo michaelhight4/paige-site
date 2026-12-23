@@ -32,7 +32,15 @@ Scope: 3D look, world building, colour, interiors.
   - Floor under plates, crystal gates and door mats (was black); fewer repeated wall windows; navy slivers on the snow path removed (`clean_snow_path.py`)
   - Two items sat inside cave rock: `cindervale_item_3` moved 37,13 to 36,13; hidden `lanternport_item_2` could not be reached at all, moved 39,12 to 41,12
   - Tests: new `v2_covered_and_caves`. Suite 113 of 118 files pass; the other 5 are the known failures listed below. Frame cost median 0.6 to 1.4 ms, p95 at most 2.4 ms on four maps
-  - Left as is: tide-current strips at sea have hard square ends; boats at Tidewater look flatter than the rest
+- **Second QA and polish pass, Dec 23, 2026** (318 views of all maps by day at 1280x800, selected maps at 1920x1080, dusk and night)
+  - **Lighting pass was off since 3f994c52**: a comment in `rtx.js` had swallowed two shader lines, so the whole look fell back to "Not supported" (found by Lane 3). Fixed, guarded by a test, and `shots.mjs` now reports it. All saved screenshots except `battle/` and four in `grid/` were retaken with lighting on
+  - **Water**: one slow, original sea under every water square (`sea.js`, `build_water.py`); cave pools, the bog and the plaza pool use the same picture in their own colours, the bog with duckweed. Tide lanes are moving crests that end in a point. Shader foam and sheen toned down to match
+  - **Harbour**: new pier decks, rowboats, fishing boats, cargo ship, quay crane, buoy (`boats.py`); Brookhollow bridge is a deck; bare water edges get a small bank
+  - **Past the map edge**: forest, road, sea, rock or cloud goes on instead of black or brown (`beyond.js`)
+  - **Trees**: a low shrub grows in front of visible chests, people and signs
+  - **Snow**: Wellspire Switchbacks trail uses the regular tiles (264 one-off slices replaced), thaw grass has tufts, drifts match the snow. Rivers in snow threw an error after dark in this pass's first version; fixed and tested
+  - Dusk mud is no longer blood red
+  - Tests: new `v2_waterfront`. Suite 1079 of 1085 tests pass; the other 6 are the known failures listed below plus the world graph test, which needs the missing `ngraph.graph` module. Script time per frame (without GPU time) median 0.6 to 1.5 ms, p95 at most 1.8 ms on six maps
 
 ## Decisions
 - [BOT-DECIDED] How to fill any desktop window - integer zoom / smooth CSS scale / 1x canvas with sharp upscale - chose the sharp upscale: fills the screen, pixels stay even.
@@ -57,6 +65,14 @@ Scope: 3D look, world building, colour, interiors.
 - [BOT-DECIDED] Cave mouth doorway - solid / open - the door square is the warp, so it is the one base square a piece may leave open (test says so).
 - [BOT-DECIDED] House wall windows - every square / fewer - 1 in 3 in houses, 1 in 2 in offices.
 - [BOT-DECIDED] Pocket cave props - with ferns / without - without: ferns start encounters.
+- [BOT-DECIDED] Blocked and swimmable water - two looks / one sea - one sea; signs, piers and shores show where you can go.
+- [BOT-DECIDED] Tide lanes - painted strips / moving crests - crests; rules and squares unchanged, still picture under reduced motion.
+- [BOT-DECIDED] Black at map edges - clamp the camera / draw more land - more land: Gary's rule keeps the player centred.
+- [BOT-DECIDED] Things behind trees - move them / low shrub in front - low shrub for visible things only; hidden items stay hidden. The square stays solid.
+- [BOT-DECIDED] Sunmeadow sign 13,16 behind the oak - keep / move - moved one square to 14,16, it could not be read from below.
+- [BOT-DECIDED] Merchant ship - drawn flat / sorted with people - sorted.
+- [BOT-DECIDED] Bog surface - keep painted weed / calm water with rafts - calm water with a few still rafts.
+- [BOT-DECIDED] Commit attribution - tool default line / none - none: vault ruleset 9 is the stricter rule.
 
 ## For other lanes / integration
 - After changing any 1x sheet `.png`, run `python tools/v2_look/sync_webp.py`: the game loads the `.webp` twin. A test checks this.
@@ -67,4 +83,5 @@ Scope: 3D look, world building, colour, interiors.
 - `src/garden/index.js` and `src/overworld/nightfx_anchors.json` have small Lane 1 edits (planters sort with props; lamp light sits at the taller lamp head).
 - Lanes 2 and 3: `isIndoor` now also covers `shop_*`, lighthouse and lab floors, signal lab, stations, RT annex and upper skylift. Check ambience and area signs there.
 - `hall_overhaul` never exits by itself (also in V1): run tests with `--test-force-exit`.
-- `shots/v2_3d_look/before_after/`: the Fernwick hall and Thornwood pairs compare V2 before and after the QA pass, not V1.
+- `shots/v2_3d_look/before_after/`: every pair is V1 left, V2 right.
+- New for the precache: `src/look/sea.js`, `src/look/beyond.js`, `art/world/overworld/v2/water.png`.
