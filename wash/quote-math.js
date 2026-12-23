@@ -915,3 +915,130 @@ export function overviewRollup({ jobs, clients, accounts, settings, chemicals, u
     people: [...buckets.values(), unassigned],
   };
 }
+
+// ===== Per-tech multi-leg route math (Dec 23, 2026) =====
+// [BOT-DECIDED] Question: how to estimate drive miles/time per leg without a paid routing API?
+// Options: (a) straight-line haversine, (b) haversine x 1.25 road factor (same factor the existing roundTripMiles uses), (c) OSRM per leg.
+// Choice: (b) haversine x 1.25, so tech routes stay consistent with the existing Home Base round-trip math and work offline.
+export const ROAD_FACTOR = 1.25;
+// [BOT-DECIDED] Question: what average speed converts drive miles to minutes? Options: 25 / 30 / 35 mph.
+// Choice: 30 mph average for local Gulf Coast driving (includes lights and turns). Change AVG_DRIVE_MPH to adjust.
+export const AVG_DRIVE_MPH = 30;
+
+const hasPoint = (p) => !!p && p.lat != null && p.lng != null && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng));
+
+export function normalizeStops(stops) {
+  let list = stops;
+  if (typeof list === 'string') { try { list = JSON.parse(list); } catch { list = []; } }
+  if (!Array.isArray(list)) return [];
+  return list.filter((s) => s && typeof s === 'object').map((s) => ({
+    label: String(s.label || '').trim(),
+    address: String(s.address || '').trim(),
+    lat: s.lat != null && s.lat !== '' && Number.isFinite(Number(s.lat)) ? Number(s.lat) : null,
+    lng: s.lng != null && s.lng !== '' && Number.isFinite(Number(s.lng)) ? Number(s.lng) : null,
+    return_stop: s.return_stop === true || s.return_stop === 'true' || s.return_stop === 1,
+  }));
+}
+
+export function legMiles(a, b) {
+  if (!hasPoint(a) || !hasPoint(b)) return null;
+  return money(haversineMiles(Number(a.lat), Number(a.lng), Number(b.lat), Number(b.lng)) * ROAD_FACTOR);
+}
+
+export function driveMinutes(miles, mph = AVG_DRIVE_MPH) {
+  const m = num(mph) > 0 ? num(mph) : AVG_DRIVE_MPH;
+  return Math.round((Math.max(0, num(miles)) / m) * 60);
+}
+
+// Picks the tech whose route applies: the assigned tech, otherwise the signed-in tech (previewing an unassigned job).
+export function routeTechFor(job, accounts, signedInId) {
+  const list = Array.isArray(accounts) ? accounts : [];
+  if (job?.assigned_admin_id) {
+    const a = list.find((x) => x.id === job.assigned_admin_id);
+    if (a) return { tech: a, basis: 'assigned' };
+  }
+  const me = list.find((x) => x.id === signedInId);
+  return { tech: me || null, basis: job?.assigned_admin_id ? 'assigned_missing' : 'signed_in' };
+}
+
+export function techMpg(tech, settings = DEFAULT_SETTINGS) {
+  const own = tech?.truck_mpg;
+  if (own != null && own !== '' && num(own) > 0) return { mpg: num(own), source: 'tech' };
+  const g = num(settings?.truck_mpg, DEFAULT_SETTINGS.truck_mpg);
+  return { mpg: g > 0 ? g : 8, source: 'global' };
+}
+
+// Builds Outbound (Tech Home -> stops -> Job) and Return (Job -> return stops reversed -> Tech Home).
+export function techRoute({ tech, jobPoint, settings = DEFAULT_SETTINGS } = {}) {
+  const globalHome = {
+    lat: num(settings?.home_lat, DEFAULT_SETTINGS.home_lat),
+    lng: num(settings?.home_lng, DEFAULT_SETTINGS.home_lng),
+    label: settings?.home_base_address || DEFAULT_SETTINGS.home_base_address,
+  };
+  const techName = tech?.display_name || 'Tech';
+  const usesTechHome = hasPoint({ lat: tech?.home_lat, lng: tech?.home_lng });
+  const home = usesTechHome
+    ? { lat: Number(tech.home_lat), lng: Number(tech.home_lng), label: `${techName}'s Home${tech.home_address ? ' (' + tech.home_address + ')' : ''}` }
+    : { ...globalHome, label: `Company Home Base (${globalHome.label})` };
+  const stops = normalizeStops(tech?.pre_service_stops);
+  const missingStops = stops.filter((s) => !hasPoint(s)).map((s) => s.label || s.address || 'Unnamed stop');
+  const usable = stops.filter((s) => hasPoint(s));
+  const job = hasPoint(jobPoint) ? { lat: Number(jobPoint.lat), lng: Number(jobPoint.lng), label: 'Job Site' } : null;
+  const outPts = [home, ...usable.map((s) => ({ ...s, label: s.label || s.address || 'Stop' })), ...(job ? [job] : [])];
+  const retStops = usable.filter((s) => s.return_stop).reverse();
+  const retPts = job ? [job, ...retStops.map((s) => ({ ...s, label: s.label || s.address || 'Stop' })), home] : [];
+  const legsOf = (pts, dir) => pts.slice(1).map((to, i) => {
+    const from = pts[i];
+    const miles = legMiles(from, to) ?? 0;
+    return { direction: dir, from: from.label, to: to.label, miles, minutes: driveMinutes(miles) };
+  });
+  const outbound = job ? legsOf(outPts, 'outbound') : [];
+  const ret = job ? legsOf(retPts, 'return') : [];
+  const outMiles = money(outbound.reduce((a, l) => a + l.miles, 0));
+  const retMiles = money(ret.reduce((a, l) => a + l.miles, 0));
+  const total = money(outMiles + retMiles);
+  return {
+    tech_id: tech?.id || null,
+    tech_name: techName,
+    uses_tech_home: usesTechHome,
+    home_fallback: !usesTechHome,
+    job_located: !!job,
+    missing_stops: missingStops,
+    outbound, return: ret,
+    outbound_miles: outMiles,
+    return_miles: retMiles,
+    total_miles: total,
+    outbound_minutes: driveMinutes(outMiles),
+    return_minutes: driveMinutes(retMiles),
+    total_minutes: driveMinutes(outMiles) + driveMinutes(retMiles),
+  };
+}
+
+// Full personal cost breakdown for one job using the tech's route.
+export function techJobBreakdown({ job, tech, jobPoint, lines, revenue, settings = DEFAULT_SETTINGS, chemicals = [], usage = [], laborMinutes } = {}) {
+  const route = techRoute({ tech, jobPoint, settings });
+  const { mpg, source } = techMpg(tech, settings);
+  const fuel = fuelCost(route.total_miles, mpg, settings?.fuel_price_per_gal ?? DEFAULT_SETTINGS.fuel_price_per_gal);
+  const chem = chemicalProjection(lines || [], chemicals, usage);
+  const labor = laborCost(laborMinutes, settings?.default_labor_rate_per_hr, settings?.labor_enabled);
+  const rev = money(revenue ?? job?.adjusted_total ?? job?.quoted_total ?? 0);
+  const stripeFee = stripeProcessingFee(rev, !!job?.pay_in_cash);
+  const totalCost = money(fuel.cost + chem.cost + labor + stripeFee);
+  const profit = money(rev - totalCost);
+  const margin = rev > 0 ? money((profit / rev) * 100) : 0;
+  return {
+    ...route,
+    mpg, mpg_source: source,
+    fuel_price_per_gal: num(settings?.fuel_price_per_gal, DEFAULT_SETTINGS.fuel_price_per_gal),
+    fuel_gallons: fuel.gallons,
+    fuel_cost: fuel.cost,
+    chem_cost: chem.cost,
+    labor_cost: labor,
+    stripe_fee: stripeFee,
+    revenue: rev,
+    total_cost: totalCost,
+    net_profit: profit,
+    margin_pct: margin,
+    tone: profit < 0 || margin < 25 ? 'bad' : (margin < 40 ? 'warn' : 'good'),
+  };
+}

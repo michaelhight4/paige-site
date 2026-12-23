@@ -688,6 +688,7 @@ export function demoApi() {
         phone: String(input.phone || '').trim(),
         color: String(input.color || '#38bdf8').trim() || '#38bdf8',
         active: input.active !== false,
+        ...routeFields(input),
       };
       if (idx >= 0) d.admin_accounts[idx] = { ...d.admin_accounts[idx], ...row };
       else d.admin_accounts.push(row);
@@ -726,6 +727,18 @@ export function liveQuote(client, jobSurfaces, db) {
 export function jobHasOnsiteAdjust(job) {
   if (job?.adjusted_total != null && job.adjusted_total !== '') return true;
   return (job?.req_services || []).some((s) => s.sq_ft != null || s.override_pressure != null || s.override_soft != null || s.grime_level);
+}
+
+// Per-tech route fields (home address, pre-service stops, MPG override). Only keys present in input are copied,
+// so toggling active/inactive keeps a tech's saved route.
+function routeFields(input) {
+  const out = {};
+  if ('home_address' in input) out.home_address = String(input.home_address || '').trim() || null;
+  if ('home_lat' in input) out.home_lat = input.home_lat == null || input.home_lat === '' ? null : Number(input.home_lat);
+  if ('home_lng' in input) out.home_lng = input.home_lng == null || input.home_lng === '' ? null : Number(input.home_lng);
+  if ('pre_service_stops' in input) out.pre_service_stops = Array.isArray(input.pre_service_stops) ? input.pre_service_stops : [];
+  if ('truck_mpg' in input) out.truck_mpg = input.truck_mpg == null || input.truck_mpg === '' || !(Number(input.truck_mpg) > 0) ? null : Math.round(Number(input.truck_mpg) * 100) / 100;
+  return out;
 }
 
 export function jobCost(job, client, db) {
@@ -899,6 +912,7 @@ export async function createLiveApi(opts) {
         phone: String(input.phone || '').trim(),
         color: String(input.color || '#38bdf8').trim() || '#38bdf8',
         active: input.active !== false,
+        ...routeFields(input),
       };
       try {
         const saved = await rpc('pw_admin_save_account', { p: payload });

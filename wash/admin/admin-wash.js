@@ -5,8 +5,9 @@ import {
   EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, yearExpenseRollup, yearMileageRollup, dollarsToCents,
   expensesYearCsv, mileageYearCsv, MONTH_LABELS, chicagoYear, IRS_MILEAGE_RATE,
   DEFAULT_ADMIN_ACCOUNTS, isCustomerReturning, overviewRollup,
-} from '../quote-math.js?v=15';
-import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=15';
+  routeTechFor, techJobBreakdown, normalizeStops,
+} from '../quote-math.js?v=16';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=16';
 import { buildManifest, regionOf } from '../route-math.js';
 import {
   lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
@@ -33,6 +34,8 @@ export async function mountAdmin(root, opts) {
   let selectedClient = null;
   let selectedJob = null;
   let editingAccountId = null;
+  let teamStopsDraft = null; // ordered pre-service stops being edited in the Team form
+  let teamStopsDraftFor = undefined;
   let calMonth = todayCT().slice(0, 7);
   let calDay = todayCT();
   let map;
@@ -718,6 +721,100 @@ export async function mountAdmin(root, opts) {
     }
   }
 
+  // ==================== FULL JOB INFO + PER-TECH ROUTE BREAKDOWN ====================
+  function jobPointFor(j) {
+    const c = j.client_id ? api.client(j.client_id) : null;
+    const pick = [j.property_intel, c, c?.property_intel].find((p) => p && p.lat != null && p.lng != null && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)));
+    if (pick) return { lat: Number(pick.lat), lng: Number(pick.lng), approx: false };
+    // [BOT-DECIDED] Question: what if a job has no saved coordinates? Options: hide drive math, or estimate from the address with the
+    // existing offline city lookup (guessGeo). Choice: estimate from the service address and label it "estimated" on the card.
+    const addr = j.req_address || c?.address;
+    if (!addr) return null;
+    const g = guessGeo(addr);
+    return g && g.lat != null ? { lat: Number(g.lat), lng: Number(g.lng), approx: true } : null;
+  }
+
+  function fmtTime(t) {
+    if (!t) return '';
+    const [h, m] = String(t).slice(0, 5).split(':').map(Number);
+    if (!Number.isFinite(h)) return String(t);
+    return `${((h + 11) % 12) + 1}:${String(m || 0).padStart(2, '0')} ${h >= 12 ? 'PM' : 'AM'}`;
+  }
+
+  function jobInfoHtml(j) {
+    const client = j.client_id ? api.client(j.client_id) : null;
+    const surfaces = jobSurfaces(j, client).filter((x) => x.pressure_wash || x.soft_wash);
+    const svc = surfaces.length
+      ? `<ul class="job-svc-list">${surfaces.map((x) => `<li>${esc(SURFACE_LABEL[x.surface_type] || x.surface_type)}: ${[x.pressure_wash && 'Classic Wash', x.soft_wash && 'Soft Wash'].filter(Boolean).join(' + ')} · ${esc(String(x.sq_ft || 0))} sq ft · Grime: ${esc(GRIME_LABEL[x.grime_level] || x.grime_level || 'Mild')}</li>`).join('')}</ul>`
+      : '<span class="muted">No services selected yet</span>';
+    const tech = j.assigned_admin_id ? (accountById(j.assigned_admin_id)?.display_name || j.assigned_admin_name || j.assigned_admin_id) : 'Unassigned';
+    const depMap = { paid: 'Paid', card_on_file: 'Card on file', not_required: 'Not required', refunded: 'Refunded', pending: 'Pending' };
+    const dep = j.deposit_status ? (depMap[j.deposit_status] || j.deposit_status) : 'Not required';
+    const depAmt = j.deposit_amount_cents ? ` (${moneyFmt(j.deposit_amount_cents / 100)})` : '';
+    const quoted = j.quoted_total != null ? moneyFmt(j.quoted_total) : 'Not quoted yet';
+    const adjusted = j.adjusted_total != null && Number(j.adjusted_total) !== Number(j.quoted_total) ? ` · Adjusted ${moneyFmt(j.adjusted_total)}` : '';
+    const paid = jobPaidCents(j) / 100;
+    const due = jobBalanceDueCents(j) / 100;
+    const row = (k, v) => `<div class="rowline"><span>${k}</span><b>${v}</b></div>`;
+    return `<div class="job-info" aria-label="Full job information">
+      ${row('Customer', esc(j.req_name || '—'))}
+      ${row('Phone', j.req_phone ? `<a href="tel:${esc(j.req_phone)}">${esc(j.req_phone)}</a>` : '—')}
+      ${row('Email', j.req_email ? `<a href="mailto:${esc(j.req_email)}">${esc(j.req_email)}</a>` : '—')}
+      ${row('Service address', esc(j.req_address || '—'))}
+      <div class="rowline job-svc-row"><span>Services</span><b>${svc}</b></div>
+      ${row('Customer notes', j.req_notes ? esc(j.req_notes) : '<span class="muted">None</span>')}
+      ${row('Preferred date', esc(j.preferred_date ? ctDate(j.preferred_date) : '—'))}
+      ${row('Scheduled', j.scheduled_date ? `${esc(ctDate(j.scheduled_date))}${j.scheduled_time ? ' · ' + esc(fmtTime(j.scheduled_time)) : ' · Time not set'}` : (j.scheduled_time ? esc(fmtTime(j.scheduled_time)) : 'Not scheduled yet'))}
+      ${row('Quoted total', `${quoted}${adjusted}`)}
+      ${row('Deposit', `${esc(dep)}${esc(depAmt)}`)}
+      ${row('Paid / Owed', `Paid ${moneyFmt(paid)} · <span style="color:#fde047">Owed ${moneyFmt(due)}</span>${j.pay_in_cash ? ' · Cash' : ''}`)}
+      ${row('Assigned tech', esc(tech))}
+    </div>`;
+  }
+
+  function techBreakdownHtml(j) {
+    const { tech, basis } = routeTechFor(j, accounts(), currentAdmin().id);
+    const client = j.client_id ? api.client(j.client_id) : null;
+    const surfaces = jobSurfaces(j, client);
+    const q = quoteLines(surfaces, db().rates, db().settings.minimum_charge);
+    const revenue = j.adjusted_total ?? (j.baseline_quote?.total) ?? q.total ?? j.quoted_total ?? 0;
+    const point = jobPointFor(j);
+    const b = techJobBreakdown({
+      job: j, tech, jobPoint: point, lines: q.lines || [], revenue,
+      settings: db().settings, chemicals: db().chemicals, usage: db().usage,
+    });
+    const who = esc(b.tech_name);
+    const basisNote = basis === 'assigned' ? `Assigned tech: ${who}` : `Not assigned yet · previewing for ${who} (signed in)`;
+    const leg = (l, i) => `<div class="rowline leg"><span>${i + 1}. ${esc(l.from)} → ${esc(l.to)}</span><b>${esc(l.miles.toFixed(1))} mi · ${esc(String(l.minutes))} min</b></div>`;
+    const legs = point
+      ? `<p class="route-leg-title">Outbound: ${who} Home → pre-service stops → Job Site</p>
+         ${b.outbound.map(leg).join('')}
+         <div class="rowline"><span>Outbound total</span><b>${b.outbound_miles.toFixed(1)} mi · ${b.outbound_minutes} min</b></div>
+         <p class="route-leg-title">Return: Job Site → return stops (reverse order) → ${who} Home</p>
+         ${b.return.map(leg).join('')}
+         <div class="rowline"><span>Return total</span><b>${b.return_miles.toFixed(1)} mi · ${b.return_minutes} min</b></div>
+         <div class="rowline"><span><b>Total drive</b></span><b>${b.total_miles.toFixed(1)} mi · ${b.total_minutes} min</b></div>`
+      : '<p class="hint">Job location not mapped yet, so drive miles can\'t be calculated. Use Look Up Property on this job to map it.</p>';
+    return `<details class="step-details tech-route" open><summary>${who}'s Drive, Cost &amp; Profit Breakdown</summary>
+      <div class="step-details-body">
+        <p class="hint">${basisNote}${b.mpg_source === 'tech' ? ` · ${who}'s vehicle: ${esc(String(b.mpg))} MPG` : ` · Default ${esc(String(b.mpg))} MPG`} · Gas ${moneyFmt(b.fuel_price_per_gal)}/gal</p>
+        ${b.home_fallback ? `<p class="hint route-prompt">Add your home address in Team for personal drive/fuel math. Using the company Home Base (${esc(db().settings.home_base_address || 'Gulfport, MS')}) for now.</p>` : ''}
+        ${point?.approx ? '<p class="hint">Job pin estimated from the service address (city-level). Look Up Property for a precise pin.</p>' : ''}
+        ${b.missing_stops.length ? `<p class="hint route-prompt">Not mapped yet (skipped): ${esc(b.missing_stops.join(', '))}. Re-save the stop in Team to geocode it.</p>` : ''}
+        <div class="cost route-legs">${legs}</div>
+        <div class="cost">
+          <div class="rowline"><span>Fuel (${esc(String(b.mpg))} MPG)</span><b>${esc(String(b.fuel_gallons))} gal · ${moneyFmt(b.fuel_cost)}</b></div>
+          <div class="rowline"><span>Chemicals (Classic = $0)</span><b>${moneyFmt(b.chem_cost)}</b></div>
+          ${b.labor_cost ? `<div class="rowline"><span>Labor</span><b>${moneyFmt(b.labor_cost)}</b></div>` : ''}
+          <div class="rowline"><span>Stripe processing fee (2.9% + $0.30)</span><b>${moneyFmt(b.stripe_fee)}</b></div>
+          <div class="rowline"><span>Total cost</span><b>${moneyFmt(b.total_cost)}</b></div>
+          <div class="rowline"><span>Revenue</span><b>${moneyFmt(b.revenue)}</b></div>
+          <div class="rowline"><span>Net profit / margin</span><b class="tone-${b.tone}">${moneyFmt(b.net_profit)} · ${esc(String(b.margin_pct))}%</b></div>
+        </div>
+      </div>
+    </details>`;
+  }
+
   // ==================== 2. INBOX TAB ====================
   function inbox() {
     const allPending = api.jobs().filter((j) => j.status === 'pending_review');
@@ -752,6 +849,8 @@ export async function mountAdmin(root, opts) {
         ${assignSelectHtml(j)}
       </div>
       ${customerBadgesHtml(j)}
+      ${jobInfoHtml(j)}
+      ${techBreakdownHtml(j)}
       ${jobIntelBlock(j)}
       ${onsiteReviewHtml(j)}
       <div class="actions">
@@ -1191,6 +1290,8 @@ export async function mountAdmin(root, opts) {
         ${assignSelectHtml(j)}
       </div>
       ${customerBadgesHtml(j)}
+      ${jobInfoHtml(j)}
+      ${techBreakdownHtml(j)}
       <p class="hint">${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))} · ${esc(j.tos_version || '')}` : 'Waiver not signed yet'}${base ? ` · Frozen baseline: ${moneyFmt(base.total)}` : ''}</p>
       ${jobIntelBlock(j)}
       ${onsiteReviewHtml(j)}
@@ -1431,6 +1532,8 @@ export async function mountAdmin(root, opts) {
               <span class="badge">${assignedCount} jobs</span>
             </div>
             <p class="meta">${esc(a.email || 'No email set')} · ${esc(a.phone || 'No phone set')}</p>
+            ${(() => { const st = normalizeStops(a.pre_service_stops); return `<p class="meta team-route-meta">Home: ${a.home_address ? esc(a.home_address) + (a.home_lat == null ? ' (not mapped yet)' : '') : '<span class="muted">Not set (uses company Home Base)</span>'}<br>
+              MPG: ${a.truck_mpg ? esc(String(a.truck_mpg)) + ' (personal)' : esc(String(db().settings.truck_mpg || 8)) + ' (default)'} · Pre-service stops: ${st.length ? esc(st.map((x, i) => `${i + 1}. ${x.label || x.address}${x.return_stop ? ' (also on return)' : ''}`).join(' · ')) : 'None'}</p>`; })()}
             <div class="actions">
               ${a.active !== false && !isMe ? `<button class="btn sm" type="button" data-use-acct="${esc(a.id)}">Use Account</button>` : ''}
               <button class="btn ghost sm" type="button" data-edit-acct="${esc(a.id)}">Edit</button>
@@ -1456,6 +1559,18 @@ export async function mountAdmin(root, opts) {
           <div class="f"><label for="ta-email">Email (optional)</label><input id="ta-email" type="email" value="${esc(editing?.email || '')}" placeholder="name@example.com"></div>
           <div class="f"><label for="ta-phone">Phone (optional)</label><input id="ta-phone" type="tel" value="${esc(editing?.phone || '')}" placeholder="228-555-0100"></div>
         </div>
+        <fieldset class="step-box team-route-fields"><legend>Home, Vehicle &amp; Pre-Service Stops</legend>
+          <p class="hint">Used for this tech's personal drive miles, drive time, fuel, and profit on each job. Leave MPG blank to use the default ${esc(String(db().settings.truck_mpg || 8))} MPG.</p>
+          <div class="surf-grid-admin">
+            <div class="f"><label for="ta-home">Home Address</label><input id="ta-home" maxlength="200" value="${esc(editing?.home_address || '')}" placeholder="Street, City, MS" autocomplete="street-address">
+              <span class="hint" id="ta-home-status">${editing?.home_address ? (editing.home_lat != null ? `Mapped: ${esc(Number(editing.home_lat).toFixed(5))}, ${esc(Number(editing.home_lng).toFixed(5))}` : 'Not mapped yet. It will be mapped when you save.') : 'Not set. Jobs use the company Home Base until a home address is added.'}</span></div>
+            <div class="f"><label for="ta-mpg">Vehicle MPG (optional)</label><input id="ta-mpg" type="number" inputmode="decimal" min="1" max="200" step="0.1" value="${esc(editing?.truck_mpg != null ? String(editing.truck_mpg) : '')}" placeholder="Default ${esc(String(db().settings.truck_mpg || 8))}"></div>
+          </div>
+          <p class="step-title" style="margin-top:10px">Pre-Service Stops (in order, before the job)</p>
+          <p class="hint">Example: "Gary's House (Equipment Pickup)". Check "Also stop here on return?" if equipment has to be dropped back off on the way home.</p>
+          <div id="ta-stops" class="team-stops"></div>
+          <div class="actions"><button class="btn ghost sm" type="button" id="ta-add-stop">+ Add Stop</button></div>
+        </fieldset>
         <div class="f"><label>Badge Color</label>
           <input type="hidden" id="ta-color" value="${esc(chosenColor)}">
           <div class="color-swatches">
@@ -1470,6 +1585,47 @@ export async function mountAdmin(root, opts) {
       </form>
     `;
 
+    // Pre-service stops editor
+    const draftKey = editing?.id || '__new__';
+    if (teamStopsDraftFor !== draftKey || !teamStopsDraft) {
+      teamStopsDraft = normalizeStops(editing?.pre_service_stops);
+      teamStopsDraftFor = draftKey;
+    }
+    const stopsBox = panel.querySelector('#ta-stops');
+    const readStopsFromDom = () => {
+      teamStopsDraft = [...stopsBox.querySelectorAll('[data-stop-row]')].map((row) => {
+        const i = Number(row.dataset.stopRow);
+        const prev = teamStopsDraft[i] || {};
+        const address = row.querySelector('[data-stop-address]').value.trim();
+        const same = address === (prev.address || '');
+        return {
+          label: row.querySelector('[data-stop-label]').value.trim(),
+          address,
+          lat: same ? prev.lat ?? null : null,
+          lng: same ? prev.lng ?? null : null,
+          return_stop: row.querySelector('[data-stop-return]').checked,
+        };
+      });
+    };
+    const renderStops = () => {
+      stopsBox.innerHTML = teamStopsDraft.length ? teamStopsDraft.map((st, i) => `<div class="team-stop-row" data-stop-row="${i}">
+          <div class="team-stop-num">Stop ${i + 1}</div>
+          <div class="f"><label>Label</label><input data-stop-label maxlength="80" value="${esc(st.label || '')}" placeholder="e.g., Gary's House (Equipment Pickup)"></div>
+          <div class="f"><label>Address</label><input data-stop-address maxlength="200" value="${esc(st.address || '')}" placeholder="Street, City, MS"><span class="hint">${st.address ? (st.lat != null ? 'Mapped' : 'Will be mapped on save') : ''}</span></div>
+          <label class="check"><input type="checkbox" data-stop-return ${st.return_stop ? 'checked' : ''}> Also stop here on return?</label>
+          <div class="actions">
+            <button class="btn ghost sm" type="button" data-stop-up="${i}" ${i === 0 ? 'disabled' : ''} aria-label="Move stop ${i + 1} up">↑</button>
+            <button class="btn ghost sm" type="button" data-stop-down="${i}" ${i === teamStopsDraft.length - 1 ? 'disabled' : ''} aria-label="Move stop ${i + 1} down">↓</button>
+            <button class="btn ghost sm" type="button" data-stop-del="${i}">Remove</button>
+          </div>
+        </div>`).join('') : '<p class="hint">No pre-service stops. Tap + Add Stop to add one.</p>';
+      stopsBox.querySelectorAll('[data-stop-up]').forEach((b) => b.onclick = () => { readStopsFromDom(); const i = Number(b.dataset.stopUp); [teamStopsDraft[i - 1], teamStopsDraft[i]] = [teamStopsDraft[i], teamStopsDraft[i - 1]]; renderStops(); });
+      stopsBox.querySelectorAll('[data-stop-down]').forEach((b) => b.onclick = () => { readStopsFromDom(); const i = Number(b.dataset.stopDown); [teamStopsDraft[i + 1], teamStopsDraft[i]] = [teamStopsDraft[i], teamStopsDraft[i + 1]]; renderStops(); });
+      stopsBox.querySelectorAll('[data-stop-del]').forEach((b) => b.onclick = () => { readStopsFromDom(); teamStopsDraft.splice(Number(b.dataset.stopDel), 1); renderStops(); });
+    };
+    renderStops();
+    panel.querySelector('#ta-add-stop').onclick = () => { readStopsFromDom(); teamStopsDraft.push({ label: '', address: '', lat: null, lng: null, return_stop: false }); renderStops(); const last = stopsBox.querySelector('[data-stop-row]:last-child [data-stop-label]'); last?.focus(); };
+
     panel.querySelectorAll('[data-swatch]').forEach((b) => {
       b.onclick = () => {
         panel.querySelector('#ta-color').value = b.dataset.swatch;
@@ -1480,9 +1636,9 @@ export async function mountAdmin(root, opts) {
       b.onclick = () => { saveAdminId(b.dataset.useAcct); renderTeamBar(); team(); toast(`Switched active account to ${currentAdmin().display_name}.`); };
     });
     panel.querySelectorAll('[data-edit-acct]').forEach((b) => {
-      b.onclick = () => { editingAccountId = b.dataset.editAcct; team(); };
+      b.onclick = () => { editingAccountId = b.dataset.editAcct; teamStopsDraft = null; team(); };
     });
-    panel.querySelector('#ta-cancel')?.addEventListener('click', () => { editingAccountId = null; team(); });
+    panel.querySelector('#ta-cancel')?.addEventListener('click', () => { editingAccountId = null; teamStopsDraft = null; team(); });
     panel.querySelectorAll('[data-toggle-acct]').forEach((b) => {
       b.onclick = async () => {
         const nextActive = b.dataset.next === '1';
@@ -1499,20 +1655,57 @@ export async function mountAdmin(root, opts) {
       const name = panel.querySelector('#ta-name').value.trim();
       if (!name) { err.textContent = 'Enter a display name.'; return; }
       try {
-        await api.saveAdminAccount({
+        readStopsFromDom();
+        const submitBtn = ev.target.querySelector('button[type=submit]');
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Saving & mapping addresses…'; }
+        const geoCache = new Map();
+        const geo = async (address) => {
+          if (!address) return null;
+          if (geoCache.has(address)) return geoCache.get(address);
+          let pt = null;
+          try { const g = await api.geocodeAddress(address); if (g?.lat != null && g?.lng != null) pt = { lat: Number(g.lat), lng: Number(g.lng) }; } catch { pt = null; }
+          geoCache.set(address, pt);
+          return pt;
+        };
+        const homeAddress = panel.querySelector('#ta-home').value.trim();
+        let homePt = null;
+        if (homeAddress) {
+          if (editing?.home_address === homeAddress && editing?.home_lat != null) homePt = { lat: Number(editing.home_lat), lng: Number(editing.home_lng) };
+          else homePt = await geo(homeAddress);
+        }
+        const stops = [];
+        for (const st of teamStopsDraft) {
+          if (!st.label && !st.address) continue;
+          let pt = st.lat != null && st.lng != null ? { lat: st.lat, lng: st.lng } : await geo(st.address);
+          stops.push({ label: st.label, address: st.address, lat: pt?.lat ?? null, lng: pt?.lng ?? null, return_stop: !!st.return_stop });
+        }
+        const mpgRaw = panel.querySelector('#ta-mpg').value.trim();
+        const mpg = mpgRaw === '' ? null : Number(mpgRaw);
+        if (mpg != null && (!(mpg > 0) || mpg > 200)) { err.textContent = 'Vehicle MPG must be between 1 and 200, or blank for the default.'; if (submitBtn) { submitBtn.disabled = false; } return; }
+        const savedAcct = await api.saveAdminAccount({
           id: panel.querySelector('#ta-id').value || undefined,
           display_name: name,
           role: panel.querySelector('#ta-role').value,
           email: panel.querySelector('#ta-email').value.trim(),
           phone: panel.querySelector('#ta-phone').value.trim(),
           color: panel.querySelector('#ta-color').value || '#38bdf8',
-          active: true,
+          active: editing ? editing.active !== false : true,
+          home_address: homeAddress || null,
+          home_lat: homePt?.lat ?? null,
+          home_lng: homePt?.lng ?? null,
+          pre_service_stops: stops,
+          truck_mpg: mpg,
         });
         editingAccountId = null;
+        teamStopsDraft = null;
+        const unmapped = [homeAddress && !homePt ? 'home address' : '', ...stops.filter((x) => x.address && x.lat == null).map((x) => x.label || x.address)].filter(Boolean);
+        if (unmapped.length) toast(`Saved ${name}, but could not map: ${unmapped.join(', ')}. Check the address and save again.`, true);
         toast(`Saved team account: ${name}.`);
         renderTeamBar();
         team();
       } catch (e) {
+        const sb = ev.target.querySelector('button[type=submit]');
+        if (sb) { sb.disabled = false; sb.textContent = editing ? 'Save Changes' : 'Add Team Member'; }
         err.textContent = e.message || 'Could not save team account.';
       }
     };

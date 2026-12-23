@@ -544,3 +544,18 @@ body.admin-wash input[type=checkbox],body.admin-wash input[type=radio]{border-ra
   table.rates.rate-settings td:last-child{border-bottom:0}
   table.rates.rate-settings td::before{content:attr(data-label);display:block;color:var(--mut);font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;margin-bottom:2px}
 }
+
+/* Per-tech routes + full job info (Dec 23, 2026) */
+.job-info{display:grid;gap:2px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03)}
+.job-info .rowline{align-items:flex-start}
+.job-info .rowline b{text-align:right;max-width:68%;font-weight:600;overflow-wrap:anywhere}
+.job-info .rowline>span{color:var(--muted,#94a3b8);flex:0 0 auto}
+.job-svc-list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.tech-route .route-leg-title{margin:8px 0 2px;font-weight:700;color:#fde047}
+.tech-route .leg span{padding-left:6px}
+.route-prompt{border-left:3px solid #fde047;padding-left:8px}
+.team-stops{display:grid;gap:10px}
+.team-stop-row{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px}
+.team-stop-num{font-weight:700}
+.team-route-meta{line-height:1.45}
+@media (min-width:720px){.team-stop-row{grid-template-columns:auto 1fr 1.4fr auto auto;align-items:end}}
