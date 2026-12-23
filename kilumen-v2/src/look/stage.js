@@ -15,8 +15,10 @@ import { drawAlive, isAlive } from './alive.js?v=v0.2.115-alpha';
 import { isTerrain, placeTerrain, groundStyle } from './cliffs.js?v=v0.2.115-alpha';
 import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2.115-alpha';
 
-const BASE = { tree_base: 'leaf', gh_tree_base: 'leaf', gh_tree_base_inner: 'leaf', treed_base: 'dark', snowpine_base: 'snow' };
+const BASE = { tree_base: 'leaf', gh_tree_base: 'palm', gh_tree_base_inner: 'palm', treed_base: 'dark', snowpine_base: 'snow' };
 const TOPS = /^(tree_top|treed_top|snowpine_top|gh_tree_top)$/, PINE2 = /^x_pine_snow(_small)?_(\d)_(\d)$/;
+/** Regions with their own forest (pure): Cindervale's trees glow like its forges. The map tiles stay the same. */
+export const regionKind = (map = '', kind) => (kind === 'leaf' && /cindervale/.test(map) ? 'ember' : kind);
 export const isTreeTile = (n = '') => n in BASE || TOPS.test(n) || PINE2.test(n) || /^lm_big_tree_/.test(n);
 /** Solid decoration that lies flat or is part of the terrain: no thrown shadow. */
 const FLAT = /(ledge|cliff|track|bridge|boardwalk|rail|reeds_water|_mat|^mat_|barrier|tall_|fern|^gate_|plate_|stairs|crystal_grass|thicket|dock|pool|crop|garden_patch|cave_entrance|net$|ar_cloud|lava)/;
@@ -38,7 +40,7 @@ export function placeTrees(map, byId) {
   const out = [], solid = (x, y) => !map.inBounds(x, y) || (!WALKABLE.has(map.code(x, y)) && map.code(x, y) === 1), front = inFrontOf(map);
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const n = byId.get(map.tile('decoration', x, y))?.name; if (!n) continue;
-    const p2 = PINE2.exec(n); let kind = BASE[n], cols = 1;
+    const p2 = PINE2.exec(n); let kind = regionKind(map.name, BASE[n]), cols = 1;
     if (p2) { if (+p2[2] !== 1 || +p2[3] !== 0) continue; kind = 'snow'; cols = p2[1] ? 1 : 2; }
     if (n === 'lm_big_tree_1_0') { kind = 'grand'; cols = 2; } // landmark oak (V1 showed water tiles here)
     if (!kind) continue;
@@ -51,7 +53,7 @@ export function placeTrees(map, byId) {
   }
   if (hasBeyond(map.name)) for (let y = -MARGIN.y; y < map.height + MARGIN.y; y++) for (let x = -MARGIN.x; x < map.width + MARGIN.x; x++) { // the forest goes on past the edge
     if (map.inBounds(x, y)) { x = map.width - 1; continue; }
-    const n = decoBeyond(map, byId, x, y), snow = PINE2.test(n), kind = BASE[n] || (snow || TOPS.test(n) ? 'snow' : ''); if (!kind || kind === 'snow' && hash(x, y, 8) < 0.45) continue;
+    const n = decoBeyond(map, byId, x, y), snow = PINE2.test(n), kind = regionKind(map.name, BASE[n]) || (snow || TOPS.test(n) ? 'snow' : ''); if (!kind || kind === 'snow' && hash(x, y, 8) < 0.45) continue;
     const same = [-1, 1].every((d) => { const q = decoBeyond(map, byId, x + d, y); return q in BASE || PINE2.test(q); }), big = same && kind !== 'snow' && hash(x, y, 1) < 0.6;
     out.push({ x, y, cols: 1, kind, big, out: true, pick: pickOf(x, y), dx: same ? Math.round((hash(x, y, 3) - 0.5) * 14) : 0, dy: same ? -Math.round(hash(x, y, 4) * 12) : 0, foot: (y + 1) * TILE });
   }

@@ -14,8 +14,9 @@ export function skinNames(m, byId, name, x, y) {
   const t = TALL.exec(name);
   if (t) {
     const at = (a, b) => m.inBounds(a, b) && (byId.get(m.tile('decoration', a, b))?.name || '').startsWith(t[1] + '_'), gy = t[2] === '_tips' ? y + 1 : y; // tips belong to the patch below
+    const kd = t[1] === 'tall_grass' && /cindervale/.test(m.name) ? 'ember' : KIND[t[1]]; // sun-dried grass between the forges
     const e = 'mlro'[(at(x - 1, gy) ? 0 : 1) + (at(x + 1, gy) ? 0 : 2)], pos = `${mod(x, 4)}${mod(gy, 2)}`;
-    return [t[2] === '_tips' ? `${KIND[t[1]]}_tips_${e}_${pos}` : `${KIND[t[1]]}${t[2] || '_back'}_${e}${at(x, y + 1) ? 0 : 1}_${pos}`];
+    return [t[2] === '_tips' ? `${kd}_tips_${e}_${pos}` : `${kd}${t[2] || '_back'}_${e}${at(x, y + 1) ? 0 : 1}_${pos}`];
   }
   const D = (a, b, re) => !m.inBounds(a, b) || re.test(byId.get(m.tile('decoration', a, b))?.name || ''), mask = (re) => (D(x, y - 1, re) ? 0 : 1) | (D(x + 1, y, re) ? 0 : 2) | (D(x, y + 1, re) ? 0 : 4) | (D(x - 1, y, re) ? 0 : 8);
   if (name === 'ar_cloud') return [`cloud_${mask(/^ar_cloud$/)}_${mod(x, 4)}${mod(y, 2)}`];

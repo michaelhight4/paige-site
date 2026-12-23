@@ -12,6 +12,7 @@ from rocklib import rock, ramp, lip, hx, OUT, STONE
 KINDS = {'grass': dict(ramp=('24513f', '2f6b41', '3f8646', '5da04c', '86ba57', 'b0d46c'), head=None, H=32),
          'snow': dict(ramp=('2f5a72', '3a7488', '4f929c', '78b1b4', 'aed3d2', 'eef6f4'), head=None, H=32),
          'swamp': dict(ramp=('2c4a3c', '3b613f', '54793f', '748f46', '99a851', 'bcc26a'), head=('6b4632', '94643f'), H=36),
+         'ember': dict(ramp=('4a2a38', '6c3a3a', '8e523c', 'b27a46', 'd0a458', 'e8cc84'), head=('7a3a34', 'b05a3c'), H=33),
          'fern': dict(ramp=('2e2458', '43317c', '5b459c', '7a62b8', 'a48ad4', 'd2bcf0'), head=None, H=30)}
 def tuft(px, a, cx, base, r, k, small=False):
     C = [hx(c) for c in k['ramp']]; H = k['H'] * (.62 if small else 1); n = 5 if small else 8

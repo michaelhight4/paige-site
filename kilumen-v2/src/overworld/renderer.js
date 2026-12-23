@@ -186,11 +186,11 @@ export class Renderer {
     if (!img) return;
     const D = TILE * v.zoom;
     let sx = (idx % ts.columns) * S, sy = Math.floor(idx / ts.columns) * S;
-    const rc = !wc && S === TILE && v.look !== false ? blindWall(t.name, x) || tileClass(t) : null;
+    const rc = !wc && S === TILE && v.look !== false ? blindWall(t.name, x) || tileClass(t, v.map.name) : null;
     if (rc) { img = rampTile((graded ? v.tileset1x : v.tileset).images.get(t.sheet), sx, sy, rc, v.grade); sx = sy = 0; }
     if (wc) { // recolour the native cell first, then grade it like any tile (binary alpha, palette colours)
       let c = variantTile(img, (idx % ts.columns) * S, Math.floor(idx / ts.columns) * S, S, familyOf(t.name), wc, edgeMask(v.map, x, y, wc));
-      const wrc = c && S === TILE && v.look !== false ? tileClass(t) : null;
+      const wrc = c && S === TILE && v.look !== false ? tileClass(t, v.map.name) : null;
       if (wrc) c = rampTile(c, 0, 0, wrc, v.grade);
       else if (c && graded) c = v.gradeImage(c, v.grade, 'map');
       if (c) { this.ctx.drawImage(c, 0, 0, S, S, (x * TILE - v.cam.x) * v.zoom, (y * TILE - v.cam.y) * v.zoom, D, D); return; }

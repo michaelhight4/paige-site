@@ -16,6 +16,10 @@ const SNOW = { 'fafcff': 'f1f3f6', 'f0f5fc': 'e6ebf4', 'e4edf9': 'dbe3f0', 'd6e4
 const CAVE = { '5e5866': '6b6474', '3e3a48': '575063', '827a84': '7d7583', '54444e': '605566', '29252b': '484255', '342842': '4a4159', 'a8a0a4': '918993', '2c2320': '474051' };
 const TALL = { '18382c': '2f6448', '24522e': '37744a', '244e34': '356f4a', '367634': '478e50', '38683e': '427f4d', '54864e': '589a57', '52983a': '5ca556', '78ba48': '80c063', 'a6d460': 'aad97c' };
 
+// Cindervale: warm ash underfoot, the moss flecks of the mud tiles become scorched leaf litter close to the ground colour
+const LITTER = { '367634': '86604e', '54864e': '916852', '38683e': '7f5b4e', '24522e': '75544b', '244e34': '71514a', '52983a': '9a6f54', '78ba48': 'a67a58', '18382c': '674a47', 'a6d460': 'b58a62' };
+const ASH = { '6a442e': '7e6660', '462c22': '71595a', '2c2320': '624d52', '54444e': '735f64', '92623e': '8b7064', '87604d': '876c63', '2c1a12': '5f4a50', '6a3019': '7a5e58', '3e3a48': '675660', '5e5866': '776870' };
+
 // open water after the deep remap (water_depth.js): a clear mid blue-green field, ripples one quiet step away from it
 const WATER = { '2c64a8': '3f83b3', '30488c': '3a7bad', '1e4078': '3573a6', '4a70ba': '4f94bd', '7ac2e8': '6eb2cf', 'ccc6c2': 'c3d3d6' };
 
@@ -32,6 +36,8 @@ export const CLASSES = {
   darktrail: { day: M({ ...WATER, ...DARKG, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
   sand: { day: M({ ...WATER, ...GRASS, ...SAND }), base: hx('e8ce92'), k: 0.6, mix: true },
   mud: { day: M({ ...WATER, ...DARKG, ...MUD }), base: hx('6a442e'), k: 0.6, mix: true, mute: 0.45 },
+  ash: { day: M({ ...WATER, ...LITTER, ...ASH }), base: hx('6a442e'), k: 0.5, mute: 0.35 },
+  ashpath: { day: M({ ...WATER, ...LITTER, ...PATH, '462c22': '71595a', '2c2320': '624d52', '54444e': '735f64' }), base: hx('ccaa6e'), k: 0.55, mix: true },
   snow: { day: M({ ...WATER, ...GRASS, ...SNOW }), base: hx('ecdec4'), k: 1, mix: true },
   cave: { day: M(CAVE), base: hx('5e5866'), k: 0.7 },
   tall: { day: M(TALL), base: hx('367634'), k: 0.75 },
@@ -63,6 +69,9 @@ export function rampClass(name = '') {
   if (/^water>grass/.test(n)) return 'grass';
   return null;
 }
+
+/** The same class in a region with its own ground (pure). */
+export const regionClass = (map = '', cls) => (cls && /cindervale/.test(map) ? { mud: 'ash', path: 'ashpath' }[cls] || cls : cls);
 
 const mixc = (a, b, k) => { // b + (a - b) * k per channel
   const f = (s) => { const x = (a >> s) & 255, y = (b >> s) & 255; return Math.max(0, Math.min(255, Math.round(y + (x - y) * k))); };
