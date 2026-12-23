@@ -21,11 +21,11 @@ for (const html of [index, book, terms, admin, accountHtml]) {
   assert.doesNotMatch(html, />Games</);
   assert.match(html, /Water Works/);
 }
-assert.match(index, /Our service is out of this world/);
+assert.match(index, /Because your home is the center of your universe/);
 assert.match(css, /#fde047/);
-assert.match(index, /class="slogan">Our service is out of this world/);
-assert.match(book, /class="slogan">Our service is out of this world/);
-assert.match(terms, /class="slogan">Our service is out of this world/);
+assert.match(index, /class="slogan">Because your home is the center of your universe/);
+assert.match(book, /class="slogan">Because your home is the center of your universe/);
+assert.match(terms, /class="slogan">Because your home is the center of your universe/);
 assert.match(index, /No mystery packages, no padded crew rates/);
 assert.match(index, /Welcome to your new home planet/);
 assert.match(index, /Press Here/);

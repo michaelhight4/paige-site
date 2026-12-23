@@ -7,7 +7,7 @@ assert.equal(TOS_VERSION, '2026-12-18-v1');
 const terms = readFileSync(new URL('../wash/terms.html', import.meta.url), 'utf8');
 const portal = readFileSync(new URL('../wash/index.html', import.meta.url), 'utf8');
 const book = readFileSync(new URL('../wash/book.html', import.meta.url), 'utf8');
-assert.match(portal, /Our service is out of this world/);
+assert.match(portal, /Because your home is the center of your universe/);
 assert.match(portal, /water-works-hero\.jpg/);
 assert.match(portal, /water-works-mascot\.jpg/);
 const schema = readFileSync(new URL('../wash/supabase/schema.sql', import.meta.url), 'utf8');

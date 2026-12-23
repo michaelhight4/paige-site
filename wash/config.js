@@ -7,6 +7,6 @@ export const FUNCTIONS_BASE = `${SUPABASE_URL}/functions/v1`;
 export const STRIPE_PUBLISHABLE_KEY = '';
 export const BUSINESS_NAME = 'Water Works Wash and Cleaning Service';
 export const BUSINESS_SHORT_NAME = 'Water Works';
-export const SLOGAN = 'Our service is out of this world.';
+export const SLOGAN = 'Because your home is the center of your universe.';
 export const TOS_VERSION = '2026-12-18-v1';
 
