@@ -1,6 +1,6 @@
 // Kilumen V2 lane 1: headless screenshots of maps. Views run on a few parallel pages so a full set stays under a minute.
 //   KV2_NODE=<dir with node_modules/playwright-core> node tools/v2_look/shots.mjs <outDir> [--size=1280x800] [--hour=12] [--q=extra&query] map:x:y[:facing[:tag]] ...
-//   KV2_ROOT=<dir served as /> (default: the worktree root), KV2_GAME=kilumen-v2|kilumen, --grid = debug tile grid
+//   KV2_ROOT=<dir served as /> (default: the worktree root), KV2_GAME=kilumen-v2|kilumen, --grid = debug tile grid, --rtx=full|lite|off (pinned: on auto, many pages at once run slowly and switch the lighting off)
 import { createRequire } from 'node:module';
 import http from 'node:http';
 import fs from 'node:fs';
@@ -45,7 +45,7 @@ async function worker() {
       await page.waitForFunction((m) => kilumen.scene.map?.name === m && !kilumen.scene.fade, map, { timeout: 15000 }).catch(() => errors.add('warp timeout ' + map));
     }
     await sleep(700);
-    await page.evaluate((grid) => { const s = kilumen.scene; if (grid && s.gridfx) s.gridfx.on = true; const t = document.getElementById('toast'); if (t) t.hidden = true; document.querySelectorAll('.area-sign,#areasign,#area-sign').forEach((e) => e.remove()); }, !!opt.grid);
+    await page.evaluate(([grid, rtx]) => { const s = kilumen.scene; if (s.rtx) s.rtx.mode = rtx; if (grid && s.gridfx) s.gridfx.on = true; const t = document.getElementById('toast'); if (t) t.hidden = true; document.querySelectorAll('.area-sign,#areasign,#area-sign').forEach((e) => e.remove()); }, [!!opt.grid, opt.rtx || 'full']);
     if (opt.battle) { // --battle=<biome>[,phase]: open a battle on that backdrop
       const [biome, ph] = String(opt.battle).split(',');
       await page.waitForFunction(() => window.kilumen?.ui?.sdReady, null, { timeout: 8000 }).catch(() => {});

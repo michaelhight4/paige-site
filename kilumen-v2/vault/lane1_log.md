@@ -41,6 +41,16 @@ Scope: 3D look, world building, colour, interiors.
   - **Snow**: Wellspire Switchbacks trail uses the regular tiles (264 one-off slices replaced), thaw grass has tufts, drifts match the snow. Rivers in snow threw an error after dark in this pass's first version; fixed and tested
   - Dusk mud is no longer blood red
   - Tests: new `v2_waterfront`. Suite 1079 of 1085 tests pass; the other 6 are the known failures listed below plus the world graph test, which needs the missing `ngraph.graph` module. Script time per frame (without GPU time) median 0.6 to 1.5 ms, p95 at most 1.8 ms on six maps
+- Third QA and polish pass (Dec 23)
+  - Cindervale: ember forest, ash ground, sun-dried tall grass. Gullhaven: palms, with jungle behind the front row; shells, starfish and driftwood on sand
+  - Long rock rows join into ridges (snow and cave versions), vertical fences show their side. Snow is calmer at night
+  - Aurelith: ledge row across the avenue removed. Galleria roof is a timber terrace with the city below and lights at night. Double street lamps glow at the lamp heads
+  - Gullhaven lagoon has timber jetties over open water. Both plain shops furnished. Office rug no longer shows its raw colour
+  - Cave pebbles read as stones; lab vats in `fin_past_enclosure` have rim, liquid and front
+  - "Haze" in some cave shots was not a game bug: with many pages at once the automatic lighting switched itself off. `shots.mjs` now pins it (`--rtx=full|lite|off`)
+  - Survey of all maps, 318 views at 1280x800, no page or shader errors (before the last three changes: pebbles, vats, shots tool; those were checked on their own maps). `house_1f_v2` reports a warp timeout only because the map calls itself `house_1f`
+  - Tests: new `v2_places` (8). Suite 1087 of 1093 pass; the 6 failures are the same as at the start of this pass: cold boot screen, tod_spread, habitat regeneration, tv/couch check, dev_console_tabs, world graph (missing `ngraph.graph`)
+  - Script time per frame median 0.8 to 2.3 ms, p95 at most 3.8 ms on four maps (measured before the pebble and vat changes)
 
 ## Decisions
 - [BOT-DECIDED] How to fill any desktop window - integer zoom / smooth CSS scale / 1x canvas with sharp upscale - chose the sharp upscale: fills the screen, pixels stay even.
@@ -73,6 +83,14 @@ Scope: 3D look, world building, colour, interiors.
 - [BOT-DECIDED] Merchant ship - drawn flat / sorted with people - sorted.
 - [BOT-DECIDED] Bog surface - keep painted weed / calm water with rafts - calm water with a few still rafts.
 - [BOT-DECIDED] Commit attribution - tool default line / none - none: vault ruleset 9 is the stricter rule.
+- [BOT-DECIDED] Cindervale look - same green as elsewhere / ember forest on ash - ember: the town had no look of its own.
+- [BOT-DECIDED] Gullhaven trees - all palms / palms in front, jungle behind - jungle behind: rows of palms alone left the forest see-through.
+- [BOT-DECIDED] Aurelith avenue ledge (also in V1) - keep / remove - removed: a cliff step across a paved street; newly reachable squares were checked.
+- [BOT-DECIDED] Rock rows - single boulders / joined ridge - ridge from 4 in a row, picture only, squares unchanged.
+- [BOT-DECIDED] Lagoon strips - sand / timber jetties - jetties.
+- [BOT-DECIDED] Galleria roof surroundings - black / city below - city below.
+- [BOT-DECIDED] Plain shops - new art / existing furniture kit - existing kit.
+- [BOT-DECIDED] Lab vats - new sprite sheet / better drawn in code - code: the rest of that room is drawn there too.
 
 ## For other lanes / integration
 - After changing any 1x sheet `.png`, run `python tools/v2_look/sync_webp.py`: the game loads the `.webp` twin. A test checks this.
@@ -85,3 +103,7 @@ Scope: 3D look, world building, colour, interiors.
 - `hall_overhaul` never exits by itself (also in V1): run tests with `--test-force-exit`.
 - `shots/v2_3d_look/before_after/`: every pair is V1 left, V2 right.
 - New for the precache: `src/look/sea.js`, `src/look/beyond.js`, `art/world/overworld/v2/water.png`.
+- Third pass, for the precache: rebuild again, the `art/world/overworld/v2/` sheets and several maps changed.
+- `src/region9/lab_fx.js` has a small Lane 1 edit (vat drawing only).
+- Dialog lane: "X is heading your way!" shows an empty speaker line (a dash).
+- The test suite needs path fixes to run on Windows; Lane 1 used a preload file outside the repo.

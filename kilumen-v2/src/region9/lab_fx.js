@@ -36,7 +36,9 @@ export function makeLabFx(scene) {
         case 'chair': r(c, x + 4, y + 5, 8, 8, '#5f707c'); r(c, x + 4, y + 3, 8, 3, '#2f3a42'); break;
         case 'console': case 'console_w': r(c, x + 1, y + 5, 14, 10, '#2b3640'); r(c, x + 2, y + 1, 12, 7, '#0f1e28'); r(c, x + 3, y + 2, 10, 5, '#45d4ef'); r(c, x + 2, y + 13, 12, 1, '#6ff'); break;
         case 'bench': r(c, x + 1, y + 2, 14, h - 4, '#38454f'); r(c, x + 3, y + 4, 4, 4, '#9ee'); r(c, x + 8, y + 12, 4, 6, '#cde'); break;
-        case 'vat': r(c, x - 1, y - 1, w + 2, h + 2, '#5c6a66'); r(c, x, y, w, h, '#0e3a20'); for (let i = 0; i < w; i += 3) r(c, x + i, y - 2, 1, 2, '#8a9894'); break;
+        case 'vat': { const f = 6; r(c, x + 2, y + h, w - 1, 1, 'rgba(8,14,24,0.35)'); r(c, x, y, w, h, '#26343c'); // V2: a steel basin: lit rim, liquid set down inside it, shaded front (all inside its squares)
+          r(c, x + 1, y + 1, w - 2, h - f - 1, '#93a5ac'); r(c, x + 1, y + 1, w - 2, 1, '#c6d4d6'); r(c, x + 1, y + 1, 1, h - f - 1, '#b4c4c8'); r(c, x + 3, y + 3, w - 6, h - f - 5, '#0c2c22'); r(c, x + 3, y + 5, w - 6, h - f - 7, '#1c7048');
+          r(c, x + 1, y + h - f, w - 2, f - 1, '#54666f'); r(c, x + 1, y + h - f, w - 2, 1, '#74888f'); r(c, x + 1, y + h - 2, w - 2, 1, '#3a4a54'); for (let i = 5; i < w - 3; i += 8) { r(c, x + i, y + h - f + 2, 1, 2, '#36454e'); r(c, x + i + 3, y + h - f + 2, 2, 1, '#6fdc98'); } } break;
         case 'curtain': for (let i = 0; i < 4; i++) r(c, x + i * 4, y, 3, S * 2, 'rgba(210,240,230,0.25)'); break;
         case 'rail': r(c, x, y + 6, w, 3, '#7f909a'); for (let i = 0; i < w; i += 4) r(c, x + i, y + 6, 1, 9, '#a9b9c2'); r(c, x, y + 14, w, 2, '#33424a'); break;
         case 'cable': for (let i = 0; i < w; i += 2) r(c, x + i, y + 10 + Math.round(Math.sin(i / 3) * 2), 2, 2, '#0b1418'); break;
@@ -53,7 +55,8 @@ export function makeLabFx(scene) {
     for (const p of L.props) {
       const x = p.x * S, y = p.y * S, w = p.w * S, h = p.h * S;
       if (!front) {
-        if (p.k === 'vat') { const g = 0.6 + 0.25 * Math.sin(t * 1.6 + p.x + p.y); r(c, x + 1, y + 1, w - 2, h - 2, `rgba(80,255,120,${g})`); r(c, x + 2 + ((t * 6 + p.y) % (w - 6)), y + 3, 2, 1, '#d8ffd8'); }
+        if (p.k === 'vat') { const lw = w - 6, lh = h - 13, g = 0.26 + 0.1 * Math.sin(t * 1.6 + p.x + p.y); r(c, x + 3, y + 5, lw, lh, `rgba(96,236,140,${g})`); // slow glow, then ripples and bubbles
+          for (let i = 0; i < Math.ceil(lw * lh / 60); i++) { const u = (i * 37 + p.x * 11 + Math.floor(t * 2 + i * 0.7)) % Math.max(1, lw - 4), q = (i * 23 + p.y * 7) % Math.max(1, lh - 1); r(c, x + 3 + u, y + 5 + q, 3, 1, i % 3 ? 'rgba(150,244,176,0.55)' : '#c8f8cc'); } }
         if (p.k === 'spec') { const g = 0.55 + 0.2 * Math.sin(t * 2 + p.x * 0.7 + p.y); r(c, x + 1, y + 4, 14, h - 10, `rgba(60,230,230,${g})`);
           const i = img(`art/characters/pixel/creatures/${SPEC[(p.specimen || 0) % SPEC.length]}/battle/${SPEC[(p.specimen || 0) % SPEC.length]}_front_128.png`);
           if (i) { c.globalAlpha = 0.75; c.drawImage(i, x + 2, y + 6 + Math.sin(t + p.x) * 1, 12, 12); c.globalAlpha = 1; }
