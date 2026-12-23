@@ -37,6 +37,9 @@ export const SONGS = {
     lead: 'C5:2 F5:2 A5:3 G5:1 G5:2 E5:2 C5:4 D5:2 F5:2 A5:3 F5:1 E5:4 C5:4 D5:1 F5:1 Bb5:2 A5:2 F5:2 C5:1 F5:1 A5:2 G5:2 F5:2 G5:3 A5:1 Bb5:2 D5:2 C5:4 E5:2 G5:2 '
       + 'A5:3 G5:1 F5:2 C5:2 G5:3 F5:1 E5:2 C5:2 F5:3 E5:1 D5:2 A5:2 C6:4 A5:4 Bb5:2 A5:1 G5:1 F5:2 D5:2 E5:2 G5:2 C6:2 Bb5:2 A5:2 F5:2 C5:2 A4:2 F5:6 -:2' },
 };
+// Masters' halls and the arena: A minor like the battle loop, at the town tempo, so walking up to a Master already leans toward the fight
+SONGS.trial = { bpm: 100, bars: 8, voice: 'pulse', groove: 'march', arp: 0.4, ch: 'Am Am F E Am Dm F,E Am',
+  lead: 'A4:3 C5:1 E5:2 D5:1 C5:1 B4:2 C5:1 B4:1 A4:4 A4:3 C5:1 F5:2 E5:1 C5:1 B4:2 G#4:2 E5:4 E5:3 A5:1 G5:2 E5:2 F5:3 E5:1 D5:2 A4:2 C5:2 F5:2 E5:2 G#4:2 A4:6 -:2' };
 // the far towns share one tune in different clothes, so each place still has its own sound
 SONGS.far_frost = { ...SONGS.far_town, voice: 'bell', groove: 'soft', arp: 0.6 };
 SONGS.far_marsh = { ...SONGS.far_town, voice: 'flute', groove: 'sway', arp: 0.2 };
@@ -51,6 +54,7 @@ export function v2SourceFor(id, draftMusic = {}) {
   if (id === 'home') return { song: 'hearth' };
   if (id === 'heal_centre') return { song: 'carer' };
   if (id === 'cave') return { song: 'hollow' };
+  if (id === 'hall') return { song: 'trial' };
   if (id === 'interior') return { song: 'parlour' };
   const [zone, tod] = id.split('.');
   if (zone === 'greystone_caverns') return { song: 'hollow' };

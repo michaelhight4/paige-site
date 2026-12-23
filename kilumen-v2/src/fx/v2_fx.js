@@ -3,7 +3,8 @@
 import { V2WorldFx } from './v2_world_fx.js?v=v0.2.115-alpha';
 import { V2BattleFx } from './v2_battle_fx.js?v=v0.2.115-alpha';
 import { Wipe } from './v2_wipe.js?v=v0.2.115-alpha';
-import { rtbCues, DUCK_FOR } from './v2_dispatch.js?v=v0.2.115-alpha';
+import { rtbCues, logCues, passageCue, isShopName, DUCK_FOR } from './v2_dispatch.js?v=v0.2.115-alpha';
+import { isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
 import { fxPrefs, optionRows } from './v2_settings.js?v=v0.2.115-alpha';
 
 /** Call `after` (or `before`) around obj[key] without changing its result. */
@@ -21,6 +22,8 @@ export function attachV2Fx(scene) {
   const reduced = () => fxPrefs(scene).reduced;
   const fx = {
     world, battle, wipe, optionRows, sfx, jingle,
+    /** Sound of the warp under the player (overworld.js startWarp): 'door' | 'stairs' | 'warp'. */
+    passage(spawn) { const m = scene.map, { x, y } = scene.player, nm = (l) => m._byId?.get(m.tile(l, x, y))?.name || ''; try { return passageCue({ tile: nm('decoration') + '|' + nm('ground'), warpKind: m.warpAt(x, y)?.kind, toCave: isCaveName(spawn?.map) }); } catch { return 'door'; } },
     /** Encounter sting + cover; resolves when the screen is covered (battle may open). kind: 'wild' | 'trainer'. */
     async encounter(kind = 'wild', { cover = true } = {}) { sfx(kind === 'trainer' ? 'encounter_trainer' : 'encounter'); if (cover) await wipe.cover(kind, { reduced: reduced() }); },
     opened(root) { battle._ensure(root); wipe.reveal({ reduced: reduced() }); },
@@ -28,12 +31,16 @@ export function attachV2Fx(scene) {
     rtb(evs) { for (const e of evs || []) for (const [id, o] of rtbCues(e)) { sfx(id, o); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); } },
     state: () => ({ world: world.state(), battle: battle.state(), wipe: wipe.active, prefs: fxPrefs(scene) }),
   };
-  // warps that are not doors (startWarp plays 'door' itself)
-  hook(scene, 'startWarp', { before: () => !!scene.fade, after: (r, [, kind], busy) => { if (busy || kind === 'door' || kind === 'dev') return; sfx(kind === 'edge' ? 'warp' : kind === 'rail' || kind === 'skylift' ? 'warp' : 'stairs', { gain: kind === 'edge' ? 0.5 : 1 }); } });
+  // warps: shop doors chime too; map edges, rail and skylift are not doors (startWarp plays fx.passage() for walk-in warps)
+  hook(scene, 'startWarp', { before: () => !!scene.fade, after: (r, [spawn, kind], busy) => { if (busy || kind === 'dev') return; if (kind === 'door') { if (isShopName(spawn?.map) || isShopName(scene.map?.name)) sfx('door_shop', { delay: 0.16 }); return; } sfx(kind === 'edge' ? 'warp' : kind === 'rail' || kind === 'skylift' ? 'warp' : 'stairs', { gain: kind === 'edge' ? 0.5 : 1 }); } });
   // dialogue lists: the cursor and the choice are audible
   hook(scene.dialog, 'handle', { before: () => { const c = scene.dialog.cur; return { c, sel: c?.sel, open: c?.open }; }, after: (r, a, b) => { const c = scene.dialog.cur; if (b.c?.type !== 'ask' && b.c?.type !== 'inbox') return; if (c === b.c) { if (c.sel !== b.sel) sfx('cursor'); else if (c.open !== b.open) sfx(c.open == null ? 'back' : 'select'); } else if (a[0]?.a) sfx('select'); } });
   hook(scene, 'toggleBike', { before: () => scene.player?.mode, after: (r, a, was) => { if (scene.player?.mode === 'bike' && was !== 'bike') sfx('bike_bell'); } });
+  // found items, prize money: every module reports them through scene.log
+  hook(scene.log, 'push', { after: (r, es) => { for (const e of es) for (const [id, o] of logCues(e)) sfx(id, o); } });
   const withUi = (ui) => {
+    hook(ui, '_make', { after: (scr, [id]) => { if (!scr || id === 'options') return; const tab = { after: () => sfx('tab') }; hook(scr, 'onTab', tab); hook(scr, 'onLR', tab); } }); // Options uses left / right for its sliders
+    hook(scene.systems, 'makeShop', { after: (shop) => { for (const k of ['buy', 'sell']) hook(shop, k, { after: (r) => sfx(r?.ok ? 'coin' : 'error') }); hook(shop, 'maxBuy', { after: (r) => { if (r < 1) sfx('error'); } }); } }); // maxBuy is asked once, when you pick something to buy
     hook(ui, 'open', { before: () => ui.active, after: (r, [id], was) => { if (!was && !QUIET.has(id)) sfx('open'); } });
     hook(ui, '_closeRoot', { before: () => ui.root?.dataset.scr, after: (r, a, scr) => { scene.audio?.tension?.(0); if (scr && !QUIET.has(scr)) sfx('close'); } });
     hook(ui.fx, 'healFx', { before: () => jingle('heal') });

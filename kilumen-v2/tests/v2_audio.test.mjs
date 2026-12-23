@@ -3,8 +3,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 import { CATS, CUES, BEDS, HIT_ELEMENTS, hitCue, castCue, renderCue, renderBed } from '../src/audio/v2/sfx_bank.js';
 import { BACKING, SONGS, halfBars, parseChord, parseLead, renderBacking, renderSong, v2SourceFor } from '../src/audio/v2/songs.js';
 import { lufs, peak, burstRms } from '../src/audio/v2/synth.js';
-import { terrainOf, soundscapeFor, isIndoorName } from '../src/audio/v2/scape.js';
-import { DRAFT_MUSIC, SFX, audioSettings, musicTrackIds } from '../src/audio/audio.js';
+import { terrainOf, soundscapeFor, isIndoorName, placeOf } from '../src/audio/v2/scape.js';
+import { DRAFT_MUSIC, SFX, audioSettings, musicTrackIds, trackFor } from '../src/audio/audio.js';
 import { ELEMENTS } from '../src/battle/data/elements.js';
 import { isIndoor } from '../src/overworld/clock.js';
 const RATE = 22050, dB = (x) => 20 * Math.log10(x);
@@ -55,5 +55,17 @@ test('soundscape follows place, clock and weather', () => {
   assert.equal(S({ map: 'greystone_b1' }).space, 'cave'); assert.equal(S({ map: 'house_1f' }).space, 'room'); assert.ok(!S({ map: 'house_1f' }).beds.leaves); assert.ok(S({ map: 'tidewater_coast', water: 0.3 }).beds.surf > 0.5); assert.ok(S({ map: 'route1', weather: 'rain' }).beds.rain === 1);
   for (const m of ['house_1f', 'route1', 'heal_brookhollow', 'shop_int', 'brookhollow', 'lab_x']) assert.equal(isIndoorName(m), isIndoor(m), m);
   for (const o of [{ map: 'route1' }, { map: 'mirefen', phase: 'night', water: 0.2 }, { map: 'cindervale_caldera' }, { map: 'x', weather: 'storm' }]) { const s = S(o); for (const b of Object.keys(s.beds)) assert.ok(BEDS[b], b); for (const [c] of s.life) assert.ok(CUES[c], c); }
+});
+test('places come from the real map tiles: rooms sound like rooms, caves like caves, snowfields like snow', () => {
+  const W = new URL('../art/world/overworld/', import.meta.url), byId = new Map();
+  for (const f of fs.readdirSync(W)) if (/^tileset.*\.json$/.test(f)) for (const t of JSON.parse(fs.readFileSync(new URL(f, W))).tiles || []) if (t.name && !byId.has(t.id)) byId.set(t.id, t);
+  const P = {}; for (const f of fs.readdirSync(new URL('maps/', W))) { if (!f.endsWith('.json')) continue; const j = JSON.parse(fs.readFileSync(new URL('maps/' + f, W))); if (j.layers) P[f.slice(0, -5)] = placeOf({ name: f.slice(0, -5), layers: j.layers, _byId: byId }); }
+  assert.ok(Object.keys(P).length > 150);
+  for (const n of ['shop_lanternport', 'shop_cindervale', 'shop_cairnfold', 'aurelith_arena', 'aurelith_arena_room_5', 'lanternport_lighthouse_f2', 'fin_lab1_now_f1', 'house_int_a', 'saltmere_hall_int']) { assert.ok(P[n].indoor, n); const s = soundscapeFor({ map: n, place: P[n], trees: 0.3 }); assert.ok(!s.beds.wind && !s.life.length, n); }
+  for (const n of ['route1', 'brookhollow', 'gullhaven', 'gullhaven_sea', 'aurelith_galleria_roof', 'cindervale', 'r9_cloudway', 'fin_lab1_now']) assert.ok(!P[n].indoor && !P[n].cave, n);
+  for (const n of ['r9_cloudway', 'r9_cloudline', 'fin_lab1_now', 'frostspire']) assert.ok(P[n].snow, n); assert.ok(!P.route1.snow); assert.ok(P.aurelith_cave_e.cave && !P.aurelith_cave_e.indoor);
+  const T = (map, zone = 'aurelith') => trackFor({ map, zone, phase: 'day', place: P[map] });
+  assert.equal(T('aurelith_cave_e'), 'cave'); assert.equal(T('shop_lanternport'), 'interior'); assert.equal(T('aurelith_arena_room_1'), 'hall'); assert.equal(T('saltmere_hall_int'), 'hall'); assert.equal(T('aurelith'), 'aurelith.day'); assert.equal(T('house_int_a'), trackFor({ map: 'house_int_a' }));
+  assert.equal(placeOf(null).indoor, false);
 });
 test('settings: ambience volume has a default, is clamped and saved like the others', () => { assert.equal(audioSettings({}, null).settings.ambience, 0.7); assert.equal(audioSettings({}, { ambience: 3 }).settings.ambience, 1); });

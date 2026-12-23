@@ -4,7 +4,7 @@
 import { serve, launch } from './browser.mjs';
 const sv = await serve(), br = await launch(); let bad = 0; const all = [];
 try {
-  const list = ['loop:town', 'loop:route', 'loop:battle', 'loop:aurelith', 'loop:saltmere', 'loop:revival_heights', 'song:hearth', 'song:parlour', 'song:carer', 'song:hollow', 'song:far_town', 'song:far_frost', 'song:far_marsh', 'song:far_shore', 'song:far_ember'];
+  const list = ['loop:town', 'loop:route', 'loop:battle', 'loop:aurelith', 'loop:saltmere', 'loop:revival_heights', 'song:hearth', 'song:parlour', 'song:carer', 'song:hollow', 'song:trial', 'song:far_town', 'song:far_frost', 'song:far_marsh', 'song:far_shore', 'song:far_ember'];
   await Promise.all([0, 1, 2, 3].map(async (w) => { const p = await br.page(); await p.goto(sv.url + '/robots.txt'); await p.until('location.protocol==="http:"');
     for (const it of list.filter((_, i) => i % 4 === w)) { const [kind, id] = it.split(':');
       const r = await p.evaluate(async (base, kind, id) => { const q = '?v=v0.2.115-alpha', E = await import(base + 'src/audio/v2/engine.js' + q), J = await import(base + 'src/audio/v2/render.js' + q), S = await import(base + 'src/audio/v2/synth.js' + q);

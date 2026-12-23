@@ -3,8 +3,8 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import fs
 import { ELEMENTS } from '../src/battle/data/elements.js';
 import { ELEMENT_FX, COMMON_FX, fxFor } from '../src/fx/v2_elements.js';
 import { BITMAPS, Particles } from '../src/fx/v2_particles.js';
-import { battleCues, rtbCues, hitFeel, panOf, DUCK_FOR } from '../src/fx/v2_dispatch.js';
-import { STEP_FX, ambientFor, footfalls, tintFor } from '../src/fx/v2_world_fx.js';
+import { battleCues, rtbCues, logCues, passageCue, isShopName, hitFeel, panOf, DUCK_FOR } from '../src/fx/v2_dispatch.js';
+import { STEP_FX, V2WorldFx, ambientFor, footfalls, tintFor } from '../src/fx/v2_world_fx.js';
 import { wipeAmount } from '../src/fx/v2_wipe.js';
 import { fxPrefs, optionRows, setReduceFlashing, setShakeEnabled } from '../src/fx/v2_settings.js';
 import { hook } from '../src/fx/v2_fx.js';
@@ -52,8 +52,23 @@ test('landing dust clears the character: it spreads past a 64 px body within a f
   const s = read('src/fx/v2_world_fx.js'), P = new Particles({ seed: 2 }); const m = /ang: a, sp: \[(\d+), (\d+)\], size: \[4, 7\]/.exec(s); assert.ok(m);
   for (const a of [[165, 200], [-20, 15]]) P.emit(0, 0, { ...STEP_FX.path, n: 8, ang: a, sp: [+m[1], +m[2]], box: [28, 4] }); for (let i = 0; i < 8; i++) P.step(1 / 60); const xs = P.list.map((p) => p.x); assert.ok(Math.min(...xs) < -28 && Math.max(...xs) > 28, `${Math.min(...xs)}..${Math.max(...xs)}`);
 });
+test('landing in water: splash cue and a spreading ring; on land neither', () => {
+  const run = (code) => { const cues = [], map = { name: 'route1', code: () => code, tile: () => 0, _byId: new Map() }, w = new V2WorldFx({ map }, { audio: () => ({ sfx: (id) => cues.push(id) }) }); w.pr = { density: 1 }; w.land(100, 100, 1, 1); return { cues, rings: w.L.under.list.filter((p) => p.shape === 'ring').length }; };
+  const wet = run(3), dry = run(0); assert.ok(wet.cues.includes('land_water') && wet.rings >= 1); assert.ok(dry.cues.includes('land') && dry.rings === 0);
+});
+test('found items, prize money and shop doors have their own sound', () => {
+  assert.equal(logCues({ type: 'pickup', kind: 'item' })[0][0], 'pickup'); assert.equal(logCues({ type: 'pickup', kind: 'money' })[0][0], 'coin'); assert.equal(logCues({ type: 'pickup', kind: 'full' })[0][0], 'error'); assert.deepEqual(logCues({ type: 'pickup', kind: 'empty' }), []);
+  assert.equal(logCues({ type: 'prize', amount: 40 })[0][0], 'coin'); assert.deepEqual(logCues({ type: 'prize', amount: 0 }), []); assert.deepEqual(logCues({ type: 'step' }), []);
+  const G = (tile, o) => passageCue({ tile, ...o }); assert.equal(G('house_a|grass'), 'door'); assert.equal(G('door_mat|floor_wood'), 'door'); assert.equal(G('x_city_hotel|x_city_pave'), 'door'); assert.equal(G('|i_stairs_up_stone'), 'stairs'); assert.equal(G('stairs_up|floor_wood'), 'stairs'); assert.equal(G('|cave_stairs'), 'stairs'); assert.equal(G('cave_entrance|grass', { toCave: true }), 'warp'); assert.equal(G('|cave'), 'warp'); assert.equal(G('|water>sand_w1'), 'warp'); assert.equal(G('|wl_exit_navy', { warpKind: 'door' }), 'door');
+  assert.ok(isShopName('shop_int') && isShopName('shop_lanternport') && !isShopName('house_int_a'));
+});
+test('no silent cues: every sound the game asks for exists, and every sound in the bank is asked for somewhere', () => {
+  const files = fs.readdirSync(new URL('../src/', import.meta.url), { recursive: true }).map(String).filter((f) => f.endsWith('.js') && !/sfx_bank|audio[\\/]audio\.js|battle[\\/]engine\.js/.test(f)), src = files.map((f) => read('src/' + f.replaceAll('\\', '/'))).join('\n').replace(/^\s*\/\/.*$/gm, '').replace(/const PREWARM = .*/, '');
+  for (const m of src.matchAll(/\bsfx(?:\?\.)?\(\s*'(\w+)'\s*[,)]/g)) assert.ok(CUES[m[1]] || m[1] === 'kilu_cry', 'asked for but missing: ' + m[1]);
+  for (const id of Object.keys(CUES)) if (!/^(hit|cast|step)_|^cap_pulse\d$/.test(id) && !new RegExp("['\"`]" + id + "['\"`]").test(src)) assert.fail('never played: ' + id);
+});
 test('ambience particles match the place and thin out under reduced motion', () => {
-  const K = (o) => ambientFor(o).map((a) => a.kind); assert.deepEqual(K({ map: 'route1', flowers: 3 }), ['petal', 'leaf']); assert.deepEqual(K({ map: 'route1', phase: 'night' }), ['firefly']); assert.deepEqual(K({ map: 'frostspire' }), ['flake']); assert.deepEqual(K({ map: 'cindervale_caldera' }), ['ember']); assert.deepEqual(K({ map: 'house_1f' }), ['mote']); assert.deepEqual(K({ map: 'greystone_b1' }), ['glint']); assert.deepEqual(K({ map: 'route1', wet: true }), []);
+  const K = (o) => ambientFor(o).map((a) => a.kind); assert.deepEqual(K({ map: 'route1', flowers: 3 }), ['petal', 'leaf']); assert.deepEqual(K({ map: 'route1', phase: 'night' }), ['firefly']); assert.deepEqual(K({ map: 'frostspire' }), ['flake']); assert.deepEqual(K({ map: 'cindervale_caldera' }), ['ember']); assert.deepEqual(K({ map: 'house_1f' }), ['mote']); assert.deepEqual(K({ map: 'greystone_b1' }), ['glint']); assert.deepEqual(K({ map: 'shop_lanternport', place: { indoor: true } }), ['mote']); assert.deepEqual(K({ map: 'r9_cloudway', place: { snow: true } }), ['flake']); assert.deepEqual(K({ map: 'route1', wet: true }), []);
   assert.ok(ambientFor({ map: 'frostspire', reduced: true })[0].want < ambientFor({ map: 'frostspire' })[0].want / 2); assert.equal(tintFor('day'), null); assert.match(tintFor('night')('#ffffff'), /^rgb\(/);
 });
 test('settings: reduced motion, reduce flashing and screen shake each switch off their effect', () => {

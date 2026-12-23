@@ -43,6 +43,22 @@ export function battleCues(name, o = {}) {
 /** Jingles that should have the music step back: cue -> hold ms. */
 export const DUCK_FOR = { victory: 3200, defeat: 2600, levelup: 1900, heal: 2600, badge: 3600, evolve_done: 3200, catch: 2000 };
 
+/** World event (scene.log entry) -> cues, for moments that had no sound of their own. */
+export function logCues(e = {}) {
+  if (e.type === 'pickup') return e.kind === 'money' ? [['coin', {}]] : e.kind === 'item' || e.kind === 'key' ? [['pickup', {}]] : e.kind === 'full' ? [['error', {}]] : [];
+  if (e.type === 'prize' && e.amount > 0) return [['coin', {}]];
+  return [];
+}
+/** Shops and other interiors with a door chime. */
+export const isShopName = (n = '') => /^(shop|mart)_/.test(n);
+
+/** Every walk-in warp runs as a 'door'; the tile you stand on says what it really is. tile: 'decoration|ground' names. -> cue id */
+export function passageCue({ tile = '', warpKind = '', toCave = false } = {}) {
+  if (/stairs/.test(warpKind + tile)) return 'stairs';
+  if (/cave_entrance/.test(tile) || /^\|(cave|water|sand|grass|path|trail|snow)/.test(tile) || (toCave && !/door|mat/.test(tile))) return 'warp'; // open air: a cave mouth, a beach, a gap in the trees
+  return 'door';
+}
+
 /** Real-time battle (src/rtb/view.js) event -> cues. */
 export function rtbCues(e = {}) {
   const pan = panOf(e.who?.side === 'foe' ? 'p2' : e.who?.side === 'ally' ? 'p1' : ''), one = (id, x) => [[id, { pan, ...x }]];

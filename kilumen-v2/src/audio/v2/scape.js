@@ -3,7 +3,7 @@
 export const TERRAINS = ['grass', 'path', 'wood', 'bridge', 'stone', 'metal', 'carpet', 'sand', 'snow', 'mud', 'water', 'ice'];
 const GROUND = [
   [/snow/, 'snow'], [/(^|_)ice(?!hall)/, 'ice'], [/flood/, 'water'], [/mud|bog|moss|swamp/, 'mud'], [/sand/, 'sand'], [/carpet|rug/, 'carpet'],
-  [/metal|rail_track/, 'metal'], [/floor_(oak|pine|drift|ash|parquet|wood)|station_floor|deck|plank/, 'wood'],
+  [/metal|rail_track|wl_(grate|strip)/, 'metal'], [/floor_(oak|pine|drift|ash|parquet|wood)|station_floor|deck|plank|club_(stage|dance)/, 'wood'],
   [/floor|cave|city|pave|plaza|brick|asphalt|road|platform|stone|tile|marble|dais|dash_track/, 'stone'], [/path|trail|dirt|track/, 'path'], [/grass/, 'grass'], [/water|deep/, 'water'],
 ];
 /** Footstep terrain for a cell. ground / deco: tile names (or ''); env: { indoor, water (standing in / riding on water) }. */
@@ -21,27 +21,39 @@ export function terrainOf(ground = '', deco = '', env = {}) {
 export function terrainAt(scene, x, y) {
   const m = scene?.map; if (!m) return 'grass';
   const nm = (l) => { try { return m._byId?.get(m.tile(l, x, y))?.name || scene.tilesetIndex?.byId.get(m.tile(l, x, y))?.name || ''; } catch { return ''; } };
-  const c = m.code?.(x, y);
-  return terrainOf(nm('ground'), nm('decoration'), { indoor: isIndoorName(m.name), water: c === 3 || c === 11 });
+  const c = m.code?.(x, y), t = terrainOf(nm('ground'), nm('decoration'), { indoor: placeOf(m).indoor, water: c === 3 || c === 11 });
+  return t === 'mud' && HOT.test(m.name) ? 'path' : t; // the volcano towns use the mud tiles as dry baked earth: no squelch
 }
 const INDOOR = /_int$|^(house_|greystone|home_|heal_|lab_|rt_|mart_|station_|hall_|fin_past_wlab_)/, CAVE = /greystone|cave|grotto|seam|icefall|b1$/; // same rule as overworld/clock.js INDOOR_OR_CAVE
 export const isIndoorName = (n = '') => INDOOR.test(n);
 export const isCaveName = (n = '') => CAVE.test(n);
+const INNER = /(^|_)i?wall_|floor|^wl_|club_/, SNOWY = /snow|(^|_)ice(?!hall)/;
+const places = new WeakMap();
+/** What kind of place a loaded map is: { indoor, cave, snow }. The name rule misses ~26 rooms (town shops, arena rooms, lighthouse and
+ *  lab floors) and the r9 snowfields, so the ground tiles decide: interiors are 84-100% floor + wall tiles, everything else under 10%. */
+export function placeOf(map) {
+  if (!map) return { indoor: false, cave: false, snow: false };
+  let p = places.get(map); if (p) return p;
+  const n = map.name || '', cave = isCaveName(n), rows = map.layers?.ground || []; let all = 0, inner = 0, snow = 0;
+  for (const r of rows) for (const id of r) { const t = id && map._byId?.get(id)?.name; if (!t) continue; all++; if (INNER.test(t) && !/^cave/.test(t)) inner++; if (SNOWY.test(t)) snow++; }
+  p = { cave, indoor: !cave && (isIndoorName(n) || inner > all * 0.5), snow: snow > all * 0.3 };
+  if (all) places.set(map, p); return p; // no tiles yet (map still loading): ask again next time
+}
 const COAST = /tidewater|gullhaven|coast|saltmere|lanternport|harbour|seaport|lagoon/, SNOW = /frost|snow|summit|skylift|switchback|icefall|alp/, MARSH = /mirefen|swamp|marsh/, HOT = /caldera|cinder/;
 
 /**
- * Soundscape for the moment. env: { map, phase, weather, water 0..1 (share of water cells near the player), trees 0..1, busy (battle up) }
+ * Soundscape for the moment. env: { map, place (placeOf, optional), phase, weather, water 0..1 (share of water cells near the player), trees 0..1, busy (battle up) }
  * -> { beds: { id: gain 0..1 }, life: [[cue, chance per second], ...], space: 'outdoor' | 'room' | 'cave' | 'hall' }
  */
-export function soundscapeFor({ map = '', phase = 'day', weather = 'fair', water = 0, trees = 0, busy = false } = {}) {
-  const beds = {}, life = [], cave = isCaveName(map), indoor = !cave && isIndoorName(map), night = phase === 'night' || phase === 'dusk', wet = weather === 'rain' || weather === 'storm';
+export function soundscapeFor({ map = '', place = null, phase = 'day', weather = 'fair', water = 0, trees = 0, busy = false } = {}) {
+  const beds = {}, life = [], cave = place?.cave ?? isCaveName(map), indoor = place?.indoor ?? (!cave && isIndoorName(map)), night = phase === 'night' || phase === 'dusk', wet = weather === 'rain' || weather === 'storm';
   if (busy) return { beds: indoor || cave ? {} : { wind: 0.35, ...(wet ? { rain: 0.7 } : {}) }, life, space: cave ? 'cave' : 'outdoor' };
   if (cave) {
     beds.cave = 1; if (water > 0.03) beds.water = Math.min(0.7, water * 3); life.push(['drip', 0.28]);
     return { beds, life, space: 'cave' };
   }
   if (indoor) { beds.room = 1; if (wet) beds.rain = 0.22; return { beds, life, space: /hall|arena|stadium|station/.test(map) ? 'hall' : 'room' }; }
-  const coast = COAST.test(map), snow = SNOW.test(map), marsh = MARSH.test(map), hot = HOT.test(map);
+  const coast = COAST.test(map), snow = place?.snow || SNOW.test(map), marsh = MARSH.test(map), hot = HOT.test(map);
   beds.wind = snow ? 1 : coast ? 0.7 : 0.45;
   if (!snow && !hot) beds.leaves = Math.min(1, 0.25 + trees * 2.2);
   if (coast) beds.surf = Math.min(1, 0.35 + water * 1.6); else if (water > 0.02) beds.water = Math.min(1, 0.25 + water * 2.5);

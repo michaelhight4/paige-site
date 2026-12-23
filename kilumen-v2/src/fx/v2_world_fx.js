@@ -2,7 +2,7 @@
 // Wraps scene.life's tick / under / over / top, so the renderer, tiles and layouts stay untouched.
 import { Particles } from './v2_particles.js?v=v0.2.115-alpha';
 import { fxPrefs } from './v2_settings.js?v=v0.2.115-alpha';
-import { terrainAt, isIndoorName, isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
+import { terrainAt, placeOf, isIndoorName, isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
 const TILE = 64, DT = 1 / 60;
 export const STRIDE = { walk: 64, run: 96, bike: 72 }; // px travelled per footfall / wheel tick
 const D = (pal, o) => ({ shape: 'px', pal, sp: [40, 110], ang: [-172, -8], drag: 5, life: [0.3, 0.5], size: [3, 5], box: [22, 4], n: 5, ...o });
@@ -16,12 +16,12 @@ const DUSTY = D(['#6a6478', '#b8b0b8', '#e8e0dc'], { n: 3 }); // hard floors: on
 const RING = { shape: 'ring', pal: ['#4692ce', '#a8e0f0', '#e8faff'], n: 1, r: [4, 20], life: 0.6, size: 2, flat: 0.45 };
 
 /** Ambient recipe for a place. -> [{ kind, want (count at 960x540), layer }] ; pure, node-testable. */
-export function ambientFor({ map = '', phase = 'day', wet = false, reduced = false, flowers = 0 } = {}) {
-  const out = [], night = phase === 'night' || phase === 'dusk', cave = isCaveName(map);
+export function ambientFor({ map = '', place = null, phase = 'day', wet = false, reduced = false, flowers = 0 } = {}) {
+  const out = [], night = phase === 'night' || phase === 'dusk', cave = place?.cave ?? isCaveName(map);
   const add = (kind, want, layer) => out.push({ kind, want: Math.max(1, Math.round(want * (reduced ? 0.3 : 1))), layer: { kind, ...layer } });
   if (cave) { add('glint', 10, 'top'); return out; }
-  if (isIndoorName(map)) { if (!night) add('mote', 14, 'over'); return out; }
-  if (/frost|snow|summit|skylift|switchback|icefall|alp/.test(map)) { add('flake', 46, 'over'); return out; }
+  if (place?.indoor ?? isIndoorName(map)) { if (!night) add('mote', 14, 'over'); return out; }
+  if (place?.snow || /frost|snow|summit|skylift|switchback|icefall|alp/.test(map)) { add('flake', 46, 'over'); return out; }
   if (/caldera|cinder/.test(map)) { add('ember', 22, 'top'); return out; }
   if (wet) return out;
   if (/mirefen|swamp|marsh/.test(map)) add('spore', 18, 'over');
@@ -83,7 +83,8 @@ export class V2WorldFx {
   }
   land(x, y, tx, ty) {
     const t = terrainAt(this.scene, tx, ty), wet = t === 'water'; this.stats.lands++; this.cue(wet ? 'land_water' : 'land'); if (!wet) this.cue('step_' + t, { gain: 0.8, delay: 0.02 });
-    const l = STEP_FX[t] || DUSTY; for (const a of [[165, 205], [-25, 15]]) this.puff(x, y, { ...l, n: 8, ang: a, sp: [150, 300], box: [28, 4], life: [0.35, 0.55], g: wet ? 320 : 0 }, 1); this.puff(x, y, { ...l, n: 5, sp: [60, 140] }, 1, 'over'); if (t === 'grass') for (const a of [[165, 200], [-20, 15]]) this.puff(x, y, { ...DUSTY, pal: ['#64462e', '#c49a64', '#e8d0a0'], n: 8, ang: a, sp: [170, 340], size: [4, 7], life: [0.35, 0.55] }, 1, 'over'); // above tall grass, or the blades hide it if (wet) { this.L.under.emit(x, y, { ...RING, r: [6, 34] }, { tint: this.tint }); }
+    const l = STEP_FX[t] || DUSTY; for (const a of [[165, 205], [-25, 15]]) this.puff(x, y, { ...l, n: 8, ang: a, sp: [150, 300], box: [28, 4], life: [0.35, 0.55], g: wet ? 320 : 0 }, 1); this.puff(x, y, { ...l, n: 5, sp: [60, 140] }, 1, 'over'); if (t === 'grass') for (const a of [[165, 200], [-20, 15]]) this.puff(x, y, { ...DUSTY, pal: ['#64462e', '#c49a64', '#e8d0a0'], n: 8, ang: a, sp: [170, 340], size: [4, 7], life: [0.35, 0.55] }, 1, 'over'); // above tall grass, or the blades hide it
+    if (wet) { this.L.under.emit(x, y, { ...RING, r: [6, 34] }, { tint: this.tint }); }
   }
   /** Other walkers: visible dust and a very quiet rustle near you. */
   people() {
@@ -93,14 +94,14 @@ export class V2WorldFx {
   }
   ambient() {
     const s = this.scene, v = this.view(), r = this.L.over.r, life = s.life, area = Math.min(2.2, (v.w * v.h) / (960 * 540)), key = `${s.map.name}|${s.phase}|${life.wet}|${this.pr.reduced}`;
-    if (key !== this._ak) { this._ak = key; this.amb = ambientFor({ map: s.map.name, phase: s.phase, wet: life.wet, reduced: this.pr.reduced, flowers: life.flowerCells?.length || 0 });
+    if (key !== this._ak) { this._ak = key; this.amb = ambientFor({ map: s.map.name, place: placeOf(s.map), phase: s.phase, wet: life.wet, reduced: this.pr.reduced, flowers: life.flowerCells?.length || 0 });
       const keep = new Set(this.amb.map((a) => a.kind)); for (const k in this.L) for (const q of this.L[k].list) if (q.kind && !keep.has(q.kind)) q.life = Math.min(q.life, q.t + 0.8); } // day petals fade when night falls
     for (const a of this.amb) { const K = LOOK[a.kind], P = this.L[K.layer], have = P.list.reduce((n, q) => n + (q.kind === a.kind ? 1 : 0), 0), first = this._seen !== key; if (have >= a.want * area) continue;
       for (let i = first ? Math.round(a.want * area) : 1; i > 0; i--) { const calm = this.pr.reduced ? 0.4 : 1, side = K.edge && !first && r() < 0.5; const lf = K.life[0] + r() * (K.life[1] - K.life[0]);
         P.add({ kind: a.kind, shape: K.shape, pal: this.tint && K.layer !== 'top' ? K.pal.map(this.tint) : K.pal, x: side ? v.x - 10 : v.x + r() * v.w, y: side ? v.y + r() * v.h : K.edge && !first ? v.y - 10 : v.y + r() * v.h, vx: K.v[0] * calm * (0.7 + r() * 0.6), vy: K.v[1] * calm * (0.7 + r() * 0.6), life: lf, t: first ? -0 : 0, size: Array.isArray(K.size) ? K.size[0] + Math.round(r() * (K.size[1] - K.size[0])) : K.size || 1, sway: (K.sway || 0) * calm, swayHz: K.hz || 1, spin: this.pr.reduced ? 0 : K.spin || 0, frame: Math.floor(r() * 4), alpha: K.alpha }); } }
     this._seen = key;
     if (s.tick % 30 === 0) { this.water = []; const m = s.map, x0 = Math.max(0, Math.floor(v.x / TILE)), y0 = Math.max(0, Math.floor(v.y / TILE)); for (let y = y0; y < Math.min(m.height, y0 + v.h / TILE + 1); y++) for (let x = x0; x < Math.min(m.width, x0 + v.w / TILE + 1); x++) { const c = m.code(x, y); if (c === 3 || c === 11) this.water.push([x, y]); } }
-    if (this.water.length && !isIndoorName(s.map.name) && r() < Math.min(0.5, this.water.length * (life.wet ? 0.012 : 0.0022)) * this.pr.density) { const [x, y] = this.water[Math.floor(r() * this.water.length)], X = x * TILE + 14 + r() * 36, Y = y * TILE + 14 + r() * 36; if (life.wet || r() < 0.45) this.L.under.emit(X, Y, { ...RING, r: [2, life.wet ? 9 : 14], size: 1, life: 0.8 }, { tint: this.tint }); else this.L.under.emit(X, Y, { shape: 'spark', pal: ['#4692ce', '#c8f0ff', '#ffffff'], n: 1, life: 0.6, spin: 4, size: 2 }, { tint: this.tint }); }
+    if (this.water.length && !placeOf(s.map).indoor && r() < Math.min(0.5, this.water.length * (life.wet ? 0.012 : 0.0022)) * this.pr.density) { const [x, y] = this.water[Math.floor(r() * this.water.length)], X = x * TILE + 14 + r() * 36, Y = y * TILE + 14 + r() * 36; if (life.wet || r() < 0.45) this.L.under.emit(X, Y, { ...RING, r: [2, life.wet ? 9 : 14], size: 1, life: 0.8 }, { tint: this.tint }); else this.L.under.emit(X, Y, { shape: 'spark', pal: ['#4692ce', '#c8f0ff', '#ffffff'], n: 1, life: 0.6, spin: 4, size: 2 }, { tint: this.tint }); }
     if (life.wet && life.outdoor && r() < 0.9 * this.pr.density) this.L.under.emit(v.x + r() * v.w, v.y + r() * v.h, { shape: 'px', pal: ['#6a8cc0', '#b8d0ec', '#e8f4ff'], n: 3, sp: [16, 34], ang: [-150, -30], g: 160, life: 0.22, size: 2 }, { tint: this.tint });
   }
   draw(k, ctx, v) { const P = this.L[k]; if (P.count) P.draw(ctx, { z: v.zoom, ox: v.cam.x, oy: v.cam.y, w: ctx.canvas.width / v.zoom, h: ctx.canvas.height / v.zoom }); }

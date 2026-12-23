@@ -22,7 +22,7 @@
 import { isIndoor } from '../overworld/clock.js?v=v0.2.115-alpha';
 import { V2Engine } from './v2/engine.js?v=v0.2.115-alpha';
 import { v2SourceFor } from './v2/songs.js?v=v0.2.115-alpha';
-import { soundscapeFor, surroundings } from './v2/scape.js?v=v0.2.115-alpha';
+import { placeOf, soundscapeFor, surroundings } from './v2/scape.js?v=v0.2.115-alpha';
 
 export const V2_AUDIO = { on: true };
 
@@ -83,19 +83,20 @@ export const SFX_USES = {
 
 const DAY = new Set(['dawn', 'day']);
 /** Music track id for a scene state. */
-export function trackFor({ map, zone, phase } = {}) {
+export function trackFor({ map, zone, phase, place = null } = {}) { // place: scape.js placeOf(map)
   if (!map) return null;
   const tod = DAY.has(phase) ? 'day' : 'night';
   if (/^heal_/.test(map)) return 'heal_centre';
-  if (/^greystone/.test(map)) return 'cave';
+  if (/^greystone/.test(map) || place?.cave) return 'cave';
+  if (/_hall_int$|_arena(_|$)|_stadium_int$/.test(map)) return 'hall';
   if (/^(home_|house_)/.test(map)) return 'home';
-  if (isIndoor(map)) return 'interior';
+  if (isIndoor(map) || place?.indoor) return 'interior';
   return `${zone || 'route'}.${tod}`;
 }
 
 /** Every track a built map can ask for, plus the zones with no maps yet (from world_layout zones). */
 export function musicTrackIds(layout) {
-  const ids = new Set(['home', 'interior', 'heal_centre', 'cave', 'route.day', 'route.night']);
+  const ids = new Set(['home', 'interior', 'hall', 'heal_centre', 'cave', 'route.day', 'route.night']);
   for (const z of layout?.zones || []) for (const tod of ['day', 'night']) ids.add(`${z.id}.${tod}`);
   return [...ids];
 }
@@ -296,7 +297,7 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
   function scape(scene, busy) {
     if (!st.v2 || !scene?.map) return;
     const key = `${scene.map.name}|${scene.player?.x >> 1}|${scene.player?.y >> 1}`; if (key !== near.key) near = { key, ...surroundings(scene) };
-    const s = soundscapeFor({ map: scene.map.name, phase: scene.phase, weather: scene.life?.weather, water: near.water, trees: near.trees, busy });
+    const s = soundscapeFor({ map: scene.map.name, place: placeOf(scene.map), phase: scene.phase, weather: scene.life?.weather, water: near.water, trees: near.trees, busy });
     st.v2.setBeds(s.beds); st.v2.setSpace(s.space);
     const now = Date.now(), dt = Math.min(2, (now - lifeAt) / 1000); lifeAt = now;
     if (!settings.muted && settings.ambience > 0 && !doc.hidden && scene.life?.settings?.life !== false) for (const [cue, p] of s.life) if (Math.random() < p * dt) st.v2.play(cue, { pan: Math.random() * 1.6 - 0.8, gain: 0.55 + Math.random() * 0.45, delay: Math.random() * 0.4 });
@@ -364,7 +365,7 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
         if (DRAFT_AUDIO.music && DRAFT_MUSIC.battle && doc.querySelector?.('.ui-battle, .rtb-hud')) { scape(scene, true); return api.music('battle'); }
         scape(scene, false);
         if (st.v2 && globalThis.kilumen?.ui?.top?.scr === 'title') return api.music('brookhollow.day'); // V2: the title screen has music (V1 was silent)
-        if (!scene.fade) api.music(trackFor({ map: scene.map?.name, zone: scene.zone?.(), phase: scene.phase }));
+        if (!scene.fade) api.music(trackFor({ map: scene.map?.name, zone: scene.zone?.(), phase: scene.phase, place: placeOf(scene.map) }));
       } catch { /* scene loading */ } };
       tick(); st.followTimer = setInterval(tick, everyMs);
     },

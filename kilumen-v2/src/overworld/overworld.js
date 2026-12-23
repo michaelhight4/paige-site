@@ -626,7 +626,7 @@ export class Overworld {
   // ---- warps --------------------------------------------------------------------------------
   startWarp(spawn, kind) {
     if (this.fade) return;
-    if (kind === 'door') this.audio?.sfx('door');
+    if (kind === 'door') this.audio?.sfx(this.fx2?.passage?.(spawn) || 'door'); // V2: stairs and cave mouths are not doors (src/fx)
     this.player.locked = true;
     this.fade = { phase: 'out', t: 0, spawn, kind };
     this.log.push({ tick: this.tick, type: 'warpStart', kind, from: this.map.name });
