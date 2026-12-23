@@ -73,3 +73,9 @@ body .bdg-h { align-self: flex-start; width: max-content; padding: 2px 14px; bor
 body .fx-team { padding: 7px; margin: -7px; }
 /* Storage: portraits at the art's own size on tall screens */
 @media (min-height: 1000px) { .st-mate .st-ico { width: 64px; height: 64px; } }
+
+/* battle: a deck behind the message and command row, full width. The picture ends at its top edge (hud_layout.js `floor`), so
+   creatures always stand on their painted pads without zooming the picture */
+.ui-battle[data-scr="battle"] .b-bottom { isolation: isolate; }
+.ui-battle[data-scr="battle"] .b-bottom::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--ui-inset-left, 4vw)); right: calc(-1 * var(--ui-inset-right, 4vw)); top: -14px; bottom: calc(-1 * var(--ui-inset-bottom, 4vh));
+  border-top: 4px solid var(--outline); background: radial-gradient(circle, rgba(255, 255, 255, .05) 3px, transparent 3.5px) 0 0 / 24px 24px, linear-gradient(#4a3a6e, #2b2145); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .14); }

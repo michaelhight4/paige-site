@@ -9,6 +9,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const GAME = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const SITE = path.resolve(GAME, '..');
+/** Window sizes to check. Default: the two shot sizes. KV2_SIZES=all is every size the vault names; or a list such as 1366x768,2560x1440. */
+export const SIZES = (process.env.KV2_SIZES === 'all' ? '1280x720,1280x800,1366x768,1920x1080,2560x1440' : process.env.KV2_SIZES || '1280x800,1920x1080').split(',').map((s) => s.split('x').map(Number));
+/** File tag of a size: its width, plus the height for 1280x720 (1280 alone is 1280x800). */
+export const tag = ([w, h]) => (w === 1280 && h !== 800 ? `${w}x${h}` : `${w}`);
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = { html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/manifest+json', png: 'image/png', webp: 'image/webp', jpg: 'image/jpeg', gif: 'image/gif', svg: 'image/svg+xml', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav', ico: 'image/x-icon', woff2: 'font/woff2' };
 

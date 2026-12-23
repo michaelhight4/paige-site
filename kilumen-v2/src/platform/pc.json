@@ -142,7 +142,7 @@
    "hud-edge": "16px",
    "banner-font": "1.15em",
    "banner-max": "40vw",
-   "b-plate-w": "clamp(320px, 26vw, 460px)",
+   "b-plate-w": "clamp(333px, 24vw, 700px)",
    "b-bottom-h": "24%"
   },
   "spriteScale": [
@@ -157,6 +157,18 @@
    {
     "minHeight": 1000,
     "scale": 3
+   },
+   {
+    "minHeight": 1340,
+    "scale": 4
+   },
+   {
+    "minHeight": 1700,
+    "scale": 5
+   },
+   {
+    "minHeight": 2020,
+    "scale": 6
    }
   ],
   "menuKeys": [
