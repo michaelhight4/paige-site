@@ -9,7 +9,9 @@ Deno.serve(async (req) => {
     await requireAdmin(req);
     const body = await req.json();
     const kind = String(body.kind || "");
-    const jobs = await sb(`pw_jobs?id=eq.${body.job_id}`);
+    const jobId = encodeURIComponent(String(body.job_id || ""));
+    if (!jobId) return json({ error: "job_id required" }, 400);
+    const jobs = await sb(`pw_jobs?id=eq.${jobId}`);
     const job = jobs?.[0];
     if (!job) return json({ error: "job not found" }, 404);
     const secret = env("PW_STRIPE_SECRET_KEY") || env("STRIPE_SECRET_KEY");
@@ -33,7 +35,7 @@ Deno.serve(async (req) => {
       }
       const nextPaid = Math.max(0, Number(job.amount_paid_cents || 0) - amount);
       const total = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
-      await sb(`pw_jobs?id=eq.${job.id}`, { method: "PATCH", body: JSON.stringify({
+      await sb(`pw_jobs?id=eq.${encodeURIComponent(job.id)}`, { method: "PATCH", body: JSON.stringify({
         amount_paid_cents: nextPaid,
         balance_due_cents: Math.max(0, total - nextPaid),
         deposit_status: nextPaid === 0 && job.deposit_status === "paid" ? "refunded" : job.deposit_status,
@@ -48,8 +50,16 @@ Deno.serve(async (req) => {
     if (kind === "refund") {
       if (!job.stripe_payment_intent_id) return json({ error: "no payment to refund" }, 400);
       const refund = await stripe(secret, "refunds", { payment_intent: job.stripe_payment_intent_id });
-      await sb(`pw_jobs?id=eq.${job.id}`, { method: "PATCH", body: JSON.stringify({ deposit_status: "refunded", updated_at: new Date().toISOString() }) });
-      await sb("pw_charge_log", { method: "POST", body: JSON.stringify({ job_id: job.id, kind, amount_cents: 0, stripe_payment_intent_id: refund.id, status: refund.status }) });
+      const depCents = Number(job.deposit_amount_cents || 0);
+      const nextPaid = Math.max(0, Number(job.amount_paid_cents || 0) - depCents);
+      const total = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
+      await sb(`pw_jobs?id=eq.${encodeURIComponent(job.id)}`, { method: "PATCH", body: JSON.stringify({
+        deposit_status: "refunded",
+        amount_paid_cents: nextPaid,
+        balance_due_cents: Math.max(0, total - nextPaid),
+        updated_at: new Date().toISOString(),
+      }) });
+      await sb("pw_charge_log", { method: "POST", body: JSON.stringify({ job_id: job.id, kind, amount_cents: depCents, stripe_payment_intent_id: refund.id, status: refund.status }) });
       return json({ ok: true, refund });
     }
 
@@ -67,17 +77,21 @@ Deno.serve(async (req) => {
       "metadata[job_id]": job.id,
       "metadata[kind]": kind,
     });
+    const now = new Date().toISOString();
     const paid = (job.amount_paid_cents || 0) + (pi.status === "succeeded" ? amount : 0);
     const total = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
     const patch: Record<string, unknown> = {
       amount_paid_cents: paid,
       balance_due_cents: Math.max(0, total - paid),
       stripe_payment_intent_id: pi.id,
-      updated_at: new Date().toISOString(),
+      updated_at: now,
     };
     if (kind === "deposit" || kind === "noshow") patch.deposit_status = pi.status === "succeeded" ? "paid" : job.deposit_status;
-    if (total > 0 && paid >= total) patch.status = "paid";
-    await sb(`pw_jobs?id=eq.${job.id}`, { method: "PATCH", body: JSON.stringify(patch) });
+    if (total > 0 && paid >= total) {
+      patch.status = "paid";
+      patch.completed_at = job.completed_at || now;
+    }
+    await sb(`pw_jobs?id=eq.${encodeURIComponent(job.id)}`, { method: "PATCH", body: JSON.stringify(patch) });
     await sb("pw_charge_log", { method: "POST", body: JSON.stringify({ job_id: job.id, kind, amount_cents: amount, stripe_payment_intent_id: pi.id, status: pi.status }) });
     return json({ ok: true, payment_intent: pi.id, status: pi.status, amount_paid_cents: paid });
   } catch (e) {

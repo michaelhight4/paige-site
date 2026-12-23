@@ -787,3 +787,131 @@ export function mileageYearCsv(trips, homeAddress) {
   }
   return rows.map((r) => r.map(csvEscape).join(',')).join('\n');
 }
+
+export const DEFAULT_ADMIN_ACCOUNTS = [
+  { id: 'gary', display_name: 'Gary', role: 'owner', email: 'Waterworksgulfcoast@gmail.com', phone: '228-383-7645', color: '#fde047', active: true },
+  { id: 'kevin', display_name: 'Kevin', role: 'tech', email: '', phone: '', color: '#38bdf8', active: true },
+];
+
+export function isCustomerReturning(job, allJobs) {
+  if (!job) return false;
+  const phone = normalizePhone(job.req_phone);
+  const addr = normalizeAddress(job.req_address);
+  return (allJobs || []).some((other) => {
+    if (!other || other.id === job.id) return false;
+    const completed = other.status === 'paid' || !!other.completed_at;
+    if (!completed) return false;
+    if (job.client_id && other.client_id && job.client_id === other.client_id) return true;
+    if (job.service_id && other.service_id && job.service_id === other.service_id) return true;
+    if (phone && normalizePhone(other.req_phone) === phone) return true;
+    if (addr && normalizeAddress(other.req_address) === addr) return true;
+    return false;
+  });
+}
+
+function rollupBucket(id, name, role, color, active) {
+  return {
+    id,
+    display_name: name,
+    role,
+    color,
+    active,
+    quotesCount: 0,
+    scheduledCount: 0,
+    completedCount: 0,
+    todayCount: 0,
+    pendingDepositsCount: 0,
+    unpaidBalance: 0,
+    grossRevenue: 0,
+    fuelCost: 0,
+    chemCost: 0,
+    stripeFees: 0,
+    totalCosts: 0,
+    netProfit: 0,
+    marginPct: 0,
+  };
+}
+
+export function overviewRollup({ jobs, clients, accounts, settings, chemicals, usage, rates, today = todayCT() } = {}) {
+  const s = { ...DEFAULT_SETTINGS, ...(settings || {}) };
+  const r = rates && rates.length ? rates : DEFAULT_RATES;
+  const ch = chemicals && chemicals.length ? chemicals : DEFAULT_CHEMICALS;
+  const us = usage && usage.length ? usage : DEFAULT_USAGE;
+  const clientById = new Map((clients || []).map((c) => [c.id, c]));
+  const acctList = (accounts && accounts.length ? accounts : DEFAULT_ADMIN_ACCOUNTS);
+  const buckets = new Map();
+  for (const a of acctList) {
+    buckets.set(a.id, rollupBucket(a.id, a.display_name, a.role || 'tech', a.color || '#38bdf8', a.active !== false));
+  }
+  const unassigned = rollupBucket('unassigned', 'Unassigned', 'queue', '#94a3b8', true);
+  const combined = rollupBucket('all', 'Company Combined', 'company', '#fde047', true);
+
+  const addTo = (bucket, job, rev, costObj, dueDollars, isToday, isPendingDep) => {
+    if (job.status === 'pending_review') bucket.quotesCount += 1;
+    if (job.status === 'scheduled' || job.status === 'customer_contact') bucket.scheduledCount += 1;
+    if (job.status === 'paid' || !!job.completed_at) bucket.completedCount += 1;
+    if (isToday) bucket.todayCount += 1;
+    if (isPendingDep) bucket.pendingDepositsCount += 1;
+    if (dueDollars > 0 && !['cancelled', 'services_declined'].includes(job.status)) {
+      bucket.unpaidBalance = money(bucket.unpaidBalance + dueDollars);
+    }
+    if (!['cancelled', 'services_declined'].includes(job.status)) {
+      bucket.grossRevenue = money(bucket.grossRevenue + rev);
+      bucket.fuelCost = money(bucket.fuelCost + costObj.projected_fuel_cost);
+      bucket.chemCost = money(bucket.chemCost + costObj.projected_chem_cost);
+      bucket.stripeFees = money(bucket.stripeFees + costObj.projected_stripe_fee);
+      bucket.totalCosts = money(bucket.totalCosts + costObj.projected_total_cost);
+      bucket.netProfit = money(bucket.grossRevenue - bucket.totalCosts);
+      bucket.marginPct = bucket.grossRevenue > 0 ? money((bucket.netProfit / bucket.grossRevenue) * 100) : 0;
+    }
+  };
+
+  for (const job of jobs || []) {
+    const client = job.client_id ? clientById.get(job.client_id) : null;
+    const surfaces = SURFACES.map((surface_type) => {
+      const cSurf = (client?.surfaces || []).find((x) => x.surface_type === surface_type) || {};
+      const req = (job.req_services || []).find((x) => x.surface_type === surface_type) || {};
+      return {
+        surface_type,
+        sq_ft: req.sq_ft != null && req.sq_ft !== '' ? Number(req.sq_ft) : Number(cSurf.sq_ft || (surface_type === 'pad' ? 500 : 1600)),
+        pressure_wash: req.pressure_wash != null ? !!req.pressure_wash : !!cSurf.pressure_wash,
+        soft_wash: req.soft_wash != null ? !!req.soft_wash : !!cSurf.soft_wash,
+        grime_level: req.grime_level || cSurf.grime_level || cSurf.default_grime || 'mild',
+        override_pressure: req.override_pressure ?? cSurf.override_pressure ?? '',
+        override_soft: req.override_soft ?? cSurf.override_soft ?? '',
+      };
+    });
+    const q = quoteLines(surfaces, r, s.minimum_charge);
+    const rev = job.status === 'paid'
+      ? Math.max(jobCollectedDollars(job), jobTotalDollars(job))
+      : (jobTotalDollars(job) || q.total);
+    const trip = jobTripMiles(job, client, s);
+    const costObj = costAnalysis({
+      lines: q.lines,
+      revenue: rev,
+      roundTripMiles: trip.miles,
+      settings: s,
+      chemicals: ch,
+      usage: us,
+      pay_in_cash: !!job.pay_in_cash,
+    });
+    const dueDollars = money(jobBalanceDueCents(job) / 100);
+    const date = jobServiceDate(job);
+    const isToday = date === today && !['cancelled', 'services_declined'].includes(job.status);
+    const isPendingDep = ['pending', 'card_on_file'].includes(job.deposit_status) && !['cancelled', 'services_declined', 'paid'].includes(job.status);
+
+    addTo(combined, job, rev, costObj, dueDollars, isToday, isPendingDep);
+    const targetId = job.assigned_admin_id;
+    let target = targetId && buckets.has(targetId) ? buckets.get(targetId) : null;
+    if (!target && targetId) {
+      target = rollupBucket(targetId, job.assigned_admin_name || targetId, 'tech', '#94a3b8', false);
+      buckets.set(targetId, target);
+    }
+    addTo(target || unassigned, job, rev, costObj, dueDollars, isToday, isPendingDep);
+  }
+
+  return {
+    combined,
+    people: [...buckets.values(), unassigned],
+  };
+}

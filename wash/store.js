@@ -1,7 +1,7 @@
 // Local/demo store + optional Supabase/Edge Function bridge.
 // Demo mode keeps the full quote, ledger, map, and card-on-file UI usable before Stripe/Supabase are wired.
 import {
-  DEFAULT_SETTINGS, DEFAULT_RATES, DEFAULT_CHEMICALS, DEFAULT_USAGE,
+  DEFAULT_SETTINGS, DEFAULT_RATES, DEFAULT_CHEMICALS, DEFAULT_USAGE, DEFAULT_ADMIN_ACCOUNTS,
   normalizeAddress, normalizePhone, last4, newServiceId, todayCT, quoteLines, costAnalysis, roundTripMiles, canEditUpcomingJob,
 } from './quote-math.js';
 import { FUNCTIONS_BASE, SUPABASE_PUBLISHABLE_KEY, SUPABASE_URL, STRIPE_PUBLISHABLE_KEY } from './config.js';
@@ -73,25 +73,41 @@ function seed() {
   jobs[0].quoted_total = 612;
   jobs[0].amount_paid_cents = 61200;
   jobs[0].receipt_number = 'WW-2026-AVA001';
+  jobs[0].completed_at = '2026-11-15T16:30:00-06:00';
+  jobs[0].assigned_admin_id = 'gary';
+  jobs[0].assigned_admin_name = 'Gary';
   jobs[1].property_intel = null;
+  jobs[1].quoted_total = 285;
+  jobs[1].assigned_admin_id = 'kevin';
+  jobs[1].assigned_admin_name = 'Kevin';
   jobs[2].property_intel = null;
+  jobs[2].assigned_admin_id = null;
+  jobs[2].assigned_admin_name = null;
   const july = demoJob(clients[0], '2027-07-17', 'scheduled', [{ surface_type: 'pad', pressure_wash: true }, { surface_type: 'home', pressure_wash: true }, { surface_type: 'roof', soft_wash: true }], 0, 'not_required');
   july.quoted_total = 498.75;
   july.req_notes = 'Please call when you arrive.';
+  july.assigned_admin_id = 'gary';
+  july.assigned_admin_name = 'Gary';
   const december = demoJob(clients[0], '2027-12-18', 'scheduled', [{ surface_type: 'home', pressure_wash: true, soft_wash: true }], 0, 'not_required');
   december.quoted_total = 250;
+  december.assigned_admin_id = 'kevin';
+  december.assigned_admin_name = 'Kevin';
   const unpaid = demoJob(clients[0], '2026-12-12', 'scheduled', [{ surface_type: 'pad', pressure_wash: true }], 0, 'not_required');
   unpaid.status = 'payment_not_collected';
   unpaid.quoted_total = 300;
   unpaid.amount_paid_cents = 5000;
   unpaid.balance_due_cents = 25000;
   unpaid.scheduled_date = '2026-12-12';
+  unpaid.completed_at = '2026-12-12T15:00:00-06:00';
+  unpaid.assigned_admin_id = 'gary';
+  unpaid.assigned_admin_name = 'Gary';
   jobs.push(july, december, unpaid);
   return {
     settings: { ...DEFAULT_SETTINGS },
     rates: DEFAULT_RATES.map((r) => ({ ...r })),
     chemicals: DEFAULT_CHEMICALS.map((c) => ({ ...c })),
     usage: DEFAULT_USAGE.map((u) => ({ ...u })),
+    admin_accounts: DEFAULT_ADMIN_ACCOUNTS.map((a) => ({ ...a })),
     clients,
     jobs,
     expenses: seedExpenses(),
@@ -606,7 +622,7 @@ export function demoApi() {
         if (kind === 'deposit' || kind === 'noshow') j.deposit_status = 'paid';
         const total = Math.round(((j.adjusted_total ?? j.quoted_total) || 0) * 100);
         j.balance_due_cents = Math.max(0, total - j.amount_paid_cents);
-        if (j.balance_due_cents === 0 && total > 0) j.status = 'paid';
+        if (j.balance_due_cents === 0 && total > 0) { j.status = 'paid'; j.completed_at = j.completed_at || new Date().toISOString(); }
       }
       j.updated_at = new Date().toISOString();
       saveDemo(d);
@@ -654,6 +670,36 @@ export function demoApi() {
       saveDemo(d);
       return { ok: true };
     },
+    adminAccounts() {
+      const d = loadDemo();
+      return d.admin_accounts || DEFAULT_ADMIN_ACCOUNTS.map((a) => ({ ...a }));
+    },
+    saveAdminAccount(input) {
+      const d = loadDemo();
+      d.admin_accounts = d.admin_accounts || DEFAULT_ADMIN_ACCOUNTS.map((a) => ({ ...a }));
+      const cleanName = String(input.display_name || '').trim() || 'Team Member';
+      const id = String(input.id || '').trim() || (cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tech') + '-' + uid().slice(0, 4);
+      const idx = d.admin_accounts.findIndex((a) => a.id === id);
+      const row = {
+        id,
+        display_name: cleanName,
+        role: ['owner', 'admin', 'tech'].includes(input.role) ? input.role : 'tech',
+        email: String(input.email || '').trim(),
+        phone: String(input.phone || '').trim(),
+        color: String(input.color || '#38bdf8').trim() || '#38bdf8',
+        active: input.active !== false,
+      };
+      if (idx >= 0) d.admin_accounts[idx] = { ...d.admin_accounts[idx], ...row };
+      else d.admin_accounts.push(row);
+      saveDemo(d);
+      return row;
+    },
+    toggleAdminAccount(id, active) {
+      const d = loadDemo();
+      const acct = (d.admin_accounts || []).find((a) => a.id === id);
+      if (acct) { acct.active = !!active; saveDemo(d); }
+      return acct;
+    },
     geocodeAddress(address) {
       return { ...guessGeo(address), mileage_source: 'demo' };
     },
@@ -694,7 +740,18 @@ export function jobCost(job, client, db) {
 }
 
 export async function createLiveApi(opts) {
-  const cache = { settings: {}, rates: [], chemicals: [], usage: [], clients: [], jobs: [], status_log: [], expenses: [] };
+  const LOCAL_ACCOUNTS_KEY = 'pw_live_admin_accounts_v1';
+  const LOCAL_ASSIGN_KEY = 'pw_live_job_assignments_v1';
+  const readLocal = (k, fb) => { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch { return fb; } };
+  const writeLocal = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* ignore */ } };
+  const cache = { settings: {}, rates: [], chemicals: [], usage: [], clients: [], jobs: [], status_log: [], expenses: [], admin_accounts: [] };
+  async function getToken() {
+    try {
+      const { data } = await opts.sb.auth.getSession();
+      if (data?.session?.access_token) return data.session.access_token;
+    } catch { /* fall back to initial token */ }
+    return opts.token;
+  }
   async function rpc(name, args) {
     const { data, error } = await opts.sb.rpc(name, args || {});
     if (error) throw new Error(error.message || `RPC ${name} failed`);
@@ -707,8 +764,17 @@ export async function createLiveApi(opts) {
     cache.chemicals = boot?.chemicals || [];
     cache.usage = boot?.usage || [];
     cache.clients = boot?.clients || [];
-    cache.jobs = boot?.jobs || [];
+    const localAssign = readLocal(LOCAL_ASSIGN_KEY, {});
+    cache.jobs = (boot?.jobs || []).map((j) => {
+      if (j.assigned_admin_id != null || !localAssign[j.id]) return j;
+      return { ...j, ...localAssign[j.id] };
+    });
     cache.status_log = boot?.status_log || [];
+    if (Array.isArray(boot?.admin_accounts) && boot.admin_accounts.length) {
+      cache.admin_accounts = boot.admin_accounts;
+    } else {
+      cache.admin_accounts = readLocal(LOCAL_ACCOUNTS_KEY, DEFAULT_ADMIN_ACCOUNTS.map((a) => ({ ...a })));
+    }
     const { data: expenseRows, error: expenseError } = await opts.sb.from('pw_expenses').select('*').order('expense_at', { ascending: false });
     if (expenseError) throw new Error(expenseError.message || 'Could not load expenses');
     cache.expenses = expenseRows || [];
@@ -745,6 +811,11 @@ export async function createLiveApi(opts) {
       return rpc('pw_admin_next_service_id');
     },
     async saveJob(job) {
+      if (job?.id && ('assigned_admin_id' in job || 'assigned_admin_name' in job)) {
+        const localAssign = readLocal(LOCAL_ASSIGN_KEY, {});
+        localAssign[job.id] = { assigned_admin_id: job.assigned_admin_id || null, assigned_admin_name: job.assigned_admin_name || null };
+        writeLocal(LOCAL_ASSIGN_KEY, localAssign);
+      }
       const saved = await rpc('pw_admin_save_job', { p: job });
       await refresh();
       return cache.jobs.find((j) => j.id === saved.id) || saved;
@@ -755,17 +826,21 @@ export async function createLiveApi(opts) {
     },
     statusLog(job_id) { return cache.status_log.filter((r) => r.job_id === job_id); },
     history(q) {
-      const n = String(q || '').toLowerCase();
-      const clients = cache.clients.filter((c) => !n || `${c.normalized_address || ''} ${c.name || ''} ${c.service_id || ''}`.toLowerCase().includes(n));
-      return clients.map((c) => ({
-        client: c,
-        jobs: cache.jobs.filter((j) => j.client_id === c.id || String(j.req_address || '').toLowerCase().includes(n)),
-      }));
+      const n = normalizeAddress(q);
+      const clients = cache.clients.filter((c) => !n || normalizeAddress(`${c.normalized_address || c.address || ''} ${c.name || ''} ${c.service_id || ''}`).includes(n));
+      return clients.map((c) => {
+        const cAddr = c.normalized_address || normalizeAddress(c.address);
+        return {
+          client: c,
+          jobs: cache.jobs.filter((j) => j.client_id === c.id || (cAddr && normalizeAddress(j.req_address) === cAddr)),
+        };
+      });
     },
     async chargeOnsite(job, kind, amountCents) {
+      const token = await getToken();
       const r = await fetch(`${FUNCTIONS_BASE}/pw-charge-onsite`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${opts.token}` },
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
         body: JSON.stringify({ job_id: job.id, kind, amount_cents: amountCents }),
       });
       const j = await r.json().catch(() => ({}));
@@ -774,9 +849,10 @@ export async function createLiveApi(opts) {
       return j;
     },
     async refundPayment(job, payload) {
+      const token = await getToken();
       const r = await fetch(`${FUNCTIONS_BASE}/pw-charge-onsite`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${opts.token}` },
+        headers: { 'Content-Type': 'application/json', apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           action: 'refund_payment',
           job_id: job.id,
@@ -812,8 +888,39 @@ export async function createLiveApi(opts) {
       await refresh();
       return { ok: true };
     },
+    adminAccounts() { return cache.admin_accounts; },
+    async saveAdminAccount(input) {
+      const cleanName = String(input.display_name || '').trim() || 'Team Member';
+      const payload = {
+        id: String(input.id || '').trim() || undefined,
+        display_name: cleanName,
+        role: ['owner', 'admin', 'tech'].includes(input.role) ? input.role : 'tech',
+        email: String(input.email || '').trim(),
+        phone: String(input.phone || '').trim(),
+        color: String(input.color || '#38bdf8').trim() || '#38bdf8',
+        active: input.active !== false,
+      };
+      try {
+        const saved = await rpc('pw_admin_save_account', { p: payload });
+        await refresh();
+        return saved;
+      } catch {
+        const id = payload.id || (cleanName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'tech') + '-' + uid().slice(0, 4);
+        const row = { ...payload, id };
+        const idx = cache.admin_accounts.findIndex((a) => a.id === id);
+        if (idx >= 0) cache.admin_accounts[idx] = { ...cache.admin_accounts[idx], ...row };
+        else cache.admin_accounts.push(row);
+        writeLocal(LOCAL_ACCOUNTS_KEY, cache.admin_accounts);
+        return row;
+      }
+    },
+    async toggleAdminAccount(id, active) {
+      const existing = cache.admin_accounts.find((a) => a.id === id);
+      if (!existing) return null;
+      return this.saveAdminAccount({ ...existing, active: !!active });
+    },
     async geocodeAddress(address) {
-      return fn('pw-geo', { address }, opts.token);
+      return fn('pw-geo', { address }, await getToken());
     },
   };
 }

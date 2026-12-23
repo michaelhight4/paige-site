@@ -1,11 +1,12 @@
 import {
   esc, ct, ctDate, moneyFmt, todayCT, SURFACES, SERVICES, GRIME, SURFACE_LABEL, SERVICE_LABEL, GRIME_LABEL, STATUS_LABEL,
-  quoteLines, costAnalysis, canRefundDeposit, paymentPlan, normalizeAddress, roundTripMiles,
+  quoteLines, costAnalysis, canRefundDeposit, paymentPlan, normalizeAddress, roundTripMiles, stripeProcessingFee,
   WHOLE_HOME_DISCOUNT_LABEL, jobBalanceDueCents, jobHasPaidAmount, jobPaidCents, nextFridayDate, isCompletedUnpaidJob, formatAccountDate,
   EXPENSE_CATEGORIES, EXPENSE_CATEGORY_LABEL, yearExpenseRollup, yearMileageRollup, dollarsToCents,
   expensesYearCsv, mileageYearCsv, MONTH_LABELS, chicagoYear, IRS_MILEAGE_RATE,
-} from '../quote-math.js?v=13';
-import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=13';
+  DEFAULT_ADMIN_ACCOUNTS, isCustomerReturning, overviewRollup,
+} from '../quote-math.js?v=15';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=15';
 import { buildManifest, regionOf } from '../route-math.js';
 import {
   lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
@@ -14,31 +15,180 @@ import {
   FIELD_TAB_ID, loadFieldState, saveFieldState, fieldReferenceHtml, bindFieldReference,
 } from './field-reference.js?v=14';
 
+// [BOT-DECIDED] Default landing tab is 'overview' so Gary, Kevin, or any new admin sees Company Combined Totals + Per-Person Breakdown immediately.
+// [BOT-DECIDED] Active admin identity ('gary', 'kevin', etc.) persists in localStorage ('pw_active_admin_id') so each phone stays signed into its own queue.
+const ACTIVE_ADMIN_KEY = 'pw_active_admin_id';
+const SWATCH_COLORS = ['#fde047', '#38bdf8', '#4ade80', '#f472b6', '#fb923c', '#a78bfa'];
+
 export async function mountAdmin(root, opts) {
   const api = opts.mode === 'demo' ? demoApi() : await createLiveApi(opts);
   const panel = root.querySelector('#panel');
+  const teamBar = root.querySelector('#team-bar');
+  const toastEl = root.querySelector('#admin-toast');
   const tabs = [...root.querySelectorAll('[role=tab]')];
-  let tab = 'inbox';
+  let tab = 'overview';
+  let activeAdminId = loadSavedAdminId();
+  let queueFilter = 'all'; // 'all' | 'mine' | 'unassigned' | <adminId>
+  let jobsStatusFilter = 'all';
   let selectedClient = null;
   let selectedJob = null;
+  let editingAccountId = null;
   let calMonth = todayCT().slice(0, 7);
   let calDay = todayCT();
   let map;
   let expenseYear = Number(todayCT().slice(0, 4));
   let expenseFilter = 'all';
   let homeGeo = null;
+  let toastTimer = null;
   const clientDrafts = {};
   let fieldState = loadFieldState(typeof localStorage === 'undefined' ? null : localStorage);
 
+  function loadSavedAdminId() {
+    try { return localStorage.getItem(ACTIVE_ADMIN_KEY) || 'gary'; } catch { return 'gary'; }
+  }
+  function saveAdminId(id) {
+    activeAdminId = id;
+    try { localStorage.setItem(ACTIVE_ADMIN_KEY, id); } catch { /* ignore */ }
+  }
+
+  function accounts() {
+    const list = api.adminAccounts ? api.adminAccounts() : DEFAULT_ADMIN_ACCOUNTS;
+    return Array.isArray(list) && list.length ? list : DEFAULT_ADMIN_ACCOUNTS;
+  }
+  function activeAccounts() {
+    return accounts().filter((a) => a.active !== false);
+  }
+  function currentAdmin() {
+    const act = activeAccounts();
+    return act.find((a) => a.id === activeAdminId) || act[0] || DEFAULT_ADMIN_ACCOUNTS[0];
+  }
+  function accountById(id) {
+    if (!id) return null;
+    return accounts().find((a) => a.id === id) || null;
+  }
+
+  function toast(message, isErr = false) {
+    if (!toastEl) return;
+    toastEl.textContent = message;
+    toastEl.classList.toggle('is-err', !!isErr);
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 4500);
+  }
+
+  function filterByQueue(list) {
+    if (queueFilter === 'all') return list;
+    if (queueFilter === 'mine') {
+      const me = currentAdmin();
+      return list.filter((j) => j.assigned_admin_id === me.id);
+    }
+    if (queueFilter === 'unassigned') {
+      return list.filter((j) => !j.assigned_admin_id);
+    }
+    return list.filter((j) => j.assigned_admin_id === queueFilter);
+  }
+
+  function queueLabel() {
+    if (queueFilter === 'all') return 'All Team';
+    if (queueFilter === 'mine') return `My Queue (${currentAdmin().display_name})`;
+    if (queueFilter === 'unassigned') return 'Unassigned';
+    return accountById(queueFilter)?.display_name || queueFilter;
+  }
+
+  function updateTabCounts() {
+    const allJobs = api.jobs();
+    const inboxCount = filterByQueue(allJobs.filter((j) => j.status === 'pending_review')).length;
+    const activeCount = filterByQueue(allJobs.filter((j) => ['scheduled', 'customer_contact', 'payment_not_collected'].includes(j.status))).length;
+    const tcInbox = root.querySelector('#tc-inbox');
+    const tcJobs = root.querySelector('#tc-jobs');
+    if (tcInbox) tcInbox.textContent = inboxCount ? String(inboxCount) : '';
+    if (tcJobs) tcJobs.textContent = activeCount ? String(activeCount) : '';
+  }
+
+  function renderTeamBar() {
+    if (!teamBar) return;
+    const act = activeAccounts();
+    const me = currentAdmin();
+    activeAdminId = me.id;
+    teamBar.innerHTML = `
+      <div class="team-who">
+        <label for="active-admin-sel">Signed in as</label>
+        <select id="active-admin-sel" aria-label="Active team member">
+          ${act.map((a) => `<option value="${esc(a.id)}" ${a.id === me.id ? 'selected' : ''}>${esc(a.display_name)} (${esc(a.role)})</option>`).join('')}
+        </select>
+      </div>
+      <div class="team-pills" role="group" aria-label="Filter queue by team member">
+        <button type="button" class="pill-btn" data-qfilter="all" aria-pressed="${queueFilter === 'all'}">All Team</button>
+        <button type="button" class="pill-btn" data-qfilter="mine" aria-pressed="${queueFilter === 'mine'}"><span class="pill-dot" style="background:${esc(me.color || '#fde047')}"></span>My Queue (${esc(me.display_name)})</button>
+        ${act.map((a) => `<button type="button" class="pill-btn" data-qfilter="${esc(a.id)}" aria-pressed="${queueFilter === a.id}"><span class="pill-dot" style="background:${esc(a.color || '#38bdf8')}"></span>${esc(a.display_name)}</button>`).join('')}
+        <button type="button" class="pill-btn" data-qfilter="unassigned" aria-pressed="${queueFilter === 'unassigned'}">Unassigned</button>
+      </div>
+    `;
+    teamBar.querySelector('#active-admin-sel').onchange = (e) => {
+      saveAdminId(e.target.value);
+      renderTeamBar();
+      updateTabCounts();
+      RENDER[tab]();
+      toast(`Switched active view to ${currentAdmin().display_name}.`);
+    };
+    teamBar.querySelectorAll('[data-qfilter]').forEach((btn) => {
+      btn.onclick = () => {
+        queueFilter = btn.dataset.qfilter;
+        renderTeamBar();
+        updateTabCounts();
+        RENDER[tab]();
+      };
+    });
+  }
+
+  // Hero action buttons (outside #app in main header)
+  const toggleQqBtn = document.getElementById('toggle-qq');
+  const qqBox = root.querySelector('#quick-quote');
+  const closeQqBtn = root.querySelector('#close-qq');
+  const goTeamBtn = document.getElementById('go-team');
+  if (toggleQqBtn && qqBox) {
+    toggleQqBtn.onclick = () => {
+      const next = qqBox.hidden;
+      qqBox.hidden = !next;
+      toggleQqBtn.setAttribute('aria-expanded', String(next));
+      if (next) root.querySelector('#qq-address')?.focus();
+    };
+  }
+  if (closeQqBtn && qqBox) {
+    closeQqBtn.onclick = () => {
+      qqBox.hidden = true;
+      toggleQqBtn?.setAttribute('aria-expanded', 'false');
+    };
+  }
+  if (goTeamBtn) {
+    goTeamBtn.onclick = () => show('team');
+  }
+
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
   function show(id) {
+    if (!RENDER[id]) id = 'overview';
     tab = id;
     tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
     root.querySelector(`[data-tab="${id}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    renderTeamBar();
+    updateTabCounts();
     RENDER[id]();
   }
 
-  const RENDER = { inbox, clients, jobs, history, calendar, map: mapView, route, expenses, settings, [FIELD_TAB_ID]: fieldReference };
+  const RENDER = {
+    overview,
+    inbox,
+    jobs,
+    clients,
+    calendar,
+    route,
+    map: mapView,
+    history,
+    expenses,
+    team,
+    settings,
+    [FIELD_TAB_ID]: fieldReference,
+  };
   let quickIntel = null;
 
   function db() { return api.data(); }
@@ -95,11 +245,11 @@ export async function mountAdmin(root, opts) {
   }
 
   function costBreakdownHtml(cost) {
-    return `<div class="cost"><div class="rowline"><span>Fuel</span><b>${esc(String(cost.fuel_gallons))} gal · ${moneyFmt(cost.projected_fuel_cost)}</b></div>
-      <div class="rowline"><span>Chemicals</span><b>${moneyFmt(cost.projected_chem_cost)}</b></div>
-      <div class="rowline"><span>Stripe processing fee</span><b>${moneyFmt(cost.projected_stripe_fee)}</b></div>
+    return `<div class="cost"><div class="rowline"><span>Fuel (${esc(String(db().settings.truck_mpg || 8))} MPG)</span><b>${esc(String(cost.fuel_gallons))} gal · ${moneyFmt(cost.projected_fuel_cost)}</b></div>
+      <div class="rowline"><span>Chemicals (Classic = $0)</span><b>${moneyFmt(cost.projected_chem_cost)}</b></div>
+      <div class="rowline"><span>Stripe processing fee (2.9% + $0.30)</span><b>${moneyFmt(cost.projected_stripe_fee)}</b></div>
       <div class="rowline"><span>Projected cost</span><b>${moneyFmt(cost.projected_total_cost)}</b></div>
-      <div class="rowline"><span>Profit / margin</span><b class="tone-${cost.tone}">${moneyFmt(cost.projected_profit)} · ${esc(String(cost.projected_margin_pct))}%</b></div></div>`;
+      <div class="rowline"><span>Net profit / margin</span><b class="tone-${cost.tone}">${moneyFmt(cost.projected_profit)} · ${esc(String(cost.projected_margin_pct))}%</b></div></div>`;
   }
 
   function quickCostHtml(sq) {
@@ -113,12 +263,215 @@ export async function mountAdmin(root, opts) {
     return `<div class="cost"><div class="rowline"><span>Admin quote total</span><b>${moneyFmt(q.total)}</b></div></div>${costBreakdownHtml(cost)}`;
   }
 
+  // Update only the calculated quote & cost block so inputs never lose cursor or mobile keyboard focus.
+  function bindQuickSqft() {
+    const inputs = [...root.querySelectorAll('[data-qq-sqft]')];
+    if (!inputs.length) return;
+    const refresh = () => {
+      const box = root.querySelector('#qq-results .phone-quote');
+      if (!box || !quickIntel) return;
+      const sq = {
+        pad: root.querySelector('#qq-sqft-pad')?.value,
+        home: root.querySelector('#qq-sqft-home')?.value,
+        roof: root.querySelector('#qq-sqft-roof')?.value,
+      };
+      const tmp = document.createElement('div');
+      tmp.innerHTML = phoneQuoteHtml(sq, quickIntel, db().settings, { costHtml: quickCostHtml(sq) });
+      const nextCost = tmp.querySelector('.cost');
+      const curCost = box.querySelector('.cost');
+      if (nextCost && curCost) curCost.replaceWith(nextCost);
+    };
+    inputs.forEach((inp) => { inp.oninput = refresh; });
+  }
+
   function travelMiles(intel) {
     if (intel?.lat == null || intel?.lng == null) return 0;
     return roundTripMiles(
       { lat: db().settings.home_lat, lng: db().settings.home_lng },
       { lat: Number(intel.lat), lng: Number(intel.lng) },
     );
+  }
+
+  // ==================== 1. GENERAL OVERVIEW TAB ====================
+  function overview() {
+    const data = db();
+    const rollup = overviewRollup({
+      jobs: api.jobs(),
+      clients: api.clients(),
+      accounts: accounts(),
+      settings: data.settings,
+      chemicals: data.chemicals,
+      usage: data.usage,
+      rates: data.rates,
+    });
+    const c = rollup.combined;
+    const activeName = currentAdmin().display_name;
+    panel.innerHTML = `
+      <div class="sec-head">
+        <div>
+          <h2>General Overview</h2>
+          <p class="sec-sub">Company-wide totals and per-person breakdown across every quote and job. Tap any person to jump straight to their queue.</p>
+        </div>
+        <div class="actions">
+          <button class="btn sm" type="button" id="ov-my-queue">Open ${esc(activeName)}’s Queue</button>
+          <button class="btn ghost sm" type="button" id="ov-manage-team">Manage Team</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid" aria-label="Company combined totals">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Quotes</span>
+          <b class="kpi-val">${c.quotesCount}</b>
+          <span class="kpi-sub">Waiting in Inbox</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Scheduled Jobs</span>
+          <b class="kpi-val">${c.scheduledCount}</b>
+          <span class="kpi-sub">${c.todayCount} on today’s schedule</span>
+        </div>
+        <div class="kpi-card is-profit">
+          <span class="kpi-label">Completed Jobs</span>
+          <b class="kpi-val">${c.completedCount}</b>
+          <span class="kpi-sub">Marked paid / finished</span>
+        </div>
+        <div class="kpi-card is-rev">
+          <span class="kpi-label">Gross Revenue</span>
+          <b class="kpi-val">${moneyFmt(c.grossRevenue)}</b>
+          <span class="kpi-sub">Active &amp; completed jobs</span>
+        </div>
+        <div class="kpi-card is-cost">
+          <span class="kpi-label">Total Costs</span>
+          <b class="kpi-val">${moneyFmt(c.totalCosts)}</b>
+          <span class="kpi-sub">Fuel ${moneyFmt(c.fuelCost)} · Chems ${moneyFmt(c.chemCost)} · Stripe ${moneyFmt(c.stripeFees)}</span>
+        </div>
+        <div class="kpi-card is-profit">
+          <span class="kpi-label">Net Profit</span>
+          <b class="kpi-val">${moneyFmt(c.netProfit)}</b>
+          <span class="kpi-sub">${esc(String(c.marginPct))}% net margin (@ ${esc(String(data.settings.truck_mpg || 8))} MPG)</span>
+        </div>
+      </div>
+
+      <div class="action-strip" aria-label="Quick field actions">
+        <button class="action-tile" type="button" id="ov-jump-today">
+          <div><b>${c.todayCount}</b><span>Today’s Jobs (${esc(ctDate(todayCT()))})</span></div>
+          <span>View →</span>
+        </button>
+        <button class="action-tile" type="button" id="ov-jump-deposits">
+          <div><b>${c.pendingDepositsCount}</b><span>Pending $25 Deposits</span></div>
+          <span>Review →</span>
+        </button>
+        <button class="action-tile" type="button" id="ov-jump-unpaid">
+          <div><b>${moneyFmt(c.unpaidBalance)}</b><span>Remaining Balance to Collect</span></div>
+          <span>Collect →</span>
+        </button>
+      </div>
+
+      <div class="sec-head" style="margin-top:8px">
+        <div>
+          <h2>Per-Person Breakdown</h2>
+          <p class="sec-sub">Click any team member (or Unassigned) to open their filtered quotes and schedule.</p>
+        </div>
+      </div>
+
+      <div class="person-grid">
+        ${rollup.people.map((p) => {
+          const initial = (p.display_name || '?').trim().charAt(0).toUpperCase();
+          return `<button type="button" class="person-card" data-person-jump="${esc(p.id)}">
+            <div class="person-head">
+              <div class="person-id">
+                <span class="avatar-dot" style="background:${esc(p.color || '#38bdf8')}">${esc(initial)}</span>
+                <div>
+                  <h3>${esc(p.display_name)}</h3>
+                  <span class="person-role">${esc(p.role)}${p.active === false ? ' · inactive' : ''}</span>
+                </div>
+              </div>
+              <span class="person-cta">Open Queue →</span>
+            </div>
+            <div class="person-counts">
+              <div><b>${p.quotesCount}</b><span>Quotes</span></div>
+              <div><b>${p.scheduledCount}</b><span>Scheduled</span></div>
+              <div><b>${p.completedCount}</b><span>Completed</span></div>
+            </div>
+            <div class="person-money">
+              <div class="rowline"><span>Revenue</span><b>${moneyFmt(p.grossRevenue)}</b></div>
+              <div class="rowline"><span>Costs (Fuel+Chem+Stripe)</span><b>${moneyFmt(p.totalCosts)}</b></div>
+              <div class="rowline"><span>Net Profit</span><b class="tone-${p.netProfit >= 0 ? 'good' : 'bad'}">${moneyFmt(p.netProfit)} (${esc(String(p.marginPct))}%)</b></div>
+            </div>
+          </button>`;
+        }).join('')}
+      </div>
+    `;
+
+    panel.querySelector('#ov-my-queue').onclick = () => { queueFilter = 'mine'; show('jobs'); };
+    panel.querySelector('#ov-manage-team').onclick = () => show('team');
+    panel.querySelector('#ov-jump-today').onclick = () => { jobsStatusFilter = 'today'; show('jobs'); };
+    panel.querySelector('#ov-jump-deposits').onclick = () => show('inbox');
+    panel.querySelector('#ov-jump-unpaid').onclick = () => { jobsStatusFilter = 'unpaid'; show('jobs'); };
+    panel.querySelectorAll('[data-person-jump]').forEach((btn) => {
+      btn.onclick = () => {
+        const pid = btn.dataset.personJump;
+        queueFilter = pid;
+        const pJobs = filterByQueue(api.jobs());
+        const hasPending = pJobs.some((j) => j.status === 'pending_review');
+        const hasActive = pJobs.some((j) => j.status !== 'pending_review');
+        show(hasPending && !hasActive ? 'inbox' : 'jobs');
+      };
+    });
+  }
+
+  // ==================== SHARED JOB HELPERS ====================
+  function assignSelectHtml(job) {
+    const act = activeAccounts();
+    const curId = job.assigned_admin_id || '';
+    const extraInactive = curId && !act.some((a) => a.id === curId)
+      ? `<option value="${esc(curId)}" selected>${esc(job.assigned_admin_name || curId)} (inactive)</option>`
+      : '';
+    return `<div class="job-assign-row">
+      <label for="assign-${esc(job.id)}">Assigned to</label>
+      <select id="assign-${esc(job.id)}" data-assign-job="${esc(job.id)}">
+        <option value="" ${!curId ? 'selected' : ''}>Unassigned</option>
+        ${act.map((a) => `<option value="${esc(a.id)}" ${curId === a.id ? 'selected' : ''}>${esc(a.display_name)}</option>`).join('')}
+        ${extraInactive}
+      </select>
+    </div>`;
+  }
+
+  function bindAssignments() {
+    panel.querySelectorAll('[data-assign-job]').forEach((sel) => {
+      sel.onchange = async () => {
+        const job = api.job(sel.dataset.assignJob);
+        if (!job) return;
+        const nextId = sel.value || null;
+        const acct = nextId ? accountById(nextId) : null;
+        job.assigned_admin_id = nextId;
+        job.assigned_admin_name = acct ? acct.display_name : null;
+        try {
+          await api.saveJob(job);
+          toast(acct ? `Assigned ${job.req_name} to ${acct.display_name}.` : `Moved ${job.req_name} to Unassigned.`);
+          updateTabCounts();
+          RENDER[tab]();
+        } catch (e) {
+          toast(e.message || 'Could not update assignment.', true);
+        }
+      };
+    });
+  }
+
+  function customerBadgesHtml(j) {
+    const returning = isCustomerReturning(j, api.jobs());
+    const retBadge = returning
+      ? '<span class="badge returning">Returning · No $25 Deposit · 50% Upfront</span>'
+      : '<span class="badge first-visit">First Visit · $25 Deposit Applies</span>';
+    const cash = j.pay_in_cash ? '<span class="badge cash">Collect 50% Cash Upfront</span>' : '';
+    const card = j.card_on_file || j.card_last4 ? `<span class="badge card">Card · ${esc(j.card_brand || 'card')} ···· ${esc(j.card_last4 || '')}</span>` : '';
+    const depAmt = ((j.deposit_amount_cents || 2500) / 100).toFixed(0);
+    const dep = j.deposit_status === 'paid'
+      ? `<span class="badge">Deposit Paid · $${esc(depAmt)} applied to balance</span>`
+      : (j.deposit_status === 'card_on_file' ? '<span class="badge">Deposit card on file</span>' : '');
+    const assigned = j.assigned_admin_name
+      ? `<span class="badge assignee">Tech: ${esc(j.assigned_admin_name)}</span>`
+      : '<span class="badge">Unassigned</span>';
+    return `<div style="margin:6px 0 10px">${assigned}${retBadge}${cash}${card}${dep}</div>`;
   }
 
   function jobSurfaces(job, client) {
@@ -132,7 +485,7 @@ export async function mountAdmin(root, opts) {
         ...s,
         surface_type,
         sq_ft: req.sq_ft != null && req.sq_ft !== '' ? Number(req.sq_ft) : Number(s.sq_ft || 0),
-        pressure_wash: req.pressure_wash != null ? !!req.pressure_wash : !!s.pressure_wash,
+        pressure_wash: surface_type === 'roof' ? false : (req.pressure_wash != null ? !!req.pressure_wash : !!s.pressure_wash),
         soft_wash: req.soft_wash != null ? !!req.soft_wash : !!s.soft_wash,
         grime_level: req.grime_level || s.grime_level || s.default_grime || 'mild',
         override_pressure: req.override_pressure ?? s.override_pressure ?? '',
@@ -141,9 +494,11 @@ export async function mountAdmin(root, opts) {
     });
   }
 
-  function quoteBlockHtml(q, cost, total) {
-    return `${q.discountApplied ? `<p>Subtotal ${moneyFmt(q.subtotal)}</p><p>${esc(q.discountLabel || WHOLE_HOME_DISCOUNT_LABEL)} −${moneyFmt(q.discount)}</p>` : ''}
-      <p><b>Job total ${moneyFmt(total)}</b>${q.minimum_applied ? ' · $' + db().settings.minimum_charge + ' minimum applied' : ''}</p>
+  function quoteBlockHtml(q, cost, total, job) {
+    const paidDollars = job ? (jobPaidCents(job) / 100) : 0;
+    const balanceDollars = job ? Math.max(0, Number(total || 0) - paidDollars) : null;
+    return `${q.discountApplied ? `<p class="hint">Subtotal ${moneyFmt(q.subtotal)} · ${esc(q.discountLabel || WHOLE_HOME_DISCOUNT_LABEL)} −${moneyFmt(q.discount)}</p>` : ''}
+      <p style="margin:6px 0"><b>Job total ${moneyFmt(total)}</b>${q.minimum_applied ? ' · $' + db().settings.minimum_charge + ' minimum applied' : ''}${balanceDollars != null ? ` · <b style="color:#fde047">Balance due ${moneyFmt(balanceDollars)}</b>` : ''}</p>
       ${costBreakdownHtml(cost)}`;
   }
 
@@ -157,25 +512,32 @@ export async function mountAdmin(root, opts) {
       settings: db().settings, chemicals: db().chemicals, usage: db().usage, pay_in_cash: !!job.pay_in_cash,
     });
     const upcoming = ['pending_review', 'scheduled', 'customer_contact'].includes(job.status);
-    return `<fieldset class="onsite-review" data-onsite="${esc(job.id)}"><legend>On-site review / adjustment</legend>
-      <p class="hint">Override square footage or a line price, then save. Quote, chemicals, Stripe fee, fuel, and profit update live.</p>
-      ${upcoming ? `<div class="f"><label>Move / reschedule date</label><input data-move-date="${esc(job.id)}" type="date" value="${esc(job.scheduled_date || job.preferred_date || '')}"></div>
-      <div class="f"><label>Move / reschedule time</label><input data-move-time="${esc(job.id)}" type="time" value="${esc(String(job.scheduled_time || '09:00').slice(0, 5))}"></div>` : ''}
+    return `<fieldset class="onsite-review" data-onsite="${esc(job.id)}"><legend>Step 2 · On-site review / adjustment</legend>
+      <p class="hint">Confirm square footage on the driveway or override any line price. Quote, chemicals ($0 Classic), Stripe fee (2.9%+$0.30), fuel (@ ${esc(String(db().settings.truck_mpg || 8))} MPG), balance due, and net profit update live.</p>
+      ${upcoming ? `<div class="surf-grid-admin">
+        <div class="f"><label>Move / reschedule date</label><input data-move-date="${esc(job.id)}" type="date" value="${esc(job.scheduled_date || job.preferred_date || '')}"></div>
+        <div class="f"><label>Move / reschedule time</label><input data-move-time="${esc(job.id)}" type="time" value="${esc(String(job.scheduled_time || '09:00').slice(0, 5))}"></div>
+      </div>` : ''}
+      <div class="surf-grid-admin">
       ${surfaces.map((s) => `<div class="surf"><h3>${esc(SURFACE_LABEL[s.surface_type])}</h3>
         <div class="f"><label>${esc(SURFACE_LABEL[s.surface_type])} sq ft</label>
-        <input data-onsite-sq="${esc(job.id)}" data-surface="${esc(s.surface_type)}" type="number" min="0" value="${esc(String(s.sq_ft || 0))}"></div>
-        ${s.surface_type === 'roof' ? '' : `<label class="check"><input type="checkbox" data-onsite-pw-on="${esc(job.id)}" data-surface="${esc(s.surface_type)}" ${s.pressure_wash ? 'checked' : ''}> Classic Wash</label>`}
-        <label class="check"><input type="checkbox" data-onsite-sw-on="${esc(job.id)}" data-surface="${esc(s.surface_type)}" ${s.soft_wash ? 'checked' : ''}> ${s.surface_type === 'roof' ? 'Roof Soft Wash' : 'Soft Wash'}</label>
-        ${s.pressure_wash ? `<div class="f"><label>${esc(SURFACE_LABEL[s.surface_type])} Classic Wash price override</label>
-        <input data-onsite-pw="${esc(job.id)}" data-surface="${esc(s.surface_type)}" type="number" min="0" step="0.01" value="${esc(String(s.override_pressure ?? ''))}" placeholder="Leave blank to use sq ft × rate"></div>` : ''}
-        ${s.soft_wash ? `<div class="f"><label>${esc(SURFACE_LABEL[s.surface_type])} Soft Wash price override</label>
-        <input data-onsite-sw="${esc(job.id)}" data-surface="${esc(s.surface_type)}" type="number" min="0" step="0.01" value="${esc(String(s.override_soft ?? ''))}" placeholder="Leave blank to use sq ft × rate"></div>` : ''}</div>`).join('')}
-      <div class="f"><label>Override final price</label>
-        <input data-final="${esc(job.id)}" type="number" min="0" step="0.01" value="${esc(job.adjusted_total != null ? String(job.adjusted_total) : '')}" placeholder="Leave blank to use the recalculated quote"></div>
-      <div data-onsite-live="${esc(job.id)}">${quoteBlockHtml(q, cost, total)}</div>
-      <div class="actions"><button class="btn sm" type="button" data-onsite-save="${esc(job.id)}">Save on-site adjustments</button></div>
-      ${upcoming ? `<div class="f"><label>Cancellation note</label><input data-cancel-note="${esc(job.id)}" type="text" maxlength="240" placeholder="Optional note"></div>
-      <div class="actions"><button class="btn ghost sm" type="button" data-cancel-job="${esc(job.id)}">Cancel booking</button></div>` : ''}
+        <input data-onsite-sq="${esc(job.id)}" data-surface="${esc(s.surface_type)}" type="number" inputmode="numeric" min="0" value="${esc(String(s.sq_ft || 0))}"></div>
+        ${s.surface_type === 'roof' ? '' : `<label class="check"><input type="checkbox" data-onsite-pw-on="${esc(job.id)}" data-surface="${esc(s.surface_type)}" ${s.pressure_wash ? 'checked' : ''}> Classic Wash (water only)</label>`}
+        <label class="check"><input type="checkbox" data-onsite-sw-on="${esc(job.id)}" data-surface="${esc(s.surface_type)}" ${s.soft_wash ? 'checked' : ''}> ${s.surface_type === 'roof' ? 'Roof Soft Wash' : 'Soft Wash (solution)'}</label>
+        ${s.surface_type === 'roof' ? '' : `<div class="f" data-wrap-pw="${esc(job.id)}-${esc(s.surface_type)}" ${s.pressure_wash ? '' : 'hidden'}><label>Classic Wash price override ($)</label>
+        <input data-onsite-pw="${esc(job.id)}" data-surface="${esc(s.surface_type)}" type="number" min="0" step="0.01" value="${esc(String(s.override_pressure ?? ''))}" placeholder="Auto: sq ft × rate"></div>`}
+        <div class="f" data-wrap-sw="${esc(job.id)}-${esc(s.surface_type)}" ${s.soft_wash ? '' : 'hidden'}><label>Soft Wash price override ($)</label>
+        <input data-onsite-sw="${esc(job.id)}" data-surface="${esc(s.surface_type)}" type="number" min="0" step="0.01" value="${esc(String(s.override_soft ?? ''))}" placeholder="Auto: sq ft × rate"></div>
+      </div>`).join('')}
+      </div>
+      <div class="f"><label>Override final price ($)</label>
+        <input data-final="${esc(job.id)}" type="number" min="0" step="0.01" value="${esc(job.adjusted_total != null ? String(job.adjusted_total) : '')}" placeholder="Leave blank to use recalculated quote"></div>
+      <div data-onsite-live="${esc(job.id)}">${quoteBlockHtml(q, cost, total, job)}</div>
+      <div class="actions">
+        <button class="btn sm" type="button" data-onsite-save="${esc(job.id)}">Save on-site adjustments</button>
+        ${upcoming ? `<button class="btn ghost sm" type="button" data-cancel-job="${esc(job.id)}">Cancel booking</button>` : ''}
+      </div>
+      ${upcoming ? `<div class="f" style="margin-top:8px"><label>Cancellation note (optional)</label><input data-cancel-note="${esc(job.id)}" type="text" maxlength="240" placeholder="Reason if cancelling"></div>` : ''}
       <p class="hint" data-onsite-msg="${esc(job.id)}"></p>
     </fieldset>
     ${refundAndFridayHtml(job)}`;
@@ -186,15 +548,16 @@ export async function mountAdmin(root, opts) {
     const due = jobBalanceDueCents(job);
     const friday = nextFridayDate();
     const unpaid = isCompletedUnpaidJob(job) || (due > 0 && ['paid', 'payment_not_collected'].includes(job.status));
-    return `${unpaid ? `<p class="notice"><span class="badge cash">Unpaid balance — process on Friday</span> Next Friday: ${esc(formatAccountDate(friday))}. Balance due ${moneyFmt(due / 100)}.</p>
-      <div class="actions"><button class="btn sm" type="button" data-charge-balance="${esc(job.id)}">Charge Remaining Balance Now</button></div>` : ''}
-      ${jobHasPaidAmount(job) ? `<fieldset class="refund-box" data-refund="${esc(job.id)}"><legend>Issue Refund</legend>
+    return `${unpaid ? `<div class="notice" style="margin:10px 0"><p style="margin:0 0 8px"><span class="badge cash">Unpaid balance — process on Friday</span> Next Friday: ${esc(formatAccountDate(friday))}. Balance due <b>${moneyFmt(due / 100)}</b>.</p>
+      <div class="actions"><button class="btn sm" type="button" data-charge-balance="${esc(job.id)}">Charge Remaining Balance Now</button></div></div>` : ''}
+      ${jobHasPaidAmount(job) ? `<details class="step-details"><summary>Issue Refund (Paid: ${moneyFmt(Math.max(paid, job.deposit_status === 'paid' ? (job.deposit_amount_cents || 2500) : 0) / 100)})</summary>
+      <div class="step-details-body"><fieldset class="refund-box" data-refund="${esc(job.id)}"><legend>Issue Refund</legend>
         <div class="f"><label>Refund amount ($)</label><input data-refund-amt="${esc(job.id)}" type="number" min="0.01" step="0.01" value="${esc((Math.max(paid, job.deposit_status === 'paid' ? (job.deposit_amount_cents || 2500) : 0) / 100).toFixed(2))}"></div>
         <div class="f"><label>Reason</label><input data-refund-reason="${esc(job.id)}" type="text" maxlength="240" placeholder="Optional reason"></div>
         <label class="check"><input type="checkbox" data-refund-cash="${esc(job.id)}" ${job.pay_in_cash ? 'checked' : ''}> Record as cash refund</label>
         <div class="actions"><button class="btn sm" type="button" data-refund-go="${esc(job.id)}">Issue Refund</button></div>
         <p class="hint" data-refund-msg="${esc(job.id)}"></p>
-      </fieldset>` : ''}`;
+      </fieldset></div></details>` : ''}`;
   }
 
   function readOnsiteDraft(jobId) {
@@ -209,7 +572,7 @@ export async function mountAdmin(root, opts) {
       return {
         ...s,
         sq_ft: sq ? Number(sq.value) || 0 : s.sq_ft,
-        pressure_wash: pwOn ? pwOn.checked : !!s.pressure_wash,
+        pressure_wash: s.surface_type === 'roof' ? false : (pwOn ? pwOn.checked : !!s.pressure_wash),
         soft_wash: swOn ? swOn.checked : !!s.soft_wash,
         override_pressure: pw && pw.value !== '' ? Number(pw.value) : '',
         override_soft: sw && sw.value !== '' ? Number(sw.value) : '',
@@ -222,6 +585,12 @@ export async function mountAdmin(root, opts) {
     const live = panel.querySelector(`[data-onsite-live="${jobId}"]`);
     if (!job || !live) return;
     const surfaces = readOnsiteDraft(jobId);
+    for (const s of surfaces) {
+      const pwWrap = panel.querySelector(`[data-wrap-pw="${jobId}-${s.surface_type}"]`);
+      const swWrap = panel.querySelector(`[data-wrap-sw="${jobId}-${s.surface_type}"]`);
+      if (pwWrap) pwWrap.hidden = !s.pressure_wash;
+      if (swWrap) swWrap.hidden = !s.soft_wash;
+    }
     const q = quoteLines(surfaces, db().rates, db().settings.minimum_charge);
     const finalEl = panel.querySelector(`[data-final="${jobId}"]`);
     const total = finalEl && finalEl.value !== '' ? Number(finalEl.value) : q.total;
@@ -230,7 +599,7 @@ export async function mountAdmin(root, opts) {
       lines: q.lines, revenue: total, roundTripMiles: client?.round_trip_miles || travelMiles(job.property_intel),
       settings: db().settings, chemicals: db().chemicals, usage: db().usage, pay_in_cash: !!job.pay_in_cash,
     });
-    live.innerHTML = quoteBlockHtml(q, cost, total);
+    live.innerHTML = quoteBlockHtml(q, cost, total, job);
   }
 
   async function saveOnsiteReview(jobId) {
@@ -271,12 +640,13 @@ export async function mountAdmin(root, opts) {
       }
       if (moveTime) job.scheduled_time = moveTime;
       const totalCents = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
-      job.balance_due_cents = Math.max(0, totalCents - (job.amount_paid_cents || 0));
+      job.balance_due_cents = Math.max(0, totalCents - jobPaidCents(job));
       await api.saveJob(job);
-      if (msg) msg.textContent = 'Saved square footage, services, schedule, and recalculated totals.';
+      toast(`Saved on-site adjustments for ${job.req_name} (Total ${moneyFmt(job.adjusted_total)}).`);
       show(tab);
     } catch (e) {
       if (msg) msg.textContent = e.message || 'Could not save on-site adjustments.';
+      toast(e.message || 'Could not save on-site adjustments.', true);
     }
   }
 
@@ -314,6 +684,7 @@ export async function mountAdmin(root, opts) {
     try {
       await api.saveJob(job);
       await api.logStatus(job.id, from, 'cancelled', note || 'Cancelled from admin');
+      toast(`Cancelled booking for ${job.req_name}.`);
       show(tab);
     } catch (e) {
       if (msg) msg.textContent = e.message || 'Could not cancel that booking.';
@@ -338,66 +709,66 @@ export async function mountAdmin(root, opts) {
         cash_refund: !!panel.querySelector(`[data-refund-cash="${jobId}"]`)?.checked,
       });
       if (!res || res.ok === false) throw new Error(res?.error || 'Refund failed');
-      if (msg) msg.textContent = res.demo ? `Demo refund recorded: ${moneyFmt(amount_cents / 100)}` : 'Refund issued.';
+      toast(res.demo ? `Demo refund recorded: ${moneyFmt(amount_cents / 100)}` : `Refund issued: ${moneyFmt(amount_cents / 100)}`);
       if (api.mode === 'live' && api.refresh) await api.refresh();
       show(tab);
     } catch (e) {
       if (msg) msg.textContent = e.message || 'Could not issue that refund.';
+      toast(e.message || 'Could not issue that refund.', true);
     }
   }
 
-  function bindQuickSqft() {
-    const inputs = [...root.querySelectorAll('[data-qq-sqft]')];
-    if (!inputs.length) return;
-    const refresh = (focusId) => {
-      const box = root.querySelector('#qq-results .phone-quote');
-      if (!box || !quickIntel) return;
-      const sq = {
-        pad: root.querySelector('#qq-sqft-pad')?.value,
-        home: root.querySelector('#qq-sqft-home')?.value,
-        roof: root.querySelector('#qq-sqft-roof')?.value,
-      };
-      const wrap = document.createElement('div');
-      wrap.innerHTML = phoneQuoteHtml(sq, quickIntel, db().settings, { costHtml: quickCostHtml(sq) });
-      box.replaceWith(wrap.firstElementChild);
-      bindQuickSqft();
-      root.querySelector(`#${focusId}`)?.focus();
-    };
-    inputs.forEach((inp) => {
-      inp.oninput = () => refresh(inp.id);
-    });
-  }
-
+  // ==================== 2. INBOX TAB ====================
   function inbox() {
-    const rows = api.jobs().filter((j) => j.status === 'pending_review');
-    panel.innerHTML = `<h2>Inbox</h2>` + (rows.length ? rows.map(jobCard).join('') : '<p class="hint">No pending requests.</p>');
+    const allPending = api.jobs().filter((j) => j.status === 'pending_review');
+    const rows = filterByQueue(allPending);
+    panel.innerHTML = `
+      <div class="sec-head">
+        <div>
+          <h2>Inbox · New Quote Requests</h2>
+          <p class="sec-sub">Showing <b>${esc(queueLabel())}</b> (${rows.length} of ${allPending.length} pending). Review address, assign a tech, confirm sq ft, then lock in.</p>
+        </div>
+      </div>
+      ${rows.length
+        ? rows.map(jobCard).join('')
+        : `<div class="empty-state"><h3>Inbox is clear for ${esc(queueLabel())}</h3>
+            <p>${allPending.length ? `There are ${allPending.length} pending request(s) in other queues.` : 'New customer quote requests from /wash/book.html will appear right here.'}</p>
+            ${allPending.length && queueFilter !== 'all' ? '<button class="btn sm" type="button" id="inbox-show-all">Show All Team Requests</button>' : ''}
+          </div>`}`;
+    panel.querySelector('#inbox-show-all')?.addEventListener('click', () => { queueFilter = 'all'; show('inbox'); });
     bindJobCards();
   }
 
   function jobCard(j) {
-    const cash = j.pay_in_cash ? '<span class="badge cash">Collect 50% Cash Upfront</span>' : '';
-    const card = j.card_on_file || j.card_last4 ? `<span class="badge card">Card on file · ${esc(j.card_brand || 'card')} ···· ${esc(j.card_last4 || '')}</span>` : '';
-    const dep = j.deposit_status === 'card_on_file' || j.deposit_status === 'paid' ? `<span class="badge">${esc(j.deposit_status === 'paid' ? `Deposit Paid · $${((j.amount_paid_cents || j.deposit_amount_cents || 2500) / 100).toFixed(0)} counted toward balance` : 'Deposit card on file')}</span>` : '';
-    return `<article class="jobcard"><h3>${esc(j.req_name)}</h3>
-      <p class="meta">${esc(j.req_address)} · <a href="tel:${esc(j.req_phone)}">${esc(j.req_phone)}</a><br>
-      ${esc(j.request_type === 'repeat_booking' ? 'Repeat · ' + (j.service_id || '') : 'Needs on-site quote')} · preferred ${esc(ctDate(j.preferred_date))}<br>
-      ${esc(svcText(j.req_services))}<br>
-      ${j.req_notes ? `${esc(j.req_notes)}<br>` : ''}
-      ${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))}` : 'Waiver not signed'}</p>${cash}${card}${dep}
+    return `<article class="jobcard">
+      <div class="job-top">
+        <div>
+          <h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span></h3>
+          <p class="meta"><b>Step 1:</b> ${esc(j.req_address)} · <a href="tel:${esc(j.req_phone)}">${esc(j.req_phone)}</a><br>
+          ${esc(j.request_type === 'repeat_booking' ? 'Repeat · ' + (j.service_id || '') : 'Needs on-site quote')} · Preferred ${esc(ctDate(j.preferred_date))}<br>
+          ${esc(svcText(j.req_services) || 'No surfaces selected yet')}${j.req_notes ? `<br>Note: ${esc(j.req_notes)}` : ''}<br>
+          ${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))}` : 'Waiver not signed yet'}</p>
+        </div>
+        ${assignSelectHtml(j)}
+      </div>
+      ${customerBadgesHtml(j)}
       ${jobIntelBlock(j)}
       ${onsiteReviewHtml(j)}
       <div class="actions">
-        <button class="btn sm" data-open="${esc(j.id)}">Open in Quote Engine</button>
         <button class="btn sm" data-accept="${esc(j.id)}">Accept &amp; Lock In</button>
+        <button class="btn ghost sm" data-open="${esc(j.id)}">Open in Quote Engine</button>
+        <a class="btn ghost sm" href="tel:${esc(j.req_phone)}">Call</a>
         <a class="btn ghost sm" href="${smsHref(j)}">Tap to text</a>
         <button class="btn ghost sm" data-decline="${esc(j.id)}">Decline</button>
-      </div></article>`;
+      </div>
+    </article>`;
   }
 
   function bindJobCards() {
     panel.querySelectorAll('[data-open]').forEach((b) => b.onclick = () => openQuote(b.dataset.open));
     panel.querySelectorAll('[data-accept]').forEach((b) => b.onclick = () => acceptJob(b.dataset.accept));
     panel.querySelectorAll('[data-decline]').forEach((b) => b.onclick = () => setStatus(b.dataset.decline, 'services_declined', 'Declined from inbox'));
+    bindAssignments();
     bindLookups();
     bindOnsiteReviews();
   }
@@ -418,6 +789,7 @@ export async function mountAdmin(root, opts) {
       const intel = await lookupProperty(job.req_address, { demoFallback: api.mode === 'demo' });
       job.property_intel = intel;
       await api.saveJob(job);
+      toast(`Saved property intel for ${job.req_address}.`);
       show(tab);
     } catch (e) {
       if (err) err.textContent = e.message || 'Property lookup failed.';
@@ -426,11 +798,12 @@ export async function mountAdmin(root, opts) {
   }
 
   function svcText(list) {
-    return (list || []).map((s) => `${SURFACE_LABEL[s.surface_type] || s.surface_type}: ${[s.pressure_wash && 'PW', s.soft_wash && 'SW'].filter(Boolean).join('+')}`).join(' · ');
+    return (list || []).map((s) => `${SURFACE_LABEL[s.surface_type] || s.surface_type}: ${[s.pressure_wash && 'Classic', s.soft_wash && 'Soft Wash'].filter(Boolean).join(' + ')}`).join(' · ');
   }
 
   function smsHref(j) {
-    const body = `Hi ${j.req_name || ''}, this is Gary with Water Works Wash and Cleaning Service. Confirming ${j.scheduled_date || j.preferred_date || 'your visit'} at ${j.req_address || ''}. I'll call ahead.`;
+    const sender = currentAdmin().display_name || 'Gary';
+    const body = `Hi ${j.req_name || ''}, this is ${sender} with Water Works Wash and Cleaning Service. Confirming ${j.scheduled_date || j.preferred_date || 'your visit'} at ${j.req_address || ''}. We'll call ahead.`;
     return `sms:${encodeURIComponent(j.req_phone || '')}?&body=${encodeURIComponent(body)}`;
   }
 
@@ -448,16 +821,28 @@ export async function mountAdmin(root, opts) {
   function defaultSurfaces(job) {
     return SURFACES.map((surface_type) => {
       const req = (job.req_services || []).find((s) => s.surface_type === surface_type) || {};
-      return { surface_type, sq_ft: surface_type === 'pad' ? 500 : 1600, default_grime: 'mild', pressure_wash: !!req.pressure_wash, soft_wash: !!req.soft_wash };
+      return {
+        surface_type,
+        sq_ft: surface_type === 'pad' ? 500 : 1600,
+        default_grime: 'mild',
+        pressure_wash: surface_type === 'roof' ? false : !!req.pressure_wash,
+        soft_wash: !!req.soft_wash,
+      };
     });
   }
 
   async function acceptJob(id) {
     const job = api.job(id);
-    const date = prompt('Schedule date (YYYY-MM-DD)', job.preferred_date || todayCT());
+    if (!job) return;
+    const inlineDate = panel.querySelector(`[data-move-date="${id}"]`)?.value;
+    const inlineTime = panel.querySelector(`[data-move-time="${id}"]`)?.value;
+    const date = inlineDate || prompt('Schedule date (YYYY-MM-DD)', job.preferred_date || todayCT());
     if (!date) return;
-    const time = prompt('Schedule time (HH:MM)', '09:00') || '09:00';
-    if (!job.client_id) await openQuote(id);
+    const time = inlineTime || '09:00';
+    if (!job.client_id) {
+      const c = await api.upsertClient({ name: job.req_name, phone: job.req_phone, email: job.req_email, address: job.req_address, surfaces: defaultSurfaces(job) });
+      job.client_id = c.id; job.service_id = c.service_id; await api.saveJob(job);
+    }
     const fresh = api.job(id);
     const client = api.client(fresh.client_id);
     const q = buildQuote(client, fresh);
@@ -466,45 +851,78 @@ export async function mountAdmin(root, opts) {
     fresh.quoted_total = q.total;
     fresh.scheduled_date = date;
     fresh.scheduled_time = time;
+    if (!fresh.assigned_admin_id) {
+      const me = currentAdmin();
+      fresh.assigned_admin_id = me.id;
+      fresh.assigned_admin_name = me.display_name;
+    }
     const from = fresh.status;
     fresh.status = 'scheduled';
     await api.saveJob(fresh);
-    await api.logStatus(fresh.id, from, 'scheduled', 'Accepted and baseline frozen');
-    alert('Locked in. Baseline quote is frozen. Use tap-to-text to confirm with the customer.');
+    await api.logStatus(fresh.id, from, 'scheduled', `Accepted and assigned to ${fresh.assigned_admin_name || 'team'}`);
+    toast(`Locked in ${fresh.req_name} for ${ctDate(date)} (${fresh.assigned_admin_name}). Use Tap to Text to confirm.`);
     show('inbox');
   }
 
   async function setStatus(id, status, note) {
     const job = api.job(id);
+    if (!job) return;
     const from = job.status;
     job.status = status;
     if (status === 'services_declined') job.adjusted_total = 0;
+    if (status === 'paid') {
+      job.completed_at = job.completed_at || new Date().toISOString();
+      const totalCents = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
+      if (totalCents > 0 && jobPaidCents(job) < totalCents) {
+        job.amount_paid_cents = totalCents;
+        job.balance_due_cents = 0;
+      }
+    }
     await api.saveJob(job);
     await api.logStatus(id, from, status, note || '');
+    toast(`Updated ${job.req_name} to ${STATUS_LABEL[status] || status}.`);
     show(tab);
   }
 
+  // ==================== 3. CLIENTS & QUOTE ENGINE TAB ====================
   function clients() {
-    const q = (panel.querySelector('#cq')?.value || '').toLowerCase();
-    const list = api.clients().filter((c) => !q || `${c.name} ${c.address} ${c.service_id} ${c.phone}`.toLowerCase().includes(q));
-    const client = selectedClient ? api.client(selectedClient) : list[0];
-    if (client) selectedClient = client.id;
-    panel.innerHTML = `<h2>Clients &amp; quote engine</h2>
-      <div class="tools"><div class="f"><label for="cq">Search</label><input id="cq" type="search" value="${esc(q)}"></div>
-      <button class="btn sm" id="addc" type="button">Add client</button></div>
-      <div class="split2"><div>${list.map((c) => `<button class="clientcard" data-c="${esc(c.id)}" style="width:100%;text-align:left;cursor:pointer"><h3>${esc(c.name)}</h3><p class="meta">${esc(c.service_id)} · ${esc(c.address)}</p></button>`).join('')}</div>
-      <div id="cedit">${client ? clientEditor(client) : '<p class="hint">Add a client to start quoting.</p>'}</div></div>`;
-    panel.querySelector('#cq').oninput = () => clients();
+    const prevQ = panel.querySelector('#cq')?.value || '';
+    panel.innerHTML = `
+      <div class="sec-head">
+        <div>
+          <h2>Clients &amp; Quote Engine</h2>
+          <p class="sec-sub">Search any customer, tune surface square footage, check real-time net profit, or charge a saved card on-site.</p>
+        </div>
+        <button class="btn sm" id="addc" type="button">+ Add Client</button>
+      </div>
+      <div class="f"><label for="cq">Search client name, address, phone, or Service ID</label><input id="cq" type="search" value="${esc(prevQ)}" placeholder="Type to filter…"></div>
+      <div class="split2"><div id="clist"></div><div id="cedit"></div></div>`;
+    const renderListAndEditor = () => {
+      const q = (panel.querySelector('#cq')?.value || '').toLowerCase();
+      const list = api.clients().filter((c) => !q || `${c.name} ${c.address} ${c.service_id} ${c.phone}`.toLowerCase().includes(q));
+      const client = selectedClient && list.some((c) => c.id === selectedClient) ? api.client(selectedClient) : list[0];
+      if (client) selectedClient = client.id;
+      const clist = panel.querySelector('#clist');
+      const cedit = panel.querySelector('#cedit');
+      clist.innerHTML = list.length
+        ? list.map((c) => `<button class="clientcard" data-c="${esc(c.id)}" style="width:100%;text-align:left;cursor:pointer;${client?.id === c.id ? 'border-color:#fde047' : ''}"><h3>${esc(c.name)}</h3><p class="meta">${esc(c.service_id)} · ${esc(c.address)}</p></button>`).join('')
+        : '<div class="empty-state"><h3>No matching clients</h3><p>Try a different search or click Add Client.</p></div>';
+      cedit.innerHTML = client ? clientEditor(client) : '<div class="empty-state"><h3>Select or add a client</h3><p>Pick a client on the left to build a quote.</p></div>';
+      clist.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
+        if (selectedClient) delete clientDrafts[selectedClient];
+        selectedClient = b.dataset.c;
+        renderListAndEditor();
+      });
+      if (client) bindClient(client);
+    };
+    panel.querySelector('#cq').oninput = renderListAndEditor;
     panel.querySelector('#addc').onclick = async () => {
       const c = await api.upsertClient({ name: 'New client', phone: '', email: '', address: 'Gulfport, MS', surfaces: SURFACES.map((surface_type) => ({ surface_type, sq_ft: 0, default_grime: 'mild' })) });
-      selectedClient = c.id; clients();
+      selectedClient = c.id;
+      toast('Created new client record.');
+      renderListAndEditor();
     };
-    panel.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
-      if (selectedClient) delete clientDrafts[selectedClient];
-      selectedClient = b.dataset.c;
-      clients();
-    });
-    if (client) bindClient(client);
+    renderListAndEditor();
   }
 
   function clientEditor(c) {
@@ -515,7 +933,7 @@ export async function mountAdmin(root, opts) {
         return {
           ...s,
           sq_ft: req.sq_ft != null && req.sq_ft !== '' ? Number(req.sq_ft) : s.sq_ft,
-          pressure_wash: s.pressure_wash ?? !!req.pressure_wash,
+          pressure_wash: s.surface_type === 'roof' ? false : (s.pressure_wash ?? !!req.pressure_wash),
           soft_wash: s.soft_wash ?? !!req.soft_wash,
           grime_level: req.grime_level || s.grime_level || s.default_grime || 'mild',
           override_pressure: req.override_pressure ?? s.override_pressure ?? '',
@@ -531,7 +949,7 @@ export async function mountAdmin(root, opts) {
       <div class="f"><label>Phone</label><input id="cp" value="${esc(c.phone)}"></div>
       <div class="f"><label>Email</label><input id="ce" value="${esc(c.email || '')}"></div>
       <div class="f"><label>Address</label><input id="ca" value="${esc(c.address)}"></div>
-      <p class="meta">Service ID <b>${esc(c.service_id)}</b> · round trip ${esc(String(c.round_trip_miles || 0))} mi from ${esc(db().settings.home_base_address)}</p>
+      <p class="meta">Service ID <b>${esc(c.service_id)}</b> · Round trip ${esc(String(c.round_trip_miles || 0))} mi from ${esc(db().settings.home_base_address)}</p>
       ${surfaces.map((s, i) => surfaceEditor(s, i, q)).join('')}
       ${q.discountApplied ? `<p>Subtotal ${moneyFmt(q.subtotal)}</p><p>${esc(q.discountLabel || WHOLE_HOME_DISCOUNT_LABEL)} −${moneyFmt(q.discount)}</p>` : ''}
       <p><b>Job total ${moneyFmt(q.total)}</b>${q.minimum_applied ? ' · $' + db().settings.minimum_charge + ' minimum applied' : ''}</p>
@@ -540,9 +958,9 @@ export async function mountAdmin(root, opts) {
       <button class="btn ghost sm" id="sid-c" type="button">Generate Service ID</button></div>
       <div class="cost box" style="margin-top:12px"><h2>Live cost analysis</h2>
       <div class="rowline"><span>Standalone round trip</span><b>${esc(String(cost.round_trip_miles))} mi</b></div>
-      <div class="rowline"><span>Fuel</span><b>${esc(String(cost.fuel_gallons))} gal · ${moneyFmt(cost.projected_fuel_cost)}</b></div>
-      <div class="rowline"><span>Chemicals</span><b>${moneyFmt(cost.projected_chem_cost)}</b></div>
-      <div class="rowline"><span>Stripe processing fee</span><b>${moneyFmt(cost.projected_stripe_fee)}</b></div>
+      <div class="rowline"><span>Fuel (@ ${esc(String(db().settings.truck_mpg || 8))} MPG)</span><b>${esc(String(cost.fuel_gallons))} gal · ${moneyFmt(cost.projected_fuel_cost)}</b></div>
+      <div class="rowline"><span>Chemicals (Classic = $0)</span><b>${moneyFmt(cost.projected_chem_cost)}</b></div>
+      <div class="rowline"><span>Stripe processing fee (2.9% + $0.30)</span><b>${moneyFmt(cost.projected_stripe_fee)}</b></div>
       <div class="rowline"><span>Projected cost</span><b>${moneyFmt(cost.projected_total_cost)}</b></div>
       <div class="rowline"><span>Profit / margin</span><b class="tone-${cost.tone}">${moneyFmt(cost.projected_profit)} · ${esc(String(cost.projected_margin_pct))}%</b></div>
       ${cost.flags.map((f) => `<p class="flag">${esc(f)}</p>`).join('')}
@@ -553,12 +971,12 @@ export async function mountAdmin(root, opts) {
 
   function surfaceEditor(s, i, q) {
     const lines = q.lines.filter((l) => l.surface_type === s.surface_type);
-    return `<fieldset><legend>${esc(SURFACE_LABEL[s.surface_type])}</legend>
+    return `<fieldset class="step-box"><legend>${esc(SURFACE_LABEL[s.surface_type])}</legend>
       <div class="f"><label>Sq ft override</label><input data-sq="${i}" type="number" min="0" value="${esc(String(s.sq_ft || 0))}"></div>
       <div class="grime">${GRIME.map((g) => `<button type="button" data-g="${i}" data-gv="${g}" aria-pressed="${(s.grime_level || s.default_grime) === g}">${GRIME_LABEL[g]}</button>`).join('')}</div>
-      <label class="check"><input type="checkbox" data-pw="${i}" ${s.pressure_wash ? 'checked' : ''}> Pressure Wash</label>
-      <label class="check"><input type="checkbox" data-sw="${i}" ${s.soft_wash ? 'checked' : ''}> Soft Wash</label>
-      ${s.pressure_wash ? `<div class="f"><label>Classic Wash price override</label><input data-ov-pw="${i}" type="number" min="0" step="0.01" value="${esc(String(s.override_pressure ?? ''))}" placeholder="Leave blank to use sq ft × rate"></div>` : ''}
+      ${s.surface_type === 'roof' ? '' : `<label class="check"><input type="checkbox" data-pw="${i}" ${s.pressure_wash ? 'checked' : ''}> Classic Wash (Pressure Wash)</label>`}
+      <label class="check"><input type="checkbox" data-sw="${i}" ${s.soft_wash ? 'checked' : ''}> ${s.surface_type === 'roof' ? 'Roof Soft Wash' : 'Soft Wash (Cleaning Solution)'}</label>
+      ${s.pressure_wash && s.surface_type !== 'roof' ? `<div class="f"><label>Classic Wash price override</label><input data-ov-pw="${i}" type="number" min="0" step="0.01" value="${esc(String(s.override_pressure ?? ''))}" placeholder="Leave blank to use sq ft × rate"></div>` : ''}
       ${s.soft_wash ? `<div class="f"><label>Soft Wash price override</label><input data-ov-sw="${i}" type="number" min="0" step="0.01" value="${esc(String(s.override_soft ?? ''))}" placeholder="Leave blank to use sq ft × rate"></div>` : ''}
       ${lines.map((l) => `<p class="hint">${esc(SERVICE_LABEL[l.service_type])}: ${moneyFmt(l.line_total)} · ${moneyFmt(l.price_per_sqft)}/sq ft · ${esc(GRIME_LABEL[l.grime_level])}</p>`).join('')}
       </fieldset>`;
@@ -569,9 +987,9 @@ export async function mountAdmin(root, opts) {
     panel.querySelectorAll('[data-sq]').forEach((inp) => inp.oninput = () => { draft()[+inp.dataset.sq].sq_ft = Number(inp.value) || 0; refreshQuote(c, inp); });
     panel.querySelectorAll('[data-ov-pw]').forEach((inp) => inp.oninput = () => { draft()[+inp.dataset.ovPw].override_pressure = inp.value === '' ? '' : Number(inp.value); refreshQuote(c, inp); });
     panel.querySelectorAll('[data-ov-sw]').forEach((inp) => inp.oninput = () => { draft()[+inp.dataset.ovSw].override_soft = inp.value === '' ? '' : Number(inp.value); refreshQuote(c, inp); });
-    panel.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { draft()[+b.dataset.g].grime_level = b.dataset.gv; draft()[+b.dataset.g].default_grime = b.dataset.gv; clients(); });
-    panel.querySelectorAll('[data-pw]').forEach((inp) => inp.onchange = () => { draft()[+inp.dataset.pw].pressure_wash = inp.checked; clients(); });
-    panel.querySelectorAll('[data-sw]').forEach((inp) => inp.onchange = () => { draft()[+inp.dataset.sw].soft_wash = inp.checked; clients(); });
+    panel.querySelectorAll('[data-g]').forEach((b) => b.onclick = () => { draft()[+b.dataset.g].grime_level = b.dataset.gv; draft()[+b.dataset.g].default_grime = b.dataset.gv; refreshQuote(c); });
+    panel.querySelectorAll('[data-pw]').forEach((inp) => inp.onchange = () => { draft()[+inp.dataset.pw].pressure_wash = inp.checked; refreshQuote(c); });
+    panel.querySelectorAll('[data-sw]').forEach((inp) => inp.onchange = () => { draft()[+inp.dataset.sw].soft_wash = inp.checked; refreshQuote(c); });
     panel.querySelector('#save-c').onclick = async () => {
       const surfaces = draft();
       await api.upsertClient({ ...c, name: panel.querySelector('#cn').value, phone: panel.querySelector('#cp').value, email: panel.querySelector('#ce').value, address: panel.querySelector('#ca').value, surfaces });
@@ -585,8 +1003,10 @@ export async function mountAdmin(root, opts) {
         }));
         job.adjusted_total = q.total;
         if (!(job.quoted_total > 0)) job.quoted_total = q.total;
+        job.balance_due_cents = Math.max(0, Math.round(q.total * 100) - jobPaidCents(job));
         await api.saveJob(job);
       }
+      toast(`Saved client ${c.name}.`);
       clients();
     };
     panel.querySelector('#lock-c').onclick = async () => {
@@ -598,9 +1018,10 @@ export async function mountAdmin(root, opts) {
       });
       await api.upsertClient({ ...c, surfaces });
       delete clientDrafts[c.id];
+      toast(`Locked prices for ${c.name}.`);
       clients();
     };
-    panel.querySelector('#sid-c').onclick = async () => { c.service_id = await api.nextServiceId(); await api.upsertClient(c); clients(); };
+    panel.querySelector('#sid-c').onclick = async () => { c.service_id = await api.nextServiceId(); await api.upsertClient(c); toast(`Assigned Service ID ${c.service_id}.`); clients(); };
     bindPay(c);
   }
 
@@ -622,24 +1043,26 @@ export async function mountAdmin(root, opts) {
   function buildQuote(client, job) {
     const surfaces = (client.surfaces || []).map((s) => {
       const req = (job.req_services || []).find((x) => x.surface_type === s.surface_type) || s;
-      return { ...s, pressure_wash: !!req.pressure_wash, soft_wash: !!req.soft_wash, grime_level: s.default_grime || s.grime_level || 'mild' };
+      return { ...s, pressure_wash: s.surface_type === 'roof' ? false : !!req.pressure_wash, soft_wash: !!req.soft_wash, grime_level: s.default_grime || s.grime_level || 'mild' };
     });
     return quoteLines(surfaces, db().rates, db().settings.minimum_charge);
   }
 
   function onsitePay(job, total) {
-    const plan = paymentPlan(job.adjusted_total ?? job.quoted_total ?? total, job.amount_paid_cents || 0, job.deposit_amount_cents || 0, job.apply_deposit_to_balance);
+    const plan = paymentPlan(job.adjusted_total ?? job.quoted_total ?? total, job.amount_paid_cents || 0, job.deposit_status === 'paid' && !job.amount_paid_cents ? (job.deposit_amount_cents || 0) : 0, job.apply_deposit_to_balance);
+    const depNote = job.deposit_status === 'paid'
+      ? `$25 First-Visit Deposit already collected and counted toward balance.`
+      : (job.pay_in_cash ? 'Cash job — collect 50% upfront on arrival.' : 'Card on file can be charged on-site with no redirect.');
     return `<div class="box" style="margin-top:12px"><h2>On-site charge</h2>
-      <p class="meta">${job.pay_in_cash ? 'Cash job — collect 50% upfront on arrival.' : 'Card on file can be charged here. Nothing was charged at booking.'}</p>
-      <p>Paid ${moneyFmt((job.amount_paid_cents || 0) / 100)} · balance ${moneyFmt(plan.balance)} · 50% mark ${moneyFmt(plan.half)}</p>
+      <p class="meta">${esc(depNote)}</p>
+      <p>Paid ${moneyFmt((job.amount_paid_cents || 0) / 100)} · Balance due <b>${moneyFmt(plan.balance)}</b> · 50% mark ${moneyFmt(plan.half)}</p>
       <label class="check"><input type="checkbox" id="apply-dep" ${job.apply_deposit_to_balance ? 'checked' : ''}> Apply $25 deposit to balance</label>
       <div class="actions">
-        <button class="btn sm" data-ch="deposit">Charge $25 Deposit / No-Show</button>
+        <button class="btn sm" data-ch="deposit">Charge $25 Deposit</button>
         <button class="btn sm" data-ch="half">Charge 50% Upfront</button>
         <button class="btn sm" data-ch="balance">Charge Remaining Balance</button>
         <button class="btn sm" data-ch="full">Charge Full Amount</button>
-        <button class="btn ghost sm" data-ch="refund">Refund</button>
-        <button class="btn ghost sm" id="cash-rec">Record cash receipt</button>
+        <button class="btn ghost sm" id="cash-rec">Record Cash Receipt</button>
       </div>
       <p class="hint" id="pay-msg"></p></div>`;
   }
@@ -647,25 +1070,35 @@ export async function mountAdmin(root, opts) {
   function bindPay(c) {
     const job = selectedJob && selectedJob.client_id === c.id ? api.job(selectedJob.id) : api.jobs().find((j) => j.client_id === c.id);
     if (!job || !panel.querySelector('[data-ch]')) return;
-    panel.querySelector('#apply-dep')?.addEventListener('change', async (e) => { job.apply_deposit_to_balance = e.target.checked; await api.saveJob(job); clients(); });
+    panel.querySelector('#apply-dep')?.addEventListener('change', async (e) => { job.apply_deposit_to_balance = e.target.checked; await api.saveJob(job); refreshQuote(c); });
     panel.querySelectorAll('[data-ch]').forEach((b) => b.onclick = () => charge(job, b.dataset.ch));
     panel.querySelector('#cash-rec')?.addEventListener('click', async () => {
       const amt = Number(prompt('Cash received ($)', String(((job.adjusted_total ?? job.quoted_total) || 0) / 2)));
       if (!(amt > 0)) return;
       job.amount_paid_cents = (job.amount_paid_cents || 0) + Math.round(amt * 100);
       job.payment_method = 'cash';
-      await api.saveJob(job); clients();
+      const totalCents = Math.round(Number(job.adjusted_total ?? job.quoted_total ?? 0) * 100);
+      job.balance_due_cents = Math.max(0, totalCents - job.amount_paid_cents);
+      if (totalCents > 0 && job.balance_due_cents === 0) {
+        job.status = 'paid';
+        job.completed_at = job.completed_at || new Date().toISOString();
+      }
+      await api.saveJob(job);
+      toast(`Recorded ${moneyFmt(amt)} cash payment.`);
+      show(tab);
     });
   }
 
   async function charge(job, kind) {
+    if (!job) return;
     const total = Number(job.adjusted_total ?? job.quoted_total ?? 0);
-    const paid = (job.amount_paid_cents || 0) / 100;
+    const paid = jobPaidCents(job) / 100;
+    const balance = jobBalanceDueCents(job) / 100;
     let amount = 0;
     if (kind === 'deposit') amount = 25;
     if (kind === 'half') amount = Math.max(0, total * 0.5 - paid);
     if (kind === 'full') amount = Math.max(0, total - paid);
-    if (kind === 'balance') amount = Math.max(0, total - paid);
+    if (kind === 'balance') amount = balance > 0 ? balance : Math.max(0, total - paid);
     if (kind === 'refund') {
       const chk = canRefundDeposit(job);
       if (chk.warn && !confirm(chk.warn + ' Refund anyway?')) return;
@@ -674,80 +1107,126 @@ export async function mountAdmin(root, opts) {
     try {
       const res = await api.chargeOnsite(job, kind, Math.round(amount * 100));
       if (!res || res.ok === false) throw new Error(res?.error || 'Charge failed');
-      if (msg) msg.textContent = res.demo ? `Demo charge recorded: ${kind} ${moneyFmt(amount)}` : `Charged ${kind}`;
+      const note = res.demo ? `Demo charge recorded: ${kind} ${moneyFmt(amount)}` : `Charged ${kind}: ${moneyFmt(amount)}`;
+      if (msg) msg.textContent = note;
+      toast(note);
       if (api.mode === 'live' && api.refresh) await api.refresh();
-      clients();
+      show(tab);
     } catch (e) {
       if (msg) msg.textContent = e.message;
+      toast(e.message || 'Charge failed.', true);
     }
   }
 
+  // ==================== 4. JOBS & LEDGER TAB ====================
   function jobs() {
-    const rows = api.jobs();
-    const paid = rows.filter((j) => j.status === 'paid').reduce((a, j) => a + ((j.amount_paid_cents || 0) / 100), 0);
-    const outstanding = rows.filter((j) => j.status === 'payment_not_collected').length;
-    panel.innerHTML = `<h2>Jobs &amp; ledger</h2>
-      <div class="cards"><div class="sc"><b>${moneyFmt(paid)}</b><span>Paid total</span></div>
-      <div class="sc"><b>${outstanding}</b><span>Payment not collected</span></div>
-      <div class="sc"><b>${rows.filter((j) => j.status === 'customer_contact').length}</b><span>Customer Contact</span></div>
-      <div class="sc"><b>${rows.filter((j) => j.status === 'services_declined').length}</b><span>Declined</span></div></div>
-      <p><button class="btn sm" id="csv" type="button">Export CSV</button></p>
-      ${rows.map((j) => ledgerCard(j)).join('')}`;
+    const today = todayCT();
+    const queueRows = filterByQueue(api.jobs());
+    const rows = queueRows.filter((j) => {
+      if (jobsStatusFilter === 'today') return (j.scheduled_date || j.preferred_date) === today && !['cancelled', 'services_declined'].includes(j.status);
+      if (jobsStatusFilter === 'scheduled') return ['scheduled', 'customer_contact'].includes(j.status);
+      if (jobsStatusFilter === 'unpaid') return jobBalanceDueCents(j) > 0 && !['cancelled', 'services_declined'].includes(j.status);
+      if (jobsStatusFilter === 'paid') return j.status === 'paid';
+      return true;
+    });
+    const paidSum = queueRows.filter((j) => j.status === 'paid').reduce((a, j) => a + (jobPaidCents(j) / 100), 0);
+    const outstanding = queueRows.filter((j) => j.status === 'payment_not_collected' || isCompletedUnpaidJob(j)).length;
+    panel.innerHTML = `
+      <div class="sec-head">
+        <div>
+          <h2>Jobs &amp; Ledger</h2>
+          <p class="sec-sub">Queue: <b>${esc(queueLabel())}</b>. Follow Steps 1–4 on each card to verify sq ft, log pre-existing damage, collect balance, and mark complete.</p>
+        </div>
+        <button class="btn ghost sm" id="csv" type="button">Export CSV</button>
+      </div>
+      <div class="kpi-grid">
+        <div class="kpi-card is-profit"><span class="kpi-label">Paid Total</span><b class="kpi-val">${moneyFmt(paidSum)}</b></div>
+        <div class="kpi-card is-warn"><span class="kpi-label">Unpaid / Follow-up</span><b class="kpi-val">${outstanding}</b></div>
+        <div class="kpi-card"><span class="kpi-label">Scheduled</span><b class="kpi-val">${queueRows.filter((j) => j.status === 'scheduled').length}</b></div>
+        <div class="kpi-card"><span class="kpi-label">Declined / Cancelled</span><b class="kpi-val">${queueRows.filter((j) => ['services_declined', 'cancelled'].includes(j.status)).length}</b></div>
+      </div>
+      <div class="team-pills" style="margin-bottom:14px" role="group" aria-label="Filter jobs by status">
+        ${[['all', 'All Jobs'], ['today', 'Today'], ['scheduled', 'Scheduled'], ['unpaid', 'Unpaid Balance'], ['paid', 'Paid & Complete']].map(([k, lab]) =>
+          `<button type="button" class="pill-btn" data-jstatus="${k}" aria-pressed="${jobsStatusFilter === k}">${lab}</button>`
+        ).join('')}
+      </div>
+      ${rows.length
+        ? rows.map((j) => ledgerCard(j)).join('')
+        : `<div class="empty-state"><h3>No jobs match this view</h3>
+            <p>Try switching the status filter or team queue above.</p>
+            <button class="btn sm" type="button" id="jobs-reset-filter">Show All Team Jobs</button></div>`}`;
     panel.querySelector('#csv').onclick = exportCsv;
+    panel.querySelector('#jobs-reset-filter')?.addEventListener('click', () => { queueFilter = 'all'; jobsStatusFilter = 'all'; show('jobs'); });
+    panel.querySelectorAll('[data-jstatus]').forEach((b) => b.onclick = () => { jobsStatusFilter = b.dataset.jstatus; jobs(); });
     panel.querySelectorAll('[data-st]').forEach((b) => b.onclick = () => setStatus(b.dataset.id, b.dataset.st, 'Ledger status'));
     panel.querySelectorAll('[data-act]').forEach((b) => b.onclick = () => saveActuals(b.dataset.act));
-    panel.querySelectorAll('[data-ref]').forEach((b) => b.onclick = () => charge(api.job(b.dataset.ref), 'refund'));
     panel.querySelectorAll('[data-insp-save]').forEach((b) => b.onclick = () => saveInspection(b.dataset.inspSave));
+    bindAssignments();
     bindLookups();
     bindOnsiteReviews();
   }
 
   async function saveInspection(id) {
     const j = api.job(id);
+    if (!j) return;
     j.preexisting_damage_flags = [...panel.querySelectorAll(`[data-job="${id}"][data-flag]:checked`)].map((el) => el.dataset.flag);
     j.inspection_notes = panel.querySelector(`[data-insp="${id}"]`).value.trim();
     await api.saveJob(j);
+    toast(`Saved pre-wash inspection notes for ${j.req_name}.`);
     jobs();
   }
 
   function ledgerCard(j) {
     const base = j.baseline_quote;
     const proj = j.client_id ? jobCost(j, api.client(j.client_id), db()) : null;
-    return `<article class="jobcard"><h3>${esc(j.req_name)} · ${esc(STATUS_LABEL[j.status] || j.status)}</h3>
-      <p class="meta">${esc(j.req_address)} · ${esc(ctDate(j.scheduled_date || j.preferred_date))} · quoted ${moneyFmt(j.quoted_total || 0)}
-      ${j.baseline_frozen_at ? ' · baseline frozen ' + esc(ct(j.baseline_frozen_at)) : ''}</p>
+    const dueCents = jobBalanceDueCents(j);
+    return `<article class="jobcard">
+      <div class="job-top">
+        <div>
+          <h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span></h3>
+          <p class="meta"><b>Step 1:</b> ${esc(j.req_address)} · <a href="tel:${esc(j.req_phone)}">${esc(j.req_phone)}</a><br>
+          Visit: ${esc(ctDate(j.scheduled_date || j.preferred_date))}${j.scheduled_time ? ' at ' + esc(String(j.scheduled_time).slice(0, 5)) : ''} · Quoted ${moneyFmt(j.adjusted_total ?? j.quoted_total ?? 0)} · Paid ${moneyFmt(jobPaidCents(j) / 100)} · Due <b>${moneyFmt(dueCents / 100)}</b>
+          ${j.completed_at ? `<br>Completed ${esc(ct(j.completed_at))}` : ''}</p>
+        </div>
+        ${assignSelectHtml(j)}
+      </div>
+      ${customerBadgesHtml(j)}
+      <p class="hint">${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))} · ${esc(j.tos_version || '')}` : 'Waiver not signed yet'}${base ? ` · Frozen baseline: ${moneyFmt(base.total)}` : ''}</p>
       ${jobIntelBlock(j)}
       ${onsiteReviewHtml(j)}
-      ${j.pay_in_cash ? '<span class="badge cash">Collect 50% Cash Upfront</span>' : ''}
-      <p class="hint">${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))} · ${esc(j.tos_version || '')}` : 'Waiver not signed'}</p>
-      ${base ? `<p class="hint">Frozen baseline: ${(base.lines || []).map((l) => `${esc(SURFACE_LABEL[l.surface_type])} ${esc(SERVICE_LABEL[l.service_type])} ${moneyFmt(l.line_total)}`).join(' · ')} · total ${moneyFmt(base.total)}</p>` : ''}
-      <fieldset><legend>Pre-Wash Inspection &amp; Pre-Existing Damage Notes</legend>
+      <fieldset class="step-box"><legend>Step 3 · Pre-Wash Inspection &amp; Pre-Existing Damage Notes</legend>
+        <p class="hint">Check off any pre-existing cracks, loose trim, or wear before washing.</p>
+        <div class="surf-grid-admin">
         ${['cracked_concrete:Cracked concrete','peeling_paint:Peeling paint','brittle_shingles:Brittle shingles','loose_siding:Loose siding/trim','unsecured_fixtures:Unsecured fixtures','poor_seals:Poor seals'].map((pair) => { const [k, lab] = pair.split(':'); const on = (j.preexisting_damage_flags || []).includes(k); return `<label class="check"><input type="checkbox" data-flag="${esc(k)}" data-job="${esc(j.id)}" ${on ? 'checked' : ''}> ${esc(lab)}</label>`; }).join('')}
-        <div class="f"><label>Inspection notes</label><textarea data-insp="${esc(j.id)}" rows="2">${esc(j.inspection_notes || '')}</textarea></div>
+        </div>
+        <div class="f"><label>Inspection notes</label><textarea data-insp="${esc(j.id)}" rows="2" placeholder="Note cracks, oxidation, or areas avoided…">${esc(j.inspection_notes || '')}</textarea></div>
         <button class="btn sm" type="button" data-insp-save="${esc(j.id)}">Save inspection notes</button>
       </fieldset>
-      <div class="actions">
-        <button class="btn sm" data-st="paid" data-id="${esc(j.id)}">Paid</button>
-        <button class="btn sm" data-st="customer_contact" data-id="${esc(j.id)}">Customer Contact</button>
-        <button class="btn sm" data-st="services_declined" data-id="${esc(j.id)}">Services Declined</button>
-        <button class="btn sm" data-st="payment_not_collected" data-id="${esc(j.id)}">Payment Not Collected</button>
-        <button class="btn ghost sm" data-ref="${esc(j.id)}">Refund $25 Deposit</button>
+      <div class="step-box">
+        <p class="step-title"><span class="step-num">4</span> Collect Payment &amp; Finish Job</p>
+        <div class="actions">
+          ${dueCents > 0 && !j.pay_in_cash ? `<button class="btn sm" type="button" data-charge-balance="${esc(j.id)}">Charge Balance (${moneyFmt(dueCents / 100)})</button>` : ''}
+          <button class="btn sm" data-st="paid" data-id="${esc(j.id)}">Mark Paid &amp; Complete</button>
+          <button class="btn ghost sm" data-st="customer_contact" data-id="${esc(j.id)}">Customer Contact</button>
+          <button class="btn ghost sm" data-st="payment_not_collected" data-id="${esc(j.id)}">Payment Not Collected</button>
+          <button class="btn ghost sm" data-st="services_declined" data-id="${esc(j.id)}">Services Declined</button>
+        </div>
       </div>
-      <fieldset><legend>Post-job actuals</legend>
-        <label class="check"><input type="checkbox" data-r="gas" data-j="${esc(j.id)}"> Gas</label>
-        <label class="check"><input type="checkbox" data-r="chem" data-j="${esc(j.id)}"> Chemicals</label>
-        <label class="check"><input type="checkbox" data-r="time" data-j="${esc(j.id)}"> Time</label>
-        <label class="check"><input type="checkbox" data-r="other" data-j="${esc(j.id)}"> Other</label>
-        <div class="f"><label>Actual miles</label><input data-am="${esc(j.id)}" type="number" value="${esc(String(j.actuals?.actual_miles || ''))}"></div>
-        <div class="f"><label>Actual fuel $</label><input data-af="${esc(j.id)}" type="number" step="0.01" value="${esc(String(j.actuals?.actual_fuel_cost || ''))}"></div>
-        <div class="f"><label>Actual chemicals $</label><input data-ac="${esc(j.id)}" type="number" step="0.01" value="${esc(String(j.actuals?.actual_chem_cost || ''))}"></div>
-        <div class="f"><label>Minutes</label><input data-at="${esc(j.id)}" type="number" value="${esc(String(j.actuals?.actual_labor_minutes || ''))}"></div>
-        <div class="f"><label>Other $</label><input data-ao="${esc(j.id)}" type="number" step="0.01" value="${esc(String(j.actuals?.other_cost || ''))}"></div>
-        <button class="btn sm" data-act="${esc(j.id)}" type="button">Save actuals</button>
-        ${j.actuals && proj ? `<p>Projected cost ${moneyFmt(proj.projected_total_cost)} vs actual ${moneyFmt(j.actuals.actual_total_cost)} · variance ${moneyFmt(j.actuals.variance_cost)}</p>` : ''}
-      </fieldset>
+      <details class="step-details"><summary>Post-Job Actuals &amp; Cost Variance${j.actuals ? ` (Actual ${moneyFmt(j.actuals.actual_total_cost)})` : ''}</summary>
+        <div class="step-details-body">
+          <div class="surf-grid-admin">
+            <div class="f"><label>Actual miles</label><input data-am="${esc(j.id)}" type="number" step="0.1" value="${esc(String(j.actuals?.actual_miles || ''))}"></div>
+            <div class="f"><label>Actual fuel ($)</label><input data-af="${esc(j.id)}" type="number" step="0.01" value="${esc(String(j.actuals?.actual_fuel_cost || ''))}"></div>
+            <div class="f"><label>Actual chemicals ($)</label><input data-ac="${esc(j.id)}" type="number" step="0.01" value="${esc(String(j.actuals?.actual_chem_cost || ''))}"></div>
+            <div class="f"><label>Minutes on site</label><input data-at="${esc(j.id)}" type="number" value="${esc(String(j.actuals?.actual_labor_minutes || ''))}"></div>
+            <div class="f"><label>Other ($)</label><input data-ao="${esc(j.id)}" type="number" step="0.01" value="${esc(String(j.actuals?.other_cost || ''))}"></div>
+          </div>
+          <button class="btn sm" data-act="${esc(j.id)}" type="button">Save actuals</button>
+          ${j.actuals && proj ? `<p class="hint" style="margin-top:8px">Projected cost ${moneyFmt(proj.projected_total_cost)} vs Actual (incl. Stripe fee) ${moneyFmt(j.actuals.actual_total_cost)} · Variance ${moneyFmt(j.actuals.variance_cost)}</p>` : ''}
+        </div>
+      </details>
       <p class="hint">Status log: ${api.statusLog(j.id).map((r) => `${esc(r.from_status)} → ${esc(r.to_status)} ${esc(ct(r.changed_at))}`).join(' · ') || 'none yet'}</p>
-      </article>`;
+    </article>`;
   }
 
   async function saveActuals(id) {
@@ -755,8 +1234,9 @@ export async function mountAdmin(root, opts) {
     const fuel = Number(panel.querySelector(`[data-af="${id}"]`).value) || 0;
     const chem = Number(panel.querySelector(`[data-ac="${id}"]`).value) || 0;
     const other = Number(panel.querySelector(`[data-ao="${id}"]`).value) || 0;
-    const actual_total_cost = fuel + chem + other;
-    const revenue = (j.amount_paid_cents || 0) / 100 || Number(j.adjusted_total ?? j.quoted_total ?? 0);
+    const revenue = (jobPaidCents(j) / 100) || Number(j.adjusted_total ?? j.quoted_total ?? 0);
+    const stripeFee = stripeProcessingFee(revenue, !!j.pay_in_cash);
+    const actual_total_cost = fuel + chem + other + stripeFee;
     const actual_profit = revenue - actual_total_cost;
     const proj = j.client_id ? jobCost(j, api.client(j.client_id), db()) : { projected_total_cost: 0 };
     j.actuals = {
@@ -768,17 +1248,23 @@ export async function mountAdmin(root, opts) {
       variance_cost: actual_total_cost - (proj.projected_total_cost || 0),
       logged_at: new Date().toISOString(),
     };
-    await api.saveJob(j); jobs();
+    await api.saveJob(j);
+    toast(`Saved post-job actuals for ${j.req_name}.`);
+    jobs();
   }
 
   function exportCsv() {
-    const rows = [['id', 'name', 'status', 'quoted', 'paid_cents', 'date']].concat(api.jobs().map((j) => [j.id, j.req_name, j.status, j.quoted_total, j.amount_paid_cents, j.scheduled_date || j.preferred_date]));
+    const rows = [['id', 'name', 'assigned_to', 'status', 'quoted', 'paid_cents', 'date']].concat(
+      api.jobs().map((j) => [j.id, j.req_name, j.assigned_admin_name || 'Unassigned', j.status, j.adjusted_total ?? j.quoted_total, j.amount_paid_cents, j.scheduled_date || j.preferred_date])
+    );
     const blob = new Blob([rows.map((r) => r.map((x) => `"${String(x ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' });
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'pw-ledger.csv'; a.click();
   }
 
+  // ==================== 5. HISTORY TAB ====================
   function history() {
-    panel.innerHTML = `<h2>Service history</h2><div class="f"><label for="hq">Search address, name, or Service ID</label><input id="hq" type="search"></div><div id="hout"></div>`;
+    panel.innerHTML = `<div class="sec-head"><div><h2>Service History</h2><p class="sec-sub">Look up any property to see every past wash, price, and date.</p></div></div>
+      <div class="f"><label for="hq">Search address, name, or Service ID</label><input id="hq" type="search" placeholder="e.g., Courthouse Rd or PW-1001"></div><div id="hout"></div>`;
     const run = () => {
       const hits = api.history(panel.querySelector('#hq').value);
       panel.querySelector('#hout').innerHTML = hits.map(({ client, jobs }) => {
@@ -786,23 +1272,24 @@ export async function mountAdmin(root, opts) {
         for (const j of jobs) for (const s of j.req_services || []) {
           const key = `${s.surface_type}-${s.pressure_wash ? 'pw' : ''}${s.soft_wash ? 'sw' : ''}`;
           const d = j.scheduled_date || j.preferred_date;
-          if (!last[key] || d > last[key].d) last[key] = { d, label: `${SURFACE_LABEL[s.surface_type]} ${[s.pressure_wash && 'pressure wash', s.soft_wash && 'soft wash'].filter(Boolean).join(' + ')}` };
+          if (!last[key] || d > last[key].d) last[key] = { d, label: `${SURFACE_LABEL[s.surface_type]} ${[s.pressure_wash && 'Classic Wash', s.soft_wash && 'Soft Wash'].filter(Boolean).join(' + ')}` };
         }
         return `<article class="clientcard"><h3>${esc(client.name)} · ${esc(client.service_id)}</h3><p class="meta">${esc(client.address)}</p>
           <p>${Object.values(last).map((x) => `${esc(x.label)} — last done ${esc(ctDate(x.d))}`).join('<br>') || 'No visits yet.'}</p>
-          <ol>${jobs.map((j) => `<li>${esc(ctDate(j.scheduled_date || j.preferred_date))} · ${esc(STATUS_LABEL[j.status] || j.status)} · ${moneyFmt(j.adjusted_total ?? j.quoted_total ?? 0)} · ${esc(svcText(j.req_services))}</li>`).join('')}</ol></article>`;
-      }).join('') || '<p class="hint">No matching properties.</p>';
+          <ol>${jobs.map((j) => `<li>${esc(ctDate(j.scheduled_date || j.preferred_date))} · ${esc(STATUS_LABEL[j.status] || j.status)} · ${moneyFmt(j.adjusted_total ?? j.quoted_total ?? 0)} · ${esc(j.assigned_admin_name || 'Unassigned')} · ${esc(svcText(j.req_services))}</li>`).join('')}</ol></article>`;
+      }).join('') || '<div class="empty-state"><h3>No matching properties</h3><p>Try searching by street name or customer name.</p></div>';
     };
     panel.querySelector('#hq').oninput = run; run();
   }
 
+  // ==================== 6. CALENDAR TAB ====================
   function calendar() {
     const [y, m] = calMonth.split('-').map(Number);
     const first = new Date(Date.UTC(y, m - 1, 1));
     const startPad = first.getUTCDay();
     const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
     const jobsBy = {};
-    for (const j of api.jobs()) {
+    for (const j of filterByQueue(api.jobs())) {
       const d = j.scheduled_date || j.preferred_date;
       if (d) (jobsBy[d] ||= []).push(j);
     }
@@ -814,15 +1301,26 @@ export async function mountAdmin(root, opts) {
     }
     cells += '</div>';
     const dayJobs = jobsBy[calDay] || [];
-    panel.innerHTML = `<h2>Calendar</h2>
-      <div class="actions"><button class="btn sm" id="prev-m" type="button">Previous</button><b>${esc(calMonth)}</b><button class="btn sm" id="next-m" type="button">Next</button></div>
+    const act = activeAccounts();
+    const defaultTechId = queueFilter === 'mine' ? currentAdmin().id : (act.some((a) => a.id === queueFilter) ? queueFilter : currentAdmin().id);
+    panel.innerHTML = `<div class="sec-head"><div><h2>Calendar</h2><p class="sec-sub">Showing <b>${esc(queueLabel())}</b>. Tap any date to see stops or schedule a cleaning.</p></div></div>
+      <div class="actions" style="align-items:center;margin-bottom:10px"><button class="btn ghost sm" id="prev-m" type="button">← Previous</button><b style="font:800 18px var(--disp)">${esc(calMonth)}</b><button class="btn ghost sm" id="next-m" type="button">Next →</button></div>
       ${cells}
-      <h3>${esc(ctDate(calDay))}</h3>
-      ${dayJobs.map((j) => `<p>${esc(j.req_name)} · ${esc(j.req_address)} · ${esc(STATUS_LABEL[j.status] || j.status)}</p>`).join('') || '<p class="hint">No jobs this day.</p>'}
-      <form id="sched" class="box"><h2>Schedule cleaning</h2>
-      <div class="f"><label>Date</label><input id="sd" type="date" value="${esc(calDay)}"></div>
-      <div class="f"><label>Client address</label><input id="sa" list="addrs"><datalist id="addrs">${api.clients().map((c) => `<option value="${esc(c.address)}">`).join('')}</datalist></div>
-      <button class="btn" type="submit">Schedule</button></form>
+      <h3 style="margin-top:16px">${esc(ctDate(calDay))}</h3>
+      ${dayJobs.map((j) => `<article class="jobcard"><h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span></h3>
+        <p class="meta">${esc(j.req_address)} · Tech: <b>${esc(j.assigned_admin_name || 'Unassigned')}</b></p></article>`).join('') || '<p class="hint">No jobs scheduled on this day for this queue.</p>'}
+      <form id="sched" class="box" style="margin-top:14px"><h2>Schedule cleaning</h2>
+      <div class="surf-grid-admin">
+        <div class="f"><label for="sd">Date</label><input id="sd" type="date" value="${esc(calDay)}"></div>
+        <div class="f"><label for="s-tech">Assign to tech</label>
+          <select id="s-tech">
+            <option value="">Unassigned</option>
+            ${act.map((a) => `<option value="${esc(a.id)}" ${a.id === defaultTechId ? 'selected' : ''}>${esc(a.display_name)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="f"><label for="sa">Client address</label><input id="sa" list="addrs" placeholder="Start typing an address…"><datalist id="addrs">${api.clients().map((c) => `<option value="${esc(c.address)}">`).join('')}</datalist></div>
+      <button class="btn" type="submit">Schedule Job</button></form>
       <div id="hist-drawer" class="hint"></div>`;
     panel.querySelector('#prev-m').onclick = () => { calMonth = shiftMonth(calMonth, -1); calendar(); };
     panel.querySelector('#next-m').onclick = () => { calMonth = shiftMonth(calMonth, 1); calendar(); };
@@ -833,14 +1331,19 @@ export async function mountAdmin(root, opts) {
     };
     panel.querySelector('#sched').onsubmit = async (e) => {
       e.preventDefault();
-      const addr = panel.querySelector('#sa').value;
+      const addr = panel.querySelector('#sa').value.trim();
+      if (!addr) { toast('Enter a client address first.', true); return; }
       const c = api.clients().find((x) => normalizeAddress(x.address) === normalizeAddress(addr)) || await api.upsertClient({ name: 'Scheduled client', phone: '', address: addr, surfaces: [] });
+      const techId = panel.querySelector('#s-tech').value || null;
+      const tech = techId ? accountById(techId) : null;
       await api.saveJob({
         id: crypto.randomUUID(), client_id: c.id, service_id: c.service_id, request_type: 'repeat_booking',
         req_name: c.name, req_phone: c.phone, req_email: c.email, req_address: c.address, req_services: [],
         preferred_date: panel.querySelector('#sd').value, scheduled_date: panel.querySelector('#sd').value, status: 'scheduled',
-        quoted_total: 0, amount_paid_cents: 0, created_at: new Date().toISOString(),
+        quoted_total: 0, amount_paid_cents: 0, assigned_admin_id: techId, assigned_admin_name: tech ? tech.display_name : null,
+        created_at: new Date().toISOString(),
       });
+      toast(`Scheduled ${c.name} on ${ctDate(panel.querySelector('#sd').value)}${tech ? ` for ${tech.display_name}` : ''}.`);
       calendar();
     };
   }
@@ -851,16 +1354,18 @@ export async function mountAdmin(root, opts) {
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
   }
 
+  // ==================== 7. MAP TAB ====================
   function mapView() {
-    panel.innerHTML = `<h2>Client map</h2><p class="hint">Pins show every client. Pick a date to highlight that day's jobs.</p>
-      <div class="f"><label>Highlight date</label><input id="md" type="date" value="${esc(calDay)}"></div><div id="map"></div>`;
+    panel.innerHTML = `<div class="sec-head"><div><h2>Client Map</h2><p class="sec-sub">Pins show every client plus Home Base. Pick a date to highlight that day’s stops.</p></div></div>
+      <div class="f"><label for="md">Highlight date</label><input id="md" type="date" value="${esc(calDay)}"></div><div id="map"></div>`;
     const day = panel.querySelector('#md');
     const draw = () => {
+      if (typeof L === 'undefined') return;
       if (map) { map.remove(); map = null; }
       map = L.map('map').setView([db().settings.home_lat, db().settings.home_lng], 11);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
       L.marker([db().settings.home_lat, db().settings.home_lng]).addTo(map).bindPopup('Home base');
-      const dayIds = new Set(api.jobs().filter((j) => (j.scheduled_date || j.preferred_date) === day.value).map((j) => j.client_id));
+      const dayIds = new Set(filterByQueue(api.jobs()).filter((j) => (j.scheduled_date || j.preferred_date) === day.value).map((j) => j.client_id));
       for (const c of api.clients()) {
         if (c.lat == null) continue;
         const mk = L.marker([c.lat, c.lng]).addTo(map);
@@ -871,30 +1376,149 @@ export async function mountAdmin(root, opts) {
     day.onchange = draw; setTimeout(draw, 30);
   }
 
+  // ==================== 8. ROUTE TAB ====================
   async function route() {
-    panel.innerHTML = `<h2>Daily route manifest</h2>
-      <div class="f"><label>Day</label><input id="rd" type="date" value="${esc(calDay)}"></div>
+    panel.innerHTML = `<div class="sec-head"><div><h2>Daily Route Manifest</h2><p class="sec-sub">Build an optimized driving route for <b>${esc(queueLabel())}</b> and launch straight into Google Maps.</p></div></div>
+      <div class="f"><label for="rd">Day</label><input id="rd" type="date" value="${esc(calDay)}"></div>
       <button class="btn" id="build-r" type="button">Build Daily Manifest</button>
-      <div id="rout"></div>`;
+      <div id="rout" style="margin-top:14px"></div>`;
     panel.querySelector('#build-r').onclick = async () => {
       const date = panel.querySelector('#rd').value;
       const home = { lat: db().settings.home_lat, lng: db().settings.home_lng, address: db().settings.home_base_address, home_base_address: db().settings.home_base_address };
-      const jobs = api.jobs().filter((j) => (j.scheduled_date || j.preferred_date) === date && !['services_declined', 'cancelled'].includes(j.status)).map((j) => {
+      const dayJobs = filterByQueue(api.jobs()).filter((j) => (j.scheduled_date || j.preferred_date) === date && !['services_declined', 'cancelled'].includes(j.status)).map((j) => {
         const c = j.client_id ? api.client(j.client_id) : null;
         const geo = c || guessGeo(j.req_address);
         return { ...j, address: j.req_address, lat: geo.lat, lng: geo.lng, round_trip_miles: c?.round_trip_miles, region: regionOf(j.req_address, geo.lat, geo.lng), name: j.req_name, phone: j.req_phone };
       });
-      const man = await buildManifest(home, jobs);
-      panel.querySelector('#rout').innerHTML = `<p>Source: ${esc(man.source)} · clustered day ${esc(String(man.clustered_miles))} mi · standalone quoted ${esc(String(man.standalone_miles))} mi · saved ${esc(String(man.saved_miles))} mi</p>
+      const man = await buildManifest(home, dayJobs);
+      panel.querySelector('#rout').innerHTML = `<p class="meta">Source: ${esc(man.source)} · Clustered day <b>${esc(String(man.clustered_miles))} mi</b> · Standalone ${esc(String(man.standalone_miles))} mi · Saved ${esc(String(man.saved_miles))} mi</p>
         <div class="actions">${man.maps.map((leg, i) => `<a class="btn" target="_blank" rel="noopener" href="${esc(leg.url)}">Launch Route in Google Maps${man.maps.length > 1 ? ' · Leg ' + (i + 1) : ''}</a>`).join('')}</div>
         ${man.stops.map((s) => `<article class="stop"><h3>Stop ${s.stop} · ${esc(s.name)}</h3>
-          <p class="meta">${esc(s.region)} · ${esc(s.address)} · ${esc(String(s.drive_min_from_prev))} min from previous<br>${esc(svcText(s.req_services))} · ${moneyFmt(s.quoted_total || 0)}</p>
+          <p class="meta">${esc(s.region)} · ${esc(s.address)} · ${esc(String(s.drive_min_from_prev))} min from previous · Tech: ${esc(s.assigned_admin_name || 'Unassigned')}<br>${esc(svcText(s.req_services))} · ${moneyFmt(s.adjusted_total ?? s.quoted_total ?? 0)}</p>
           <div class="actions"><a class="btn sm" href="tel:${esc(s.phone)}">Call</a>
           <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.address)}">Navigate This Stop</a>
-          <a class="btn ghost sm" href="${smsHref(s)}">Tap to text</a></div></article>`).join('') || '<p class="hint">No jobs on this day.</p>'}`;
+          <a class="btn ghost sm" href="${smsHref(s)}">Tap to text</a></div></article>`).join('') || '<div class="empty-state"><h3>No stops on this day</h3><p>Pick another date or switch to All Team.</p></div>'}`;
     };
   }
 
+  // ==================== 9. TEAM ACCOUNTS TAB ====================
+  function team() {
+    const list = accounts();
+    const allJobs = api.jobs();
+    const editing = editingAccountId ? accountById(editingAccountId) : null;
+    const chosenColor = editing?.color || SWATCH_COLORS[list.length % SWATCH_COLORS.length];
+    panel.innerHTML = `
+      <div class="sec-head">
+        <div>
+          <h2>Team Accounts</h2>
+          <p class="sec-sub">Add, edit, or deactivate internal Water Works admin &amp; tech accounts. Quotes and scheduled jobs can be assigned to any active member.</p>
+        </div>
+      </div>
+
+      <div class="team-list">
+        ${list.map((a) => {
+          const assignedCount = allJobs.filter((j) => j.assigned_admin_id === a.id && !['cancelled', 'services_declined'].includes(j.status)).length;
+          const isMe = currentAdmin().id === a.id;
+          return `<article class="team-card ${a.active === false ? 'is-inactive' : ''}">
+            <div class="person-head" style="margin-bottom:8px">
+              <div class="person-id">
+                <span class="avatar-dot" style="background:${esc(a.color || '#38bdf8')}">${esc((a.display_name || '?').charAt(0).toUpperCase())}</span>
+                <div>
+                  <h3>${esc(a.display_name)} ${isMe ? '<span class="badge returning">Active User</span>' : ''}</h3>
+                  <span class="person-role">${esc(a.role)} · ${a.active === false ? 'Inactive' : 'Active'}</span>
+                </div>
+              </div>
+              <span class="badge">${assignedCount} jobs</span>
+            </div>
+            <p class="meta">${esc(a.email || 'No email set')} · ${esc(a.phone || 'No phone set')}</p>
+            <div class="actions">
+              ${a.active !== false && !isMe ? `<button class="btn sm" type="button" data-use-acct="${esc(a.id)}">Use Account</button>` : ''}
+              <button class="btn ghost sm" type="button" data-edit-acct="${esc(a.id)}">Edit</button>
+              ${a.id !== 'gary' ? `<button class="btn ghost sm" type="button" data-toggle-acct="${esc(a.id)}" data-next="${a.active === false ? '1' : '0'}">${a.active === false ? 'Reactivate' : 'Deactivate'}</button>` : ''}
+            </div>
+          </article>`;
+        }).join('')}
+      </div>
+
+      <form id="team-form" class="box">
+        <h2>${editing ? `Edit ${esc(editing.display_name)}` : 'Add New Team Account'}</h2>
+        <p class="hint">Pre-seeded with Gary and Kevin. Add any helper, partner, or office admin below.</p>
+        <input type="hidden" id="ta-id" value="${esc(editing?.id || '')}">
+        <div class="surf-grid-admin">
+          <div class="f"><label for="ta-name">Display Name</label><input id="ta-name" required maxlength="60" value="${esc(editing?.display_name || '')}" placeholder="e.g., Marcus"></div>
+          <div class="f"><label for="ta-role">Role</label>
+            <select id="ta-role">
+              <option value="tech" ${(editing?.role || 'tech') === 'tech' ? 'selected' : ''}>Tech / Field Crew</option>
+              <option value="admin" ${editing?.role === 'admin' ? 'selected' : ''}>Admin / Office</option>
+              <option value="owner" ${editing?.role === 'owner' ? 'selected' : ''}>Owner</option>
+            </select>
+          </div>
+          <div class="f"><label for="ta-email">Email (optional)</label><input id="ta-email" type="email" value="${esc(editing?.email || '')}" placeholder="name@example.com"></div>
+          <div class="f"><label for="ta-phone">Phone (optional)</label><input id="ta-phone" type="tel" value="${esc(editing?.phone || '')}" placeholder="228-555-0100"></div>
+        </div>
+        <div class="f"><label>Badge Color</label>
+          <input type="hidden" id="ta-color" value="${esc(chosenColor)}">
+          <div class="color-swatches">
+            ${SWATCH_COLORS.map((hex) => `<button type="button" class="swatch-opt" data-swatch="${hex}" style="background:${hex}" aria-pressed="${chosenColor === hex}" aria-label="Color ${hex}"></button>`).join('')}
+          </div>
+        </div>
+        <p class="err" id="ta-err" role="alert"></p>
+        <div class="actions">
+          <button class="btn" type="submit">${editing ? 'Save Changes' : 'Add Team Member'}</button>
+          ${editing ? '<button class="btn ghost" type="button" id="ta-cancel">Cancel Edit</button>' : ''}
+        </div>
+      </form>
+    `;
+
+    panel.querySelectorAll('[data-swatch]').forEach((b) => {
+      b.onclick = () => {
+        panel.querySelector('#ta-color').value = b.dataset.swatch;
+        panel.querySelectorAll('[data-swatch]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      };
+    });
+    panel.querySelectorAll('[data-use-acct]').forEach((b) => {
+      b.onclick = () => { saveAdminId(b.dataset.useAcct); renderTeamBar(); team(); toast(`Switched active account to ${currentAdmin().display_name}.`); };
+    });
+    panel.querySelectorAll('[data-edit-acct]').forEach((b) => {
+      b.onclick = () => { editingAccountId = b.dataset.editAcct; team(); };
+    });
+    panel.querySelector('#ta-cancel')?.addEventListener('click', () => { editingAccountId = null; team(); });
+    panel.querySelectorAll('[data-toggle-acct]').forEach((b) => {
+      b.onclick = async () => {
+        const nextActive = b.dataset.next === '1';
+        await api.toggleAdminAccount(b.dataset.toggleAcct, nextActive);
+        toast(nextActive ? 'Reactivated team account.' : 'Deactivated team account.');
+        renderTeamBar();
+        team();
+      };
+    });
+    panel.querySelector('#team-form').onsubmit = async (ev) => {
+      ev.preventDefault();
+      const err = panel.querySelector('#ta-err');
+      err.textContent = '';
+      const name = panel.querySelector('#ta-name').value.trim();
+      if (!name) { err.textContent = 'Enter a display name.'; return; }
+      try {
+        await api.saveAdminAccount({
+          id: panel.querySelector('#ta-id').value || undefined,
+          display_name: name,
+          role: panel.querySelector('#ta-role').value,
+          email: panel.querySelector('#ta-email').value.trim(),
+          phone: panel.querySelector('#ta-phone').value.trim(),
+          color: panel.querySelector('#ta-color').value || '#38bdf8',
+          active: true,
+        });
+        editingAccountId = null;
+        toast(`Saved team account: ${name}.`);
+        renderTeamBar();
+        team();
+      } catch (e) {
+        err.textContent = e.message || 'Could not save team account.';
+      }
+    };
+  }
+
+  // ==================== 10. EXPENSES & MILEAGE TAB ====================
   function localDateTimeValue(d = new Date()) {
     const pad = (n) => String(n).padStart(2, '0');
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
@@ -958,9 +1582,9 @@ export async function mountAdmin(root, opts) {
         <div class="rowline"><span>Total Expenses</span><b>${moneyFmt(rollup.totalExpenses)}</b></div>
       </div>
       <h3>Monthly expenses</h3>
-      <table class="rates"><thead><tr><th>Month</th><th>Logged expenses</th></tr></thead><tbody>
+      <div class="table-wrap"><table class="rates"><thead><tr><th>Month</th><th>Logged expenses</th></tr></thead><tbody>
         ${MONTH_LABELS.map((label, i) => `<tr><td>${label}</td><td>${moneyFmt(rollup.monthly[i + 1] || 0)}</td></tr>`).join('')}
-      </tbody></table>
+      </tbody></table></div>
       <h3>Year Mileage Summary</h3>
       <div class="cards">
         <div class="sc"><b>${esc(String(mileage.totalMiles))}</b><span>Total Business Miles</span></div>
@@ -1008,14 +1632,8 @@ export async function mountAdmin(root, opts) {
 
     const when = panel.querySelector('#exp-when');
     if (when && !when.value) when.value = localDateTimeValue();
-    panel.querySelector('#exp-year').onchange = () => {
-      expenseYear = Number(panel.querySelector('#exp-year').value);
-      expenses();
-    };
-    panel.querySelector('#exp-filter').onchange = () => {
-      expenseFilter = panel.querySelector('#exp-filter').value;
-      expenses();
-    };
+    panel.querySelector('#exp-year').onchange = () => { expenseYear = Number(panel.querySelector('#exp-year').value); expenses(); };
+    panel.querySelector('#exp-filter').onchange = () => { expenseFilter = panel.querySelector('#exp-filter').value; expenses(); };
     panel.querySelector('#exp-csv').onclick = () => downloadCsv(`water-works-expenses-${year}.csv`, expensesYearCsv(allExpenses, year));
     panel.querySelector('#mile-csv').onclick = () => downloadCsv(`water-works-mileage-${year}.csv`, mileageYearCsv(mileage.trips, home));
     panel.querySelector('#exp-form').onsubmit = async (ev) => {
@@ -1035,6 +1653,7 @@ export async function mountAdmin(root, opts) {
           expense_at: new Date(whenVal).toISOString(),
         });
         expenseYear = chicagoYear(new Date(whenVal).toISOString()) || expenseYear;
+        toast('Logged business expense.');
         expenses();
       } catch (e) {
         err.textContent = e.message;
@@ -1044,6 +1663,7 @@ export async function mountAdmin(root, opts) {
       b.onclick = async () => {
         if (!confirm('Delete this expense?')) return;
         await api.deleteExpense(b.dataset.delExp);
+        toast('Deleted expense.');
         expenses();
       };
     });
@@ -1056,11 +1676,13 @@ export async function mountAdmin(root, opts) {
         job.actuals = { ...(job.actuals || {}), actual_miles: miles, logged_at: new Date().toISOString() };
         job.round_trip_miles = miles;
         await api.saveJob(job);
+        toast('Saved odometer mileage.');
         expenses();
       };
     });
   }
 
+  // ==================== 11. FIELD REFERENCE TAB ====================
   function fieldReference() {
     panel.innerHTML = fieldReferenceHtml(fieldState);
     bindFieldReference(panel, fieldState, (next) => {
@@ -1070,30 +1692,38 @@ export async function mountAdmin(root, opts) {
     });
   }
 
+  // ==================== 12. SETTINGS TAB ====================
   function settings() {
     const s = db().settings;
     const lat = homeGeo?.lat ?? s.home_lat;
     const lng = homeGeo?.lng ?? s.home_lng;
-    panel.innerHTML = `<h2>Settings</h2>
-      <div class="f"><label>Business name</label><input id="bn" value="${esc(s.business_name || 'Water Works Wash and Cleaning Service')}"></div>
+    panel.innerHTML = `<div class="sec-head"><div><h2>Settings</h2><p class="sec-sub">Core pricing ($75 min), fuel (8 MPG default), home base pin, and per-sq-ft rates.</p></div></div>
+      <div class="f"><label for="bn">Business name</label><input id="bn" value="${esc(s.business_name || 'Water Works Wash and Cleaning Service')}"></div>
       <div class="f"><label for="hb">Home Base Address</label><input id="hb" value="${esc(s.home_base_address)}" placeholder="Street address, city, MS"></div>
       <div class="actions"><button class="btn sm" id="geo-home" type="button">Geocode</button></div>
       <p class="hint" id="home-geo">Home base coordinates: ${esc(String(lat ?? '—'))}, ${esc(String(lng ?? '—'))}. Round-trip job miles start and end here.</p>
       <p class="err" id="home-geo-err" role="alert"></p>
-      <div class="f"><label>Fuel $/gal</label><input id="fp" type="number" step="0.01" value="${esc(String(s.fuel_price_per_gal))}"></div>
-      <div class="f"><label>Truck MPG</label><input id="mpg" type="number" step="0.1" value="${esc(String(s.truck_mpg))}"></div>
-      <div class="f"><label>Minimum charge</label><input id="mn" type="number" value="${esc(String(s.minimum_charge))}"></div>
-      <div class="f"><label>Due-for-repeat months</label><input id="due" type="number" value="${esc(String(s.due_repeat_months))}"></div>
+      <div class="surf-grid-admin">
+        <div class="f"><label for="fp">Fuel $/gal</label><input id="fp" type="number" step="0.01" value="${esc(String(s.fuel_price_per_gal))}"></div>
+        <div class="f"><label for="mpg">Truck MPG</label><input id="mpg" type="number" step="0.1" value="${esc(String(s.truck_mpg))}"></div>
+        <div class="f"><label for="mn">Minimum charge ($)</label><input id="mn" type="number" value="${esc(String(s.minimum_charge))}"></div>
+        <div class="f"><label for="due">Due-for-repeat months</label><input id="due" type="number" value="${esc(String(s.due_repeat_months))}"></div>
+      </div>
       <h3>Rate table ($/sq ft)</h3>
-      <table class="rates"><thead><tr><th>Surface</th><th>Service</th><th>Grime</th><th>Rate</th><th>On</th></tr></thead><tbody>
-      ${db().rates.map((r, i) => `<tr><td>${esc(SURFACE_LABEL[r.surface_type])}</td><td>${esc(SERVICE_LABEL[r.service_type])}</td><td>${esc(GRIME_LABEL[r.grime_level])}</td>
-        <td><input data-rate="${i}" type="number" step="0.01" value="${esc(String(r.rate_per_sqft))}"></td>
-        <td><input data-en="${i}" type="checkbox" ${r.enabled !== false ? 'checked' : ''}></td></tr>`).join('')}
-      </tbody></table>
-      <h3>Chemicals</h3>
+      <div class="table-wrap"><table class="rates rate-settings"><thead><tr><th>Surface</th><th>Service</th><th>Grime</th><th>Rate ($/sq ft)</th><th>Enabled</th></tr></thead><tbody>
+      ${db().rates.map((r, i) => `<tr>
+        <td data-label="Surface">${esc(SURFACE_LABEL[r.surface_type])}</td>
+        <td data-label="Service">${esc(SERVICE_LABEL[r.service_type])}</td>
+        <td data-label="Grime">${esc(GRIME_LABEL[r.grime_level])}</td>
+        <td data-label="Rate ($/sq ft)"><input data-rate="${i}" type="number" step="0.01" value="${esc(String(r.rate_per_sqft))}"></td>
+        <td data-label="Enabled"><input data-en="${i}" type="checkbox" ${r.enabled !== false ? 'checked' : ''}></td></tr>`).join('')}
+      </tbody></table></div>
+      <h3>Chemicals (Soft Wash only — Classic Wash is $0)</h3>
+      <div class="surf-grid-admin">
       ${db().chemicals.map((c, i) => `<div class="f"><label>${esc(c.name)} cost / ${esc(c.unit)}</label><input data-chem="${i}" type="number" step="0.01" value="${esc(String(c.cost_per_unit))}"></div>`).join('')}
+      </div>
       <div class="actions"><button class="btn" id="save-s" type="button">Save settings</button>
-      <button class="btn ghost" id="reset-d" type="button">Reset demo data</button></div>
+      ${api.mode === 'demo' ? '<button class="btn ghost" id="reset-d" type="button">Reset demo data</button>' : ''}</div>
       <p class="hint">SMS stays on tap-to-text until a provider is registered. Webhook hooks live in the pw-sms and pw-portal Edge Functions.</p>`;
     panel.querySelector('#geo-home').onclick = async () => {
       const err = panel.querySelector('#home-geo-err');
@@ -1125,11 +1755,12 @@ export async function mountAdmin(root, opts) {
       await api.saveRates(rates);
       const chemicals = db().chemicals.map((c, i) => ({ ...c, cost_per_unit: Number(panel.querySelector(`[data-chem="${i}"]`).value) }));
       await api.saveChemicals(chemicals);
+      toast('Saved settings, rates, and chemical costs.');
       settings();
     };
-    panel.querySelector('#reset-d').onclick = () => { api.reset(); settings(); };
+    panel.querySelector('#reset-d')?.addEventListener('click', () => { api.reset(); toast('Reset demo data.'); settings(); });
   }
 
   bindQuickQuote();
-  show('inbox');
+  show('overview');
 }

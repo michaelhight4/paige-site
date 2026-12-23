@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#050b1c">
 <link rel="stylesheet" href="../../home.css">
-<link rel="stylesheet" href="../wash.css?v=14">
+<link rel="stylesheet" href="../wash.css?v=15">
 <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
 <link rel="icon" type="image/png" sizes="32x32" href="/assets/wash/favicon-32.png">
 <link rel="apple-touch-icon" href="/assets/wash/apple-touch-icon.png">
@@ -13,7 +13,7 @@
 <body class="sub-page admin-wash">
 <canvas id="space-bg" aria-hidden="true"></canvas>
 <a class="skip" href="#main">Skip to content</a>
-<div class="banner-demo" id="demo-banner" hidden>Demo / offline mode — data stays in this browser. Connect Supabase to use live jobs.</div>
+<div class="banner-demo" id="demo-banner" hidden>Demo / offline mode — data stays in this browser. Connect Supabase for live sync.</div>
 <header class="top"><div class="wrap bar">
 <a class="logo" href="/wash/"><img class="brand-icon" src="/assets/wash/water-works-mascot.jpg" alt="" width="40" height="40">Water <b>Works</b></a>
 <nav aria-label="Main"><ul class="tabs sub-tabs">
@@ -21,52 +21,78 @@
 <li><a href="/wash/book.html">Book Now</a></li>
 <li><a href="/wash/admin/" aria-current="page">Admin</a></li>
 </ul></nav></div></header>
-<main id="main" class="panel"><div class="wrap">
-<div class="st-head"><div><p class="eyebrow">Water Works Wash and Cleaning Service · owner only</p><h1>Quote, cost, <span>and route</span></h1></div></div>
+<main id="main" class="panel admin-shell"><div class="wrap">
+<div class="admin-hero">
+  <div class="admin-hero-copy">
+    <p class="eyebrow">Water Works Wash and Cleaning Service · Team Dispatch &amp; Admin</p>
+    <h1>Command <span>Center</span></h1>
+    <p class="slogan admin-slogan">Because your home is the center of your universe.</p>
+  </div>
+  <div class="admin-hero-actions" id="hero-actions" hidden>
+    <button class="btn sm" type="button" id="toggle-qq" aria-expanded="false">Quick Phone Quote</button>
+    <button class="btn ghost sm" type="button" id="go-team">Team Accounts</button>
+  </div>
+</div>
+
 <div id="gate" aria-live="polite"><p class="st-msg">Checking admin access…</p></div>
+
 <div id="app" hidden>
-<section class="quick-quote" id="quick-quote" aria-labelledby="qq-h">
-<p class="eyebrow">Instant address lookup</p>
-<h2 id="qq-h">Quick Phone Quote</h2>
-<p class="hint">Type the caller’s street address for property intel and a rough Water Works range while you are on the phone.</p>
-<form id="quick-quote-form">
-<div class="qq-row">
-<div class="f"><label for="qq-address">Street address</label><input id="qq-address" name="qq-address" type="text" autocomplete="street-address" maxlength="160" placeholder="1512 45th Ave, Gulfport, MS"></div>
-<button class="btn" type="submit" id="qq-go">Look Up &amp; Quote</button>
-</div>
-</form>
-<p class="err" id="qq-err" role="alert"></p>
-<div id="qq-results" hidden></div>
-</section>
-<div class="admin-tabs" role="tablist" aria-label="Wash admin">
-<button role="tab" data-tab="inbox" aria-selected="true">Inbox</button>
-<button role="tab" data-tab="clients">Clients</button>
-<button role="tab" data-tab="jobs">Jobs &amp; Ledger</button>
-<button role="tab" data-tab="history">History</button>
-<button role="tab" data-tab="calendar">Calendar</button>
-<button role="tab" data-tab="map">Map</button>
-<button role="tab" data-tab="route">Route</button>
-<button role="tab" data-tab="expenses">Expenses</button>
-<button role="tab" data-tab="settings">Settings</button>
-<button role="tab" data-tab="dummies">Pressure washing for dummies</button>
-</div>
-<section id="panel" aria-live="polite"></section>
+  <div class="admin-toast" id="admin-toast" role="status" aria-live="polite" hidden></div>
+
+  <section class="team-bar" id="team-bar" aria-label="Active team member and queue filter"></section>
+
+  <section class="quick-quote" id="quick-quote" aria-labelledby="qq-h" hidden>
+    <div class="qq-head">
+      <div>
+        <p class="eyebrow">Instant address lookup</p>
+        <h2 id="qq-h">Quick Phone Quote</h2>
+      </div>
+      <button class="btn ghost sm" type="button" id="close-qq">Hide</button>
+    </div>
+    <p class="hint">Type a caller’s street address for instant property intel, ballpark ranges, fuel @ 8 MPG, and Stripe fee estimates.</p>
+    <form id="quick-quote-form">
+      <div class="qq-row">
+        <div class="f"><label for="qq-address">Street address</label><input id="qq-address" name="qq-address" type="text" autocomplete="street-address" maxlength="160" placeholder="1512 45th Ave, Gulfport, MS"></div>
+        <button class="btn" type="submit" id="qq-go">Look Up &amp; Quote</button>
+      </div>
+    </form>
+    <p class="err" id="qq-err" role="alert"></p>
+    <div id="qq-results" hidden></div>
+  </section>
+
+  <div class="admin-tabs" role="tablist" aria-label="Wash admin">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="inbox">Inbox <span class="tab-count" id="tc-inbox"></span></button>
+    <button role="tab" data-tab="jobs">Jobs &amp; Ledger <span class="tab-count" id="tc-jobs"></span></button>
+    <button role="tab" data-tab="clients">Clients</button>
+    <button role="tab" data-tab="calendar">Calendar</button>
+    <button role="tab" data-tab="route">Route</button>
+    <button role="tab" data-tab="map">Map</button>
+    <button role="tab" data-tab="history">History</button>
+    <button role="tab" data-tab="expenses">Expenses</button>
+    <button role="tab" data-tab="team">Team</button>
+    <button role="tab" data-tab="settings">Settings</button>
+    <button role="tab" data-tab="dummies">Pressure washing for dummies</button>
+  </div>
+
+  <section id="panel" aria-live="polite"></section>
 </div>
 </div></main>
-<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · <span class="slogan">Because your home is the center of your universe.</span></p><p class="fine">© 2026 Water Works Wash and Cleaning Service admin · times shown in CT · 228-383-7645</p></div></footer>
+<footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · <span class="slogan">Because your home is the center of your universe.</span></p><p class="fine">© 2026 Water Works Wash and Cleaning Service admin · times shown in CT · 228-383-7645 · Waterworksgulfcoast@gmail.com</p></div></footer>
 <script src="../vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import { mountAdmin } from './admin-wash.js?v=14';
-import { isDemoForced } from '../store.js?v=13';
+import { mountAdmin } from './admin-wash.js?v=15';
+import { isDemoForced } from '../store.js?v=15';
 import { mountSpaceBackground } from '../space-bg.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config.js';
 mountSpaceBackground(document.getElementById('space-bg'));
 const gate = document.getElementById('gate');
 const app = document.getElementById('app');
+const heroActions = document.getElementById('hero-actions');
 const startDemo = async () => {
   localStorage.setItem('pw_force_demo', '1');
   document.getElementById('demo-banner').hidden = false;
-  gate.hidden = true; app.hidden = false;
+  gate.hidden = true; app.hidden = false; if (heroActions) heroActions.hidden = false;
   await mountAdmin(app, { mode: 'demo' });
 };
 function googleGate(message) {
@@ -109,7 +135,7 @@ else {
         gate.querySelector('.account-card')?.appendChild(out);
         document.getElementById('admin-sign-out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
       } else {
-        gate.hidden = true; app.hidden = false;
+        gate.hidden = true; app.hidden = false; if (heroActions) heroActions.hidden = false;
         await mountAdmin(app, { mode: 'live', sb, token: session.access_token });
       }
     }
