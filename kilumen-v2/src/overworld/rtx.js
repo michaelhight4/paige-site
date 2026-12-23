@@ -130,7 +130,8 @@ void main(){
   vec3 N = normalize(vec3((h00+2.*h01+h02)-(h20+2.*h21+h22), (h02+2.*h12+h22)-(h00+2.*h10+h20), 0.55)); // y up in uv
   vec3 col = pow(base, vec3(2.2));
   // water reflection: mirror about the shoreline above (up to 4 tiles)
-  if (m.g > .5 && base.b > base.r + .06 && base.b > base.g - .035) { // water only: a crown or a coat over it is greener or redder float ty = floor(w.y/T); float edge = -1.;
+  if (m.g > .5 && base.b > base.r + .06 && base.b > base.g - .035) { // water only: a crown or a coat over it is greener or redder
+    float ty = floor(w.y/T); float edge = -1.;
     for (int k=1;k<=4;k++){ if (mask(vec2(w.x, (ty-float(k))*T+1.)).g < .5){ edge = (ty-float(k)+1.)*T; break; } }
     if (edge > 0.) { float d = w.y-edge; vec2 r = vec2(w.x + sin(w.y*.21+uTime*2.4)*1.2, edge-d);
       vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .30*(1.-smoothstep(0., 1.6*T, d));

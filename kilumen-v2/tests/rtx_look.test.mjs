@@ -78,3 +78,7 @@ test('wired: Options row, render hook, credits', () => {
   assert.match(fs.readFileSync(path.join(root, 'src/overworld/overworld.js'), 'utf8'), /this\.rtx\.post\(v\)/);
   assert.match(fs.readFileSync(path.join(root, 'THIRD_PARTY_LICENSES'), 'utf8'), /Khronos PBR Neutral/);
 });
+test('shader text: no comment swallows the code after it (one lost line break turns the whole look off)', () => {
+  const lines = fs.readFileSync(path.join(root, 'src/overworld/rtx.js'), 'utf8').split(/\r?\n/);
+  const bad = lines.filter((l) => /\/\/.*\b(float|vec[234]|int)\s+\w+\s*=/.test(l)); assert.deepEqual(bad, []);
+});

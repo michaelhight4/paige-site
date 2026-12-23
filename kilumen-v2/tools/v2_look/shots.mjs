@@ -30,7 +30,7 @@ async function worker() {
   await page.addInitScript(() => { try { for (const p of ['', 'kilumenv2::']) localStorage.setItem(p + 'kilumen_alpha_notice_seen.v1', '1'); } catch { /* private mode */ } });
   await page.route(/googlesyndication|google-analytics|supabase|esm\.sh/, (r) => r.abort());
   page.on('pageerror', (e) => errors.add(String(e)));
-  page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|404/.test(m.text())) errors.add(m.text()); });
+  page.on('console', (m) => { if (/^rtx look off/.test(m.text()) || (m.type() === 'error' && !/ERR_FAILED|404/.test(m.text()))) errors.add(m.text()); });
   let v, first = true;
   while ((v = queue.shift())) {
     const [map, x, y, facing = 'down', tag] = v.split(':');
