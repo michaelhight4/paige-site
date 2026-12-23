@@ -24,6 +24,15 @@ Scope: 3D look, world building, colour, interiors.
 - **PC only**: `choosePlatform()` always answers `pc`, so touch pads, the turn-sideways gate and phone shortcuts never start
 - **Frame cost** (`tools/v2_look/perf.mjs`, 1920x1080, this PC): median 1 to 3 ms, p95 at most 4.1 ms on five maps
 - **Screenshots**: `shots/v2_3d_look/` (1280, 1920, grid, night, battle, before_after; left = V1 look, right = V2)
+- **QA and polish pass, Dec 23, 2026** (all 180 maps looked at by day at 1280x800, selected maps at 1920x1080, by night and with the collision grid)
+  - Masters' halls, lighthouse and old lab floors: solid coloured stone walls, one stone per town. Calm ice, soft snow and thaw edges
+  - Cave mouths: rock outcrop with a stone arch, five styles picked from the ground in front (`cave_mouth.py`)
+  - 29 pocket caves were one copied room: each now has its own rocks and props (`dress_caves.py`)
+  - No clouds, rain, sun or haze under a roof (`isCovered` in `clock.js`); no water foam over trees
+  - Floor under plates, crystal gates and door mats (was black); fewer repeated wall windows; navy slivers on the snow path removed (`clean_snow_path.py`)
+  - Two items sat inside cave rock: `cindervale_item_3` moved 37,13 to 36,13; hidden `lanternport_item_2` could not be reached at all, moved 39,12 to 41,12
+  - Tests: new `v2_covered_and_caves`. Suite 113 of 118 files pass; the other 5 are the known failures listed below. Frame cost median 0.6 to 1.4 ms, p95 at most 2.4 ms on four maps
+  - Left as is: tide-current strips at sea have hard square ends; boats at Tidewater look flatter than the rest
 
 ## Decisions
 - [BOT-DECIDED] How to fill any desktop window - integer zoom / smooth CSS scale / 1x canvas with sharp upscale - chose the sharp upscale: fills the screen, pixels stay even.
@@ -42,6 +51,12 @@ Scope: 3D look, world building, colour, interiors.
 - [BOT-DECIDED] Camera tilt - skew the picture / tint far and near - chose the tint: skewing breaks whole-square alignment and crisp pixels.
 - [BOT-DECIDED] Battle pads - for every backdrop / only where none is painted - only cave and mountain; the others already have a spot.
 - [BOT-DECIDED] Tested plain floors in Revival Heights pockets - add edges / leave - left plain, the test encodes that wish.
+- [BOT-DECIDED] Hall walls - one grey stone / a stone per town - chose per town (Fernwick moss, Saltmere blue, Revival violet, Mirefen teal, Cindervale ember, Tidewater sea, Frostspire ice, others slate).
+- [BOT-DECIDED] Roofed maps - widen `isIndoor` to all caves / separate `isCovered` - chose separate for natural caves and arena rooms, so their V1 drawing rules stay; shops, lab floors and stations are now `isIndoor`.
+- [BOT-DECIDED] Bushes hidden by a tree crown - draw / skip the picture - skipped; the square stays solid.
+- [BOT-DECIDED] Cave mouth doorway - solid / open - the door square is the warp, so it is the one base square a piece may leave open (test says so).
+- [BOT-DECIDED] House wall windows - every square / fewer - 1 in 3 in houses, 1 in 2 in offices.
+- [BOT-DECIDED] Pocket cave props - with ferns / without - without: ferns start encounters.
 
 ## For other lanes / integration
 - After changing any 1x sheet `.png`, run `python tools/v2_look/sync_webp.py`: the game loads the `.webp` twin. A test checks this.
@@ -50,3 +65,6 @@ Scope: 3D look, world building, colour, interiors.
 - `habitat_filter`, `habitat_spread`, `day_night_encounters` (tod_spread) and `dev_console_tabs` also fail in untouched V1 on this PC.
 - New files need the service-worker precache rebuilt (`tools/sw/build_sw.mjs`) at integration.
 - `src/garden/index.js` and `src/overworld/nightfx_anchors.json` have small Lane 1 edits (planters sort with props; lamp light sits at the taller lamp head).
+- Lanes 2 and 3: `isIndoor` now also covers `shop_*`, lighthouse and lab floors, signal lab, stations, RT annex and upper skylift. Check ambience and area signs there.
+- `hall_overhaul` never exits by itself (also in V1): run tests with `--test-force-exit`.
+- `shots/v2_3d_look/before_after/`: the Fernwick hall and Thornwood pairs compare V2 before and after the QA pass, not V1.
