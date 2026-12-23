@@ -393,6 +393,7 @@ export class GameUI {
     const s = this.scene; if (!s.map) return;
     if (this.devxy && s.player) { const t = `${s.map.name} ${s.player.x},${s.player.y} ${s.player.facing || ''}`; if (this.devxy.textContent !== t) this.devxy.textContent = t; }
     this.body.classList.toggle('ui-dlg-open', !!s.dialog?.active);
+    if (s.map.name !== this._zoneMap && !s.fade) { this._zoneMap = s.map.name; const z = s.zone?.(); if (z && !s.flags.has(`seen_zone_${z}`)) s.flags.add(`seen_zone_${z}`); } // region map: places visited
     // location banner on map change
     // Area name sign (Gary 10:33 AM CT): the scene decides (outdoor/cave maps only, no edge bounce re-show) and calls
     // onAreaSign after the fade-in; older scenes without the hook keep the plain map-change banner.
@@ -618,7 +619,7 @@ export class GameUI {
       onSel: (i) => {
         const s = SPECIES[i], k = seen.has(s.id), art = this.stage.querySelector('#dexart'), inf = this.stage.querySelector('#dexinfo'); if (!art) return;
         art.dataset.el = s.el[0];
-        art.innerHTML = `<img class="ui-sprite ${k ? 'idle' : ''}" style="--ui-sprite-scale:calc(var(--ui-dex-sprite, 1));${k ? '' : 'filter:brightness(0) opacity(.5)'}" src="${front(s.id)}" alt="">`;
+        art.innerHTML = `<img class="ui-sprite ${k ? 'idle' : ''}" style="${k ? '' : 'filter:brightness(0) opacity(.5)'}" src="${front(s.id)}" alt="">`;
         inf.innerHTML = k ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:1.15em">${esc(s.name)}</b>${s.el.map(elChip).join('')}</div>
           <p style="margin:.4em 0" class="soft">${esc(kilindexBlurb(this.T.bind(this), s))}</p><div class="soft" style="font-size:.85em">${esc(L.regions || 'Found in')}: ${esc(s.found)}</div>${(() => { const tw = globalThis.__kilSpeciesTimes?.[s.id]; return tw && tw !== 'any' ? `<div class="soft" style="font-size:.85em" data-tod="${tw}">${tw === 'night' ? '☾' : '☀'} ${esc(L['tod_' + tw] || { night: 'Seen at night only', day: 'Seen by day only', morning: 'Seen in the morning only' }[tw])}</div>` : ''; })()}`
           : `<b>???</b><p class="soft" style="margin:.4em 0">Not seen yet.</p>`;
@@ -876,12 +877,14 @@ export class GameUI {
     // (map_label), so a dot never covers a name. Dot colours: red = you are here, yellow = status 'built', white = not built yet.
     const zones = (this.scene.layout?.zones || []).filter((z) => z.map_pos && !(z.gone_flag && this.scene.flags?.has?.(z.gone_flag))), cur = this.scene.zone?.();
     let sel = Math.max(0, zones.findIndex((z) => z.id === cur));
-    const KEY = [['here', 'var(--bad)', 'You are here'], ['built', 'var(--sun)', 'Open now'], ['later', '#fff', 'Coming later']];
-    const dot = (z) => KEY[z.id === cur ? 0 : z.status === 'built' ? 1 : 2];
+    // V2: every place on the map can be reached now, so the dots say where you have been (the old open / coming-later states were out of date)
+    const KEY = [['here', 'var(--bad)', 'You are here'], ['been', 'var(--sun)', 'Visited'], ['not_yet', '#fff', 'Not visited yet']];
+    const F = this.scene.flags, been = (z) => !!(F?.has?.(`seen_zone_${z.id}`) || F?.has?.(`visited_${z.id}`) || F?.has?.(`beat_master_${z.id}`));
+    const dot = (z) => KEY[z.id === cur ? 0 : been(z) ? 1 : 2];
     const scr = { scr: 'map', pat: 'leaf', title: this.T('system_phone.menu.labels.map', 'Map'), glyph: 'map', sel, cols: 1, count: () => zones.length,
       render: () => `<div class="ui-body"><div class="ui-panel ui-grow rm-frame" data-scr="map" data-pat="leaf" style="flex:2">
         <div class="rm-box" style="background-image:url(art/world/world_map.webp?v=v0.2.115-alpha)">
-        ${zones.map((z, i) => `<span data-i="${i}" class="rm-dot" data-dot="${dot(z)[0]}" title="${esc(z.name)}" style="left:${z.map_pos.x * 100}%;top:${z.map_pos.y * 100}%;--dot:${dot(z)[1]}"></span>`).join('')}
+        ${zones.map((z, i) => `<span data-i="${i}" class="rm-dot" data-dot="${dot(z)[0]}" title="${esc(z.name)}" style="left:${z.map_pos.x * 100}%;top:max(28px, ${z.map_pos.y * 100}%);--dot:${dot(z)[1]}"></span>`).join('')}
         ${cur ? (() => { const z = zones.find((q) => q.id === cur); return z ? `<span class="hud-prompt show rm-you" style="left:${z.map_pos.x * 100}%;top:${z.map_pos.y * 100}%"><span class="g">★</span><span>You</span></span>` : ''; })() : ''}</div></div>
         <div class="plate ui-pad ui-scroll" style="flex:1"><div id="mapinfo"></div>
         <ul class="rm-legend" aria-label="${esc(this.T('system_phone.map.legend.title', 'Map key'))}">${KEY.map(([k, c, t]) => `<li><i style="--dot:${c}"></i>${esc(this.T(`system_phone.map.legend.${k}`, t))}</li>`).join('')}</ul></div></div>`,

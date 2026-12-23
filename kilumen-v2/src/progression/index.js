@@ -519,7 +519,7 @@ function installQuestLog(ui, scene, sys, qb, mb, save, pg, hud) {
   if (typeof document !== 'undefined' && !document.getElementById('pg-tasks-css')) {
     const st = document.createElement('style'); st.id = 'pg-tasks-css';
     st.textContent = `.pg-tasks{--pg-purple:#6c4cf0}/* brand violet = theme.css [data-scr=phone] --sc-a (5.6:1 on --plate) */
-.pg-tasks .pg-head{list-style:none;color:var(--pg-purple);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.78em;opacity:.75;margin:10px 4px 2px}
+.pg-tasks .pg-head{list-style:none;color:var(--on-night,#fff);background:var(--night,#2a2238);width:max-content;padding:2px 12px;border-radius:999px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.8em;margin:12px 4px 4px}
 .pg-goal .pg-step{display:block}.pg-tasks .ui-row{align-items:center;gap:8px;min-height:44px;line-height:1.3}.pg-tasks .pg-goal{border:2px solid var(--pg-purple);background:rgba(108,76,240,.1)}
 .pg-tasks .pg-next{font-weight:700;color:var(--pg-purple)}.pg-tasks .pg-where{font-size:.86em;opacity:.85}.pg-tasks .pg-trk{font-size:.75em;background:var(--pg-purple);color:#fffaf0;border-radius:6px;padding:0 5px;font-weight:800}
 .pg-tasks .pg-done{opacity:.6}.pg-bar{display:inline-block;vertical-align:middle;width:min(220px,40%);height:9px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;border:1px solid rgba(255,255,255,.35)}

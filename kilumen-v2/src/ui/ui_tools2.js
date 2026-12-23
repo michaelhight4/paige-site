@@ -117,7 +117,7 @@ export class UiTools2 {
   tipSel() { // keyboard / pad / hover / tap selection on a [data-i] item: show its tip after a short settle
     clearTimeout(this._tipT);
     this._tipT = setTimeout(() => {
-      const ui = this.ui, t = ui.top; if (!t || ui.modal || !ui.active) { this.tipHide(); return; }
+      const ui = this.ui, t = ui.top; if (!t || ui.modal || !ui.active || t.scr === 'battle') { this.tipHide(); return; } // battle: the message box shows the details
       const host = t.full ? ui.layer : ui.stage, r = host.querySelector(`[data-i="${t.sel}"][data-tip]`);
       if (r) this.tipShow(r); else this.tipHide();
     }, 140);
