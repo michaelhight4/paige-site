@@ -22,6 +22,7 @@ import { TILE } from './constants.js?v=v0.2.115-alpha';
 import { isIndoor } from './clock.js?v=v0.2.115-alpha';
 import { mulberry32, hashStr } from './living.js?v=v0.2.115-alpha';
 
+import { moonHueGrade, lowSunGrade } from '../look/night.js?v=v0.2.115-alpha';
 export const NIGHTFX_KEYS = Object.freeze(['nightLights', 'moonlight', 'clouds']);
 export const DUSK_MOON_MIX = 0.3;
 export { NIGHT_CLOUD_LEVEL } from './living.js?v=v0.2.115-alpha'; // thin moonlit clouds (3/8 of the day shadow), defined next to the cloud code
@@ -276,7 +277,8 @@ export class NightFx {
   /** Grade for the map (overworld.mapGrade): the moon variant at night / blended at dusk, outdoor only. */
   grade(g, gradeName) {
     if (!this.sw.moonlight || !this.outdoor || !this.pal || !g) return g;
-    if (gradeName === 'night') return moonGrade(g, this.pal, 'night');
+    if (gradeName === 'night') return moonHueGrade(g, this.pal); // V2: every object keeps its own hue (look/night.js)
+    if (gradeName === 'dusk' || gradeName === 'dawn') return lowSunGrade(g, this.pal, gradeName);
     if (gradeName === 'dusk' && this.sw.duskMoon) return moonGrade(g, this.pal, 'dusk'); // v1.1: opt-in (snapped dusk blend greys the warm cobbles)
     return g;
   }
@@ -371,14 +373,10 @@ export class NightFx {
     const sx0 = Math.max(0, Math.floor(cam.x / cell)), sy0 = Math.max(0, Math.floor(cam.y / cell));
     const sx1 = Math.min(b.W, Math.ceil((cam.x + cw / z) / cell)), sy1 = Math.min(b.H, Math.ceil((cam.y + ch / z) / cell));
     ctx.save();
-    ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = false;
+    ctx.globalCompositeOperation = 'lighter'; ctx.imageSmoothingEnabled = true; // V2: smooth pools of light, no checkered rims
     if (sx1 > sx0 && sy1 > sy0) {
       // v1.1: only the lit chunk runs inside the view (same pixels as one full-view blit, far less fill on phones)
-      const C = LIGHT_CHUNK, rects = [];
-      for (const r of b.runs) {
-        const ya = Math.max(sy0, r.y * C), yb = Math.min(sy1, (r.y + 1) * C), xa = Math.max(sx0, r.x0 * C), xb = Math.min(sx1, r.x1 * C);
-        if (xb > xa && yb > ya) rects.push([xa, ya, xb - xa, yb - ya, (xa * cell - cam.x) * z, (ya * cell - cam.y) * z, (xb - xa) * cell * z, (yb - ya) * cell * z]);
-      }
+      const rects = b.runs.length ? [[sx0, sy0, sx1 - sx0, sy1 - sy0, (sx0 * cell - cam.x) * z, (sy0 * cell - cam.y) * z, (sx1 - sx0) * cell * z, (sy1 - sy0) * cell * z]] : [];
       ctx.globalCompositeOperation = 'multiply'; if (this.sw.warmPass) for (const a of rects) ctx.drawImage(b.mul, ...a); // warm the moonlit blue under the pool first
       ctx.globalCompositeOperation = 'lighter'; for (const a of rects) ctx.drawImage(b.c, ...a);   // then add the light
     }
@@ -441,9 +439,7 @@ function lightCanvases(acc, W, H, ox, oy) {
   for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i++) {
     const r = acc[i * 3], gg = acc[i * 3 + 1], b = acc[i * 3 + 2], mx = Math.max(r, gg, b);
     if (mx <= 0) continue;
-    const L = ditherLevel(mx / 255, x + ox, y + oy);
-    if (!L) continue;
-    const f = L / LEVELS, k = (f * 255) / mx;
+    const f = Math.min(1, mx / 255), k = (f * 255) / mx;
     a[i * 4] = r * k; a[i * 4 + 1] = gg * k; a[i * 4 + 2] = b * k; a[i * 4 + 3] = 255;
     const w = Math.min(1, f * 2.5) * WARM_MUL * Math.max(0, (r - b) / r); // warm lights only (violet crystals keep their blue); saturates early
     m[i * 4 + 1] = 255 * (1 - w * 0.25); m[i * 4 + 2] = 255 * (1 - w);

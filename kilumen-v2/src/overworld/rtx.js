@@ -72,7 +72,7 @@ export function phaseLook(phase, outdoor, wet = false) {
   const P = {
     morning: { amb: [1.0, 0.98, 0.95], lift: [0.0, 0.01, 0.03], gain: [1.03, 1.0, 0.96], sun: 0.8, sat: 1.0, lamps: 0 },
     day:     { amb: [1.0, 1.0, 1.0],   lift: [0.0, 0.01, 0.025], gain: [1.02, 1.005, 0.98], sun: 1.0, sat: 1.0, lamps: 0 },
-    evening: { amb: [1.0, 0.92, 0.85], lift: [0.02, 0.0, 0.04], gain: [1.06, 0.98, 0.9], sun: 0.7, sat: 1.02, lamps: 0.6 },
+    evening: { amb: [1.0, 0.98, 0.97], lift: [0.015, 0.0, 0.03], gain: [1.02, 0.99, 0.96], sun: 0.7, sat: 0.94, lamps: 0.6 },
     night:   { amb: [0.96, 0.96, 1.0], lift: [0.0, 0.0, 0.02], gain: [1.0, 1.0, 1.0], sun: 0.0, sat: 0.9, lamps: 1 },
   };
   const k = phase === 'dusk' ? 'evening' : phase === 'dawn' ? 'morning' : P[phase] ? phase : 'day';
@@ -157,7 +157,8 @@ void main(){
     if (d >= r) continue; float a = 1.-d/r; a = a*a*(3.-2.*a);
     vec3 ld = normalize(vec3(dv.x, -dv.y, 26.)); float sh = 1.;
     if (uShadows > .5 && m.r < .5) { for (int s=1;s<=${TIER.full.shadowSteps};s++){ float t = float(s)/${TIER.full.shadowSteps + 1}.0; vec2 q = mix(w, lp.xy, t);
-        float occ = solidSoft(q); sh = min(sh, 1.-occ*smoothstep(0.,.35,1.-t)*.9); } }
+        float occ = solidSoft(q)*smoothstep(50.,96.,length(q-lp.xy)); // a lamp never shadows its own light
+        sh = min(sh, 1.-occ*smoothstep(0.,.35,1.-t)*.9); } }
     acc += uLC[i]*a*sh*(.45+.55*max(dot(N,ld),0.)); }
   col = col*lit + col*acc*2.4 + acc*.05;
   // bloom + god rays
