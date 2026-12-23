@@ -9,6 +9,7 @@ import { wipeAmount } from '../src/fx/v2_wipe.js';
 import { fxPrefs, optionRows, setReduceFlashing, setShakeEnabled } from '../src/fx/v2_settings.js';
 import { hook } from '../src/fx/v2_fx.js';
 import { V2BattleFx, FLASH_GAP } from '../src/fx/v2_battle_fx.js';
+import { V2EvoFx, evoStage, signature } from '../src/fx/v2_evo_fx.js';
 import { CUES } from '../src/audio/v2/sfx_bank.js';
 import { TERRAINS } from '../src/audio/v2/scape.js';
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -104,4 +105,18 @@ test('a second jingle keeps the music down for its own full length', async () =>
 test('dust clouds thin out as they age', () => {
   const P = new Particles({ seed: 2 }), size = (age) => { P.clear(); P.emit(20, 20, { ...STEP_FX.path, n: 1, sp: 0, life: 1 }); P.list[0].t = age; let c = 0; P.draw({ set fillStyle(v) {}, fillRect: () => c++ }); return c; };
   assert.ok(size(0.1) > size(0.5) && size(0.5) > size(0.9));
+});
+test('evolution: every stage has a sound, particles come in the new form\'s element, reduced motion is sound only', () => {
+  const cue = (n, o) => evoStage(n, 0, o).cues.map((c) => c[0]); assert.deepEqual(['evo_veins_hold', 'evo_reveal_front', 'evo_ring_burst', 'evo_cancel'].map((n) => cue(n)[0]), ['evolve_pulse', 'evolve_reveal', 'evolve_done', 'evolve_stop']); for (const id of ['evolve_start', 'evolve_pulse', 'evolve_reveal', 'evolve_done', 'evolve_stop']) assert.ok(CUES[id], id);
+  assert.ok(evoStage('evo_veins_hold', 0, { loop: 2 }).cues[0][1].rate > evoStage('evo_veins_hold', 0, { loop: 0 }).cues[0][1].rate); assert.deepEqual(evoStage('evo_reveal_front', 3).cues, []); assert.deepEqual(evoStage('evo_reduced_motion', 0).layers, []);
+  assert.notDeepEqual(signature('fire'), signature('water')); for (const el of ELEMENTS) { assert.ok(BITMAPS[signature(el).shape], el); const P = new Particles(); for (const [n, f] of [['evo_veins_grow', 10], ['evo_veins_hold', 2], ['evo_reveal_front', 10], ['evo_ring_burst', 5], ['evo_cancel', 6]]) for (let i = 0; i < f; i++) for (const l of evoStage(n, i, { el, R: 60 }).layers) P.emit(0, 0, l); assert.ok(P.count > 100 && P.dropped === 0 && P.list.every((p) => Number.isFinite(p.life + p.size)), el); }
+});
+test('evolution: the jingle plays once and the music always comes back', () => {
+  const j = [], d = [], E = new V2EvoFx({ audio: () => ({ sfx() {}, duck: (id) => d.push('down ' + id), unduck: (id) => d.push('up ' + id) }), jingle: (id) => j.push(id) });
+  E.begin(); for (let i = 0; i < 5; i++) E.stage('evo_ring_burst', i); E.end(); assert.deepEqual(j, ['evolve_done']); assert.ok(E.jingled); assert.deepEqual(d, ['down v2_evo', 'up v2_evo']); E.begin(); assert.equal(E.jingled, false);
+});
+test('capture bursts happen at the crystal, once: the battle\'s later beat is dropped, and still works on its own', () => {
+  const at = [], B = new V2BattleFx({}); B._ensure = () => true; B.root = { isConnected: true, classList: { toggle() {} } }; B.emit = (s, l, o) => at.push(o?.at ?? null); B.prefs = () => ({ reduced: false });
+  B.on('caught', { s: 'p2', x: 10, y: 20 }); B.on('caught', { s: 'p2' }); assert.deepEqual(at, [{ x: 10, y: 20 }]); B._capAt -= 4000; B.on('breakout', { s: 'p2' }); assert.equal(at.length, 2);
+  const src = read('src/ui/fx_art.js'); for (const b of ['absorb', 'caught', 'breakout', 'reform']) assert.match(src, new RegExp("v2\\('" + b + "'"), b);
 });

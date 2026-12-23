@@ -2,6 +2,7 @@
 // every wrap is additive and guarded, so if this file fails the game simply plays with the V1 effects.
 import { V2WorldFx } from './v2_world_fx.js?v=v0.2.115-alpha';
 import { V2BattleFx } from './v2_battle_fx.js?v=v0.2.115-alpha';
+import { V2EvoFx } from './v2_evo_fx.js?v=v0.2.115-alpha';
 import { Wipe } from './v2_wipe.js?v=v0.2.115-alpha';
 import { rtbCues, logCues, passageCue, isShopName, DUCK_FOR } from './v2_dispatch.js?v=v0.2.115-alpha';
 import { isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
@@ -19,9 +20,9 @@ export function attachV2Fx(scene) {
   const audio = () => scene.audio, sfx = (id, o) => scene.audio?.sfx?.(id, o), wipe = new Wipe();
   const world = new V2WorldFx(scene, { audio }).attach(), battle = new V2BattleFx({ audio, scene: () => scene });
   const jingle = (id) => { sfx(id); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); };
-  const reduced = () => fxPrefs(scene).reduced;
+  const evo = new V2EvoFx({ audio, scene: () => scene, jingle }), reduced = () => fxPrefs(scene).reduced;
   const fx = {
-    world, battle, wipe, optionRows, sfx, jingle,
+    world, battle, evo, wipe, optionRows, sfx, jingle,
     /** Sound of the warp under the player (overworld.js startWarp): 'door' | 'stairs' | 'warp'. */
     passage(spawn) { const m = scene.map, { x, y } = scene.player, nm = (l) => m._byId?.get(m.tile(l, x, y))?.name || ''; try { return passageCue({ tile: nm('decoration') + '|' + nm('ground'), warpKind: m.warpAt(x, y)?.kind, toCave: isCaveName(spawn?.map) }); } catch { return 'door'; } },
     /** Encounter sting + cover; resolves when the screen is covered (battle may open). kind: 'wild' | 'trainer'. */
@@ -44,7 +45,7 @@ export function attachV2Fx(scene) {
     hook(ui, 'open', { before: () => ui.active, after: (r, [id], was) => { if (!was && !QUIET.has(id)) sfx('open'); } });
     hook(ui, '_closeRoot', { before: () => ui.root?.dataset.scr, after: (r, a, scr) => { scene.audio?.tension?.(0); if (scr && !QUIET.has(scr)) sfx('close'); } });
     hook(ui.fx, 'healFx', { before: () => jingle('heal') });
-    hook(ui.fx, 'evolveFx', { before: () => sfx('evolve_start'), after: (r) => { Promise.resolve(r).then((x) => { if (x && !x.skipped && !x.cancelled) jingle('evolve_done'); }).catch(() => {}); } });
+    hook(ui.fx, 'evolveFx', { before: () => { evo.begin(); sfx('evolve_start'); }, after: (r) => { Promise.resolve(r).then((x) => { if (x && !x.skipped && !x.cancelled && !evo.jingled) jingle('evolve_done'); }).catch(() => {}).then(() => evo.end()); } });
   };
   const ui = globalThis.kilumen?.ui; if (ui) withUi(ui); else globalThis.addEventListener?.('kilumen:ui-ready', () => withUi(globalThis.kilumen.ui), { once: true });
   scene.fx2 = fx; return fx;

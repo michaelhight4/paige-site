@@ -44,8 +44,8 @@ export class V2BattleFx {
   _size() { const w = this.root.clientWidth, h = this.root.clientHeight, z = Math.max(2, Math.round(h / 270)), W = Math.ceil(w / z), H = Math.ceil(h / z); this.z = z; if (this.cv.width !== W || this.cv.height !== H) { this.cv.width = W; this.cv.height = H; } this.cv.style.width = W * z + 'px'; this.cv.style.height = H * z + 'px'; }
   /** Centre of a creature in overlay pixels, plus how big its effects should be. */
   at(s) { const img = this.root.querySelector(`#${s}-mon`); if (!img) return null; const g = spriteGeom(img, this.root), bh = (g.body.y1 - g.body.y0) * g.h; return { img, x: g.cx / this.z, y: g.cy / this.z, top: g.top + g.body.y0 * g.h, cx: g.cx, scale: Math.max(0.8, Math.min(2, bh / this.z / 48)) }; }
-  emit(s, layers, { mult = 1 } = {}) {
-    const p = this.at(s); if (!p) return 0; const d = this.prefs().density; let n = 0; this._size();
+  emit(s, layers, { mult = 1, at = null } = {}) {
+    const p = at ? { x: at.x / this.z, y: at.y / this.z, scale: 1.2 } : this.at(s); if (!p) return 0; const d = this.prefs().density; let n = 0; this._size();
     for (const l of layers) n += this.P.emit(p.x, p.y, BITMAPS[l.shape] ? { ...l, outline: true } : l, { mult: mult * d, scale: p.scale, dir: s === 'p1' ? -1 : 1 });
     this._loop(); return n;
   }
@@ -100,8 +100,9 @@ export class V2BattleFx {
         case 'xp': this.emit(s, C.xp); break;
         case 'levelup': this.emit(s, C.levelup); break;
         case 'absorb': this.emit('p2', C.absorb); break;
-        case 'caught': this.emit('p2', C.caught); break;
-        case 'breakout': this.emit('p2', C.breakout); break;
+        case 'caught': case 'breakout': { // the capture player sends these at the crystal, on the frame it happens; the battle's own later beat only counts when it did not
+          const t = performance.now(), at = o.x == null ? null : { x: o.x, y: o.y }; if (!at && t - (this._capAt ?? -1e9) < 4000) break; if (at) this._capAt = t; this.emit('p2', C[name], { at }); break; }
+        case 'reform': this.emit('p2', C.breakout); break;
         default: break;
       }
     } catch (e) { console.warn('[v2 battle fx]', e?.message || e); }

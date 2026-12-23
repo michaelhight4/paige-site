@@ -160,24 +160,25 @@ export async function runCapture(ctx) {
   if (art.pose) p.wrap.classList.add('pose');
   let at = 0, held = null, tail = null; const slot = async (a, fn) => { steps.push(a.name); pose(a.name); at += a.total; fn(); await sleepUntil(t0 + at); };
   const [raise, beam, absorb, pulse, end] = art.names.map((k) => art.set[k]);
+  const v2 = (beat, o) => globalThis.kilumen?.fx?.battle?.on(beat, { root: layer.parentElement, s: 'p2', ...o }); // V2 particles, on the frame it happens (src/fx/v2_battle_fx.js)
   // raise: the trainer slides in; the crystal appears in the raised hands (stays on its last frame while the beam runs)
   await slot(raise, () => { sfx('cap_raise'); if (A) { A.animate(p.trainer, { translateX: [-g.tw * 1.4, 0], opacity: [0, 1], duration: 260, ease: 'outCubic' }); if (ctx.ally) A.animate(ctx.ally, { opacity: [1, 0.35], duration: 260 }); }
     held = sheet(p.hold, raise, s, hold); held.play(); });
   await slot(beam, () => { sfx('cap_beam'); const b = sheet(layer, beam, s, hold); b.play().then(() => b.remove()); });
   // absorb: the foe dissolves into light (removed_fraction per frame, capture.json hooks.foe_dissolve) and streams in
   const dis = P.hooks?.foe_dissolve?.removed_fraction || [];
-  await slot(absorb, () => { sfx('cap_absorb'); const b = sheet(layer, absorb, s, hold); if (foe) { foe.style.animation = 'none'; foe.classList.add('ax-lit'); }
+  await slot(absorb, () => { sfx('cap_absorb'); v2('absorb'); const b = sheet(layer, absorb, s, hold); if (foe) { foe.style.animation = 'none'; foe.classList.add('ax-lit'); }
     b.play({ onFrame: (i) => { if (foe && dis[i] != null) foe.style.opacity = String(1 - dis[i]); } }).then(() => b.remove()); });
   // pulse_N in the hands (each pulse = one capture check)
   await slot(pulse, () => { const pn = Math.max(1, Math.min(4, +(/(\d)$/.exec(pulse.name || '')?.[1] || 1))); for (let i = 0; i < pn; i++) setTimeout(() => sfx('cap_pulse' + (i + 1)), (pulse.total / pn) * i); held.remove(); held = sheet(p.hold, pulse, s, hold); held.play(); });
   if (caught) {
     const chime = cues.lock_bloom?.bloom_chime ?? 4;
     await slot(end, () => { held.remove(); held = sheet(p.hold, end, s, hold); if (foe) foe.style.opacity = '0';
-      held.play({ onFrame: (i) => { if (i === chime) { sfx('catch'); layer.appendChild(ban); A?.animate(ban, { scale: [0.6, 1], opacity: [0, 1], translateY: [12, 0], duration: 300, ease: 'outBack(1.8)' }); if (!A) ban.style.opacity = '1'; } } }); });
+      held.play({ onFrame: (i) => { if (i === chime) { sfx('catch'); v2('caught', { x: hold.x, y: hold.y }); layer.appendChild(ban); A?.animate(ban, { scale: [0.6, 1], opacity: [0, 1], translateY: [12, 0], duration: 300, ease: 'outBack(1.8)' }); if (!A) ban.style.opacity = '1'; } } }); });
   } else {
     const ref = P.hooks?.foe_reform || { frames: [6, 7, 8, 9], hidden_fraction: [1, 0.66, 0.33, 0] };
-    await slot(end, () => { sfx('cap_break'); held.remove(); held = null; const b = sheet(layer, end, s, hold);
-      tail = b.play({ onFrame: (i) => { const j = ref.frames.indexOf(i); if (foe && j >= 0 && !foe.dataset.capDone) { foe.classList.remove('ax-lit'); foe.style.opacity = String(1 - ref.hidden_fraction[j]); } } })
+    await slot(end, () => { sfx('cap_break'); v2('breakout', { x: hold.x, y: hold.y }); held.remove(); held = null; const b = sheet(layer, end, s, hold);
+      tail = b.play({ onFrame: (i) => { const j = ref.frames.indexOf(i); if (j === 0) v2('reform'); if (foe && j >= 0 && !foe.dataset.capDone) { foe.classList.remove('ax-lit'); foe.style.opacity = String(1 - ref.hidden_fraction[j]); } } })
         .then(() => { b.remove(); if (foe) { foe.classList.remove('ax-lit'); foe.style.opacity = ''; foe.style.animation = ''; } }); });
   }
   // the breakout burst can outlive its slot by a frame; let it finish (max 100 ms) so it never sits off the lowered hand
@@ -304,7 +305,7 @@ export async function evolveFx(o = {}) {
     src = Math.hypot(x - C[0], y - C[1]) + (BAYER[y % 4][x % 4] / 16 - 0.5) * 12 < R ? d1 : d0; for (let j = 0; j < 4; j++) out.data[i + j] = src.data[i + j]; } cx.putImageData(out, 0, 0); };
   const base = (img) => { cx.clearRect(0, 0, sz, sz); if (img) cx.drawImage(img, 0, 0); };
   const play = (k, draw, frames) => new Promise((res) => { steps.push(k); const a = set[k], idx = frames || a.frames.map((_, i) => i); let t = 0;
-    idx.forEach((i, n) => { setTimeout(() => draw(i, n), t); t += a.frames[i].ms; }); setTimeout(res, t); });
+    idx.forEach((i, n) => { setTimeout(() => { draw(i, n); globalThis.kilumen?.fx?.evo?.stage(k, i, { el: st, art: cv, type: nw.el?.[0], R: H.reveal?.REVEAL_R?.[i] }); /* V2 sound + particles */ }, t); t += a.frames[i].ms; }); setTimeout(res, t); });
   base(A0); msg.textContent = fill(T.start);
   let cancelled = false;
   if (o.reduced) { await play('evo_reduced_motion', (i) => { base(A0); overlay('evo_reduced_motion', i, mOld); }); if (live && stopNow()) { base(A0); cancelled = true; } else base(A1); }
