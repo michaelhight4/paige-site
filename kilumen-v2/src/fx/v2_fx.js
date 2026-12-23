@@ -39,7 +39,7 @@ export function attachV2Fx(scene) {
   hook(scene.dialog, 'handle', { before: () => { const c = scene.dialog.cur; return { c, sel: c?.sel, open: c?.open }; }, after: (r, a, b) => { const c = scene.dialog.cur; if (b.c?.type !== 'ask' && b.c?.type !== 'inbox') return; if (c === b.c) { if (c.sel !== b.sel) sfx('cursor'); else if (c.open !== b.open) sfx(c.open == null ? 'back' : 'select'); } else if (a[0]?.a) sfx('select'); } });
   hook(scene, 'toggleBike', { before: () => scene.player?.mode, after: (r, a, was) => { if (scene.player?.mode === 'bike' && was !== 'bike') sfx('bike_bell'); } });
   // found items, prize money: every module reports them through scene.log
-  hook(scene.log, 'push', { after: (r, es) => { for (const e of es) for (const [id, o] of logCues(e)) sfx(id, o); } });
+  hook(scene.log, 'push', { after: (r, es) => { for (const e of es) { for (const [id, o] of logCues(e)) sfx(id, o); if (e?.type === 'boulder') world.scrape(...e.to); } } });
   const withUi = (ui) => {
     hook(ui, '_make', { after: (scr, [id]) => { if (!scr || id === 'options') return; const tab = { after: () => sfx('tab') }; hook(scr, 'onTab', tab); hook(scr, 'onLR', tab); } }); // Options uses left / right for its sliders
     hook(scene.systems, 'makeShop', { after: (shop) => { for (const k of ['buy', 'sell']) hook(shop, k, { after: (r) => sfx(r?.ok ? 'coin' : 'error') }); hook(shop, 'maxBuy', { after: (r) => { if (r < 1) sfx('error'); } }); } }); // maxBuy is asked once, when you pick something to buy

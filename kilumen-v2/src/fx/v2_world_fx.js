@@ -88,6 +88,8 @@ export class V2WorldFx {
     const l = STEP_FX[t] || DUSTY; for (const a of [[165, 205], [-25, 15]]) this.puff(x, y, { ...l, n: l.aged ? 6 : 8, size: l.aged ? [2, 3] : l.size, ang: a, sp: [150, 300], box: [28, 4], life: [0.35, 0.55], g: wet ? 320 : 0 }, 1); this.puff(x, y, { ...l, n: 5, sp: [60, 140] }, 1, 'over'); if (t === 'grass') for (const a of [[165, 200], [-20, 15]]) this.puff(x, y, { ...DUSTY, pal: ['#64462e', '#c49a64', '#e8d0a0'], n: 8, ang: a, sp: [170, 340], size: [2, 3], life: [0.35, 0.55] }, 1, 'over'); // above tall grass, or the blades hide it
     if (wet) { this.L.under.emit(x, y, { ...RING, r: [6, 34] }, { tint: this.tint }); }
   }
+  /** A boulder ground to a stop on a square: dust along its foot. */
+  scrape(tx, ty) { this.puff(tx * TILE + 32, ty * TILE + 58, { ...DUSTY, n: 9, box: [44, 4], sp: [30, 90], life: [0.35, 0.6] }, 1, 'over'); }
   /** Other walkers: visible dust and a very quiet rustle near you. */
   people() {
     const v = this.view(), p = this.scene.player;

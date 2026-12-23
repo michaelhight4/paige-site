@@ -47,6 +47,12 @@ export const DUCK_FOR = { victory: 3200, defeat: 2600, levelup: 1900, heal: 2600
 export function logCues(e = {}) {
   if (e.type === 'pickup') return e.kind === 'money' ? [['coin', {}]] : e.kind === 'item' || e.kind === 'key' ? [['pickup', {}]] : e.kind === 'full' ? [['error', {}]] : [];
   if (e.type === 'prize' && e.amount > 0) return [['coin', {}]];
+  if (e.type === 'dailyBonus' && e.amount > 0) return [['coin', {}]];
+  if (e.type === 'merit' && e.n > 0) return [['game_good', {}]];
+  if (e.type === 'boulder') return [['boulder', {}]];
+  if (e.type === 'current_sweep') return [['current', {}]];
+  if (e.type === 'puzzle') return e.solved ? [['plate', {}], ['gate', { delay: 0.18 }]] : [['plate', {}]]; // a field switch; the last one opens the way
+  if (e.type === 'hall_gate_news' && !e.opened) return [['gate_shut', {}]];
   return [];
 }
 /** Shops and other interiors with a door chime. */
