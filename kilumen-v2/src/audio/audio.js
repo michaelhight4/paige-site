@@ -16,7 +16,15 @@
 // - DRAFT audio (wave 2, Oct 22, 2026): three original BeepBox loops (town / route / battle) and a jsfxr SFX sprite,
 //   rendered by tools/audio/ (see /workspace/quality/toolkit/MUSIC_SFX_PIPELINE.md). They are DRAFTS for Gary to veto.
 //   ONE-LINE REVERT to the placeholder tones + ZzFX: set DRAFT_AUDIO below to { music: false, sfx: false }.
+// - KILUMEN V2 (Dec 23, 2026): src/audio/v2/ is the sound engine now (engine.js, sfx_bank.js, songs.js, scape.js). The approved
+//   loops stay the lead voice, with synced backing stems under them; every effect is a layered V2 cue; ambience follows the map.
+//   V2_AUDIO.on = false puts everything back on the V1 path below (howler + sprite + ZzFX), which also stays as the fallback.
 import { isIndoor } from '../overworld/clock.js?v=v0.2.115-alpha';
+import { V2Engine } from './v2/engine.js?v=v0.2.115-alpha';
+import { v2SourceFor } from './v2/songs.js?v=v0.2.115-alpha';
+import { soundscapeFor, surroundings } from './v2/scape.js?v=v0.2.115-alpha';
+
+export const V2_AUDIO = { on: true };
 
 /** DRAFT audio switch (Gary can veto): { music: false, sfx: false } puts every slot back on the placeholders. */
 export const DRAFT_AUDIO = { music: true, sfx: true };
@@ -153,13 +161,13 @@ const clamp01 = (x) => Math.max(0, Math.min(1, Number(x)));
 // (about -26 LUFS), effects 0.44. pc.json / mobile.json "audio" mirror these (mobile: music 0.3, sfx 0.5, master 0.9).
 // AUDIO_LEVEL_NOTE below is the single place the numbers are written down for tests and tools/audio/make_demos.sh.
 export const AUDIO_LEVEL_NOTE = { musicLufs: -16, maxTruePeakDb: -1, date: '2026-10-22', before: { pc: { master: 0.8, music: 0.5, sfx: 0.8 }, mobile: { master: 0.9, music: 0.4, sfx: 0.7 } } };
-export const AUDIO_DEFAULTS = { master: 0.8, music: 0.4, sfx: 0.55, muted: false, crossfadeMs: 1200, blip: true, blipEveryChars: 3, unlockOn: ['touchend', 'pointerup', 'mousedown', 'keydown'], pauseWhenHidden: true }; // touch-ok: audio unlock gesture list, no activation
+export const AUDIO_DEFAULTS = { master: 0.8, music: 0.4, sfx: 0.55, ambience: 0.7, muted: false, crossfadeMs: 1200, blip: true, blipEveryChars: 3, unlockOn: ['touchend', 'pointerup', 'mousedown', 'keydown'], pauseWhenHidden: true }; // touch-ok: audio unlock gesture list, no activation
 
 /** Profile audio section + saved player settings -> settings (player values win, clamped). */
 export function audioSettings(profileAudio, saved) {
   const base = { ...AUDIO_DEFAULTS, ...(profileAudio || {}) };
-  const s = { master: clamp01(base.master), music: clamp01(base.music), sfx: clamp01(base.sfx), muted: !!base.muted };
-  for (const k of ['master', 'music', 'sfx']) if (Number.isFinite(saved?.[k])) s[k] = clamp01(saved[k]);
+  const s = { master: clamp01(base.master), music: clamp01(base.music), sfx: clamp01(base.sfx), ambience: clamp01(base.ambience), muted: !!base.muted };
+  for (const k of ['master', 'music', 'sfx', 'ambience']) if (Number.isFinite(saved?.[k])) s[k] = clamp01(saved[k]);
   if (typeof saved?.muted === 'boolean') s.muted = saved.muted;
   return { settings: s, cfg: base };
 }
@@ -218,6 +226,7 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
   let saved = null;
   try { saved = JSON.parse(storage?.getItem(KEY) || 'null'); } catch { saved = null; }
   const { settings, cfg } = audioSettings(profile?.audio, saved);
+  const useV2 = !howler && V2_AUDIO.on; // node tests pass a howler stand-in: they stay on the V1 path
   const { Howler, Howl } = howler || await import('../vendor/howler/howler.esm.js?v=v0.2.115-alpha');
   Howler.autoSuspend = false; // we suspend on tab hide ourselves; SFX run on raw nodes howler does not track
   const st = { unlocked: false, failed: null, track: null, zzfx: null, cache: new Map(), bus: null, music: null, urls: new Map(), blipTimer: 0, followTimer: 0, sprite: null, spriteState: 'off', files: {} };
@@ -258,6 +267,7 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
         const f = st.files[id] = { state: 'loading', howl: null };
         f.howl = new Howl({ src: draftSrc(path), volume: settings.sfx, pool: 4, onload: () => { f.state = 'loaded'; }, onloaderror: (_, e) => { f.state = 'error: ' + e; } });
       }
+      if (useV2) try { st.v2 = new V2Engine({ ctx: Howler.ctx, master: Howler.masterGain, srcOf: draftSrc, settings }); } catch (e) { st.v2 = null; console.warn('v2 audio off:', e.message); }
       if (st.want) { const w = st.want; st.want = null; api.music(w); }
     } catch (e) { st.failed = e.message; }
   }
@@ -281,12 +291,28 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
     return st.urls.get(id);
   }
 
+  // V2 soundscape: ambience beds + reverb space follow the map, clock, weather and what is around the player (polled by follow())
+  let near = { key: '', water: 0, trees: 0 }, lifeAt = 0;
+  function scape(scene, busy) {
+    if (!st.v2 || !scene?.map) return;
+    const key = `${scene.map.name}|${scene.player?.x >> 1}|${scene.player?.y >> 1}`; if (key !== near.key) near = { key, ...surroundings(scene) };
+    const s = soundscapeFor({ map: scene.map.name, phase: scene.phase, weather: scene.life?.weather, water: near.water, trees: near.trees, busy });
+    st.v2.setBeds(s.beds); st.v2.setSpace(s.space);
+    const now = Date.now(), dt = Math.min(2, (now - lifeAt) / 1000); lifeAt = now;
+    if (!settings.muted && settings.ambience > 0 && !doc.hidden && scene.life?.settings?.life !== false) for (const [cue, p] of s.life) if (Math.random() < p * dt) st.v2.play(cue, { pan: Math.random() * 1.6 - 0.8, gain: 0.55 + Math.random() * 0.45, delay: Math.random() * 0.4 });
+  }
+
   const api = {
+    get v2() { return st.v2 || null; },
+    /** 0..1: the driving low-HP layer under the battle loop. */
+    tension(v) { st.v2?.setTension(v, st.music?.howl); },
     settings, cfg, platformId,
     get unlocked() { return st.unlocked; },
     get track() { return st.track; },
     unlock,
-    sfx(id) {
+    /** o (V2 cues only): { gain, rate, pan, delay (s), v } */
+    sfx(id, o) {
+      if (st.v2 && st.unlocked && !settings.muted && SFX_FILES[id] == null && st.v2.play(id, o)) return true; // the shared Kilu cry stays Gary's file
       const file = st.files[id];
       if (st.unlocked && !settings.muted && settings.sfx > 0 && file?.state === 'loaded') { file.howl.play(); return true; }
       if (st.unlocked && !settings.muted && settings.sfx > 0 && st.spriteState === 'loaded' && DRAFT_SFX_SPRITE[id]) { st.sprite.play(id); return true; }
@@ -317,11 +343,14 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
     music(id) {
       if (!st.unlocked) { st.want = id; return; }
       if (id === st.track) return;
+      const src = st.v2 && v2SourceFor(id, DRAFT_MUSIC), was = st.track;
       st.track = id;
-      const fade = cfg.crossfadeMs, old = st.music;
+      if (src && st.music?.howl.key === (src.loop || src.song)) { st.music.howl.setNight(src.night); st.music.id = id; return; } // same tune, new time of day: it only changes colour
+      const fade = src && (id === 'battle' || was === 'battle') ? (id === 'battle' ? 380 : 900) : cfg.crossfadeMs, old = st.music;
       if (old) { old.howl.fade(old.howl.volume(), 0, fade); const h = old.howl; setTimeout(() => h.unload(), fade + 50); }
       st.music = null;
       if (!id) return;
+      if (src) { const howl = st.v2.loop(src); howl.play(); howl.fade(0, musicTarget(settings, duck.factor()), old ? fade : Math.min(fade, 700)); st.music = { id, howl }; return; }
       const loop = draftLoopFor(id); // DRAFT loop (ogg, m4a fallback) or the generated placeholder WAV
       const howl = loop ? new Howl({ src: draftSrc('music/kil_draft_' + loop), loop: true, volume: 0 }) : new Howl({ src: [trackUrl(id)], format: ['wav'], loop: true, volume: 0 });
       howl.play(); howl.fade(0, musicTarget(settings, duck.factor()), fade);
@@ -332,16 +361,19 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
       clearInterval(st.followTimer);
       const tick = () => { try {
         // DRAFT battle loop while any battle screen is up (sd engine or old shell both render .ui-battle); off = old behaviour
-        if (DRAFT_AUDIO.music && DRAFT_MUSIC.battle && doc.querySelector?.('.ui-battle')) return api.music('battle');
+        if (DRAFT_AUDIO.music && DRAFT_MUSIC.battle && doc.querySelector?.('.ui-battle, .rtb-hud')) { scape(scene, true); return api.music('battle'); }
+        scape(scene, false);
+        if (st.v2 && globalThis.kilumen?.ui?.top?.scr === 'title') return api.music('brookhollow.day'); // V2: the title screen has music (V1 was silent)
         if (!scene.fade) api.music(trackFor({ map: scene.map?.name, zone: scene.zone?.(), phase: scene.phase }));
       } catch { /* scene loading */ } };
       tick(); st.followTimer = setInterval(tick, everyMs);
     },
     setVolume(kind, v) {
-      if (!['master', 'music', 'sfx'].includes(kind)) return;
+      if (!['master', 'music', 'sfx', 'ambience'].includes(kind)) return;
       settings[kind] = Math.round(clamp01(v) * 100) / 100; persist();
       if (kind === 'master') applyMaster();
       if (kind === 'music' && st.music) st.music.howl.volume(musicTarget(settings, duck.factor())); // still ducked if held
+      if (kind === 'sfx' || kind === 'ambience') st.v2?.applyVolumes();
       if (kind === 'sfx' && st.bus) st.bus.gain.value = settings.sfx;
       if (kind === 'sfx' && st.sprite) st.sprite.volume(settings.sfx);
       if (kind === 'sfx') for (const f of Object.values(st.files)) f.howl?.volume(settings.sfx);
@@ -367,7 +399,7 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
     unduckAll(fadeMs = DUCK_DEFAULTS.fadeOutMs) { duck.clear(fadeMs); },
     get duckFactor() { return duck.factor(); },
     musicVolume: () => (st.music ? st.music.howl.volume() : null),
-    state: () => ({ unlocked: st.unlocked, failed: st.failed, track: st.track, ctx: Howler.ctx?.state || null, sampleRate: Howler.ctx?.sampleRate || null, zzfx: !!st.zzfx, draft: { ...DRAFT_AUDIO }, sfxSprite: st.spriteState, musicLoop: draftLoopFor(st.track), duck: duck.state(), ...settings }),
+    state: () => ({ unlocked: st.unlocked, failed: st.failed, track: st.track, ctx: Howler.ctx?.state || null, sampleRate: Howler.ctx?.sampleRate || null, zzfx: !!st.zzfx, draft: { ...DRAFT_AUDIO }, v2: st.v2?.state() || null, sfxSprite: st.spriteState, musicLoop: draftLoopFor(st.track), duck: duck.state(), ...settings }),
   };
   return api;
 }
