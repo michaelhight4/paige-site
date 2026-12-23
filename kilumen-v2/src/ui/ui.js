@@ -13,6 +13,9 @@ import { CONN_NODES, CONN_EDGES } from './connections.gen.js?v=v0.2.115-alpha'; 
 import { SPECIES, speciesById, ELEMENT_LABEL, skillsFor, PLACEHOLDER_PRICES, SHOP_STOCK, POCKETS, POCKET_PAT, DEMO, statsFor } from './data.js?v=v0.2.115-alpha';
 import { installFullscreenKey, toggleFullscreen, canFullscreen, isFullscreen } from '../fullscreen.js?v=v0.2.115-alpha';
 import { onTap, installDragGuard } from '../shared/tap_guard.js?v=v0.2.115-alpha';
+import { installOverlayNav } from './overlay_nav.js?v=v0.2.115-alpha'; // V2: keyboard and gamepad in the sports and feeding panels
+import { askText } from './name_entry.js?v=v0.2.115-alpha'; // V2: names are typed inside the game
+import { controlsScreen, savesScreen } from './help_screens.js?v=v0.2.115-alpha'; // V2: Options > Controls, Options > Save files
 // FX prep (Oct 22, 2026): hit effects drawn from the transparent redraws' sidecar JSON (natural size, anchor, total_ms); gated by
 // HIT_EFFECTS_ENABLED / HIT_TRAVEL_FX_ENABLED in ./data.js; dev preview ?fxpreview=staging. See ./hit_fx.js.
 import { areaName } from '../overworld/area_sign.js?v=v0.2.115-alpha';
@@ -37,6 +40,7 @@ import { captureChance, captureRoll, rarityOf } from '../battle/capture.js?v=v0.
 import { rtbMode, setRtbMode, rtbKilled, trainerBattleMode } from '../rtb/flag.js?v=v0.2.115-alpha'; // real-time wild battles option (Oct 29 2026)
 import { DIFFICULTIES, DIFF_ORDER, PENDING_KEY, diffOf, getDifficulty, setDifficulty } from '../systems/difficulty.js?v=v0.2.115-alpha';
 import { windEnabled, killedByUrl as windKilledByUrl } from '../overworld/wind.js?v=v0.2.115-alpha'; // Options 'Wind' toggle (Oct 29 2026)
+const LAYERS = '#sports-ov, #town-ev, #feeds-ov, #rail-ov, #rail-ride, #pg-puzzle, .rtb-hud'; // panels drawn over the world: the gamepad Menu button does not open the menu under them
 const KPH = 'art/ui/kenney_placeholder/';
 const kph = (f, cls = 'ph-ico') => `<img class="${cls}" data-placeholder="kenney" src="${KPH}${f}.png" alt="" aria-hidden="true" draggable="false">`;
 const LRUD_KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
@@ -145,7 +149,7 @@ export class GameUI {
       if (e.target.closest?.('input, textarea, [contenteditable]')) return; e.preventDefault();
       if (this.active) { if (this.modal) this._modalBack(); else this.back(); } else if (this.scene.dialog?.active && this.scene.input) this.scene.input.bQueued = true;
     });
-    installFullscreenKey();
+    installFullscreenKey(); installOverlayNav(this.scene);
     this.root.addEventListener('mousemove', (e) => { const t = e.target.closest?.('[data-i]'); if (t && this.top && !this.modal && !this._dragging && e.movementX + e.movementY !== 0) this._select(+t.dataset.i, true); });
     this.root.addEventListener('focusin', (e) => { const it = e.target.closest?.('[data-i]'); if (it && this.top && !this.modal && this.stage.contains(it)) this._select(+it.dataset.i, true); });
   }
@@ -160,18 +164,27 @@ export class GameUI {
   _wrapStep() {
     const s = this.scene, orig = s.step.bind(s);
     s.step = (snap) => {
-      if (this.active && !s.dialog?.active) { this._input(snap); return orig({ ...snap, dir: null, a: false, b: false, bTap: false, select: false }); }
+      const menu = this._padMenu();
+      if (this.active && !s.dialog?.active) { this._input(snap, menu); return orig({ ...snap, dir: null, a: false, b: false, bTap: false, select: false }); }
+      if (menu && !this.active && !s.dialog?.active && !s.busy && !document.querySelector(LAYERS)) this.requestOpen('phone');
       if (this._pendingOpen && this._canOpen()) { const id = this._pendingOpen; this._pendingOpen = null; this.open(id); }
       return orig(snap);
     };
+  }
+  /** Gamepad Menu button, true on the frame it goes down. V2: read while walking too (it could only close the menu before). A press made while the world was paused (a real-time battle, a mini-game) does not count. */
+  _padMenu() {
+    const btn = this.cfg.menuPadButton ?? 9, now = performance.now(), down = [...(navigator.getGamepads?.() || [])].some((p) => p?.buttons?.[btn]?.pressed);
+    const edge = down && !this._padPrev && now - (this._padT || 0) < 1000; this._padPrev = down; this._padT = now; if (edge && this.scene.input) this.scene.input.lastDevice = 'controller'; return edge;
   }
   _canOpen() { const s = this.scene; return !s.dialog?.active && !s.busy && !s.fade && !s.player?.moving && !!s.map; }
   requestOpen(id = 'phone') { if (this.active) return; if (this._canOpen()) this.open(id); else this._pendingOpen = id; }
   _keys() {
     const keys = new Set(this.cfg.menuKeys || ['Escape', 'KeyM']);
     addEventListener('keydown', (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!keys.has(e.code)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const page = { KeyQ: -1, PageUp: -1, KeyE: 1, PageDown: 1 }[e.code];
+      if (page && this.active && !this.modal && !this.top?.full) { e.preventDefault(); if (!e.repeat || e.code[0] === 'P') this._pageKey = page; this.scene.input.lastDevice = 'keyboard'; return; }
+      if (e.repeat || !keys.has(e.code)) return;
       e.preventDefault();
       if (!this.active && (this.scene.dialog?.active || this.scene.busy)) return;
       // v0.2.61: Escape mashed during the phone menu's open/close animation toggled it back and forth; one toggle per 250 ms
@@ -184,26 +197,36 @@ export class GameUI {
       if (this.active) { if (this.modal) this._modalBack(); else this.back(); } else this.requestOpen('phone');
     });
   }
-  _input(snap) {
-    // pad Start (opens/closes) is polled here so it works with any profile
-    const pads = navigator.getGamepads?.() || [], btn = this.cfg.menuPadButton ?? 9;
-    const start = [...pads].some((p) => p?.buttons?.[btn]?.pressed);
-    const startEdge = start && !this._padPrev; this._padPrev = start;
+  _input(snap, startEdge = false) {
+    const pads = navigator.getGamepads?.() || [];
     let bEdge = (!!snap.b && !this._bPrev) || !!snap.bTap; this._bPrev = !!snap.b;
     if (this._eatB) { bEdge = false; if (!snap.b) this._eatB = false; }
     let dir = null;
     if (snap.dir !== this._heldDir) { this._heldDir = snap.dir || null; this._heldT = 0; dir = snap.dir || null; }
     else if (snap.dir) { this._heldT++; if (this._heldT > 22 && this._heldT % 6 === 0) dir = snap.dir; }
-    if (startEdge) { this.closeAll(); return; }
+    if (startEdge) { if (this.modal) this._modalBack(); else if (this.top?.scr === 'title') this._activate(); else if (!this.top?.full) this.closeAll(); return; } // V2: on the title it starts the game, in a battle it does nothing (both used to be closed)
     if (this.modal) { this.modal.handle({ dir, a: !!snap.a, b: bEdge }); return; }
     const t = this.top; if (!t) return;
     const dev = this.scene.input?.lastDevice; // UI tools pass: swap keyboard <-> controller glyphs when the device changes
     if (dev !== this._hintDev) { this._hintDev = dev; const h = this.stage.querySelector('.ui-hint'); if (h && t.hint) h.innerHTML = t.hint(); }
+    const pg = this._pageStep(pads); if (pg) { const f = t.onPage || (this.stage.querySelector('.ui-tabs') && t.onLR) || ((d) => this._pageJump(d)); f(pg); return; }
     if (t.handle) { t.handle({ dir, a: !!snap.a, b: bEdge }); return; }
     if (dir) this._nav(dir);
     if (snap.a) this._activate();
     else if (bEdge) this.back();
   }
+  /** V2: Q / E, Page Up / Page Down and LB / RB: previous or next tab, box or page. -> -1, 1 or 0 */
+  _pageStep(pads) {
+    const lb = pads.some?.((p) => p?.buttons?.[4]?.pressed), rb = pads.some?.((p) => p?.buttons?.[5]?.pressed), was = this._pagePrev || {};
+    const d = this._pageKey || (lb && !was.lb ? -1 : rb && !was.rb ? 1 : 0); this._pagePrev = { lb, rb }; this._pageKey = 0; return d;
+  }
+  /** Long lists: move the cursor by one screenful. */
+  _pageJump(d) {
+    const t = this.top, n = t?.count?.() || 0, sc = this.stage.querySelector('.ui-scroll'); if (!sc) return; if (!n) { sc.scrollBy({ top: d * sc.clientHeight * 0.85 }); return; }
+    const it = this.stage.querySelector(`[data-i="${t.sel}"]`), rows = Math.max(1, Math.floor(sc.clientHeight / ((it?.offsetHeight || 60) + 8)));
+    this._select(Math.max(0, Math.min(n - 1, t.sel + d * rows * (t.cols || 1))));
+  }
+  askText(scr, question, value, max) { return askText(this, scr, question, value, max); }
   _nav(dir) {
     const t = this.top, n = t.count?.() ?? 0, cols = t.cols || 1;
     if ((dir === 'left' || dir === 'right') && cols === 1 && t.onLR) { t.onLR(dir === 'left' ? -1 : 1); return; }
@@ -339,9 +362,9 @@ export class GameUI {
   hintText(parts) {
     const pad = this.scene.input?.lastDevice === 'controller'; // UI tools pass: Kenney input-prompt PLACEHOLDER glyphs (keyboard, or Xbox when a pad was used last); text kept for readers
     const G = pad ? { A: ['xbox_button_a'], B: ['xbox_button_b'], '▲▼◀▶': ['xbox_dpad_all'], '▲▼': ['xbox_dpad_vertical'], '◀▶': ['xbox_dpad_horizontal'] }
-      : { '▲▼◀▶': ['keyboard_arrows_all'], '▲▼': ['keyboard_arrows_vertical'], '◀▶': ['keyboard_arrows_horizontal'] };
+      : {};
     const T = pad ? { A: 'A', B: 'B' } : { A: 'F / Enter', B: 'X / Esc' };
-    const cap = pad ? {} : { A: ['F', 'Enter'], B: ['X', 'Esc'] }; // V2: one keycap style and the same confirm key as the world prompts
+    const cap = pad ? { PAGE: ['LB', 'RB'] } : { A: ['F', 'Enter'], B: ['X', 'Esc'], PAGE: ['Q', 'E'], '▲▼◀▶': ['▲', '▼', '◀', '▶'], '▲▼': ['▲', '▼'], '◀▶': ['◀', '▶'] }; // V2: one keycap style and the same confirm key as the world prompts
     return parts.map(([k, v]) => (cap[k] ? `<span class="kcaps">${cap[k].map((c) => `<kbd>${c}</kbd>`).join('')}</span> ${v}` : G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
   }
 
@@ -763,9 +786,16 @@ export class GameUI {
     return scr;
   }
 
+  scr_controls() { return controlsScreen(this); }
+  scr_saves() { return savesScreen(this, this.scene); }
   scr_options() {
     const s = this.scene;
-    const rows = () => [
+    const GROUPS = [['Picture', ['Full screen', 'RTX look', 'Depth shadows', 'Cloud shadows', 'Ambient life', 'Wind', 'Menu motion']], ['Sound', ['Sound', 'Volume', 'Music volume', 'Effects volume', 'Company voice', 'RITA voice']], ['Play', null], ['Help and saves', ['Controls', 'Save files', "I'm stuck", 'Account', 'Sign in', 'Dev menu']]]; // null: every row no other group names
+    const named = new Set(GROUPS.flatMap((g) => g[1] || []));
+    const groups = () => { const all = list(); return GROUPS.map(([h, l]) => [h, l ? l.map((n) => all.find((r) => r[0] === n)).filter(Boolean) : all.filter((r) => !named.has(r[0]))]).filter((g) => g[1].length); };
+    const rows = () => groups().flatMap((g) => g[1]);
+    const list = () => [
+      ['Controls', 'Open', () => this.open('controls')], ['Save files', 'Open', () => this.open('saves')],
       ...(canFullscreen() ? [['Full screen', isFullscreen() ? 'On' : 'Off', () => { toggleFullscreen().then(() => { if (this.top === scr) this.rerender(); }); }]] : []), // also Alt+Enter
       ['Cloud shadows', s.life?.state?.().clouds ? 'On' : 'Off', () => s.life.toggle('clouds')],
       ['Ambient life', s.life?.state?.().life ? 'On' : 'Off', () => s.life.toggle('life')],
@@ -797,10 +827,10 @@ export class GameUI {
       ];
     }
     const scr = { scr: 'options', pat: 'waves', title: this.T('system_phone.menu.labels.options', 'Options'), glyph: 'options', sel: 0, cols: 1, count: () => rows().length,
-      render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves" data-scroll><ul class="ui-list">${rows().map(([l, v, , nudge], i) => // UI tools 2: pixelarticons per row; Kenney UI slider / checkbox PLACEHOLDERS (text value kept)
-        `<li class="ui-row" data-i="${i}"><span class="grow">${pxi(OPTION_ICONS[l], 'pxi opt-ico')} ${esc(l)}</span><span class="price">${nudge ? (/^\d+%$/.test(v) ? kuiSlider(parseInt(v, 10) / 100) : '<span class="opt-lr" aria-hidden="true">◀ ▶</span>') : /^(On|Off|Muted)$/.test(v) ? kuiCheck(v === 'On') : ''}${esc(v)}</span></li>`).join('')}</ul></div>`,
-      hint: () => this.hintText([['A', 'Change'], ['B', 'Back']]),
-      onA: (i) => { rows()[i][2](); this.rerender(); },
+      render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves" data-scroll><ul class="ui-list opt-list">${groups().map(([h, rs], g, all) => { const base = all.slice(0, g).reduce((n, x) => n + x[1].length, 0); return `<li class="opt-h">${h}</li>` + rs.map(([l, v, , nudge], j) => { const i = base + j; return ( // UI tools 2: pixelarticons per row; Kenney UI slider / checkbox PLACEHOLDERS (text value kept)
+        `<li class="ui-row" data-i="${i}"><span class="grow">${pxi(OPTION_ICONS[l], 'pxi opt-ico')} ${esc(l)}</span><span class="price">${nudge ? (/^\d+%$/.test(v) ? kuiSlider(parseInt(v, 10) / 100) : '<span class="opt-lr" aria-hidden="true">◀ ▶</span>') : /^(On|Off|Muted)$/.test(v) ? kuiCheck(v === 'On') : ''}${esc(v)}</span></li>`); }).join(''); }).join('')}</ul></div>`,
+      hint: () => this.hintText([['A', 'Change'], ['◀▶', 'Adjust'], ['PAGE', 'Page'], ['B', 'Back']]),
+      onA: (i) => { rows()[i][2](); if (this.top === scr) this.rerender(); },
       onLR: (d) => { // volume rows: nudge; other rows: move like up/down did before
         const r = rows()[scr.sel];
         if (r?.[3]) { r[3](d); this.rerender(); s.audio?.sfx('cursor'); } else this._select(Math.max(0, Math.min(rows().length - 1, scr.sel + d)));

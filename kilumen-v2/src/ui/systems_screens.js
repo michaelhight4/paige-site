@@ -189,9 +189,8 @@ export async function installSystemsScreens(ui, sys) {
     }
     return _metTitles[id];
   };
-  ui.scr_sys_party = function () {
-    const L = T('system_party.menu.labels', {}), S = T('system_party.summary_labels.labels', {});
-    const detail = (c) => {
+  const detail = ui.creatureDetail = (c) => { // V2: also the right-hand panel of Storage
+      const S = T('system_party.summary_labels.labels', {});
       if (!c) return '';
       const sp = speciesInfo(c.species) || { el: ['normal'], name: c.species }, next = xpForLevel(c.level + 1), base = xpForLevel(c.level);
       const xf = c.level >= 100 ? 1 : Math.max(0, Math.min(1, (c.xp - base) / Math.max(1, next - base)));
@@ -201,6 +200,8 @@ export async function installSystemsScreens(ui, sys) {
         <ul class="sys-skills">${(c.skills || []).map((s, k) => { const d = skillDef(s); return `<li style="flex-wrap:wrap"><span>${esc(d?.name || prettyId(s))}</span><span class="soft">${esc(S.energy_short || 'En')} ${en[k] ?? 0}/${em[k] ?? 0}</span><span class="soft sys-small" style="flex-basis:100%;text-transform:none">${esc(skillDesc(toID(String(s || "")), d))}</span></li>`; }).join('')}</ul>${statGrid(c)}
         <div class="soft sys-small">${esc(S.met || 'Met in')}: ${esc(metIn(c))}${c.held ? ` · ${esc(S.held || 'Holding')}: ${esc(itemName(c.held))}` : ''}</div></div>`;
     };
+  ui.scr_sys_party = function () {
+    const L = T('system_party.menu.labels', {}), S = T('system_party.summary_labels.labels', {});
     const card = (c, i) => `<div class="ui-card sys-card ${i === 0 ? 'lead' : ''} ${isFainted(c) ? 'out' : ''}" data-i="${i}" data-k="${esc(c.uid)}">${iconHtml(c, cfg)}
       <div class="nm">${nameHtml(c)}<span class="lv">Lv.${c.level}</span>${i === 0 ? '<span class="sys-lead" title="Trail Buddy">Lead</span>' : ''}${statusChip(c)}${heldBadge(c)}</div><div>${bars(c, S)}</div></div>`;
     const scr = { scr: 'team', pat: 'dots', title: T('system_phone.menu.labels.team', 'Team'), glyph: 'team', sel: 0, cols: 1, count: () => party().length,
@@ -212,7 +213,7 @@ export async function installSystemsScreens(ui, sys) {
           <div class="plate ui-pad ui-scroll sys-side" id="sysdetail">${detail(list[scr.sel])}</div></div>`;
       },
       onSel: (i) => { const el = ui.stage.querySelector('#sysdetail'); if (el) el.innerHTML = detail(party()[i]); },
-      hint: () => ui.hintText([['A', 'Choose'], ['B', 'Back']]) + (party().length > 1 ? ' &nbsp;·&nbsp; Drag to reorder' : ''),
+      hint: () => ui.hintText([['▲▼', 'Pick'], ['A', 'Choose'], ['B', 'Back']]) + (party().length > 1 ? ' &nbsp;·&nbsp; Drag to reorder' : ''),
       sortable: () => (party().length > 1 ? { el: '.sys-team', draggable: '.ui-card[data-i]', onReorder: (order, moved) => {
         if (isDemo()) { demoOrder(order, moved); return; }
         const list = party(), uids = order.map((k) => list[k]?.uid), leadBefore = list[0];
@@ -223,7 +224,7 @@ export async function installSystemsScreens(ui, sys) {
       onA: async (i) => {
         const c = party()[i]; if (!c) return;
         const usable = sys.bag.pocket('care').filter((it) => sys.bag.canUse(it.id, c).ok || sys.bag.canUse(it.id, c).reason === 'rest_only');
-        const opts = [...(i > 0 ? [['lead', L.move || 'Move']] : []), ...(usable.length ? [['item', 'Use item']] : []), ...(isDemo() ? [] : [['held', 'Held item']]), ...(isDemo() ? [] : [['rename', 'Rename']]), ...(isDemo() ? [] : (ui.qolTeamOpts?.(c) || []).map(([t, go]) => [go, t])), ['back', L.back || 'Back']]; // QoL #5/#6 rows (src/qol/skills_menu.js)
+        const opts = [...(i > 0 ? [['lead', L.move || 'Move']] : []), ...(usable.length ? [['item', 'Use item']] : []), ...(isDemo() ? [] : [['held', 'Held item']]), ...(isDemo() ? [] : [['rename', 'Rename']]), ...(typeof ui.scr_qolc_stats === 'function' && !isDemo() ? [['stats', 'Stats and growth']] : []), ...(isDemo() ? [] : (ui.qolTeamOpts?.(c) || []).map(([t, go]) => [go, t])), ['back', L.back || 'Back']]; // QoL #5/#6 rows (src/qol/skills_menu.js)
         const k = await ui.ask('team', [displayName(c)], opts.map((o) => o[1]), { pat: 'dots' });
         const act = opts[k]?.[0];
         if (typeof act === 'function') { await act(); ui.rerender(); return; }
@@ -232,16 +233,13 @@ export async function installSystemsScreens(ui, sys) {
           sys.party.setLead(i); scr.sel = 0;
           ui.note(P('system_party.new_lead', ['{creature} takes the lead. It looks pleased.'], { creature: displayName(c) })[0], 2200);
         } else if (act === 'held') { await heldMenu('team', i); ui.rerender(); return;
+        } else if (act === 'stats') { ui.open('qolc_stats', i); return;
         } else if (act === 'rename') {
-          const v = typeof prompt === 'function' ? prompt('New name (max 12 letters). Leave empty to use the species name.', c.nickname || '') : null;
-          if (v !== null) {
-            const nn = v.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 12);
-            c.nickname = nn || null; if (sys.scene) sys.scene._dirty = true;
-            ui.note(`Now called ${displayName(c)}.`, 2000);
-          }
+          const v = await ui.askText('team', 'New name. Leave it empty to use the species name.', c.nickname || '', 12); // V2: typed in the game, same name check as before
+          if (v !== null) (globalThis.window?.kilumen?.qolc)?.rename(c, v);
         } else if (act === 'item') {
           const j = await ui.ask('team', ['Use which item?'], [...usable.map((it) => `${itemName(it.id)} ×${it.n}`), L.back || 'Back'], { pat: 'dots' });
-          if (j < usable.length) await useOn('team', usable[j].id, i);
+          if (usable[j]) await useOn('team', usable[j].id, i);
         }
         ui.rerender();
       },
@@ -269,7 +267,7 @@ export async function installSystemsScreens(ui, sys) {
         pages: T(`system_items.master_coins.${h.zone}.pages`, [`Master coin ${h.coin_number} of 8. Proof you beat the Master here.`]) }));
     };
     const items = () => (isB() ? [] : [...sys.bag.pocket(POCKETS[pi]).map((it) => ({ ...it, name: itemName(it.id), pages: nonEmpty(cat()[it.id]?.pages) || nonEmpty(ITEM_FALLBACK_PAGES[it.id]?.()) || (heldDesc(it.id) ? [heldDesc(it.id)] : []) })), ...(POCKETS[pi] === 'key' ? coinRows() : [])]);
-    const info = (it) => (it ? `${it.coin && coinArtOn() ? `<div class="sys-coin-big">${coinAnim(it.zone)}</div>` : ''}${sys.bag.def(it.id)?.held ? `<img class="sys-held-big" src="${heldIconSrc(it.id).replace('.png', '_3x.png')}" width="48" height="48" alt="">` : ''}<b>${esc(it.name)}</b><p class="soft">${esc(it.pages.join(' ') || 'No description yet.')}</p>${sys.bag.def(it.id)?.field ? `<p class="sys-small">A: use on a team member</p>` : sys.bag.def(it.id)?.held ? `<p class="sys-small">A: give it to a team member to hold${(() => { const h = party().find((c) => c.held === it.id); return h ? ` (now: ${esc(displayName(h))})` : ''; })()}</p>` : ''}`
+    const info = (it) => (it ? `${it.coin && coinArtOn() ? `<div class="sys-coin-big">${coinAnim(it.zone)}</div>` : ''}${sys.bag.def(it.id)?.held ? `<img class="sys-held-big" src="${heldIconSrc(it.id).replace('.png', '_3x.png')}" width="48" height="48" alt="">` : ''}<b>${esc(it.name)}</b><p class="soft">${esc(it.pages.join(' ') || 'No description yet.')}</p>${sys.bag.def(it.id)?.field ? `<p class="sys-small">Use it on a team member.</p>` : sys.bag.def(it.id)?.held ? `<p class="sys-small">Give it to a team member to hold${(() => { const h = party().find((c) => c.held === it.id); return h ? ` (now: ${esc(displayName(h))})` : ''; })()}</p>` : ''}`
       : `<p class="soft">${esc((PK[POCKETS[pi]]?.help || []).join(' '))}</p>`);
     const scr = { scr: 'pack', pat: 'leaf', title: T('system_phone.menu.labels.pack', 'Pack'), glyph: 'pack', sel: 0, cols: 1, count: () => items().length,
       chips: () => money(sys.wallet.coins),
@@ -292,7 +290,7 @@ export async function installSystemsScreens(ui, sys) {
         if (it && sys.bag.def(it.id)?.held) { // held gear (P2-P5, Oct 29 2026): the copy moves onto the creature; its old item comes back
           const list = party();
           const k = await ui.ask('pack', [`${it.name}: who holds it?`], [...list.map((c) => `${displayName(c)} · ${c.held ? `has ${itemName(c.held)}` : 'free'}`), T('system_party.menu.labels.back', 'Back')], { pat: 'dots' });
-          if (k < list.length && doGive(list[k], it.id)) { scr.sel = Math.min(scr.sel, Math.max(0, items().length - 1)); ui.rerender(); }
+          if (list[k] && doGive(list[k], it.id)) { scr.sel = Math.min(scr.sel, Math.max(0, items().length - 1)); ui.rerender(); }
           return;
         }
         if (it && await ui.qolTeach?.(it.id)) { ui.rerender(); return; } // QoL #6 Training Reels

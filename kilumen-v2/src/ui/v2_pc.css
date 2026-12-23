@@ -1,0 +1,75 @@
+/* Kilumen V2 (PC): Storage, name entry, Controls, Save files, Options groups, and the sports panels in the same style as the menus. Loaded by index.html after ui.css. */
+
+/* nothing in the menus under 12 px, whatever the window size */
+body .ui-hint, body .lv, body .ui-tab, body .sys-small, .b-info p, .b-info dl, .rtb-nm, .ui-dex .no { font-size: max(12px, var(--fs, 1em)); }
+.ui-hint { --fs: .82em; padding: 5px 14px; } .lv { --fs: .8em; } .ui-tab { --fs: .9em; } .sys-small { --fs: .9em; } .ui-dex .no { --fs: .72em; } .b-info dl { --fs: .78em; } .b-info p { --fs: .72em; } .rtb-nm { --fs: .86em; }
+body .bar-row { font-size: max(12px, .85em); } .bar-row b, .el-chip, .sys-lead, .rtb-node .rtb-st, .rtb-bh, .rtb-id .rtb-eid small, .bdg-no, .bdg-sub, .pg-trk, .pg-dot, .pg-tier, .pg-btb, .kcaps kbd { font-size: max(12px, .72em) !important; }
+.bar-row b { line-height: 1.35; }
+
+/* every bar in a card starts and ends on the same line */
+.bar-row > span:last-child { flex: 0 0 auto; min-width: 4.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.ui-battle .bar-row > span:last-child { min-width: 0; }
+
+/* the raised tab keeps its top border */
+.ui-tabs { padding-top: 3px; margin-top: -3px; }
+.kcaps kbd { display: inline-grid; place-items: center; min-width: 1.5em; box-sizing: border-box; }
+
+/* stats: plain plate under the table, so no text sits on the pattern */
+.st-table { padding: 14px 20px; margin-top: 10px; } .st-table table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+.st-table th { text-align: left; font-size: max(12px, .85em); } .st-table .num { text-align: right; padding-right: 20px; width: 5em; font-variant-numeric: tabular-nums; } .st-table .gr { width: 6em; padding-left: 14px; } .st-table td:first-child { width: 8em; } .st-table td:nth-child(3) { width: auto; }
+.st-head { display: flex; align-items: center; gap: 10px; font-size: 1.15em; }
+
+/* Storage */
+.st-body { display: grid; grid-template-columns: minmax(210px, 23%) minmax(0, 1fr) minmax(260px, 29%); }
+.st-team { display: grid; grid-template-rows: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.st-mate { position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 2px 10px; border: 3px solid var(--outline); border-radius: var(--r-plate); background: var(--plate); cursor: pointer; min-height: 0; }
+.st-mate .who { min-width: 0; display: grid; justify-items: start; gap: 2px; } .st-mate .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .st-mate.empty { grid-template-columns: 1fr; justify-items: center; background: rgba(255, 250, 240, .55); border-style: dashed; }
+.st-ico { width: var(--px); height: var(--px); object-fit: contain; image-rendering: pixelated; } .st-ico.none { display: grid; place-items: center; }
+.st-mid { min-width: 0; } .st-bar { display: flex; gap: 8px; flex: none; } .st-bar .ui-tab { flex: 0 0 64px; min-height: 48px; } .st-bar .st-name { flex: 1; display: flex; justify-content: space-between; align-items: center; padding: 0 16px; font-size: 1em; gap: 12px; }
+.st-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.st-slot { position: relative; aspect-ratio: 1.12; display: grid; place-items: center; border: 3px solid var(--outline); border-radius: 12px; background: var(--plate); cursor: pointer; min-width: 0; }
+.st-slot.empty { background: rgba(255, 250, 240, .4); border-color: rgba(26, 18, 38, .45); } .st-slot .n { position: absolute; right: -3px; bottom: -3px; padding: 0 6px; font-size: max(12px, .72em); line-height: 1.4; font-variant-numeric: tabular-nums; color: var(--on-night); background: var(--night); border-radius: 8px 0 9px 0; }
+.st-slot.sel, .st-mate.sel { z-index: 1; }
+
+/* name entry */
+.ne .ui-panel { width: min(92%, 620px); } .ne label { display: block; } .ne-line { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.ne input { flex: 1; min-width: 0; font: inherit; font-size: 1.3em; padding: 6px 12px; color: var(--ink); background: #fff; border: 3px solid var(--outline); border-radius: 10px; outline: none; user-select: text; } .ne input:focus { box-shadow: 0 0 0 3px var(--sun); }
+.ne-n { font-variant-numeric: tabular-nums; color: var(--ink-soft); } .ne-keys { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; margin-top: 12px; } .ne-end { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+.ne-k { display: grid; place-items: center; min-height: 40px; border: 3px solid var(--outline); border-radius: 10px; background: var(--plate); cursor: pointer; font-size: .95em; } .ne-keys .ne-k:last-child { font-size: 12px; } .ne-k:hover { background: #fff; }
+
+/* Options groups, Controls, Save files */
+.opt-h { align-self: flex-start; margin-top: 10px; padding: 2px 14px; border-radius: var(--r-chip); background: var(--night); color: var(--on-night); font-size: max(12px, .85em); } .opt-h:first-child { margin-top: 0; }
+.ct { padding: 6px 22px 14px; } .ct table { width: 100%; border-collapse: collapse; } .ct th, .ct td { text-align: left; padding: 6px 10px 6px 0; font-size: max(13px, .9em); font-weight: 600; border-bottom: 1px solid rgba(26, 18, 38, .14); }
+.ct th:first-child { width: 28%; } .ct .hd th { padding-top: 16px; border-bottom: 3px solid var(--outline); font-weight: 800; } .ct .hd th:not(:first-child) { color: var(--ink-soft); font-weight: 600; } .ct td.kcaps { display: table-cell; } .ct td.kcaps kbd { display: inline-block; margin: 1px 4px 1px 0; font-size: 1em !important; text-align: center; }
+.sv-top { margin-bottom: 12px; } .sv-row { min-height: 72px; } .sv-row .grow { line-height: 1.45; }
+
+/* sports and town event panels: cream plates and dark outlines like every other menu (they were terminal text on navy) */
+body #town-ev, body #sports-ov { font: 700 clamp(15px, 1.75vh, 20px)/1.4 ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; color: var(--ink, #1a1226); }
+body #town-ev { background: rgba(16, 8, 32, .72); }
+body #town-ev .box, body #sports-ov .box { background: #fffaf0; color: var(--ink, #1a1226); border: 4px solid #1a1226; border-radius: 20px; box-shadow: 0 6px 0 #1a1226, 0 18px 40px rgba(16, 8, 32, .45); }
+body #town-ev .box { width: min(92vw, 56em); padding: 18px 22px; } body #sports-ov .box { width: min(92vw, 960px); padding: 18px 24px; } body #sports-ov .box::before { margin: -18px -24px 14px; border-radius: 14px 14px 0 0; }
+body #town-ev h2, body #sports-ov h2, body #town-ev.oly .box.wide h2 { display: table; margin: 0 auto 12px; padding: 4px 20px; font-size: 1.25em; letter-spacing: .01em; color: #1a1226; background: #ffd23f; border: 3px solid #1a1226; border-radius: 999px; box-shadow: 0 3px 0 #1a1226; text-shadow: none; animation: none; }
+body #town-ev button, body #sports-ov button { font: inherit; min-height: 44px; margin: 10px 5px 0; padding: 6px 20px; color: #1a1226; background: #fffaf0; border: 3px solid #1a1226; border-radius: 12px; box-shadow: 0 4px 0 #1a1226; }
+body #town-ev button[data-a=go], body #town-ev button[data-a=r], body #sports-ov .mode button { background: #ffd23f; } body #town-ev button:hover, body #sports-ov button:hover { transform: translateY(-1px); box-shadow: 0 5px 0 #1a1226; } body #town-ev button:active, body #sports-ov button:active { transform: translateY(3px); box-shadow: 0 1px 0 #1a1226; }
+body #town-ev button:disabled, body #sports-ov button:disabled { opacity: 1; color: #6d6478; background: #e4dfe0; box-shadow: none; transform: none; }
+body #town-ev .mon { width: 7.8em; box-sizing: border-box; margin: 5px; padding: 8px 4px 6px; border: 3px solid #1a1226; border-radius: 14px; background: #f1ebf7; vertical-align: top; min-height: 118px; } body #town-ev .mon img { width: 64px; height: 64px; object-fit: contain; } body #town-ev .mon span:not(.tag) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body #town-ev .mon.sel { border-color: #1a1226; background: #ffe89a; } body #town-ev .mon .tag { font-size: 13px; line-height: 1; min-height: 13px; color: #0a7a35; } body #town-ev .crew, body #town-ev .cupline { margin: 6px 0; }
+body #town-ev .rv { padding: 8px 12px; border: 3px solid #1a1226; border-radius: 14px; background: #f1ebf7; } body #town-ev .rv b, body #town-ev .rank tr.me, body #town-ev.oly tr.me, body #town-ev.oly .champ, body #town-ev.oly .ev b { color: #9a4b00; } body #town-ev .react { font-style: normal; color: #4a3f66; }
+body #town-ev.oly .ev { max-width: 640px; padding: 8px 14px; border: 3px solid #1a1226; border-radius: 12px; background: #f1ebf7; } body #town-ev.oly .ev.on { background: #ffe89a; border-color: #1a1226; } body #town-ev.oly .kl button.in { background: #ffe89a; border-color: #1a1226; color: #1a1226; }
+body #town-ev.oly table { font-size: 1em; } body #town-ev.oly .skip { font-size: 13px; opacity: 1; color: #4a3f66; } body #town-ev.oly .box.wide { width: auto; padding: 12px 16px; } body #town-ev.oly canvas.lanes { width: min(92vw, calc((96vh - 150px) * 16 / 9)); } body #town-ev.oly .box.podbox { padding: 0; border: 0; background: none; box-shadow: none; }
+body #town-ev .box:not(.wide):not(.podbox) > canvas:not(#sports-champ) { width: min(92vw, calc((96vh - 110px) * .75)); image-rendering: auto; border: 3px solid #1a1226; border-radius: 12px; }
+body #sports-ov .sub { opacity: 1; color: #4a3f66; } body #sports-ov .gold, body #sports-ov tr.me td, body #sports-ov .mode h3 { color: #9a4b00; } body #sports-ov .note { color: #b3261e; } body #sports-ov .tr { color: #4a3f66; font-size: 13px; }
+body #sports-ov .mode, body #sports-ov .mode:first-child, body #sports-ov .mode:nth-child(2), body #sports-ov .mon { background: #f1ebf7; border: 3px solid #1a1226; border-radius: 14px; padding: 12px 14px; } body #sports-ov .mon.sel, body #sports-ov .mon:hover { background: #ffe89a; border-color: #1a1226; } body #sports-ov .bar { height: 8px; border-radius: 4px; background: #3a2f4a; } body #sports-ov .bar i { border-radius: 4px; background: #2fbf62; } body #sports-ov td, body #sports-ov th { border-color: #cfc6da; }
+.nav-sel { outline: 3px solid #fff !important; outline-offset: 0; box-shadow: 0 0 0 7px #1a1226 !important; position: relative; z-index: 1; } #feeds-ov .nav-sel { outline: none !important; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #1a1226 !important; }
+
+/* feeding panel: no label under 12 px */
+body .fx-stg, body .fx-fruit .tg, body .fd-fruit .tg { font-size: 12px; }
+/* the stat grid beside a list never cuts "58/58" */
+.st-side dl, .st-side .sys-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+/* Coins: the number sits under its coin; group names on a dark chip like the Options groups */
+body .bdg-slot .bdg-no { left: 0; right: 0; bottom: -2px; text-align: center; }
+body .bdg-h { align-self: flex-start; width: max-content; padding: 2px 14px; border-radius: var(--r-chip); background: var(--night); color: var(--on-night); font-size: max(12px, .85em); }
+/* Feeds: room for the ring round the first portrait */
+body .fx-team { padding: 7px; margin: -7px; }
+/* Storage: portraits at the art's own size on tall screens */
+@media (min-height: 1000px) { .st-mate .st-ico { width: 64px; height: 64px; } }
