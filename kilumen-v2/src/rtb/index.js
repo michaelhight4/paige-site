@@ -156,7 +156,7 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
       const fb = e.target.closest?.('.rtb-face'); if (fb) { e.preventDefault(); faceHit(fb.dataset.face); return; }
       if (s && view.assigning) { e.preventDefault(); const k = view.assigning; setXY(sim.ally.c, assignFace(xyOf(sim.ally.c, sim.ally.skills.length), k, +s.dataset.slot)); view.facePress(k, true); setTimeout(() => view.facePress(k, false), 120); view.setAssign(FACES[(faceIndex(k) + 1) % 4]); scene.audio?.sfx('cursor'); return; }
       if (s) { sim.selected = +s.dataset.slot; inp.fire = +s.dataset.slot; e.preventDefault(); return; }
-      if (b?.dataset.rtb === 'xyset') { e.preventDefault(); view.setAssign(view.assigning ? false : 'a'); if (view.assigning) view.banner('Tap A, B, X or Y, then a skill', '', 1400); scene.audio?.sfx('cursor'); return; }
+      if (b?.dataset.rtb === 'xyset') { e.preventDefault(); view.setAssign(view.assigning ? false : 'a'); if (view.assigning) view.banner('Press A, B, X or Y, then pick a skill', '', 1400); scene.audio?.sfx('cursor'); return; }
       if (!b) return; e.preventDefault();
       if (b.dataset.rtb === 'swap') inp.swap = true; else if (b.dataset.rtb === 'crystal') inp.crystal = globalThis.KILUMEN_RTB_CAPTURE_OFF !== true; else if (b.dataset.rtb === 'leave') inp.retreat = true;
     });

@@ -385,7 +385,7 @@ function questHud(scene, ui, qb, platform) {
   const el = document.createElement('div'); el.id = 'pg-quest-hud';
   // Oct 29 2026 (WD r78 review): moved off the top-left (it hid signs / doors there) to a slim strip at the top centre,
   // smaller on both platforms; phone sits under the notch and clear of the d-pad (bottom-left) and menu (top-right).
-  const pos = 'top:10px;left:50%;transform:translateX(-50%);max-width:min(340px,28vw);font-size:clamp(12px,1.25vh,17px);padding:4px 10px';
+  const pos = 'top:10px;left:50%;transform:translateX(-50%);max-width:min(520px,34vw);font-size:clamp(15px,1.6vh,22px);padding:5px 14px';
   el.style.cssText = `position:fixed;${pos};z-index:2;pointer-events:none;background:rgba(28,22,34,.82);color:#f4ead2;border:2px solid #f4ead2;border-radius:10px;line-height:1.2;opacity:.9;text-align:center;font-family:ui-rounded,"Nunito","Trebuchet MS",system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)`;
   document.body.appendChild(el);
   const update = () => {

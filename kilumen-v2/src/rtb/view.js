@@ -501,7 +501,7 @@ export class RtView {
     const key = JSON.stringify([st.items.map((i) => [i.id, i.n, Math.round(i.p * 100)]), st.factors, st.hl, st.foe]);
     if (el.dataset.k === key) return; el.dataset.k = key;
     const rows = st.items.length ? st.items.map((it, i) => `<div class="rtb-cr${i === st.hl ? ' hi' : ''}" data-cap="${i}" role="button" aria-label="${it.name}"><span class="k">${i + 1}</span>${GEM_SVG}<span class="nm">${it.name}<small>${ct(CT.count, { n: it.n })}</small></span><span class="od" style="color:${BAND_COLOR[it.band]}">${CT['odds_' + it.band]}<i><b style="width:${Math.max(4, Math.round(it.p * 100))}%;background:${BAND_COLOR[it.band]}"></b></i></span></div>`).join('') : `<div class="rtb-cnone">${CT.none}</div>`;
-    el.innerHTML = `<h3>${GEM_SVG}${CT.title}: ${st.foe}<span class="sl">${CT.slowed}</span></h3><div class="rtb-cf">${st.factors.map((f) => `<span class="${f.good ? 'g' : 'b'}">${CT[f.k]}</span>`).join('')}</div>${rows}<div class="rtb-ch">${this.touch ? CT.hint_touch : ct(CT.hint_pc, { n: Math.max(1, st.items.length) })}</div>`;
+    el.innerHTML = `<h3>${GEM_SVG}${CT.title}: ${st.foe}<span class="sl">${CT.slowed}</span></h3><div class="rtb-cf">${st.factors.map((f) => `<span class="${f.good ? 'g' : 'b'}">${CT[f.k]}</span>`).join('')}</div>${rows}<div class="rtb-ch">${ct(CT.hint_pc, { n: Math.max(1, st.items.length) })}</div>`;
   }
   partyNo(i) { const el = this.$(`.rtb-pi[data-i="${i}"]`); if (!el) return; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); }
   destroy() {

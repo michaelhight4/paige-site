@@ -25,8 +25,8 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
 
   // ---------------- phone apps (#10 storage, #15 quick save) ----------------
   const extraApps = () => [
-    ...(flags.storage && storageAvailable(scene, api.cfg) ? [['qolc_storage', T('apps.storage', 'Storage'), '#2fb5a8', '▦']] : []),
-    ...(flags.quicksave ? [['qolc_quicksave', T('apps.quick_save', 'Quick save'), '#7d5cff', '✓']] : []),
+    ...(flags.storage && storageAvailable(scene, api.cfg) ? [['qolc_storage', T('apps.storage', 'Storage'), '#2fb5a8', ui.glyph('archive', '#fff')]] : []),
+    ...(flags.quicksave ? [['qolc_quicksave', T('apps.quick_save', 'Quick save'), '#7d5cff', ui.glyph('save', '#fff')]] : []),
     ...(flags.chain ? [['qolc_chain', T('apps.chain', 'Chain'), '#d98a00', '∞']] : []),
   ];
   const origPhone = ui.scr_phone;

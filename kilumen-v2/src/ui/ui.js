@@ -11,6 +11,7 @@
 import { iconRel, battleSpriteRel } from './data.js?v=v0.2.115-alpha';
 import { CONN_NODES, CONN_EDGES } from './connections.gen.js?v=v0.2.115-alpha'; // v0.2.23 Paths map view // creature sync (Oct 23, 2026)
 import { SPECIES, speciesById, ELEMENT_LABEL, skillsFor, PLACEHOLDER_PRICES, SHOP_STOCK, POCKETS, POCKET_PAT, DEMO, statsFor } from './data.js?v=v0.2.115-alpha';
+import { installFullscreenKey, toggleFullscreen, canFullscreen, isFullscreen } from '../fullscreen.js?v=v0.2.115-alpha';
 import { onTap, installDragGuard } from '../shared/tap_guard.js?v=v0.2.115-alpha';
 // FX prep (Oct 22, 2026): hit effects drawn from the transparent redraws' sidecar JSON (natural size, anchor, total_ms); gated by
 // HIT_EFFECTS_ENABLED / HIT_TRAVEL_FX_ENABLED in ./data.js; dev preview ?fxpreview=staging. See ./hit_fx.js.
@@ -131,12 +132,6 @@ export class GameUI {
       this.menuBtn = el('button', 'hud-menu', this.hudTop, `${glyph('menu')}<span>Menu</span><span class="k">Esc</span>`);
       this.menuBtn.dataset.pat = 'dots'; this.menuBtn.dataset.scr = 'title'; this.menuBtn.setAttribute('aria-label', 'Open menu');
       onTap(this.menuBtn, null, (e) => { e.stopPropagation(); this.requestOpen('phone'); }); // touch standard: opens on release
-      // "I'm stuck" (Gary Oct 24): teleport to the front of the spawn house
-      this.stuckBtn = el('button', 'hud-stuck', this.hudTop, "I'm stuck");
-      this.stuckBtn.setAttribute('aria-label', "I'm stuck: return to your house");
-      onTap(this.stuckBtn, null, async (e) => { e.stopPropagation();
-        const sc = this.scene; if (sc.saveLocked || sc.fade || sc.busy) return;
-        const sp = await sc._homeStart(true); if (sp) sc.startWarp(sp, 'stuck'); });
     }
     this.prompt = el('div', 'hud-prompt', this.hud, `<span class="g">A</span><span class="t">Talk</span>`);
     this.root = el('div', 'ui-root', this.body); this.root.hidden = true; this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-modal', 'true'); this.root.setAttribute('aria-label', 'Kilumen');
@@ -145,10 +140,17 @@ export class GameUI {
     this.layer = el('div', '', this.root); // full-screen screens (title, battle)
     installDragGuard(this.root.ownerDocument); // drag / hold never clicks anything; mouse drag scrolls lists (tap_guard.js)
     onTap(this.root, null, (e, _r, d) => this._pointer(e, d.target)); // touch standard: menus act on a tap release, never on pointerdown
+    // V2: right click = back, everywhere (menus, choices, dialogue lists). The browser's own menu never opens over the game.
+    this.root.ownerDocument.addEventListener('contextmenu', (e) => {
+      if (e.target.closest?.('input, textarea, [contenteditable]')) return; e.preventDefault();
+      if (this.active) { if (this.modal) this._modalBack(); else this.back(); } else if (this.scene.dialog?.active && this.scene.input) this.scene.input.bQueued = true;
+    });
+    installFullscreenKey();
     this.root.addEventListener('mousemove', (e) => { const t = e.target.closest?.('[data-i]'); if (t && this.top && !this.modal && !this._dragging && e.movementX + e.movementY !== 0) this._select(+t.dataset.i, true); });
     this.root.addEventListener('focusin', (e) => { const it = e.target.closest?.('[data-i]'); if (it && this.top && !this.modal && this.stage.contains(it)) this._select(+it.dataset.i, true); });
   }
 
+  glyph(k, color) { return glyph(k, color); } // for screens added by other modules
   get top() { return this.stack[this.stack.length - 1] || null; }
   T(path, fb) { const v = get(this.scene.lines, path); return v == null ? fb : v; }
   P(path, fb, vars = {}) { const v = this.T(path, null); const pages = Array.isArray(v) ? v : v?.pages || fb; return (pages || []).map((t) => fill(t, { player: this.scene.config?.playerName || 'Cal', ...vars })); }
@@ -337,9 +339,10 @@ export class GameUI {
   hintText(parts) {
     const pad = this.scene.input?.lastDevice === 'controller'; // UI tools pass: Kenney input-prompt PLACEHOLDER glyphs (keyboard, or Xbox when a pad was used last); text kept for readers
     const G = pad ? { A: ['xbox_button_a'], B: ['xbox_button_b'], '▲▼◀▶': ['xbox_dpad_all'], '▲▼': ['xbox_dpad_vertical'], '◀▶': ['xbox_dpad_horizontal'] }
-      : { A: ['keyboard_z', 'keyboard_enter'], B: ['keyboard_x', 'keyboard_escape'], '▲▼◀▶': ['keyboard_arrows_all'], '▲▼': ['keyboard_arrows_vertical'], '◀▶': ['keyboard_arrows_horizontal'] };
-    const T = pad ? { A: 'A', B: 'B' } : { A: 'Z / Enter', B: 'X / Esc' };
-    return parts.map(([k, v]) => (G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
+      : { '▲▼◀▶': ['keyboard_arrows_all'], '▲▼': ['keyboard_arrows_vertical'], '◀▶': ['keyboard_arrows_horizontal'] };
+    const T = pad ? { A: 'A', B: 'B' } : { A: 'F / Enter', B: 'X / Esc' };
+    const cap = pad ? {} : { A: ['F', 'Enter'], B: ['X', 'Esc'] }; // V2: one keycap style and the same confirm key as the world prompts
+    return parts.map(([k, v]) => (cap[k] ? `<span class="kcaps">${cap[k].map((c) => `<kbd>${c}</kbd>`).join('')}</span> ${v}` : G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
   }
 
   // ---------- notes, sparkles ----------
@@ -527,7 +530,7 @@ export class GameUI {
     const feeds = globalThis.window?.kilumen?.feeds, hasFeeds = typeof feeds?.open === 'function'; // Feeds (v0.2.69, Gary): top-row entry after Badges; only when src/feeds attached (flag on)
     if (hasFeeds) apps.splice(hasBdg ? 5 : 4, 0, ['feeds', this.T('feeds.title', 'Feeds'), 'feeds']);
     const COLS = { team: '#ff7a6b', pack: '#3fbf6a', kilindex: '#2f9bff', tasks: '#ff6fa8', map: '#47c27a', contacts: '#ff9a3d', save: '#9b6cff', options: '#5a7cff', rt_benefits: '#d98a00', badges: '#c8962a', feeds: '#3b9a3e' };
-    const cols = +(this.cfg.vars?.['app-cols'] || 4) + (hasBdg ? 1 : 0) + (hasFeeds ? 1 : 0); // one more column each so Badges sits on the top row
+    const cols = +(this.cfg.vars?.['app-cols'] || 5);
     return { scr: 'phone', pat: 'crystal', title: 'Phone', glyph: 'contacts', sel: Math.min(this._phoneSel || 0, apps.length - 1), cols,
       count: () => apps.length,
       chips: () => `${this.gold != null ? `<span class="ui-chip"><i class="coin"></i>${this.gold.toLocaleString()}</span>` : ''}<span class="ui-chip dark">${esc(this.scene.map?.title || '')}</span>`,
@@ -762,6 +765,7 @@ export class GameUI {
   scr_options() {
     const s = this.scene;
     const rows = () => [
+      ...(canFullscreen() ? [['Full screen', isFullscreen() ? 'On' : 'Off', () => { toggleFullscreen().then(() => { if (this.top === scr) this.rerender(); }); }]] : []), // also Alt+Enter
       ['Cloud shadows', s.life?.state?.().clouds ? 'On' : 'Off', () => s.life.toggle('clouds')],
       ['Ambient life', s.life?.state?.().life ? 'On' : 'Off', () => s.life.toggle('life')],
       ...(s.systems?.state ? [['Difficulty', diffOf(getDifficulty(s.systems.state)).label, () => { const st = s.systems.state; setDifficulty(st, DIFF_ORDER[(DIFF_ORDER.indexOf(getDifficulty(st)) + 1) % 3]); s._dirty = true; },
@@ -776,6 +780,7 @@ export class GameUI {
       ...(s.companyVoice ? [['Company voice', s.companyVoice.modeLabel(), () => s.companyVoice.cycleMode()]] : []), // [company voice hook] Full / Milestones only / Off (on by default; row absent with ?cv=0)
       ...(s.companyVoice?.ritaVoice ? [['RITA voice', s.companyVoice.ritaVoice.label(), () => s.companyVoice.ritaVoice.toggle()]] : []), // [rita voice hook] spoken lines on/off (default on)
       [hasSessionHintUI() ? 'Account' : 'Sign in', hasSessionHintUI() ? 'Signed in' : 'Open', () => { import('../net/account.js?v=v0.2.115-alpha').then((m) => m.openAccount()); }], // v0.2.49: in-app sign-in
+      ...(s.map ? [["I'm stuck", 'Go home', () => this._unstick()]] : []), // V2: moved here from the HUD
       ...(window.kilumen?.dev?.active && window.kilumen.dev.role === 'owner' ? [['Dev menu', 'Open', () => { this.closeAll(); setTimeout(() => window.kilumen?.dev?.open?.({ fromMenu: true }), 80); }]] : []), // v0.2.47 (Gary): owner-only, set by dev/console.js after the server owner check
     ];
     // libs pass: sound rows (src/audio/audio.js; saved per platform). A cycles volume in 20% steps, left/right nudge 10%.
@@ -792,7 +797,7 @@ export class GameUI {
     }
     const scr = { scr: 'options', pat: 'waves', title: this.T('system_phone.menu.labels.options', 'Options'), glyph: 'options', sel: 0, cols: 1, count: () => rows().length,
       render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves" data-scroll><ul class="ui-list">${rows().map(([l, v, , nudge], i) => // UI tools 2: pixelarticons per row; Kenney UI slider / checkbox PLACEHOLDERS (text value kept)
-        `<li class="ui-row" data-i="${i}"><span class="grow">${pxi(OPTION_ICONS[l], 'pxi opt-ico')} ${esc(l)}</span><span class="price">${nudge ? kuiSlider(parseInt(v, 10) / 100) : /^(On|Off|Muted)$/.test(v) ? kuiCheck(v === 'On') : ''}${esc(v)}</span></li>`).join('')}</ul></div>`,
+        `<li class="ui-row" data-i="${i}"><span class="grow">${pxi(OPTION_ICONS[l], 'pxi opt-ico')} ${esc(l)}</span><span class="price">${nudge ? (/^\d+%$/.test(v) ? kuiSlider(parseInt(v, 10) / 100) : '<span class="opt-lr" aria-hidden="true">◀ ▶</span>') : /^(On|Off|Muted)$/.test(v) ? kuiCheck(v === 'On') : ''}${esc(v)}</span></li>`).join('')}</ul></div>`,
       hint: () => this.hintText([['A', 'Change'], ['B', 'Back']]),
       onA: (i) => { rows()[i][2](); this.rerender(); },
       onLR: (d) => { // volume rows: nudge; other rows: move like up/down did before
@@ -804,6 +809,13 @@ export class GameUI {
   }
   scr_tasks() { return this._simple('tasks', this.T('system_phone.menu.labels.tasks', 'Tasks'), 'stripes', 'No tasks yet. Revival Tech will text you when there is work.'); }
   scr_contacts() { return this._simple('contacts', this.T('system_phone.menu.labels.contacts', 'Contacts'), 'dots', 'No contacts yet. Trade numbers with trainers you meet.'); }
+  /** Options > I'm stuck: back to the front of the player's house, after a yes / no. */
+  async _unstick() {
+    const sc = this.scene;
+    if (sc.saveLocked || sc.fade || sc.busy || this._bootTitle && !this._leftTitle) { this.note('Not right now.'); return; }
+    if (await this.ask('options', ['Go back to the front of your house?'], ['Yes', 'No'], { pat: 'waves' }) !== 0) return;
+    const sp = await sc._homeStart(true); if (!sp) return; this.closeAll(); sc.startWarp(sp, 'stuck');
+  }
   _simple(id, title, pat, text) {
     return { scr: id, pat, title, glyph: id, sel: 0, cols: 1, count: () => 0, render: () => `<div class="ui-panel ui-pad ui-grow" data-scr="${id}" data-pat="${pat}" data-scroll><div class="plate ui-empty">${EMPTY_ICONS[id] ? pxi(EMPTY_ICONS[id], 'pxi pxi-empty') : ''}${esc(text)}</div></div>`, onA: () => {} };
   }
@@ -892,7 +904,7 @@ export class GameUI {
     const over = (p, q, g) => Math.max(0, Math.min(p.right, q.r + g) - Math.max(p.left, q.l - g)) * Math.max(0, Math.min(p.bottom, q.b + g) - Math.max(p.top, q.t - g));
     const cost = (p, g) => [...plates, ...dots].reduce((n, q) => n + over(p, q, g), 0) + 100 * (p.width * p.height - over(p, { l: B.left, t: B.top, r: B.right, b: B.bottom }, 0));
     let best = null;
-    for (const side of ['up', 'left', 'right']) {
+    for (const side of ['up', 'left', 'right', 'down']) {
       pin.dataset.side = side;
       const p = pin.getBoundingClientRect();
       if (cost(p, 3) === 0) return;
@@ -936,7 +948,7 @@ export class GameUI {
         const list = pick ? `<div class="ui-panel ui-title-menu ss-picker" data-scr="title" data-pat="sparkle" data-scroll><p class="ss-head">${esc(pick === 'new' ? ST('pick_new', 'Pick a slot for your new game.') : ST('pick_load', 'Pick a save to load.'))}</p><ul class="ui-list ss-list">${slots().map(card).join('')}${backRow(SLOTS.length)}</ul></div>`
           : `<div class="ui-panel ui-title-menu" data-scr="title" data-pat="sparkle" data-scroll><ul class="ui-list">${items.map((t, i) => `<li class="ui-row" data-i="${i}">${rowText(t)}</li>`).join('')}</ul></div>`;
         layer.innerHTML = `<div class="ui-title-scr${pick ? ' ss-picking' : ''}" data-scr="title"><div class="art" style="background-image:url(art/world/key_art_notext.webp)"></div><div class="veil"></div>
-          <div class="ui-logo"><h1>${[...name].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h1><span class="sub">Start of a Journey</span><span class="alpha-badge" title="Alpha: early version">Alpha</span></div>
+          <div class="ui-logo"><h1>${[...name].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h1><span class="v2">V2</span><span class="sub">Start of a Journey</span><span class="alpha-badge" title="Alpha: early version">Alpha</span></div>
           ${stage ? list : `<div class="ui-press-start" data-act="start">Press Enter or Start</div>`}
           <span class="foot">${esc(ALPHA_VERSION)}</span></div>`;
         if (!pick) { const r = layer.getBoundingClientRect(); setTimeout(() => this.sparkle(r.width / 2, r.height * 0.3, 18, layer), 400); }

@@ -27,7 +27,7 @@ const CSS = `#town-ev{position:fixed;inset:0;z-index:9000;background:#141a26ee;c
 #town-ev .box{width:min(96vw,420px);max-height:96vh;overflow:auto;background:#22293a;border:3px solid #e8c26a;border-radius:6px;padding:10px;text-align:center}
 #town-ev h2{margin:2px 0 6px;color:#e8c26a;font-size:17px}#town-ev canvas{width:min(92vw,360px,calc((96vh - 150px)*.75));aspect-ratio:3/4;background:#0d1320;border-radius:4px;display:block;margin:0 auto;image-rendering:pixelated}
 #town-ev button{font:inherit;background:#384260;color:#f3ead2;border:2px solid #e8c26a;border-radius:4px;padding:6px 12px;margin:3px;cursor:pointer}
-#town-ev .pad{display:flex;justify-content:center;gap:4px;margin-top:6px}#town-ev .pad button{min-width:52px;min-height:44px;font-size:18px}
+
 #town-ev .mon{display:inline-flex;flex-direction:column;align-items:center;margin:4px;padding:4px;border:2px solid #384260;border-radius:4px;cursor:pointer}#town-ev .mon.sel{border-color:#e8c26a}#town-ev .mon.out{opacity:.45;cursor:not-allowed}#town-ev .mon .tag{font-size:11px;color:#e8c26a}
 #town-ev canvas#sports-champ{width:min(96vw,calc(96vh*16/9));aspect-ratio:16/9}#town-ev .rivals{display:flex;justify-content:center;gap:6px;margin:6px 0}#town-ev .rv{border:2px solid #384260;border-radius:4px;padding:4px;min-width:84px}#town-ev .rv b{color:#e8c26a}#town-ev .rank{margin:6px auto;border-collapse:collapse}#town-ev .rank td{padding:2px 8px}#town-ev .rank tr.me{color:#e8c26a;font-weight:bold}#town-ev button:disabled{opacity:.45}#town-ev .mon img{width:48px;height:48px;image-rendering:pixelated}#town-ev .react{margin:8px 0;font-style:italic}`;
 const sheet = new Map();
@@ -134,10 +134,8 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
     st.run = ev.team ? ev.create(`${ev.id}:${Date.now()}`, stats, team().length, crew.map(statsOf), rival) : ev.create(`${ev.id}:${Date.now()}`, stats, team().length);
     st.run.team = crew || [c, ...team().filter((x) => x !== c)]; st.phase = 'play';
     st.input = { hold: {}, edge: {}, pointerX: null }; st.pad = {}; st.crowd = makeCrowd(st.mode === 'major' ? 3 : st.mode === 'cup' ? 2 : 1, ev.id, st.mode === 'major'); st.prevScore = 0; st.prevBad = 0; st.quip = null;
-    ov.innerHTML = `<div class="box"><h2>${esc(TS[ev.id].title)}</h2><canvas width="${W}" height="${H}"></canvas>
-      <div class="pad"><button data-k="left">◀</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="right">▶</button><button data-k="tap">A</button></div></div>`;
+    ov.innerHTML = `<div class="box"><h2>${esc(TS[ev.id].title)}</h2><canvas width="${W}" height="${H}"></canvas></div>`;
     const cv = ov.querySelector('canvas'), g = cv.getContext('2d');
-    ov.querySelectorAll('.pad button').forEach((b) => { const k = b.dataset.k; b.onpointerdown = (e) => { e.preventDefault(); press(k, true); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => press(k, false); }); // touch-ok: mini-game pad / canvas: a press must register instantly
     if (ev.id === 'lantern_catch') { const mv = (e) => { const r = cv.getBoundingClientRect(); st.input.pointerX = (e.clientX - r.left) / r.width; }; cv.onpointerdown = mv; cv.onpointermove = (e) => { if (e.buttons) mv(e); }; cv.onpointerup = () => (st.input.pointerX = null); } // touch-ok: mini-game pad / canvas: a press must register instantly
     st.last = performance.now();
     const loop = (now) => {

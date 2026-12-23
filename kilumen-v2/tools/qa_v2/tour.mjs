@@ -4,7 +4,7 @@ import { start, sleep } from './harness.mjs';
 const out = path.resolve(process.argv[2] || 'shots/v2_ux'), only = process.argv[3] ? new RegExp(process.argv[3]) : null;
 const SIZES = [[1280, 800], [1920, 1080]];
 const MAPS = [['town', 'brookhollow', 21, 20], ['edge', 'brookhollow', 3, 43], ['house', 'house_1f', 5, 6], ['route', 'route1', 30, 30], ['shop', 'shop_int', 5, 6]];
-const SCREENS = ['phone', 'team', 'pack', 'kilindex', 'tasks', 'map', 'options', 'save', 'contacts'];
+const SCREENS = ['phone', 'team', 'pack', 'kilindex', 'tasks', 'map', 'options', 'save', 'contacts', 'qolc_storage'];
 const h = await start();
 const run = async ([w, hh], group) => {
   const g = await h.open(w, hh), want = (n) => !only || only.test(n);

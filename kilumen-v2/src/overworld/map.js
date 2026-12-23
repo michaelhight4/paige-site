@@ -11,13 +11,16 @@ export function isToCome(link) {
   return /^\s*TO COME/i.test(link?.note || '');
 }
 
+/** Map title as players read it: no builder notes such as 'DRAFT - ', '(shared interior)' or '(bedroom)'. */
+export const placeTitle = (t) => String(t || '').replace(/^\s*DRAFT\s*[-–:]\s*/i, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/^Player's house/, 'Home').replace(/^House - .*/, 'House').replace(/ interior$/, '').trim();
+
 export class GameMap {
   /** @param {object} json parsed maps/<name>.json */
   constructor(json) {
     for (const k of ['name', 'width', 'height', 'layers']) if (json[k] == null) throw new Error(`map missing "${k}"`);
     this.json = json;
     this.name = json.name;
-    this.title = String(json.title || '').replace(/^\s*DRAFT\s*[-–:]\s*/i, '').trim() || json.name; // playtest fixes 3: no 'DRAFT - ' in player-facing labels
+    this.title = placeTitle(json.title) || json.name; // playtest fixes 3: no 'DRAFT - ' in player-facing labels
     this.width = json.width;
     this.height = json.height;
     this.tileSize = json.tile_size || 64;

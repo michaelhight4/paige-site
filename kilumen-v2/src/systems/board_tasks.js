@@ -43,8 +43,8 @@ const cap = (s) => String(s).split('_').map((w) => w[0].toUpperCase() + w.slice(
 export const BOARD_TASK_TEXT = {
   head: 'Board tasks', tree_bonus: 'Tree bonus +{n}', tree_bonus_done: 'Tree bonus earned', bonuses: 'Tree bonuses {done}/{total}',
   bonuses_rule: 'Finish every task in a tree for +1 benefit point, once per tree.', points: '+{n} pt', progress: '{done}/{total}',
-  trees: { oly_towns: 'Town Champions', oly_golds: 'Signature Golds', oly_grand: 'Grand Olympics' },
-  rules: { oly_towns: 'Win each town Olympics.', oly_golds: 'Win gold in each town\'s signature event.', oly_grand: 'Win in Aurelith, and sweep every event.' },
+  trees: { oly_towns: 'Town Champions', oly_golds: 'Signature Golds', oly_grand: 'Aurelith Games' },
+  rules: { oly_towns: 'Win the Games in every town.', oly_golds: 'Win gold in each town\'s signature event.', oly_grand: 'Win in Aurelith, and sweep every event.' },
   task: (t) => t.id.startsWith('oly_town_') ? `${cap(t.venue)}` : t.id.startsWith('oly_gold_') ? `${cap(t.event)} (${cap(t.venue)})`
     : t.id === 'oly_aurelith' ? 'Aurelith Champion' : t.id === 'oly_sweep' ? 'Clean Sweep' : 'Grand Sweep',
 };

@@ -4,7 +4,7 @@
 // PLACEHOLDER player-facing text (Text Bot owns the lines; keys rtb_capture.* are stable). {n} {name} {key} fill in.
 export const CT = {
   button: 'Capture', button_none: 'No crystals', title: 'Capture', foe: '{name}',
-  hint_pc: '1-{n} or click to launch · G close', hint_touch: 'Tap a crystal to launch',
+  hint_pc: '1-{n} or click to launch · G close',
   slowed: 'Time slowed', none: 'No crystals left.', count: '×{n}',
   odds_slim: 'Slim', odds_low: 'Low', odds_fair: 'Fair', odds_good: 'Good', odds_great: 'Great',
   f_full: 'Full HP: weaken it first', f_hurt: 'Hurt', f_weak: 'Badly hurt', f_drowsy: 'Drowsy', f_scorched: 'Scorched', f_rare: 'Rare kind',

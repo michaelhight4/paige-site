@@ -56,7 +56,7 @@ test('4b. ui.js installs the document drag guard', () => {
 });
 
 test('1b. menus, dialog rows, starter picker and HUD buttons use the shared guard', () => {
-  for (const [f, n] of [['src/ui/ui.js', 3], ['src/overworld/dialog.js', 2], ['src/overworld/starter_pick.js', 3], ['src/systems/company_voice.js', 1]]) {
+  for (const [f, n] of [['src/ui/ui.js', 2], ['src/overworld/dialog.js', 2], ['src/overworld/starter_pick.js', 3], ['src/systems/company_voice.js', 1]]) {
     const s = readFileSync(join(ROOT, f), 'utf8');
     assert.match(s, /import \{ onTap[ ,\w]*\} from '\.\.\/shared\/tap_guard\.js/, f);
     assert.ok((s.match(/onTap\(/g) || []).length >= n, `${f} wires taps through onTap()`);

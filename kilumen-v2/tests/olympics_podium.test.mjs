@@ -54,7 +54,7 @@ test('champion podium: trophy, final standings, rewards (gold, merit, first-win 
   assert.equal(p.kind, 'final'); assert.deepEqual(p.entries.map((e) => e.who), run.table.map((x) => x.who));
   assert.deepEqual(rewardItems(p).map((r) => r.k), ['gold', 'merit', 'flag']);
   const tg = mockCtx(); drawPodiumText(tg, p, p.end, {}); const s = tg.calls.text.join('|');
-  for (const want of ['+1500 gold', '+12 merit', 'First Aurelith title!', 'Aurelith Olympics Champion', OS.pod_final]) assert.ok(s.includes(want), want);
+  for (const want of ['+1500 gold', '+12 merit', 'First Aurelith title!', 'Aurelith Games Champion', OS.pod_final]) assert.ok(s.includes(want), want);
   for (const x of run.table) assert.ok(s.includes(String(x.pts)));
   const g = mockCtx(); drawPodiumPixels(g, p, p.end, imgs, {}); assert.ok(g.calls.draw >= 4);
   const lose = podiumPlan({ kind: 'final', venue: 'fernwick', venueName: 'Fernwick', table: run.table, events: run.events, result: { place: 3, prize: 0, merit: 4, firstWin: false } });
