@@ -1,7 +1,7 @@
 {
   "name": "Kilumen V2",
   "short_name": "Kilumen V2",
-  "description": "Kilumen V2: Start of a Journey - a story adventure game.",
+  "description": "Kilumen V2: Start of a Journey - a story adventure game, reworked without support for mobile to maximize quality for players on PC.",
   "id": "/kilumen-v2/",
   "start_url": "/kilumen-v2/",
   "scope": "/kilumen-v2/",

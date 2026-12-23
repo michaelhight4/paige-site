@@ -15,7 +15,7 @@ window.KILUMEN_V2_STORAGE_PREFIX=P;}catch(e){}})();
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kilumen V2</title>
-  <meta name="description" content="Kilumen V2 is the rebuilt edition of the free creature-raising adventure, made for PC browsers. Alpha: things will change.">
+  <meta name="description" content="Kilumen V2 is the free creature-raising adventure, reworked without support for mobile to maximize quality for players on PC. Alpha: things will change.">
   <link rel="canonical" href="https://paigegames.net/kilumen-v2/">
   <meta name="theme-color" content="#0b0d1a">
   <link rel="icon" href="/kilumen-v2/favicon.ico?v=v0.2.115-alpha" sizes="48x48">
@@ -26,7 +26,7 @@ window.KILUMEN_V2_STORAGE_PREFIX=P;}catch(e){}})();
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Paige Industries">
   <meta property="og:title" content="Kilumen V2: Start of a Journey (Alpha)">
-  <meta property="og:description" content="Kilumen V2 is the rebuilt edition of the free creature-raising adventure, made for PC browsers. Alpha: things will change.">
+  <meta property="og:description" content="Kilumen V2 is the free creature-raising adventure, reworked without support for mobile to maximize quality for players on PC. Alpha: things will change.">
   <meta property="og:url" content="https://paigegames.net/kilumen-v2/">
   <meta property="og:image" content="https://paigegames.net/kilumen-v2/share-1200x630.jpg">
   <meta property="og:image:type" content="image/jpeg">
@@ -35,7 +35,7 @@ window.KILUMEN_V2_STORAGE_PREFIX=P;}catch(e){}})();
   <meta property="og:image:alt" content="Kilumen V2: Start of a Journey. A traveller and a creature on a hill above a river valley.">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Kilumen V2: Start of a Journey (Alpha)">
-  <meta name="twitter:description" content="Kilumen V2 is the rebuilt edition of the free creature-raising adventure, made for PC browsers. Alpha: things will change.">
+  <meta name="twitter:description" content="Kilumen V2 is the free creature-raising adventure, reworked without support for mobile to maximize quality for players on PC. Alpha: things will change.">
   <meta name="twitter:image" content="https://paigegames.net/kilumen-v2/share-1200x630.jpg">
   <meta name="twitter:image:alt" content="Kilumen V2: Start of a Journey. A traveller and a creature on a hill above a river valley.">
   <link rel="manifest" href="manifest.webmanifest?v=v0.2.115-alpha">
@@ -66,6 +66,15 @@ window.KILUMEN_V2_STORAGE_PREFIX=P;}catch(e){}})();
       done: function () { if (over && !el.isConnected) return; end(); bar.style.width = '100%'; el.style.opacity = '0'; el.style.pointerEvents = 'none'; setTimeout(function () { el.remove(); }, 350); },
       fail: function (msg) { if (!el.isConnected) return; end(); document.getElementById('kboot-msg').textContent = 'Kilumen V2 could not load' + (msg ? ': ' + msg : '') + '.'; var b = document.getElementById('kboot-reload'); b.hidden = false; b.onclick = function () { location.reload(); }; }
     };
+  })();
+  </script>
+  <script>
+  (function () { // V2 has no touch controls: a phone or tablet gets a short note and a link to the original instead of a 12 MB load (?pc=1 opens V2 anyway)
+    if (/[?&]pc=1\b/.test(location.search) || !matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: fine)').matches) return;
+    document.getElementById('kboot-msg').innerHTML = 'Reworked without support for mobile, to maximize quality for players on PC.<br>Open it on a computer, or play the original Kilumen here.';
+    document.getElementById('kboot-msg').style.cssText = 'max-width:34ch;padding:0 20px;text-align:center;line-height:1.5';
+    document.getElementById('kboot-bar').parentNode.outerHTML = '<a href="/kilumen/" style="padding:12px 22px;border-radius:8px;background:#8f7cff;color:#0b0d1a;text-decoration:none">Play the original Kilumen</a><a href="?pc=1" style="padding:12px;color:#c9c4ff">Open V2 anyway</a>';
+    window.stop();
   })();
   </script>
   <div id="toast" role="status" aria-live="polite" hidden></div>
