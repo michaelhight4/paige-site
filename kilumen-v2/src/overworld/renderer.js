@@ -11,6 +11,8 @@ import { drawCurrents } from './current.js?v=v0.2.115-alpha';
 import { TILE, HUMAN_W, HUMAN_H } from './constants.js?v=v0.2.115-alpha';
 import { waterClass, familyOf, edgeMask, variantTile } from './water_depth.js?v=v0.2.115-alpha'; // one consistent deep water look
 
+import { tileClass, rampTile } from '../look/tiles.js?v=v0.2.115-alpha'; // V2: calm ground ramps
+
 export const SHADOW = 'rgba(26,18,38,0.376)'; // the kit's one translucent colour, rgba(26,18,38,96)
 
 /** Pick the sheet frame for a tile at sim time `ms` (looping water, one-shot grass rustle). */
@@ -165,19 +167,24 @@ export class Renderer {
     } else img = ts.images.get(t.sheet);
     if (!img) return;
     const D = TILE * v.zoom;
+    let sx = (idx % ts.columns) * S, sy = Math.floor(idx / ts.columns) * S;
+    const rc = !wc && S === TILE && v.look !== false ? tileClass(t) : null;
+    if (rc) { img = rampTile((graded ? v.tileset1x : v.tileset).images.get(t.sheet), sx, sy, rc, v.grade); sx = sy = 0; }
     if (wc) { // recolour the native cell first, then grade it like any tile (binary alpha, palette colours)
       let c = variantTile(img, (idx % ts.columns) * S, Math.floor(idx / ts.columns) * S, S, familyOf(t.name), wc, edgeMask(v.map, x, y, wc));
-      if (c && graded) c = v.gradeImage(c, v.grade, 'map');
+      const wrc = c && S === TILE && v.look !== false ? tileClass(t) : null;
+      if (wrc) c = rampTile(c, 0, 0, wrc, v.grade);
+      else if (c && graded) c = v.gradeImage(c, v.grade, 'map');
       if (c) { this.ctx.drawImage(c, 0, 0, S, S, (x * TILE - v.cam.x) * v.zoom, (y * TILE - v.cam.y) * v.zoom, D, D); return; }
       if (graded) img = v.gradeImage(img, v.grade, 'map', v.emissive?.get(t.sheet));
     }
     const wk = frame == null && v.wind ? v.wind.kind(id) : 0;
     if (wk) {
       const rs = wk === 2 ? v.rustles?.get(x + ',' + y) : null;
-      if (v.wind.draw(this.ctx, img, (idx % ts.columns) * S, Math.floor(idx / ts.columns) * S, S,
+      if (v.wind.draw(this.ctx, img, sx, sy, S,
         (x * TILE - v.cam.x) * v.zoom, (y * TILE - v.cam.y) * v.zoom, D, v.zoom, wk, x, y, rs == null ? null : v.ms - rs)) return;
     }
-    this.ctx.drawImage(img, (idx % ts.columns) * S, Math.floor(idx / ts.columns) * S, S, S,
+    this.ctx.drawImage(img, sx, sy, S, S,
       (x * TILE - v.cam.x) * v.zoom, (y * TILE - v.cam.y) * v.zoom, D, D);
   }
 

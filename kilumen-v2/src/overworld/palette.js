@@ -38,7 +38,7 @@ export function prepareGrade(name, def, lutImg, spriteLutImg, litLutImg) {
   return { name, identity: identity && name === 'day', map, litMap, shadowSrc: ss, shadowDst: sd, spriteShadowDst: ssd, lut, litLut, spriteLut, cache: new WeakMap() };
 }
 
-function lutLookup(lut, r, g, b) {
+export function lutLookup(lut, r, g, b) {
   const r4 = Math.round(r / 17), g4 = Math.round(g / 17), b4 = Math.round(b / 17);
   const px = (b4 % 4) * 16 + r4, py = Math.floor(b4 / 4) * 16 + g4, i = (py * 64 + px) * 4;
   return (lut[i] << 16) | (lut[i + 1] << 8) | lut[i + 2];

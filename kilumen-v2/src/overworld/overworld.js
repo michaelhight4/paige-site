@@ -12,6 +12,8 @@ import { syncLowTide } from '../progression/low_tide.js?v=v0.2.115-alpha'; // G6
 import { syncAllBadges, endingDue, runInterimEnding, normClear, ENDING } from '../progression/ending.js?v=v0.2.115-alpha'; // interim ending (v0.2.86) // battles default v1: trainer story flags (CRITICAL_PATH §2)
 import { TILE, TICK_MS, DELTA, SHEET_ROW, FADE_OUT_MS, FADE_IN_MS, Col, MoveMode } from './constants.js?v=v0.2.115-alpha';
 import { GameMap, exitSpawn, warpSpawn, isToCome } from './map.js?v=v0.2.115-alpha';
+import { frameFor } from '../look/view_scale.js?v=v0.2.115-alpha'; // V2 desktop framing
+import { Presenter } from '../look/present.js?v=v0.2.115-alpha';
 import { GridMover } from './movement.js?v=v0.2.115-alpha';
 import { DEV } from '../dev/runtime.js?v=v0.2.115-alpha';
 import { cameraFor, pickZoom, outsideFillFor, MASTER_HALL } from './camera.js?v=v0.2.115-alpha';
@@ -84,6 +86,7 @@ export class Overworld {
   constructor(canvas, input, config, opts = {}) {
     this.canvas = canvas; this.input = input; this.config = config; this.opts = opts;
     this.renderer = new Renderer(canvas);
+    this.presenter = new Presenter(canvas); // V2: 1x world frame -> sharp enlargement to the window
     this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')), lite: this.opts.platform?.id === 'mobile' });
     this.player = new GridMover(opts.start || config.start);
     this.map = null; this.tileset = null; this.zoom = 2;
@@ -168,7 +171,7 @@ export class Overworld {
     this.opening2.applyIdentity(); // typed name + chosen model (saved in seen) onto the config
     if (newGame) s = (open2Run ? OpeningV2.spawn() : await this._homeStart(!!this.opts.skipIntro)) || s;
     this.intro = new HomeStart(this, { newGame: newGame && !this.opts.skipIntro, gate: this.opts.introGate });
-    this.map = await this.loadMap(s.map);
+    this.map = await this.loadMap(s.map); this.resize();
     if (sv?.frame === 'unpadded' && s === sv.pos) { // old save: shift by the map's padding, land on a walkable tile
       s = migratePos(this.map, s);
       if (this.lastDoor?.map) { try { this.lastDoor = migrateDoor((await this.loadMap(this.lastDoor.map)).json, this.lastDoor); } catch { this.lastDoor = null; } }
@@ -400,6 +403,13 @@ export class Overworld {
     if (this.opts.platform?.profile?.display?.fitCanvas) { // mobile full screen pass: backing store = the canvas's own CSS box (100dvh), pc unchanged
       const r = this.canvas.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) { w = Math.round(r.width * dpr); h = Math.round(r.height * dpr); }
+    }
+    if (!this.opts.platform?.profile?.display?.fitCanvas && !this.opts.zoom) { // V2 desktop framing (src/look/view_scale.js): draw 1x, enlarge to the window
+      const F = frameFor(w, h, this.map, !!this.map && isIndoor(this.map.name)); this.viewScale = F.scale;
+      if (this.canvas.width !== F.w || this.canvas.height !== F.h) { this.canvas.width = F.w; this.canvas.height = F.h; this.renderer.resetContext(); }
+      this.presenter.size(w, h, F.scale);
+      if (this.zoom !== 1) { this.zoom = 1; if (this.map) this.ensureAssets(); }
+      return;
     }
     const f = nativeRenderDiv(this.opts, h), bw = Math.ceil(w / f), bh = Math.ceil(h / f); // f > 1 only on phones with display.nativeRender
     if (this.canvas.width !== bw || this.canvas.height !== bh) {
@@ -644,7 +654,7 @@ export class Overworld {
         ({ x, y } = f.spawn); facing = f.spawn.facing;
       }
       if (!target.isWalkable(x, y) && !(f.spawn.water && isWaterCode(target.code(x, y)))) ({ target, x, y } = await this._staleLanding(target, x, y)); // exit warp fix (Gary 2:14 PM CT)
-      this.map = target;
+      this.map = target; this.resize(); // V2: rooms get their own framing
       await this.ensureAssets();
       const wasBike = this.player.mode === MoveMode.BIKE;
       this.player.place(x, y, facing);
@@ -1342,7 +1352,7 @@ export class Overworld {
     }
     if (n === 0 && snap.tap && !this.input.held?.length) this.input.tapQueued ||= snap.tap; // playtest fixes 3: a quick key tap on a frame with no tick is kept for the next one
     this._fpsN++; if (now - this._fpsT >= 500) { this.fps = Math.round((this._fpsN * 1000) / (now - this._fpsT)); this._fpsT = now; this._fpsN = 0; }
-    this.render();
+    this.render(); this.presenter?.draw();
   }
 
   view() {

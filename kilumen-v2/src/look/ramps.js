@@ -1,0 +1,79 @@
+// Kilumen V2 look: colour ramps (pure). The tile art uses one exact 64-colour palette, so ground can be re-coloured by exact
+// swaps. Rules (vault 02 Color Palette & Value Hierarchy): walkable ground sits in a tight, calm value band so people, doors
+// and creatures pop; light steps lean warm (yellow), dark steps lean cool (blue-green / violet); nothing is pure black/white.
+// Each class: `day` = exact swaps; `base` + `k` = in dawn/dusk/night the graded colours are pulled towards the graded base by k,
+// which keeps the same calm contrast under every time-of-day grade.
+const hx = (s) => parseInt(s, 16);
+const M = (o) => new Map(Object.entries(o).map(([k, v]) => [hx(k), hx(v)]));
+
+const GRASS = { '52983a': '6fa551', '78ba48': '7cb058', 'a6d460': '94bf66', '367634': '62994f', '38683e': '578c4e', '54864e': '689e55', '24522e': '457848', '244e34': '41724a', '18382c': '366348', 'f8eabe': 'e6e0a8' };
+const DARKG = { '367634': '4e8752', '54864e': '588f57', '38683e': '477d4d', '24522e': '3f7149', '244e34': '3b6b49', '52983a': '5d9757', '78ba48': '6fa45c', '18382c': '315c46', 'a6d460': '86b566' };
+const PATH = { 'ccc6c2': 'd0c19c', 'ccaa6e': 'c5ad7e', 'e8ce92': 'd8c594', 'deb478': 'cbb282', 'ba8856': 'b0966b', '87604d': 'a18763', 'ecdec4': 'decfa6', 'daa2ba': 'ccb491', 'a8a0a4': 'b7a886', 'f8eabe': 'e4d8b0', '6a442e': '846b50' };
+const TRAIL = { 'ba8856': 'c0a06c', '92623e': 'ab8a5d', '87604d': 'a5855c', 'ccaa6e': 'ccb07c', 'deb478': 'd5ba85', '827a84': 'ab9a7c', '6a442e': '8f7150', 'a8a0a4': 'bcab87', 'c46e2e': 'b48f5e' };
+const SAND = { 'e8ce92': 'e0cb9a', 'ecdec4': 'e6d4a8', 'deb478': 'd6bd8a', 'f8eabe': 'ebdcb4', 'ccaa6e': 'cdb383', 'fcf6e8': 'efe3c2', 'ba8856': 'c0a477' };
+const MUD = { '6a442e': '7b6150', '462c22': '69524a', '2c2320': '574745', '54444e': '6b5a5a', '92623e': '886b54', '87604d': '826852', '2c1a12': '523f3e', '6a3019': '775947', '3e3a48': '5b5058', '5e5866': '70646a' };
+const SNOW = { 'fafcff': 'f1f3f6', 'f0f5fc': 'e6ebf4', 'e4edf9': 'dbe3f0', 'd6e4f4': 'cbd7e9', 'ffffff': 'f7f5f2' };
+const CAVE = { '5e5866': '6b6474', '3e3a48': '575063', '827a84': '7d7583', '54444e': '605566', '29252b': '484255', '342842': '4a4159', 'a8a0a4': '918993', '2c2320': '474051' };
+const TALL = { '18382c': '2f6448', '24522e': '37744a', '244e34': '356f4a', '367634': '478e50', '38683e': '427f4d', '54864e': '589a57', '52983a': '5ca556', '78ba48': '80c063', 'a6d460': 'aad97c' };
+
+export const CLASSES = {
+  grass: { day: M(GRASS), base: hx('52983a'), k: 0.5 },
+  darkgrass: { day: M(DARKG), base: hx('367634'), k: 0.55 },
+  path: { day: M({ ...GRASS, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
+  darkpath: { day: M({ ...DARKG, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
+  trail: { day: M({ ...GRASS, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
+  darktrail: { day: M({ ...DARKG, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
+  sand: { day: M({ ...GRASS, ...SAND }), base: hx('e8ce92'), k: 0.6, mix: true },
+  mud: { day: M({ ...DARKG, ...MUD }), base: hx('6a442e'), k: 0.6, mix: true },
+  snow: { day: M({ ...GRASS, ...SNOW }), base: hx('ecdec4'), k: 1, mix: true },
+  cave: { day: M(CAVE), base: hx('5e5866'), k: 0.7 },
+  tall: { day: M(TALL), base: hx('367634'), k: 0.75 },
+};
+const GREENS = new Set(Object.keys(GRASS).filter((k) => k !== 'f8eabe').map(hx));
+
+/** Ramp class of a tile by its tileset name, or null (tile keeps its own colours). */
+export function rampClass(name = '') {
+  if (/^(tall_grass)/.test(name)) return 'tall';
+  if (/^cave_\d/.test(name)) return 'cave';
+  const n = name.replace(/^(x_|xs_)/, ''), dark = />?grass_dark/.test(n);
+  if (/^grass_dark_\d/.test(n)) return 'darkgrass';
+  if (/^(grass|thaw_grass)(_|$)/.test(n)) return 'grass';
+  if (/^path(>|_)/.test(n)) return dark ? 'darkpath' : 'path';
+  if (/^trail(>|_)/.test(n)) return dark ? 'darktrail' : 'trail';
+  if (/^sand(>|_)/.test(n)) return 'sand';
+  if (/^(mud|moss)(>|_)/.test(n)) return 'mud';
+  if (/^(snow|snowline)(>|_)/.test(n)) return 'snow';
+  if (/^water>path/.test(n)) return 'path';
+  if (/^water>trail/.test(n)) return 'trail';
+  if (/^water>sand/.test(n)) return 'sand';
+  if (/^water>grass/.test(n)) return 'grass';
+  return null;
+}
+
+const mixc = (a, b, k) => { // b + (a - b) * k per channel
+  const f = (s) => { const x = (a >> s) & 255, y = (b >> s) & 255; return Math.max(0, Math.min(255, Math.round(y + (x - y) * k))); };
+  return (f(16) << 16) | (f(8) << 8) | f(0);
+};
+
+/** One colour (int) of class `cls` under `grade` (null / identity = day). */
+export function rampColour(cls, key, grade = null) {
+  const C = CLASSES[cls]; if (!C) return key;
+  if (!grade || grade.identity) return C.day.get(key) ?? key;
+  const g = grade.map.get(key); if (g === undefined) return key;
+  if (!C.day.has(key)) return g;
+  const base = C.mix && GREENS.has(key) ? hx('52983a') : C.base;
+  return mixc(g, grade.map.get(base) ?? g, C.k);
+}
+
+/** Recolour RGBA data in place. Pixels off the palette are graded by `lut(r, g, b)` when given. */
+export function rampPixels(a, cls, grade, lut = null) {
+  const memo = new Map(), graded = grade && !grade.identity;
+  for (let i = 0; i < a.length; i += 4) {
+    if (!a[i + 3]) continue;
+    const k = (a[i] << 16) | (a[i + 1] << 8) | a[i + 2];
+    let o = memo.get(k);
+    if (o === undefined) { o = graded && !grade.map.has(k) && lut ? lut(CLASSES[cls].day.get(k) ?? k) : rampColour(cls, k, grade); memo.set(k, o); }
+    a[i] = o >> 16; a[i + 1] = (o >> 8) & 255; a[i + 2] = o & 255;
+  }
+  return a;
+}
