@@ -475,6 +475,8 @@ for n, c, g in (('fruit', 'c25a4c', ('d9564a', 'e6a040', '7fb04a')), ('crystal',
 import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from cave_mouth import mouth, STYLES
 for k in STYLES: A['cave_entrance' + ('' if k == 'grass' else '~' + k)] = (mouth(k), {})
+from boats import kit
+for n, (s_, k) in kit(S, R, mx, hx).items(): A[n] = (s_.im, k)
 # identical pictures share one place on the sheet; every sprite is trimmed at the top only
 seen, items, js = {}, [], {}
 for n, (im, k) in A.items():

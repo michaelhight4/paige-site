@@ -204,10 +204,33 @@ def snowice():  # pond ice, thawed grass and the snow that drifts over the edge 
             for lo, hi, c in ((0, 2, '4f6f94'), (2, 5, '6f9abc' if s in (0, 3) else 'cfe8f1')): k = (S[s] >= lo) & (S[s] < hi); q[k] = [*hx(c), 255]
         P[f'ice_rim_{m}'] = q
     return P
+def pier():  # quay and jetty: calm cross boards; towards open water a lit rim, a curb and, in front, a beam on post heads
+    P = {}; r = np.random.default_rng(77); w = ramp('b08a60'); deck = np.zeros((128, 256, 3)); m = lambda a, b, t: a + (b - a) * t; calm = m(w[3], w[4], .25)
+    for j in range(8):  # boards 16 px wide, joints staggered over 4 squares
+        cuts = sorted((int(q) // 8 * 8 + (j % 2) * 48) % 256 for q in (r.integers(0, 60), r.integers(118, 190))); y = j * 16
+        for i in range(2):
+            a, b = cuts[i], cuts[(i + 1) % 2] + (256 if i else 0); c = calm * r.uniform(.955, 1.03); xs = np.arange(a, b) % 256
+            deck[y:y + 16, xs] = c; deck[y, xs] = m(c, w[5], .3); deck[y + 14, xs] = m(c, w[2], .45); deck[y + 15, xs] = m(c, w[1], .8); deck[y:y + 16, a % 256] = m(c, w[1], .55)
+            for _ in range(int((b - a) / 26)):
+                g, L, h = r.integers(a + 4, b - 4), r.integers(8, 22), r.integers(4, 12); deck[y + h, np.arange(g, min(b - 2, g + L)) % 256] = m(c, w[2], .3)
+            for q in (a + 4, b - 5): deck[y + 7:y + 9, [q % 256, (q + 1) % 256]] = m(c, w[1], .75)
+    for g in range(8): x, y = g % 4 * 64, g // 4 * 64; P[f'pier_{g % 4}{g // 4}'] = np.dstack([deck[y:y + 64, x:x + 64], np.full((64, 64), 255.)])
+    for k in range(1, 16):  # open sides: 1 north, 2 east, 4 south, 8 west
+        q = np.zeros((64, 64, 4)); put = lambda y0, y1, x0, x1, c: q.__setitem__((slice(y0, y1), slice(x0, x1)), [*c, 255])
+        if k & 1: put(0, 1, 0, 64, w[1]); put(1, 4, 0, 64, w[5]); put(4, 5, 0, 64, w[2])
+        if k & 8: put(0, 64, 0, 1, w[1]); put(0, 64, 1, 4, w[5]); put(0, 64, 4, 5, w[2])
+        if k & 2: put(0, 64, 59, 60, w[2]); put(0, 64, 60, 63, w[4]); put(0, 64, 63, 64, w[1])
+        if k & 4:
+            put(42, 45, 0, 64, w[5]); put(45, 46, 0, 64, w[1]); put(46, 55, 0, 64, w[2]); put(46, 47, 0, 64, w[3]); put(53, 55, 0, 64, w[1]); put(55, 64, 0, 64, hx('1d2f5c'))
+            for x in (6, 46): put(46, 64, x, x + 12, w[0]); put(47, 63, x + 1, x + 11, w[2]); put(47, 63, x + 1, x + 4, w[3]); put(47, 49, x + 1, x + 11, w[4]); put(58, 63, x + 1, x + 11, w[1])
+            if k & 8: put(42, 64, 0, 1, w[0])
+            if k & 2: put(42, 64, 63, 64, w[0])
+        P[f'pier_edge_{k}'] = q
+    return P
 def main():
     P = {}
     with ProcessPoolExecutor(5) as ex:
-        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice)] + [ex.submit(hall, k) for k in HALLS]
+        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice, pier)] + [ex.submit(hall, k) for k in HALLS]
         for f in jobs: P.update(f.result())
     js, uniq, W = {}, {}, 1024; items = []
     for n, im in P.items():
