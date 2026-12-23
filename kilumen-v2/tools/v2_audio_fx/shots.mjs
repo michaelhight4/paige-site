@@ -1,6 +1,7 @@
-// Lane 2 review screenshots at 1280x800 and 1920x1080 -> shots/v2_audio_fx/. Run: node tools/v2_audio_fx/shots.mjs
+// Lane 2 review screenshots at 1280x800 and 1920x1080 -> shots/v2_audio_fx/. Run: node tools/v2_audio_fx/shots.mjs [1280x720 2560x1440 ...]
 import fs from 'node:fs'; import { fileURLToPath } from 'node:url'; import { serve, launch } from './browser.mjs'; import { openGame, info, sleep } from './game.mjs';
 const OUT = fileURLToPath(new URL('../../shots/v2_audio_fx/', import.meta.url)); fs.mkdirSync(OUT, { recursive: true });
+const SIZES = process.argv.slice(2).length ? process.argv.slice(2).map((a) => a.split('x').map(Number)) : [[1280, 800], [1920, 1080]];
 const sv = await serve(); let bad = 0;
 const run = async ([w, h, part]) => {
   const br = await launch(), S = (p, n) => p.shot(`${OUT}${n}_${w}x${h}.png`);
@@ -16,4 +17,4 @@ const run = async ([w, h, part]) => {
     const i = await info(p); console.log(w, part, 'fps', i.fps, 'errors', p.errors); bad += p.errors.length;
   } finally { await br.close(); }
 };
-try { await Promise.all([[1280, 800], [1920, 1080]].flatMap(([w, h]) => [[w, h, 'world'], [w, h, 'battle']]).map(run)); } finally { sv.close(); } process.exit(bad ? 1 : 0);
+try { await Promise.all(SIZES.flatMap(([w, h]) => [[w, h, 'world'], [w, h, 'battle']]).map(run)); } finally { sv.close(); } process.exit(bad ? 1 : 0);
