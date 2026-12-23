@@ -46,7 +46,7 @@ export const FALLBACK = Object.freeze({
   name_ok: ['OK'],
   ondravel_model: ['Show me who you are.'],
   ondravel_after: ['{player}... Remember that name. We will meet again.'],
-  wake_grass: ['...Rain? Why am I lying in the grass?', 'This is route 1. Brookhollow is just south of here.', 'I need to get home.'],
+  wake_grass: ['...Rain? Why am I lying in the grass?', 'This is Trail 1. Brookhollow is just south of here.', 'I need to get home.'],
   turn_back: ['I really need to get home and out of this rain.'],
   wild_appears: ['A wild {companion} wandered out of the grass!'],
   move_feed: ['Offer company feed'],

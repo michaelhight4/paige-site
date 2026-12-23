@@ -26,10 +26,13 @@ export const MENU_ICONS = { team: 'users', pack: 'backpack', kilindex: 'book-ope
   options: 'sliders', archive: 'archive', shop: 'store', battle: 'sword', menu: 'menu', summary: 'info-box' };
 export const POCKET_ICONS = { care: 'heart', feeds: 'leaf', gear: 'tools', crystals: 'diamond-gem', key: 'key', logs: 'notebook' };
 export const EMPTY_ICONS = { team: 'users', pack: 'backpack', shop: 'shopping-cart', tasks: 'clipboard-note', contacts: 'contact' };
-export const OPTION_ICONS = { Controls: 'gamepad', 'Change keys': 'gamepad', 'Save files': 'save', Account: 'contact', 'Sign in': 'contact', Battles: 'sword', 'Battle pace': 'speed-medium', 'Text speed': 'clipboard-note', Run: 'speed-medium', 'Company voice': 'volume-3', 'RITA voice': 'volume-3', 'Full screen': 'gamepad', "I'm stuck": 'map', 'Cloud shadows': 'cloud', 'Ambient life': 'tree', Difficulty: 'zap', 'RTX look': 'sun', Wind: 'cloud', 'Depth shadows': 'sun', 'Menu motion': 'speed-medium', Sound: 'volume-3',
+export const OPTION_ICONS = { 'Cloud shadows': 'cloud', 'Ambient life': 'tree', Wind: 'cloud', 'Depth shadows': 'sun', 'Menu motion': 'speed-medium', Sound: 'volume-3',
   Volume: 'volume-3', 'Music volume': 'music', 'Effects volume': 'audio-waveform', 'Screen previews (dev build)': 'gamepad', 'Wild battles': 'zap' };
 export const hasPx = (n) => !!PXI[n];
 export const pxi = (name, cls = 'pxi', color = '') => (PXI[name] ? `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor"${color ? ` style="color:${color}"` : ''} shape-rendering="crispEdges" aria-hidden="true" focusable="false" data-icon="pixelarticons:${name}">${PXI[name]}</svg>` : '');
+
+// V2 rows (kept apart from the list above, which other lanes extend)
+Object.assign(OPTION_ICONS, { 'Controls': 'gamepad', 'Change keys': 'gamepad', 'Save files': 'save', 'Account': 'contact', 'Sign in': 'contact', 'Battles': 'sword', 'Battle pace': 'speed-medium', 'Text speed': 'clipboard-note', 'Run': 'speed-medium', 'Company voice': 'volume-3', 'RITA voice': 'volume-3', 'Full screen': 'gamepad', "I'm stuck": 'map', 'Difficulty': 'zap', 'RTX look': 'sun' });
 
 // ---------- Kenney UI placeholders ----------
 export const kuiSlider = (v) => { const p = Math.round(Math.max(0, Math.min(1, v)) * 100);
