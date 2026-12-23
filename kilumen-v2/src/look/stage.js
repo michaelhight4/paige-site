@@ -8,7 +8,8 @@ import { TILE, WALKABLE } from '../overworld/constants.js?v=v0.2.115-alpha';
 import { isIndoor } from '../overworld/clock.js?v=v0.2.115-alpha';
 import { loadImage, loadJson } from '../overworld/assets.js?v=v0.2.115-alpha';
 import { canopyOffset } from '../overworld/wind.js?v=v0.2.115-alpha';
-import { gradeImage } from '../overworld/palette.js?v=v0.2.115-alpha';
+import { gradeImage, lutLookup } from '../overworld/palette.js?v=v0.2.115-alpha';
+import { lampLevel } from '../overworld/nightfx.js?v=v0.2.115-alpha';
 import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2.115-alpha';
 
 const BASE = { tree_base: 'leaf', gh_tree_base: 'leaf', gh_tree_base_inner: 'leaf', treed_base: 'dark', snowpine_base: 'snow' };
@@ -67,7 +68,7 @@ export class Stage {
   owns(t) { return this.ready && !!t && ((t._v2tree ??= isTreeTile(t.name)) || !!this.furnName(t)); }
   /** Ground tile to draw instead (the woven rug that V1 baked into the floor is a real rug here). */
   floorId(t, map) {
-    if (this.furn && t.name === 'floor_carpet') return carpetFloor(map, t.id) || t.id;
+    if (this.furn && (t.name === 'floor_carpet' || t.name === 'rug')) return carpetFloor(map, t.id) || t.id;
     return this.furn && /^kit_rug_worn_purple_on_floor(\d+)/.test(t.name) ? +/floor(\d+)/.exec(t.name)[1] : t.id; }
 
   scene(v) {
@@ -87,7 +88,7 @@ export class Stage {
         let w = 1, h = 1; while (of(x + w, y) === n && !done.has(x + w + ',' + y)) w++; while (of(x, y + h) === n && !done.has(x + ',' + (y + h))) h++;
         for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add(x + a + ',' + (y + b)); pieces.push({ name: n, x, y, w, h, cells: [], rug: true }); }
       const rug = new Map(); for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const n = byId.get(m.tile('ground', x, y))?.name; if (n?.startsWith('kit_rug_worn_purple')) { const k = /_(\d)_(\d)$/.exec(n); rug.set((x - +k[2]) + ',' + (y - +k[1]), { name: 'kit_rug_worn_purple', x: x - +k[2], y: y - +k[1], w: 3, h: 3, cells: [], rug: true }); } }
-      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const id = m.tile('ground', x, y), is = (a, b) => m.inBounds(a, b) && byId.get(m.tile('ground', a, b))?.name === 'floor_carpet' && !done.has('c' + a + ',' + b); if (!is(x, y) || !carpetFloor(m, id)) continue; // V1's flat carpet squares: one woven rug
+      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const id = m.tile('ground', x, y), is = (a, b) => m.inBounds(a, b) && byId.get(m.tile('ground', a, b))?.name?.match(/^(floor_carpet|rug)$/) && !done.has('c' + a + ',' + b); if (!is(x, y) || !carpetFloor(m, id)) continue; // V1's flat carpet squares: one woven rug
         let w = 1, h = 1; while (is(x + w, y)) w++; while (is(x, y + h)) h++; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add('c' + (x + a) + ',' + (y + b)); pieces.push({ name: 'i_rug_violet', x, y, w, h, cells: [], rug: true }); }
       pieces.push(...rug.values());
     }
@@ -114,7 +115,8 @@ export class Stage {
     d(0, 0, C, C, 0, 0, C, C); d(192 - C, 0, C, C, W - C, 0, C, C); d(0, 192 - C, C, C, 0, H - C, C, C); d(192 - C, 192 - C, C, C, W - C, H - C, C, C);
     if (Math.min(W, H) >= 128) d(60, 60, 72, 72, W / 2 - 36, H / 2 - 36, 72, 72);
   }
-  _furn(ctx, b, cam, img) { if (b.o.rug) { this._rug(ctx, b, cam, img); return; } ctx.drawImage(img, b.s.x, b.s.y, b.s.w, b.s.h, b.X - cam.x, b.Y - cam.y, b.s.w, b.s.h); }
+  _furn(ctx, b, cam, img, v = null) { if (b.o.rug) { this._rug(ctx, b, cam, img); return; } ctx.drawImage(img, b.s.x, b.s.y, b.s.w, b.s.h, b.X - cam.x, b.Y - cam.y, b.s.w, b.s.h);
+    if (b.s.lit && img !== this.fimg && v && lampLevel(v.minute ?? 0)) for (const [x, y, w, h] of b.s.lit) ctx.drawImage(this.fimg, b.s.x + x, b.s.y + y, w, h, b.X - cam.x + x, b.Y - cam.y + y, w, h); } // lamp glass keeps its own light
   /** Furniture in view: rugs, then the room's contact shadows, then standing pieces back to front. */
   drawFurniture(ctx, v) {
     if (!this.ready || !this.furn) return;
@@ -122,7 +124,8 @@ export class Stage {
     for (const b of e.flats) if (vis(b)) this._furn(ctx, b, v.cam, img);
     if (isIndoor(v.map.name)) { e.room ||= this._room(v, e); ctx.drawImage(e.room, -v.cam.x, -v.cam.y); }
     for (const b of e.hang) if (vis(b)) { ctx.fillStyle = 'rgba(18,24,52,0.24)'; ctx.fillRect(b.X - v.cam.x + b.s.b[0] + 3, b.Y - v.cam.y + 5, b.s.b[1] - b.s.b[0], b.h - 2); this._furn(ctx, b, v.cam, img); } // thin wall shadow
-    for (const b of e.stand) if (vis(b)) this._furn(ctx, b, v.cam, img);
+    this.plots?.(ctx, v);
+    for (const b of e.stand) if (vis(b)) this._furn(ctx, b, v.cam, img, v);
   }
   /** Indoor planes: skirting board on every wall face, a soft dark strip where wall meets floor, contact + cast shadow per piece, window light. */
   _room(v, e) {
@@ -175,7 +178,7 @@ export class Stage {
     const cam = { x: x0, y: y0 }, img = this.sheet(v), keep = r.ctx;
     for (const b of [...hit].sort((p, q) => p.foot - q.foot)) {
       if (b.tree) { this.drawTree(g, v, b, cam, img); continue; }
-      if (b.furn) { this._furn(g, b, cam, this.fsheet(v)); continue; }
+      if (b.furn) { this._furn(g, b, cam, this.fsheet(v), v); continue; }
       r.ctx = g; try { for (const c of b.o.cells) if (Math.abs(c.x * TILE - x0) < TILE + w && c.y * TILE < y0 + h && (c.y + 1) * TILE > y0) r.tile({ ...v, cam, zoom: 1 }, v.map.tile(c.layer, c.x, c.y), c.x, c.y); } finally { r.ctx = keep; }
     }
     const z = v.zoom, X = (x0 - v.cam.x) * z, Y = (y0 - v.cam.y) * z;
@@ -205,6 +208,9 @@ export class Stage {
     for (const b of e.objs) if (b.tree) { const below = m.code(b.t.x, b.t.y + 1), right = m.code(b.t.x + b.t.cols, b.t.y), under = isTreeTile(byId.get(m.tile('decoration', b.t.x, b.t.y + 1))?.name) && isTreeTile(byId.get(m.tile('decoration', b.t.x + b.t.cols, b.t.y))?.name);
       if (under && below === 1 && right === 1) continue; // deep in the forest: never seen
       cast(this.trees, b.s.x, b.s.y, b.s.w, b.s.h, b.X, b.foot - 5, b.w, b.h, 0.62); pad(b.X + b.w / 2 + 2, b.foot - 5, b.big ? 18 : 13, 4); }
+    for (const b of e.stand) { // outdoor props: their own silhouette laid on the ground
+      cast(this.fimg, b.s.x, b.s.y, b.s.w, b.s.h, b.X, b.at - 2, b.w, b.h, 0.72); const c = (b.s.b[0] + b.s.b[1]) / 2, half = (b.s.b[1] - b.s.b[0]) / 2; if (half < 30) pad(b.X + c + 2, b.at - 1, half + 3, 3); else a.fillRect((b.X + b.s.b[0]) / 2, b.at / 2 - 1, half, 2);
+    }
     for (const b of e.multi) { // buildings and big props: a solid block swept away from the sun
       for (const c of b.cells) seen.add(c.x + ',' + c.y);
       if (b.t.walkable !== false && b.t.collision === 'walk' || FLAT.test(b.name) || !b.cells.some((c) => m.code(c.x, c.y) === 1)) continue;
@@ -215,7 +221,7 @@ export class Stage {
       a.fillRect(x0 - 1, y1 - 2, x1 - x0 + 3, 5); a.fillRect(x1, yb, 3, y1 - yb + 2);
     }
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { // single-square props
-      const id = m.tile('decoration', x, y), t = id && ts.byId.get(id); if (!t || seen.has(x + ',' + y) || isTreeTile(t.name) || FLAT.test(t.name) || t.collision === 'walk' || m.code(x, y) === 0) continue;
+      const id = m.tile('decoration', x, y), t = id && ts.byId.get(id); if (!t || seen.has(x + ',' + y) || isTreeTile(t.name) || this.furnName(t) || FLAT.test(t.name) || t.collision === 'walk' || m.code(x, y) === 0) continue;
       const im = ts.images.get(t.sheet); if (!im) continue; const wide = /fence|hedge|bench|planter|stall/.test(t.name);
       cast(im, (t.index % ts.columns) * S, Math.floor(t.index / ts.columns) * S, S, S, x * TILE, (y + 1) * TILE - (wide ? 6 : 5), TILE, TILE, 0.8); if (!wide) pad(x * TILE + 34, (y + 1) * TILE - 5, /lamp|sign|lantern/.test(t.name) ? 8 : 20, 3);
     }
@@ -223,6 +229,27 @@ export class Stage {
     o.globalAlpha = SUN.core; o.drawImage(M, 0, 0); o.globalAlpha = SUN.ao; o.drawImage(A, 0, 0); o.globalAlpha = 1;
     for (const c of [M, A]) c.width = c.height = 0;
     return out;
+  }
+
+  /** Ground life on plain grass (picture only, never solid): tufts, clover and tiny blooms gather in drifts, open lawn stays open. */
+  _scatter(v) {
+    const m = v.map, byId = v.tileset.byId, list = [];
+    for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
+      const n = byId.get(m.tile('ground', x, y))?.name || ''; if (!/^grass(_\d+|_dark_\d+)?$/.test(n) || m.tile('decoration', x, y) || m.code(x, y) !== 0) continue;
+      const g = grove(x / 3.2 + 40, y / 2.6 + 9), dark = n.includes('dark'); if (g < 0.34) continue;
+      for (let i = 0; i < 3; i++) { const h = hash(x, y, 20 + i); if (h < (g - 0.3) * 1.5) list.push({ x: x * TILE + 6 + Math.floor(hash(x, y, 30 + i) * 50), y: y * TILE + 12 + Math.floor(hash(x, y, 40 + i) * 46), k: g > 0.62 && hash(x, y, 50 + i) < 0.3 ? 2 + Math.floor(hash(x, y, 60 + i) * 3) : hash(x, y, 70 + i) < 0.75 ? 0 : 1, dark }); }
+    }
+    return list.sort((p, q) => p.y - q.y);
+  }
+  drawScatter(ctx, v) {
+    if (!this.ready || isIndoor(v.map.name)) return;
+    const e = this.scene(v); e.scatter ||= this._scatter(v); const X = v.cam.x, Y = v.cam.y, W = ctx.canvas.width, H = ctx.canvas.height, R = (x, y, w, h, c) => { ctx.fillStyle = this.hex(v, c); ctx.fillRect(x, y, w, h); };
+    for (const s of e.scatter) { const x = s.x - X, y = s.y - Y; if (x < -12 || y < -12 || x > W + 12 || y > H + 12) continue;
+      const lo = s.dark ? '#3a6c48' : '#4c8446', hi = s.dark ? '#7ab466' : '#a8d070';
+      if (s.k === 0) { R(x - 5, y - 4, 2, 5, lo); R(x - 3, y - 7, 2, 8, hi); R(x, y - 9, 2, 10, lo); R(x + 1, y - 9, 1, 6, hi); R(x + 3, y - 6, 2, 7, hi); R(x + 5, y - 3, 2, 4, lo); } // tuft
+      else if (s.k === 1) { R(x - 5, y - 2, 4, 3, lo); R(x - 1, y - 5, 4, 3, hi); R(x + 2, y - 1, 4, 3, lo); R(x - 5, y - 2, 2, 1, hi); R(x + 2, y - 1, 2, 1, hi); } // clover
+      else { const c = ['#f3ead2', '#f0cf6a', '#c9aee8'][s.k - 2]; R(x, y - 3, 1, 5, lo); R(x - 2, y - 6, 5, 3, c); R(x - 1, y - 7, 3, 5, c); R(x, y - 5, 1, 1, '#d99a48'); } // bloom
+    }
   }
 
   /** Thrown + contact shadows, right after the ground layer. */
@@ -248,6 +275,13 @@ export class Stage {
     for (const [i, q] of [[-2, 0.7], [-1, 0.95], [0, 1], [1, 0.95], [2, 0.7]]) ctx.fillRect(X + (TILE / 2 + 1 - Math.round(r * q)) * z, foot + i * z * 1 + z, Math.round(r * q) * 2 * z, z);
   }
 
+  /** A hex colour under the current time-of-day grade (for props drawn by other modules with rectangles). */
+  hex(v, c) {
+    const g = v.grade; if (!g || g.identity || !g.lut) return c; const m = (g._hex ||= new Map()); let o = m.get(c); if (o) return o;
+    const n = parseInt(c.slice(1), 16), q = lutLookup(g.lut, n >> 16, (n >> 8) & 255, n & 255); m.set(c, o = '#' + q.toString(16).padStart(6, '0')); return o;
+  }
+  /** Contact and thrown shadow of a one-square box prop drawn by another module. */
+  propShadow(ctx, v, x, y) { const z = v.zoom, X = (x * TILE - v.cam.x) * z, Y = ((y + 1) * TILE - v.cam.y) * z; ctx.fillStyle = 'rgba(18,24,52,0.26)'; ctx.beginPath(); ctx.moveTo(X + 6 * z, Y); ctx.lineTo(X + 60 * z, Y - 22 * z); ctx.lineTo(X + 74 * z, Y - 14 * z); ctx.lineTo(X + 74 * z, Y + 6 * z); ctx.lineTo(X + 18 * z, Y + 6 * z); ctx.fill(); }
   /** Design aid (scene.gridfx.on = true; tools/v2_look/shots.mjs --grid): tile squares, solid squares tinted, each character's square and foot point. */
   drawGrid(ctx, v) {
     const z = v.zoom, D = TILE * z, W = ctx.canvas.width, H = ctx.canvas.height, m = v.map; ctx.save();

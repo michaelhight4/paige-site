@@ -12,12 +12,12 @@
  "kinds": {
   "_note": "r = pool radius in native px; colour = additive pool tint; strength 0..1; flame = flickers (per-frame stamp, still under reduced motion); pulse = slow soft crystal glow pulse (v0.2.3, still under reduced motion).",
   "street_lamp": {
-   "r": 64,
+   "r": 96,
    "colour": "eea23c",
    "strength": 1
   },
   "lamp_head": {
-   "r": 18,
+   "r": 30,
    "colour": "f8eabe",
    "strength": 0.8
   },
@@ -3302,12 +3302,12 @@
   "lamp": [
    {
     "x": 32,
-    "y": 40,
+    "y": 34,
     "kind": "street_lamp"
    },
    {
     "x": 32,
-    "y": 17,
+    "y": -40,
     "kind": "lamp_head"
    }
   ],
@@ -3334,13 +3334,13 @@
   ],
   "x_city_lamp": [
    {
-    "x": 15,
-    "y": 18,
+    "x": 16,
+    "y": 34,
     "kind": "street_lamp"
    },
    {
-    "x": 49,
-    "y": 18,
+    "x": 48,
+    "y": 34,
     "kind": "street_lamp"
    }
   ],

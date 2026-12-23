@@ -60,7 +60,7 @@ export class Renderer {
     const st = v.stage?.ready ? v.stage : null, outdoor = v.outdoor !== false; // V2 depth stage (src/look/stage.js)
     for (const layer of ['ground', 'decoration']) {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
-      if (st && layer === 'ground') st.drawShadows(ctx, v); // on the ground, under everything that stands
+      if (st && layer === 'ground') { st.drawScatter(ctx, v); st.drawShadows(ctx, v); } // on the ground, under everything that stands
     }
     st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
     v.r9fx?.decorationFx?.(ctx, v); // decoration_fx: Wellspire lab tank particle overlays (src/region9/tank_overlays.js), before characters; Ondravel (r9fx.draw) above

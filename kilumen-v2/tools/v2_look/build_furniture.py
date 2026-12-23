@@ -341,10 +341,93 @@ for n, k, c, H in (('i_specimen_tank', 'tank', '', 88), ('i_server_rack', 'serve
 add('cooler', cooler()); add('i_crystal_polisher', polisher()); add('i_crates', crates()); add('home_crates', crates('c49a5c')); add('kit_crates3_worn_red', crates('c49a5c')); add('i_barrel', barrel()); add('barrel', barrel()); add('i_bench', bench(128, 'b07c48')); add('x_bench', bench(128, '9a6239')); add('i_lantern_stand', lantern()); add('kit_coat_rack3_worn_red', coat())
 for n, k in (('i_radio', 'radio'), ('home_radio', 'radio'), ('kit_radio_worn_red', 'radio'), ('i_globe', 'globe'), ('home_globe', 'globe'), ('kit_basket_worn_green', 'basket'), ('kit_book_stack_worn_red', 'books'), ('kit_shoes_worn_blue', 'shoes'), ('i_log_stool', 'stool'), ('i_crystal_crate', 'pcrate'), ('i_salt_jars', 'jars'), ('i_fishing_rods', 'rods'), ('home_fishing_rods', 'rods'), ('kit_rods_worn_green', 'rods')): add(n, small(k))
 add('kit_cork3_worn_brown', cork(), hang=1); add('kit_photos_worn_teal', photos(), hang=1)
+# ---- outdoor props ----
+IRON, STONE, WOODO, HEDGE = R('4d5068'), R('9c98a4'), R('a8764a'), R('4f8f4e')
+def lamppost(double=False):  # two squares tall, one square of ground: people walk behind the head
+    s = S(64, 128, 41); m = IRON; s.rc(24, 0, 40, 5, m.line); s.rc(25, 2, 39, 5, m.top); s.rc(27, 5, 37, 14, m.line); s.rc(28, 5, 36, 13, m.c); s.rc(28, 5, 30, 13, m.edge); s.rc(29, 13, 35, 92, m.line); s.rc(30, 13, 34, 92, m.c); s.rc(30, 13, 31, 92, m.edge); s.rc(27, 50, 37, 53, m.line); s.rc(28, 51, 36, 53, m.top)
+    if not double: heads = ((32, 90),)
+    else: heads = ((16, 82), (48, 82)); s.rc(14, 90, 50, 95, m.line); s.rc(15, 92, 49, 94, m.top); s.rc(30, 92, 34, 104, m.c); s.el(32, 106, 4, 4, GOLD.c); s.el(31, 107, 2, 2, GOLD.glint)
+    for x, y in heads:
+        g = R('f2c878'); s.poly([(x - 7, y), (x + 7, y), (x + 10, y + 19), (x - 10, y + 19)], m.line); s.poly([(x - 5, y + 2), (x + 5, y + 2), (x + 8, y + 18), (x - 8, y + 18)], g.top); s.poly([(x - 4, y + 3), (x, y + 3), (x, y + 17), (x - 7, y + 17)], g.glint); s.rc(x - 1, y + 2, x + 1, y + 18, m.c)
+        s.poly([(x - 12, y + 19), (x + 12, y + 19), (x + 5, y + 28), (x - 5, y + 28)], m.line); s.poly([(x - 9, y + 20), (x + 9, y + 20), (x + 4, y + 26), (x - 4, y + 26)], m.top); s.rc(x - 1, y + 28, x + 2, y + 32, m.line)
+    return s
+def post_sign(board=False):
+    s = S(64, 66, 42); m = WOODO
+    if board: [s.rc(x, 0, x + 6, 50, m.line) or s.rc(x + 1, 1, x + 4, 50, m.c) for x in (10, 48)]
+    else: s.rc(28, 0, 36, 30, m.line); s.rc(29, 1, 34, 30, m.c); s.rc(29, 1, 30, 30, m.edge)
+    y = 18 if board else 24; s.box(6, 58, y, 28, 5, m); s.rc(10, y + 4, 54, y + 25, m.under); s.rc(11, y + 5, 53, y + 24, CREAM.top if board else m.top); [s.rc(15, y + k, 15 + L, y + k + 2, mx(m.under, CREAM.c, .15)) for k, L in ((19, 33), (14, 26), (9, 30))]; return s.round()
+def notice():
+    s = S(64, 86, 43); m = WOODO; [s.rc(x, 0, x + 6, 58, m.line) or s.rc(x + 1, 1, x + 4, 58, m.c) for x in (8, 50)]; s.rc(5, 18, 59, 58, m.line); s.rc(6, 19, 58, 57, m.c); s.rc(9, 22, 55, 55, R('c79a66').c)
+    for x, y, w, h, q in ((11, 38, 13, 15, 'f0e6c8'), (26, 41, 12, 12, '8fc0d8'), (40, 36, 13, 17, 'f0e6c8'), (12, 24, 11, 11, 'e0ac50'), (25, 24, 14, 13, 'd9988c'), (41, 24, 11, 9, '9cc49a')): s.rc(x, y, x + w, y + h, hx(q)); s.rc(x, y, x + w, y + 1, mx(hx(q), (50, 40, 90), .4)); s.rc(x + w // 2, y + h - 2, x + w // 2 + 2, y + h, R('b5524a').c)
+    r = R('b05a48'); s.poly([(0, 57), (64, 57), (54, 78), (10, 78)], r.line); s.poly([(3, 59), (61, 59), (52, 76), (12, 76)], r.c); s.poly([(5, 66), (59, 66), (52, 76), (12, 76)], r.top); s.rc(3, 58, 61, 60, r.under); s.rc(12, 75, 52, 77, r.edge); return s
+def fence(iron=False):
+    s = S(64, 54, 44); m = IRON if iron else R('c09a66')
+    for y in ((10, 32) if iron else (11, 27)): s.rc(0, y, 64, y + (4 if iron else 8), m.line); s.rc(0, y + 1, 64, y + (3 if iron else 7), m.c); s.rc(0, y + (2 if iron else 5), 64, y + (3 if iron else 7), m.top); s.rc(0, y + 1, 64, y + 2, m.under)
+    if iron:
+        for x in range(4, 64, 8): s.rc(x - 1, 2, x + 2, 42, m.line); s.rc(x - 1, 2, x, 40, m.top); s.rc(x - 1, 40, x + 1, 46, m.edge)
+    else:
+        for x in (11, 43): s.rc(x, 0, x + 11, 44, m.line); s.rc(x + 1, 1, x + 10, 40, m.c); s.rc(x + 7, 1, x + 10, 40, m.side); s.rc(x + 1, 38, x + 10, 43, m.edge); s.rc(x + 1, 1, x + 10, 4, m.under); s.rc(x + 1, 4, x + 3, 38, m.top)
+    return s
+def leaves(s, cx, cy, rx, ry, m, n):
+    s.el(cx, cy, rx, ry, m.line); s.el(cx, cy + 1, rx - 1, ry - 1, m.side)
+    for _ in range(n):
+        a, k = s.r.uniform(0, 6.28), s.r.random() ** .5; x, y = cx + math.cos(a) * (rx - 6) * k, cy + math.sin(a) * (ry - 5) * k; t = (y - cy) / ry - (x - cx) / rx * .6 + s.r.uniform(-.42, .42); c = m.edge if t > .75 else m.top if t > .3 else m.c if t > -.35 else m.side
+        s.el(x, y, s.r.uniform(1.6, 3.6), s.r.uniform(1.2, 2.4), c)
+def bush(berries=None):
+    s = S(64, 60, 45); m = HEDGE; leaves(s, 19, 18, 16, 16, m, 90); leaves(s, 45, 18, 16, 16, m, 90); leaves(s, 32, 27, 22, 22, m, 210)
+    if berries: [s.el(x, y, 3, 3, R(berries).side) or s.el(x, y + 1, 2, 2, R(berries).edge) for x, y in ((20, 32), (34, 40), (44, 26), (28, 20), (14, 18), (50, 14))]
+    return s
+def hedge():
+    s = S(64, 62, 46); m = HEDGE; s.rc(0, 1, 64, 54, m.line); s.rc(0, 2, 64, 30, m.side); s.rc(0, 30, 64, 53, m.c)
+    for _ in range(190): x, y = s.r.uniform(1, 62), s.r.uniform(4, 51); s.el(x, y, s.r.uniform(2, 4.5), s.r.uniform(1.5, 3), (s.r.choice([m.top, m.edge, m.top]) if y > 32 else s.r.choice([m.c, m.side, m.side, m.under])))
+    s.rc(0, 1, 64, 4, m.under); return s
+def rock(big=False, snow=False, tint='9c98a4'):
+    s = S(64, 62 if big else 50, 47); m = R(tint); k = 1 if big else .76; X = lambda x: 32 + (x - 32) * k; P = lambda *q: [(X(x), y * k) for x, y in q]
+    s.poly(P((6, 0), (58, 0), (62, 14), (54, 38), (36, 52), (18, 44), (4, 20)), m.line); s.poly(P((8, 2), (56, 2), (59, 14), (52, 36), (36, 50), (19, 42), (6, 19)), m.c); s.poly(P((34, 2), (56, 2), (59, 14), (52, 36), (42, 24)), m.side); s.poly(P((8, 2), (56, 2), (58, 9), (7, 9)), m.under); s.poly(P((19, 42), (36, 50), (52, 36), (42, 25), (22, 28)), m.top); s.poly(P((19, 42), (36, 50), (40, 46), (22, 38)), m.edge); s.ln(X(22), 28 * k, X(17), 10 * k, m.side, 1); s.ln(X(42), 24 * k, X(38), 8 * k, m.under, 1)
+    if snow: w = R('dfe8f2'); s.poly(P((10, 30), (18, 45), (36, 54), (54, 40), (56, 28), (48, 32), (42, 24), (34, 31), (26, 25), (18, 32)), w.side); s.poly(P((14, 34), (19, 46), (36, 54), (50, 41), (42, 32), (34, 37), (25, 32)), w.glint)
+    return s
+def flowers(cols, tall=False):
+    s = S(64, 60, 48 + len(cols)); r = s.r
+    pts = sorted(((X + r.uniform(-9, 9), Y + r.uniform(-6, 6), k) for X, Y, n, k in ((18, 40, 4, 0), (46, 32, 4, 1), (22, 14, 4, 2), (50, 8, 2, 0)) for _ in range(n)), key=lambda q: -q[1])
+    for X, Y in ((18, 40), (46, 32), (24, 14)): [s.el(X + r.uniform(-11, 11), Y + r.uniform(-7, 5) - 2, r.uniform(2, 4), r.uniform(1, 2), r.choice([LEAF.side, LEAF.c, LEAF.top])) for _ in range(12)]
+    for x, y, k in pts:
+        x, y = min(57, max(5, x)), min(48, max(3, y)); c = R(cols[k % len(cols)]); s.ln(x, y, x, y + 6, LEAF.under, 1); s.el(x, y + 8, 3, 3, c.side); s.el(x, y + 9, 3, 2, c.c); s.el(x - 1, y + 9, 1, 1, c.edge); s.rc(int(x), int(y) + 8, int(x) + 1, int(y) + 9, GOLD.edge)
+    return s
+def planter():
+    s = S(64, 66, 49); s.box(5, 59, 0, 24, 14, STONE, False); s.rc(9, 6, 54, 18, STONE.side); s.rc(10, 7, 54, 17, STONE.top)
+    leaves(s, 20, 38, 14, 12, HEDGE, 50); leaves(s, 44, 38, 14, 12, HEDGE, 50); leaves(s, 32, 43, 15, 13, HEDGE, 60)
+    for x, y, q in ((16, 40, 'e07a8c'), (27, 50, 'f0c860'), (38, 43, 'f4ead8'), (48, 40, 'e07a8c'), (24, 36, 'f4ead8'), (42, 33, 'f0c860'), (33, 38, 'e07a8c')): c = R(q); s.el(x, y, 4, 3, c.side); s.el(x, y + 1, 3, 2, c.top)
+    return s
+def bin_():
+    s = S(64, 58, 50); m = R('4f8068'); s.poly([(16, 0), (48, 0), (51, 38), (13, 38)], m.line); s.poly([(18, 2), (46, 2), (49, 37), (15, 37)], m.c); s.poly([(38, 2), (46, 2), (49, 37), (40, 37)], m.side); [s.rc(x, 6, x + 2, 34, m.under) for x in (21, 28, 35, 42)]; s.rc(18, 2, 46, 5, m.under); s.el(32, 40, 20, 9, m.line); s.el(32, 41, 18, 7, m.top); s.el(32, 40, 12, 4, m.line); return s
+def mailbox():
+    s = S(64, 70, 51); w = WOODO; m = R('b5524a'); s.rc(28, 0, 36, 34, w.line); s.rc(29, 1, 34, 34, w.c); s.rc(29, 1, 30, 34, w.edge); s.box(14, 50, 32, 16, 12, m, False); s.rc(18, 37, 40, 44, m.side); s.rc(20, 41, 38, 43, m.line); s.rc(50, 42, 53, 62, GOLD.line); s.rc(47, 54, 53, 62, GOLD.c); return s.round()
+def crystals():
+    s = S(64, 66, 52); m = R('6b6484'); s.el(32, 8, 24, 8, m.line); s.el(32, 9, 22, 7, m.c); s.el(28, 11, 14, 4, m.top); crystal(s, 32, 8, 1.15); return s
+def statue():
+    s = S(64, 112, 53); m = STONE; s.box(8, 56, 0, 26, 18, m, False); s.rc(18, 8, 46, 19, GOLD.under); s.rc(19, 9, 45, 18, GOLD.c); crystal(s, 32, 38, 1); b = m
+    s.poly([(20, 36), (44, 36), (40, 74), (24, 74)], b.line); s.poly([(22, 38), (42, 38), (38, 73), (26, 73)], b.c); s.poly([(34, 38), (42, 38), (38, 73), (34, 73)], b.side); s.el(32, 82, 9, 10, b.line); s.el(32, 83, 8, 9, b.c); s.el(29, 86, 4, 4, b.edge); s.poly([(38, 70), (52, 88), (48, 92), (34, 74)], b.line); s.poly([(38, 72), (50, 88), (48, 90), (36, 74)], b.top); s.el(51, 93, 5, 5, VIOLET.edge); return s
+def hay():
+    s = S(64, 54, 54); m = R('d9b458'); s.el(32, 22, 26, 21, m.line); s.el(32, 23, 24, 19, m.c); s.el(27, 28, 16, 12, m.top); [s.ln(32 + math.cos(a) * 5, 23 + math.sin(a) * 4, 32 + math.cos(a + .5) * 22, 23 + math.sin(a + .5) * 17, m.side, 1) for a in [i * .52 for i in range(12)]]; return s
+add('lamp', lamppost(), lit=[(22, 18, 20, 18)]); add('x_city_lamp', lamppost(True), lit=[(6, 26, 20, 18), (38, 26, 20, 18)]); add('sign', post_sign()); add('i_sign_board', post_sign(True)); add('x_city_notice', notice()); add('fence_h', fence()); add('x_city_rail_fence', fence(True)); add('bush', bush()); add('bush~berry', bush('d0607a')); add('x_city_hedge', hedge())
+add('rock', rock()); add('cave_rock', rock(True, tint='7d7688')); add('boulder', rock(True)); add('x_frozen_rock', rock(False, True, '8f97ac')); add('x_frozen_rock_big', rock(True, True, '8f97ac'))
+add('flowers_warm', flowers(['e0685a', 'f0b850', 'f4ead8']), flat=1); add('flowers_violet', flowers(['9a78d0', 'c8a8ec', '7f8fdc']), flat=1); add('flowers_blue', flowers(['6f9fdc', 'f4ead8', 'a8c8f0']), flat=1)
+add('x_city_planter', planter()); add('x_city_bin', bin_()); add('tl_mailbox', mailbox()); add('crystal', crystals()); add('x_city_statue', statue()); add('fp_hay_bale', hay()); add('x_city_bench_h', bench(64, 'b07c48'))
+def spire():
+    s = S(256, 500, 55); m = STONE; s.poly([(40, 0), (216, 0), (228, 22), (216, 40), (40, 40), (28, 22)], m.line); s.poly([(42, 2), (214, 2), (225, 21), (31, 21)], m.c); s.poly([(31, 22), (225, 22), (214, 38), (42, 38)], m.top); s.rc(42, 2, 214, 6, m.under)
+    s.box(68, 188, 30, 62, 26, m, False); s.rc(80, 42, 176, 80, m.side); s.rc(82, 44, 174, 78, m.top); s.poly([(128, 48), (140, 61), (128, 74), (116, 61)], VIOLET.line); s.poly([(128, 51), (137, 61), (128, 71), (119, 61)], VIOLET.edge)
+    v = VIOLET
+    for X, w, y, h in ((92, 21, 104, 190), (166, 19, 104, 150), (128, 34, 100, 360)):
+        s.poly([(X - w, y), (X + w, y), (X + w * .86, y + h * .74), (X, y + h), (X - w * .86, y + h * .74)], v.line); s.poly([(X - w + 3, y + 3), (X - w * .2, y + 3), (X - w * .2, y + h * .7), (X, y + h - 5), (X - w * .78, y + h * .73)], v.top); s.poly([(X - w * .2, y + 3), (X + w - 3, y + 3), (X + w * .78, y + h * .73), (X, y + h - 5), (X - w * .2, y + h * .7)], v.side)
+        s.poly([(X + w * .45, y + 3), (X + w - 3, y + 3), (X + w * .78, y + h * .73), (X + w * .4, y + h * .72)], v.under); s.poly([(X - w * .7, y + h * .2), (X - w * .5, y + h * .2), (X - w * .45, y + h * .66), (X - w * .66, y + h * .7)], v.glint); s.poly([(X - w * .86, y + h * .74), (X - w * .2, y + h * .7), (X, y + h - 5)], v.edge)
+    for y in (180, 270): s.rc(95, y, 161, y + 9, GOLD.line); s.rc(96, y + 2, 160, y + 8, GOLD.c); s.rc(96, y + 6, 130, y + 8, GOLD.edge)
+    return s
+add('x_city_spire', spire())
 # identical pictures share one place on the sheet; every sprite is trimmed at the top only
 seen, items, js = {}, [], {}
 for n, (im, k) in A.items():
-    b = im.getbbox(); im = im.crop((0, b[1], im.width, im.height)); key = (im.size, im.tobytes())
+    b = im.getbbox(); full = im.height; im = im.crop((0, b[1], im.width, im.height)); key = (im.size, im.tobytes())
+    if 'lit' in k: k = dict(k, lit=[(x, y - b[1], w, h) for x, y, w, h in k['lit']])
     if key not in seen: seen[key] = len(items); items.append(im)
     js[n] = (seen[key], k)
 order = sorted(range(len(items)), key=lambda i: -items[i].height); pos = {}; x = y = rowh = 0; SW = 2048

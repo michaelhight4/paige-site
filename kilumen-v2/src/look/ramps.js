@@ -77,7 +77,7 @@ export function rampColour(cls, key, grade = null) {
 export const CALM = { floor: 0.45, wall: 0.75 };
 export function calmPixels(a, k, grade, lut) {
   let r = 0, g = 0, b = 0, n = 0; for (let i = 0; i < a.length; i += 4) if (a[i + 3]) { r += a[i]; g += a[i + 1]; b += a[i + 2]; n++; }
-  if (!n) return a; const m = [r / n, g / n, b / n], graded = grade && !grade.identity && lut, sat = Math.max(...m) - Math.min(...m) > 80 ? 0.45 : 0.86; // loud carpets calm down most
+  if (!n) return a; const m = [r / n, g / n, b / n], graded = grade && !grade.identity && lut, sat = Math.max(...m) - Math.min(...m) > 80 ? 0.45 : 0.95; // loud carpets calm down most
   for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue;
     const c = [0, 1, 2].map((j) => m[j] + (a[i + j] - m[j]) * k), L = 0.3 * c[0] + 0.59 * c[1] + 0.11 * c[2], o = c.map((v) => Math.round(L + (v - L) * sat));
     if (graded) { const q = lut((o[0] << 16) | (o[1] << 8) | o[2]); o[0] = q >> 16; o[1] = (q >> 8) & 255; o[2] = q & 255; }

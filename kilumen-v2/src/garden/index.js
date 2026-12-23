@@ -46,7 +46,8 @@ export function attachGarden(scene, { sys, sstate }) {
     for (const pl of plotsOn(map)) {
       const st = plotState(g(), pl.id, day()), stage = stageOf(st), wet = st?.watered === day();
       const ox = (pl.x * TILE - v.cam.x) * z, oy = (pl.y * TILE - v.cam.y) * z;
-      for (const [x, y, w, h, c] of plotPixels(stage, st?.crop, wet)) { ctx.fillStyle = c; ctx.fillRect(Math.round(ox + x * u), Math.round(oy + y * u), Math.ceil(w * u), Math.ceil(h * u)); }
+      if (v.stage?.ready) v.stage.propShadow(ctx, v, pl.x, pl.y); // V2: same sun and same night as everything else
+      for (const [x, y, w, h, c0] of plotPixels(stage, st?.crop, wet)) { const c = v.stage?.ready ? v.stage.hex(v, c0) : c0; ctx.fillStyle = c; ctx.fillRect(Math.round(ox + x * u), Math.round(oy + y * u), Math.ceil(w * u), Math.ceil(h * u)); }
     }
   };
   if (typeof scene.view === 'function' && !scene._gardenView) {
@@ -54,7 +55,8 @@ export function attachGarden(scene, { sys, sstate }) {
     scene.view = () => {
       const v = view0(), life = v.life;
       v.life = Object.create(life || null);
-      v.life.under = (c, vv) => { life?.under?.call(life, c, vv); drawPlots(c, vv); };
+      v.life.under = (c, vv) => { life?.under?.call(life, c, vv); if (vv.stage?.ready) return; drawPlots(c, vv); };
+      if (v.stage) v.stage.plots = drawPlots; // V2: the depth stage draws the beds before the props that stand in front of them
       // v0.2.109 perf: over/top must run on the REAL life object. Called on the Object.create wrapper, every cache living.js
       // writes on `this` (_noise, _cloud, _sprites, ...) landed on a throwaway object, so the 768x768 cloud noise + mask were
       // rebuilt every frame (~70% of phone frame time).

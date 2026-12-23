@@ -58,7 +58,7 @@ export function stepDown(mode, tier) { return mode !== 'auto' ? tier : tier === 
 export function buildMask(map, outdoor) {
   const w = map.width, h = map.height, a = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const c = map.code(x, y), i = (y * w + x) * 4, water = c === Col.WATER || c === Col.DEEP_WATER;
+    const c = map.code(x, y), i = (y * w + x) * 4, water = c === Col.WATER || c === Col.DEEP_WATER || (c === Col.BLOCK && /^(x_)?(water|sea)/.test(map._byId?.get(map.tile('ground', x, y))?.name || '')); // reeds stand IN the water
     a[i] = !water && !WALKABLE.has(c) && c !== Col.LEDGE_S && c !== Col.BIKE_ONLY ? 255 : 0;
     a[i + 1] = water ? 255 : 0;
     a[i + 2] = outdoor && (c === Col.WALK) ? 255 : 0;
