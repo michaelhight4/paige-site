@@ -349,13 +349,13 @@ function identityOverlay(op) {
   return new Promise((resolve) => {
     let name = null, model = 'male';
     const finish = async () => {
-      root.dataset.step = 'after'; ctl.innerHTML = ''; say.textContent = op.lines('ondravel_after', { player: name })[0];
+      s.audio?.sfx?.('select'); root.dataset.step = 'after'; ctl.innerHTML = ''; say.textContent = op.lines('ondravel_after', { player: name })[0];
       await op._wait(1600); offs.forEach((f) => f()); root.remove(); if (ui) ui._open2 = false; resolve({ name, model });
     };
     const pickModel = () => {
-      root.dataset.step = 'model'; say.textContent = op.lines('ondravel_model')[0];
+      s.audio?.sfx?.('select'); root.dataset.step = 'model'; say.textContent = op.lines('ondravel_model')[0];
       ctl.innerHTML = `<div class="row">${['male', 'female'].map((k) => `<button class="card${k === model ? ' sel' : ''}" data-model="${k}"><img alt="" src="${MODELS[k].card}"><span>${MODELS[k].label}</span></button>`).join('')}</div>`;
-      const sel = (k) => { model = k; ctl.querySelectorAll('.card').forEach((b) => b.classList.toggle('sel', b.dataset.model === k)); };
+      const sel = (k) => { if (k !== model) s.audio?.sfx?.('cursor'); model = k; ctl.querySelectorAll('.card').forEach((b) => b.classList.toggle('sel', b.dataset.model === k)); };
       let armed = false; setTimeout(() => { armed = true; }, 250);
       offs.push(onTap(ctl, '.card', (e, el) => { if (!armed) return; if (model === el.dataset.model) finish(); else sel(el.dataset.model); }));
       const key = (e) => { if (root.dataset.step !== 'model') return; if (/Arrow(Left|Right)/.test(e.key)) sel(model === 'male' ? 'female' : 'male'); else if (/Enter|^ $|z/i.test(e.key) && armed) finish(); };

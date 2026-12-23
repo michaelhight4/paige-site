@@ -56,6 +56,8 @@ const CSS = `
 .sp-panel.compact .sp-tab{min-height:40px;padding:2px 6px}
 `;
 
+const snd = (id) => globalThis.kilumen?.audio?.sfx?.(id);
+
 export class StarterPicker {
   /** @param {Document} doc  @param {object} [opt] {mobile: bool (touch hint text)} */
   constructor(doc = globalThis.document, opt = {}) {
@@ -163,10 +165,10 @@ export class StarterPicker {
     const c = this.cur; if (!c) return;
     const tap = this._tap; this._tap = null;
     if (tap?.pick != null && tap.pick >= 0 && tap.pick < c.cards.length) {
-      if (tap.pick === c.sel) a = true; else { c.sel = tap.pick; this._render(); return; }
+      if (tap.pick === c.sel) a = true; else { c.sel = tap.pick; this._render(); snd('cursor'); return; }
     } else if (tap?.a) a = true;
-    const finish = (v) => { const r = c.resolve; this._close(); r(v); };
-    if (dirEdge) { const n = moveSel(c.sel, dirEdge, c.cards.length); if (n !== c.sel) { c.sel = n; this._render(); } }
+    const finish = (v) => { const r = c.resolve; snd(v == null ? 'back' : 'select'); if (v != null) globalThis.kilumen?.fx?.cry?.(c.cards[v].species, { delay: 0.12 }); this._close(); r(v); }; // the one you pick answers
+    if (dirEdge) { const n = moveSel(c.sel, dirEdge, c.cards.length); if (n !== c.sel) { c.sel = n; this._render(); snd('cursor'); } }
     else if (a) finish(c.sel);
     else if (bEdge) finish(null);
   }

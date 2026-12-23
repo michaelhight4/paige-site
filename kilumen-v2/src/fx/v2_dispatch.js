@@ -52,6 +52,7 @@ export function logCues(e = {}) {
   if (e.type === 'quest' && (e.step === 'start' || e.step === 'told')) return [['task_new', {}]]; // the promotion and rail errands bypass the quest book
   if (e.type === 'hall_gate_hint') return [['bump', {}], ['error', { delay: 0.07, gain: 0.6 }]]; // a shut gate you tried
   if (e.type === 'contactAdded' || e.type === 'contactPing') return [['phone_ping', {}]];
+  if (e.type === 'open2' && e.step === 'joined') return [['fetch', {}]]; // your companion joins the team (v2_fx.js adds its call)
   if (e.type === 'boulder') return [['boulder', {}]];
   if (e.type === 'current_sweep') return [['current', {}]];
   if (e.type === 'puzzle') return e.solved ? [['plate', {}], ['gate', { delay: 0.18 }]] : [['plate', {}]]; // a field switch; the last one opens the way
@@ -67,7 +68,20 @@ export function menuCues(what, r) {
   return { store: [['store', {}]], fetch: [['fetch', {}]], hold: [['hold', {}]], take: [['unhold', {}]] }[what] || [];
 }
 /** Feeding screen sounds (src/feeds/feed_view.js ids) -> cue. */
-export const FEED_CUES = { hover: 'cursor', pick: 'select', whoosh: 'lunge', munch: 'munch', yay: 'feed_like', meh: 'feed_plain', grump: 'feed_dislike', nope: 'error', pop: 'game_good', fanfare: 'race_record' };
+export const FEED_CUES = { hover: 'cursor', pick: 'select', whoosh: 'lunge', munch: 'munch', yay: 'feed_like', meh: 'feed_plain', grump: 'feed_dislike', nope: 'error', pop: 'game_good', fanfare: 'race_record', open: 'open', close: 'close', tab: 'tab', plant: 'dig', harvest: 'pickup' };
+/** One frame of a choice box (ui.js ask / qty) -> cue id or null. how: 'keys' | 'pick' (a mouse click on row v) | 'back'. */
+export function modalCue(how, v) {
+  if (how === 'back') return 'back'; if (how === 'pick') return v < 0 ? 'cursor' : 'select'; // below 0: the fewer / more buttons of an amount box
+  return v?.a ? 'select' : v?.b ? 'back' : v?.dir ? 'cursor' : null;
+}
+/**
+ * Rests that heal without the machine scene are heard too. The machine plays the jingle itself just before the rest is logged.
+ * -> note(what): 'machine' (its jingle has played) | a scene.log type; true when the heal jingle still has to play.
+ */
+export function healWatch() {
+  let played = false;
+  return (what) => { if (what === 'machine') { played = true; return false; } if (what !== 'heal' && what !== 'blackout') return false; const need = what === 'heal' && !played; played = false; return need; };
+}
 /** Creatures that call out in a battle beat: name -> { mood, delay, gain }. Sent out: once it has landed. */
 export const CRY_ON = { sendout: { mood: 'call', delay: 0.36, gain: 1 }, faint: { mood: 'faint', delay: 0, gain: 0.8 } };
 /** Shops and other interiors with a door chime. */

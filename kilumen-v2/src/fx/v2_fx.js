@@ -5,7 +5,7 @@ import { V2BattleFx } from './v2_battle_fx.js?v=v0.2.115-alpha';
 import { V2EvoFx } from './v2_evo_fx.js?v=v0.2.115-alpha';
 import { V2GamesFx } from './v2_games_fx.js?v=v0.2.115-alpha';
 import { Wipe } from './v2_wipe.js?v=v0.2.115-alpha';
-import { rtbCues, logCues, menuCues, passageCue, isShopName, panOf, CRY_ON, DUCK_FOR, FEED_CUES } from './v2_dispatch.js?v=v0.2.115-alpha';
+import { rtbCues, logCues, menuCues, passageCue, isShopName, panOf, CRY_ON, DUCK_FOR, FEED_CUES, modalCue, healWatch } from './v2_dispatch.js?v=v0.2.115-alpha';
 import { cryFor } from '../audio/v2/cry.js?v=v0.2.115-alpha';
 import { SPECIES, speciesById } from '../ui/data.js?v=v0.2.115-alpha';
 import { isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
@@ -19,6 +19,14 @@ export function hook(obj, key, { before, after } = {}) {
 }
 const QUIET = new Set(['title', 'battle']);
 
+/** The choice boxes over a menu are plain objects put in ui.modal: whatever is put there gets its sounds. */
+export function hookModal(ui, sfx) {
+  if (!ui || ui._v2Modal) return; ui._v2Modal = true; let cur = ui.modal ?? null; const say = (id) => { if (id) sfx(id); };
+  const wrap = (m) => { if (!m?.handle?.length) return m; /* the "Saving..." box takes no input */ const h = m.handle, p = m.pick, b = m.back;
+    m.handle = (q) => { say(modalCue('keys', q)); return h.call(m, q); }; if (p) m.pick = (i) => { say(modalCue('pick', i)); return p.call(m, i); }; if (b) m.back = () => { say(modalCue('back')); return b.call(m); }; return m; };
+  Object.defineProperty(ui, 'modal', { configurable: true, enumerable: true, get: () => cur, set: (m) => { cur = wrap(m); } });
+}
+
 export function attachV2Fx(scene) {
   const audio = () => scene.audio, sfx = (id, o) => scene.audio?.sfx?.(id, o), wipe = new Wipe();
   const world = new V2WorldFx(scene, { audio }).attach(), battle = new V2BattleFx({ audio, scene: () => scene, cry: (sp, o) => cry(sp, o) });
@@ -26,7 +34,7 @@ export function attachV2Fx(scene) {
   const cry = (sp, { mood, ...o } = {}) => { const s = speciesById(String(sp).toLowerCase()); return !!s && !!scene.audio?.cry?.(cryFor(s, { mood, byId: speciesById, pos: s.line == null || s.stage != null ? 0 : SPECIES.filter((x) => x.line === s.line).indexOf(s) }), o); };
   const menu = (what, r) => { for (const [id, o] of menuCues(what, r)) sfx(id, o); };
   const jingle = (id) => { sfx(id); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); };
-  const evo = new V2EvoFx({ audio, scene: () => scene, jingle }), reduced = () => fxPrefs(scene).reduced, games = new V2GamesFx({ audio, jingle }).listen();
+  const evo = new V2EvoFx({ audio, scene: () => scene, jingle }), reduced = () => fxPrefs(scene).reduced, rested = healWatch(), games = new V2GamesFx({ audio, jingle }).listen();
   const fx = {
     world, battle, evo, games, wipe, optionRows, sfx, jingle, cry, menu,
     /** Feeding screen: its sound ids through the game's own mixer. */
@@ -46,7 +54,7 @@ export function attachV2Fx(scene) {
   hook(scene.dialog, 'handle', { before: () => { const c = scene.dialog.cur; return { c, sel: c?.sel, open: c?.open }; }, after: (r, a, b) => { const c = scene.dialog.cur; if (b.c?.type !== 'ask' && b.c?.type !== 'inbox') return; if (c === b.c) { if (c.sel !== b.sel) sfx('cursor'); else if (c.open !== b.open) sfx(c.open == null ? 'back' : 'select'); } else if (a[0]?.a) sfx('select'); } });
   hook(scene, 'toggleBike', { before: () => scene.player?.mode, after: (r, a, was) => { if (scene.player?.mode === 'bike' && was !== 'bike') sfx('bike_bell'); } });
   // found items, prize money: every module reports them through scene.log
-  hook(scene.log, 'push', { after: (r, es) => { for (const e of es) { for (const [id, o] of logCues(e)) sfx(id, o); if (e?.type === 'boulder') world.scrape(...e.to); } } });
+  hook(scene.log, 'push', { after: (r, es) => { for (const e of es) { for (const [id, o] of logCues(e)) sfx(id, o); if (e?.type === 'boulder') world.scrape(...e.to); if (rested(e?.type)) jingle('heal'); if (e?.type === 'open2' && e.step === 'joined') cry(e.species, { delay: 0.3 }); } } });
   const withUi = (ui) => {
     const sys = scene.systems; // Team, Pack and Storage: what you just did, or why it did not work
     hook(sys?.bag, 'use', { after: (r, [, , o]) => { if (!o?.dry) menu('use', r); } }); hook(sys?.party, 'setLead', { after: () => menu('lead') }); hook(sys?.party, 'depositAt', { after: (r) => menu('store', r) }); hook(sys?.party, 'withdraw', { after: (r) => menu('fetch', r) });
@@ -55,7 +63,7 @@ export function attachV2Fx(scene) {
     hook(scene.systems, 'makeShop', { after: (shop) => { for (const k of ['buy', 'sell']) hook(shop, k, { after: (r) => sfx(r?.ok ? 'coin' : 'error') }); hook(shop, 'maxBuy', { after: (r) => { if (r < 1) sfx('error'); } }); } }); // maxBuy is asked once, when you pick something to buy
     hook(ui, 'open', { before: () => ui.active, after: (r, [id], was) => { if (!was && !QUIET.has(id)) sfx('open'); } });
     hook(ui, '_closeRoot', { before: () => ui.root?.dataset.scr, after: (r, a, scr) => { scene.audio?.tension?.(0); if (scr && !QUIET.has(scr)) sfx('close'); } });
-    hook(ui.fx, 'healFx', { before: () => jingle('heal') });
+    hook(ui.fx, 'healFx', { before: () => { rested('machine'); jingle('heal'); } }); hookModal(ui, sfx);
     hook(ui.fx, 'evolveFx', { before: () => { evo.begin(); sfx('evolve_start'); }, after: (r, [o]) => { Promise.resolve(r).then((x) => { if (x && !x.skipped && !x.cancelled) { if (!evo.jingled) jingle('evolve_done'); if (o?.to) cry(o.to, { delay: 0.15 }); } }).catch(() => {}).then(() => evo.end()); } });
   };
   const ui = globalThis.kilumen?.ui; if (ui) withUi(ui); else globalThis.addEventListener?.('kilumen:ui-ready', () => withUi(globalThis.kilumen.ui), { once: true });
