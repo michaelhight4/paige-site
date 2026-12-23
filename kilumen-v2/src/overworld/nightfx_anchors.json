@@ -3334,14 +3334,19 @@
   ],
   "x_city_lamp": [
    {
-    "x": 16,
-    "y": 34,
+    "x": 32,
+    "y": 38,
     "kind": "street_lamp"
    },
    {
+    "x": 16,
+    "y": -36,
+    "kind": "lamp_head"
+   },
+   {
     "x": 48,
-    "y": 34,
-    "kind": "street_lamp"
+    "y": -36,
+    "kind": "lamp_head"
    }
   ],
   "x_city_spire_1_1": [

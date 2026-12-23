@@ -36,9 +36,9 @@ export const CLASSES = {
   darktrail: { day: M({ ...WATER, ...DARKG, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
   sand: { day: M({ ...WATER, ...GRASS, ...SAND }), base: hx('e8ce92'), k: 0.6, mix: true },
   mud: { day: M({ ...WATER, ...DARKG, ...MUD }), base: hx('6a442e'), k: 0.6, mix: true, mute: 0.45 },
-  ash: { day: M({ ...WATER, ...LITTER, ...ASH }), base: hx('6a442e'), k: 0.5, mute: 0.35 },
-  ashpath: { day: M({ ...WATER, ...LITTER, ...PATH, '462c22': '71595a', '2c2320': '624d52', '54444e': '735f64' }), base: hx('ccaa6e'), k: 0.55, mix: true },
-  snow: { day: M({ ...WATER, ...GRASS, ...SNOW }), base: hx('ecdec4'), k: 1, mix: true },
+  ash: { own: true, day: M({ ...WATER, ...LITTER, ...ASH }), base: hx('6a442e'), k: 0.5, mute: 0.35 },
+  ashpath: { own: true, day: M({ ...WATER, ...LITTER, ...PATH, '462c22': '71595a', '2c2320': '624d52', '54444e': '735f64' }), base: hx('ccaa6e'), k: 0.55, mix: true },
+  snow: { day: M({ ...WATER, ...GRASS, ...SNOW }), base: hx('f0f5fc'), k: 0.42, mix: true },
   cave: { day: M(CAVE), base: hx('5e5866'), k: 0.7 },
   tall: { day: M(TALL), base: hx('367634'), k: 0.75 },
 };

@@ -24,6 +24,7 @@ export const isTreeTile = (n = '') => n in BASE || TOPS.test(n) || PINE2.test(n)
 const FLAT = /(ledge|cliff|track|bridge|boardwalk|rail|reeds_water|_mat|^mat_|barrier|tall_|fern|^gate_|plate_|stairs|crystal_grass|thicket|dock|pool|crop|garden_patch|cave_entrance|net$|ar_cloud|lava)/;
 export const SUN = Object.freeze({ dx: 0.5, dy: 0.26, core: 0.2, rim: 0.12, ao: 0.3 }); // shadow offset per px of height, alphas
 
+const SKYLINE = /^aurelith_galleria_roof$/;
 const LIGHT = { day: '255,238,196', morning: '255,226,190', dawn: '255,214,190', evening: '255,188,130', dusk: '255,188,130', night: '150,186,240' };
 const windowsOf = (m, N) => { const out = []; for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (/^window_.*_t$/.test(N('decoration', x, y)) || /wall_upper_win/.test(N('ground', x, y))) out.push([x, y]); return out; };
 const floorBelow = (m, face, x, y) => { for (let k = y; k < Math.min(m.height, y + 4); k++) if (!face(x, k)) return k; return 0; };
@@ -48,21 +49,31 @@ export function placeTrees(map, byId) {
     const room = [-1, cols].every((d) => solid(x + d, y) && solid(x + d, y - 1)), deep = room && solid(x, y + 1) && solid(x, y - 1);
     const low = cols === 1 && front.has(x + ',' + y), side = front.has(x - 1 + ',' + y) || front.has(x + 1 + ',' + y); // something visible stands right behind: a shrub, and no wide crown beside it
     const big = !low && !(side && cols === 1) && (cols === 2 || (room && hash(x, y, 1) < (deep ? 0.6 : 0.4)));
+    if (kind === 'palm' && solid(x, y + 1) && hash(x, y, 11) < 0.72) kind = 'leaf'; // palms line the beach, round-leaved jungle fills in behind them
     out.push({ x, y, cols, kind, big, low, pick: pickOf(x, y),
       dx: deep && cols === 1 && !low && !side ? Math.round((hash(x, y, 3) - 0.5) * 14) : 0, dy: deep ? -Math.round(hash(x, y, 4) * 12) : 0, foot: (y + 1) * TILE });
   }
   if (hasBeyond(map.name)) for (let y = -MARGIN.y; y < map.height + MARGIN.y; y++) for (let x = -MARGIN.x; x < map.width + MARGIN.x; x++) { // the forest goes on past the edge
     if (map.inBounds(x, y)) { x = map.width - 1; continue; }
-    const n = decoBeyond(map, byId, x, y), snow = PINE2.test(n), kind = regionKind(map.name, BASE[n]) || (snow || TOPS.test(n) ? 'snow' : ''); if (!kind || kind === 'snow' && hash(x, y, 8) < 0.45) continue;
+    const n = decoBeyond(map, byId, x, y), snow = PINE2.test(n); let kind = regionKind(map.name, BASE[n]) || (snow || TOPS.test(n) ? 'snow' : ''); if (!kind || kind === 'snow' && hash(x, y, 8) < 0.45) continue;
     const same = [-1, 1].every((d) => { const q = decoBeyond(map, byId, x + d, y); return q in BASE || PINE2.test(q); }), big = same && kind !== 'snow' && hash(x, y, 1) < 0.6;
+    if (kind === 'palm' && hash(x, y, 11) < 0.72) kind = 'leaf';
     out.push({ x, y, cols: 1, kind, big, out: true, pick: pickOf(x, y), dx: same ? Math.round((hash(x, y, 3) - 0.5) * 14) : 0, dy: same ? -Math.round(hash(x, y, 4) * 12) : 0, foot: (y + 1) * TILE });
   }
   return out;
 }
 
 /** Plain floor of a room that has a carpet patch in it (0 = the whole room is carpeted). */
-const carpetFloor = (m, id) => { if (m._v2floor === undefined) { const n = new Map(); for (let y = 3; y < m.height; y++) for (let x = 0; x < m.width; x++) { const i = m.tile('ground', x, y); n.set(i, (n.get(i) || 0) + 1); } const c = n.get(id) || 0; n.delete(id); const top = [...n].sort((a, b) => b[1] - a[1])[0]; m._v2floor = top && top[1] > c * 0.8 ? top[0] : 0; } return m._v2floor; };
+const carpetFloor = (m, id) => { const seen = (m._v2floor ||= new Map()); if (!seen.has(id)) { const n = new Map(); for (let y = 3; y < m.height; y++) for (let x = 0; x < m.width; x++) { const i = m.tile('ground', x, y); n.set(i, (n.get(i) || 0) + 1); } const c = n.get(id) || 0; n.delete(id); const top = [...n].sort((a, b) => b[1] - a[1])[0]; seen.set(id, top && top[1] > c * 0.8 ? top[0] : 0); } return seen.get(id); };
 const HEDGE = /^bush$/, SEE_THROUGH = /^(i_)?(hold)?plate_|^(i_)?gate_|^crystal_barrier_|^door_mat|^ha_.*gate_(open|closed)$|^x_city_stadium_/, WALLISH = /wall/, partOf = (n) => { const m = /^(.*)_(\d+)_(\d+)$/.exec(n || ''); return m ? m[1] : n; };
+/** Stones in a long row and fences that run away from the viewer get a joined picture (pure): sprite name or ''. */
+export function joinedName(m, byId, n, x, y) {
+  const at = (a, b) => (m.inBounds(a, b) ? byId.get(m.tile('decoration', a, b))?.name || '' : '');
+  if (n === 'fence_h' || n === 'x_city_rail_fence') { const v = at(x, y - 1) === n || at(x, y + 1) === n; return v && at(x - 1, y) !== n && at(x + 1, y) !== n ? n + '~side' : ''; }
+  if (!/^(rock|x_frozen_rock|cave_rock)$/.test(n)) return ''; let a = x, b = x; while (at(a - 1, y) === n) a--; while (at(b + 1, y) === n) b++; if (b - a < 3) return '';
+  const gate = (q) => /^(i_)?(crystal_|gate_)/.test(at(q, y)) || !m.inBounds(q, y) || /pine|tree/.test(at(q, y)), l = x > a || gate(x - 1), r = x < b || gate(x + 1), snow = n === 'x_frozen_rock' || /snow|ice/.test(byId.get(m.tile('ground', x, y))?.name || '');
+  return `rockrow${snow ? '_snow' : n === 'cave_rock' ? '_cave' : ''}_${l && r ? 'm' : r ? 'l' : l ? 'r' : 'o'}${((x % 4) + 4) % 4}`;
+}
 /** Where one piece of furniture stands (pure): sprite name, left edge and base line in native px. */
 export function placeFurniture(o, furn, isWall, style = '') {
   let name = o.name; const f = furn[name], low = furn[name + '~low'];
@@ -111,14 +122,14 @@ export class Stage {
     const all = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name)), multi = all.filter((o) => !this.furnName(o.t) && !this.terrain(o.t)), wall = (x, y) => WALLISH.test(byId.get(m.tile('ground', x, y))?.name || '');
     const pieces = all.filter((o) => this.furnName(o.t) && !this.furn[this.furnName(o.t)].flat);
     if (this.furn) {
-      for (const layer of ['decoration', 'overlay']) for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const t = byId.get(m.tile(layer, x, y)); if (t && this.furn[t.name] && partOf(t.name) === t.name) pieces.push({ name: t.name, x, y, w: 1, h: 1, t, cells: [] }); }
+      for (const layer of ['decoration', 'overlay']) for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const t = byId.get(m.tile(layer, x, y)); if (t && this.furn[t.name] && partOf(t.name) === t.name) pieces.push({ name: (layer === 'decoration' && joinedName(m, byId, t.name, x, y)) || t.name, x, y, w: 1, h: 1, t, cells: [] }); }
       for (let i = pieces.length - 1; i >= 0; i--) if (HEDGE.test(pieces[i].t?.name) && isTreeTile(byId.get(m.tile('decoration', pieces[i].x, pieces[i].y + 1))?.name)) pieces.splice(i, 1); // swallowed by the crown in front
       const done = new Set(); // rugs of any size: one connected patch of the same rug = one rug
       for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const of = (a, b) => { const t = byId.get(m.tile('decoration', a, b)), n = this.furnName(t); return n && this.furn[n].flat && partOf(t.name) !== t.name ? n : ''; }, n = of(x, y); if (!n || done.has(x + ',' + y)) continue;
         let w = 1, h = 1; while (of(x + w, y) === n && !done.has(x + w + ',' + y)) w++; while (of(x, y + h) === n && !done.has(x + ',' + (y + h))) h++;
         for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add(x + a + ',' + (y + b)); pieces.push({ name: n, x, y, w, h, cells: [], rug: true }); }
       const rug = new Map(); for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const n = byId.get(m.tile('ground', x, y))?.name; if (n?.startsWith('kit_rug_worn_purple')) { const k = /_(\d)_(\d)$/.exec(n); rug.set((x - +k[2]) + ',' + (y - +k[1]), { name: 'kit_rug_worn_purple', x: x - +k[2], y: y - +k[1], w: 3, h: 3, cells: [], rug: true }); } }
-      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const id = m.tile('ground', x, y), is = (a, b) => m.inBounds(a, b) && byId.get(m.tile('ground', a, b))?.name?.match(/^(floor_carpet|rug)$/) && !done.has('c' + a + ',' + b); if (!is(x, y) || !carpetFloor(m, id)) continue; // V1's flat carpet squares: one woven rug
+      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const id = m.tile('ground', x, y), is = (a, b) => m.inBounds(a, b) && m.tile('ground', a, b) === id && byId.get(id)?.name?.match(/^(floor_carpet|rug)$/) && !done.has('c' + a + ',' + b); if (!is(x, y) || !carpetFloor(m, id)) continue; // V1's flat carpet squares: one woven rug
         let w = 1, h = 1; while (is(x + w, y)) w++; while (is(x, y + h)) h++; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add('c' + (x + a) + ',' + (y + b)); pieces.push({ name: 'i_rug_violet', x, y, w, h, cells: [], rug: true }); }
       pieces.push(...rug.values());
     }
@@ -215,6 +226,18 @@ export class Stage {
     for (const o of this.scene(v).multi) { if (o.t.category !== 'building' || o.w < 3 || o.h < 3) continue; const x = o.x * TILE - v.cam.x, y = o.y * TILE - v.cam.y; if (x > W || y > H || x + o.w * TILE < 0 || y + o.h * TILE < 0) continue; ctx.drawImage(o._lit ||= this._facade(v, o), x, y); }
   }
 
+  /** The city far below a roof terrace, and the edge of the building it stands on. false = not such a map. */
+  drawSkyline(ctx, v, x0, y0, x1, y1) {
+    const m = v.map; if (!SKYLINE.test(m.name) || !this.skins?.roofs_00) return false;
+    const img = v.grade && !v.grade.identity ? gradeImage(this.simg, v.grade, 'map') : this.simg, z = v.zoom, D = TILE * z, R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect((x - v.cam.x) * z, (y - v.cam.y) * z, w * z, h * z); }, W = m.width * TILE, H = m.height * TILE, q = (n) => ((n % 4) + 4) % 4;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!m.inBounds(x, y)) { const s = this.skins[`roofs_${q(x)}${q(y)}`]; ctx.drawImage(img, s[0], s[1], TILE, TILE, (x * TILE - v.cam.x) * z, (y * TILE - v.cam.y) * z, D, D); }
+    const lit = lampLevel(v.minute ?? 0); if (lit) for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (!m.inBounds(x, y)) for (let i = 0; i < 5; i++) if (hash(x, y, 200 + i) < 0.7) { const a = x * TILE + Math.floor(hash(x, y, 210 + i) * 14) * 4 + 4, b = y * TILE + Math.floor(hash(x, y, 220 + i) * 14) * 4 + 4; R(a - 3, b - 3, 10, 10, `rgba(255,190,96,${0.16 * lit})`); R(a, b, 4, 4, `rgba(255,214,130,${0.85 * lit})`); } // lit windows and street lamps down there
+    for (let i = 0; i < 4; i++) R(W + 8, 24 + i * 8, 12 + (3 - i) * 14, H + 40 - i * 8, 'rgba(18,24,52,0.13)'); // the tower's own shade on the streets
+    R(-8, -8, W + 16, 8, this.hex(v, '#d8cdb8')); R(-8, -8, 8, H + 16, this.hex(v, '#d8cdb8')); R(W, -8, 8, H + 16, this.hex(v, '#a89c98')); R(-8, H, W + 16, 8, this.hex(v, '#efe2c6')); // coping
+    R(-8, H + 8, W + 16, 74, this.hex(v, '#8f8794')); R(-8, H + 8, W + 16, 6, this.hex(v, '#5a5470')); for (let x = 12; x < W - 20; x += 32) { R(x, H + 26, 20, 38, this.hex(v, '#565676')); R(x + 2, H + 28, 16, 34, this.hex(v, '#7a9cb8')); R(x + 2, H + 28, 5, 34, this.hex(v, '#9cbccc')); } R(-8, H + 78, W + 16, 4, this.hex(v, '#5a5470'));
+    return true;
+  }
+
   sheet(v) { return v.grade && !v.grade.identity ? gradeImage(this.trees, v.grade, 'map') : this.trees; }
 
   drawTree(ctx, v, b, cam, img) {
@@ -303,7 +326,9 @@ export class Stage {
   _scatter(v) {
     const m = v.map, byId = v.tileset.byId, list = [];
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) {
-      const n = byId.get(m.tile('ground', x, y))?.name || ''; if (!/^grass(_\d+|_dark_\d+)?$/.test(n) || m.tile('decoration', x, y) || m.code(x, y) !== 0) continue;
+      const n = byId.get(m.tile('ground', x, y))?.name || ''; const dry = /^sand_\d$/.test(n) ? 10 : /^mud_\d$/.test(n) && regionKind(m.name, 'leaf') === 'ember' ? 20 : /^cave_\d$/.test(n) ? 30 : 0; // shells, fallen leaves, pebbles
+      if (dry && !m.tile('decoration', x, y) && m.code(x, y) === 0) { for (let i = 0; i < 2; i++) if (hash(x, y, 80 + i) < 0.09 + 0.16 * Math.max(0, grove(x / 3 + 70, y / 2.4 + 31) - 0.4)) list.push({ x: x * TILE + 8 + Math.floor(hash(x, y, 90 + i) * 46), y: y * TILE + 14 + Math.floor(hash(x, y, 100 + i) * 44), k: dry + Math.floor(hash(x, y, 110 + i) * 4) }); continue; }
+      if (!/^grass(_\d+|_dark_\d+)?$/.test(n) || m.tile('decoration', x, y) || m.code(x, y) !== 0) continue;
       const g = grove(x / 3.2 + 40, y / 2.6 + 9), dark = n.includes('dark'); if (g < 0.34) continue;
       for (let i = 0; i < 3; i++) { const h = hash(x, y, 20 + i); if (h < (g - 0.3) * 1.5) list.push({ x: x * TILE + 6 + Math.floor(hash(x, y, 30 + i) * 50), y: y * TILE + 12 + Math.floor(hash(x, y, 40 + i) * 46), k: g > 0.62 && hash(x, y, 50 + i) < 0.3 ? 2 + Math.floor(hash(x, y, 60 + i) * 3) : hash(x, y, 70 + i) < 0.75 ? 0 : 1, dark }); }
     }
@@ -314,7 +339,13 @@ export class Stage {
     const e = this.scene(v); e.scatter ||= this._scatter(v); const X = v.cam.x, Y = v.cam.y, W = ctx.canvas.width, H = ctx.canvas.height, R = (x, y, w, h, c) => { ctx.fillStyle = this.hex(v, c); ctx.fillRect(x, y, w, h); };
     for (const s of e.scatter) { const x = s.x - X, y = s.y - Y; if (x < -12 || y < -12 || x > W + 12 || y > H + 12) continue;
       const lo = s.dark ? '#3a6c48' : '#4c8446', hi = s.dark ? '#7ab466' : '#a8d070';
-      if (s.k === 0) { R(x - 5, y - 4, 2, 5, lo); R(x - 3, y - 7, 2, 8, hi); R(x, y - 9, 2, 10, lo); R(x + 1, y - 9, 1, 6, hi); R(x + 3, y - 6, 2, 7, hi); R(x + 5, y - 3, 2, 4, lo); } // tuft
+      if (s.k >= 10) { const q = s.k % 10, p = Math.floor(s.k / 10);
+        if (p === 1 && q === 0) { R(x - 4, y, 9, 2, '#b79a70'); R(x - 4, y - 4, 8, 4, '#f0dfc4'); R(x - 2, y - 6, 4, 2, '#f6ead6'); R(x - 2, y - 4, 1, 4, '#d3a890'); R(x + 1, y - 4, 1, 4, '#d3a890'); } // shell
+        else if (p === 1 && q === 1) { R(x - 6, y - 2, 13, 3, '#c98a62'); R(x - 1, y - 7, 3, 6, '#c98a62'); R(x - 3, y, 7, 3, '#c98a62'); R(x - 5, y + 2, 3, 3, '#a86a50'); R(x + 3, y + 2, 3, 3, '#a86a50'); R(x - 5, y - 2, 6, 1, '#ecc094'); R(x - 1, y - 7, 1, 7, '#ecc094'); R(x - 1, y - 1, 2, 2, '#ecc094'); } // starfish
+        else if (p === 1 && q === 2) { R(x - 9, y + 1, 19, 2, '#b79a70'); R(x - 9, y - 2, 18, 3, '#a98a6c'); R(x - 8, y - 3, 14, 2, '#cdb292'); R(x + 3, y - 6, 2, 4, '#a98a6c'); } // driftwood
+        else if (p === 2 && q < 3) { const c = ['#c86e40', '#d8a050', '#a64c3c'][q]; R(x - 3, y - 1, 7, 2, '#5a4048'); R(x - 3, y - 3, 6, 2, c); R(x - 1, y - 4, 3, 1, c); R(x + 6, y - 6, 4, 2, c); } // leaves
+        else { const [lo, md, hi] = p === 1 ? ['#a58a66', '#c4ab86', '#e6d4a8'] : p === 2 ? ['#54454c', '#8a7470', '#a8928a'] : ['#443c54', '#7b7488', '#a29aa8']; R(x - 4, y, 9, 2, lo); R(x - 4, y - 3, 7, 3, md); R(x - 3, y - 4, 4, 2, hi); if (q & 1) { R(x + 5, y + 2, 5, 1, lo); R(x + 5, y, 4, 2, md); R(x + 5, y, 2, 1, hi); } } // pebbles
+      } else if (s.k === 0) { R(x - 5, y - 4, 2, 5, lo); R(x - 3, y - 7, 2, 8, hi); R(x, y - 9, 2, 10, lo); R(x + 1, y - 9, 1, 6, hi); R(x + 3, y - 6, 2, 7, hi); R(x + 5, y - 3, 2, 4, lo); } // tuft
       else if (s.k === 1) { R(x - 5, y - 2, 4, 3, lo); R(x - 1, y - 5, 4, 3, hi); R(x + 2, y - 1, 4, 3, lo); R(x - 5, y - 2, 2, 1, hi); R(x + 2, y - 1, 2, 1, hi); } // clover
       else { const c = ['#f3ead2', '#f0cf6a', '#c9aee8'][s.k - 2]; R(x, y - 3, 1, 5, lo); R(x - 2, y - 6, 5, 3, c); R(x - 1, y - 7, 3, 5, c); R(x, y - 5, 1, 1, '#d99a48'); } // bloom
     }

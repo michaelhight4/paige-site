@@ -230,6 +230,29 @@ def pier():  # quay and jetty: calm cross boards; towards open water a lit rim, 
             if k & 2: put(42, 64, 63, 64, w[0])
         P[f'pier_edge_{k}'] = q; b = q.copy(); b[(q[..., :3] == hx('1d2f5c')).all(-1)] = [*hx('1b2d30'), 255]; P[f'pier_edge_bog_{k}'] = b  # murky shade below a boardwalk in the bog
     return P
+def roofs():  # the city far below a roof terrace: streets with a few lights, hazy blocks with a lit edge; quiet and cool so the terrace stands high
+    P = {}; r = np.random.default_rng(404); im = np.zeros((256, 256, 3)); im[:] = hx('6d7793'); m = lambda a, b, t: a + (b - a) * t; haze = hx('8f9dbb')
+    for a in (0, 128): im[a:a + 14] = hx('5d6684'); im[:, a:a + 14] = hx('5d6684')
+    for a in range(4, 256, 16):
+        for b in (0, 128): im[b + 6:b + 8, a:a + 7] = hx('8b91a8'); im[a:a + 7, b + 6:b + 8] = hx('8b91a8')
+    for by in (0, 1):
+        for bx in (0, 1):
+            y = by * 128 + 20
+            for h in (44, 50):
+                x = bx * 128 + 20
+                while x < bx * 128 + 116:
+                    w = min(int(r.integers(26, 46)), bx * 128 + 122 - x); w = w if w > 14 else 0
+                    if not w: break
+                    if r.random() < .16: c = hx('668a78'); im[y:y + h - 6, x:x + w - 5] = m(c, haze, .3); [im.__setitem__((slice(q, q + 4), slice(p, p + 5)), m(hx('7fa588'), haze, .3)) for q, p in zip(r.integers(y, y + h - 12, 9), r.integers(x, x + w - 11, 9))]
+                    else:
+                        c = m(hx(['9a7a72', '7f8aa6', 'a59a94', '6f8f94', '8a7a9c', 'b0a08c'][r.integers(6)]), haze, .42); b, a = y + h - 6, x + w - 5
+                        im[y + 5:b + 5, x + 5:a + 5] = hx('525a78'); im[b - 9:b, x:a] = c * .74; im[y:b - 9, x:a] = c; im[y:y + 2, x:a] = m(c, hx('fff0d0'), .4); im[y:b - 9, x:x + 2] = m(c, hx('fff0d0'), .3); im[b - 11:b - 9, x:a] = c * .84
+                        for q in range(x + 4, a - 4, 7): im[b - 6:b - 3, q:q + 3] = hx('d8c690') if r.random() < .3 else hx('56607e')
+                        im[y + 7:y + 14, x + 6:x + 14] = c * .8; im[y + 6:y + 8, x + 6:x + 14] = m(c, hx('fff0d0'), .3)
+                    x += w
+                y += h
+    for g in range(16): x, y = g % 4 * 64, g // 4 * 64; P[f'roofs_{g % 4}{g // 4}'] = np.dstack([im[y:y + 64, x:x + 64], np.full((64, 64), 255.)])
+    return P
 def weed():  # duckweed rafts for the bog, each inside its own square
     P = {}; r = np.random.default_rng(31)
     for i in range(4):
@@ -243,7 +266,7 @@ def weed():  # duckweed rafts for the bog, each inside its own square
 def main():
     P = {}
     with ProcessPoolExecutor(5) as ex:
-        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice, pier, weed)] + [ex.submit(hall, k) for k in HALLS]
+        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice, pier, weed, roofs)] + [ex.submit(hall, k) for k in HALLS]
         for f in jobs: P.update(f.result())
     js, uniq, W = {}, {}, 1024; items = []
     for n, im in P.items():

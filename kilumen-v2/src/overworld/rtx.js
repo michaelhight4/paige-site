@@ -134,7 +134,8 @@ void main(){
     float ty = floor(w.y/T); float edge = -1.;
     for (int k=1;k<=4;k++){ if (mask(vec2(w.x, (ty-float(k))*T+1.)).g < .5){ edge = (ty-float(k)+1.)*T; break; } }
     if (edge > 0.) { float d = w.y-edge; vec2 r = vec2(w.x + sin(w.y*.21+uTime*2.4)*1.2, edge-d);
-      vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .22*(1.-smoothstep(0., 1.4*T, d));
+      vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .2*(1.-smoothstep(0., 1.4*T, d)), lx = fract(w.x/T)*T; // the picture fades towards the corner of an island instead of ending in a box
+      if (mask(vec2(w.x-T, edge-T+1.)).g > .5) f *= smoothstep(0., 40., lx); if (mask(vec2(w.x+T, edge-T+1.)).g > .5) f *= smoothstep(0., 40., T-lx);
       col = mix(col, rc*vec3(.78,.9,1.05), f); }
     if (uOutdoor > .5) { vec2 q = floor(w/2.)*2.; vec2 c = floor(q/T)*T; vec2 f = q-c; // 2 px grid: stays pixel art
       float sea = .3+.7*smoothstep(.02,.12,base.b-base.g); // a murky bog mirrors little sky

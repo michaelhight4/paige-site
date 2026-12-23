@@ -141,6 +141,7 @@ export class Renderer {
     const vx0 = Math.floor(cam.x / TILE), vy0 = Math.floor(cam.y / TILE);
     const vx1 = Math.floor((cam.x + W / z - 1) / TILE), vy1 = Math.floor((cam.y + H / z - 1) / TILE);
     if (vx0 >= 0 && vy0 >= 0 && vx1 < m.width && vy1 < m.height) return;
+    if (v.stage?.ready && v.stage.drawSkyline?.(this.ctx, v, vx0, vy0, vx1, vy1)) return; // V2: a roof terrace looks down on the city
     if (v.stage?.ready && hasBeyond(m.name)) { for (let y = vy0; y <= vy1; y++) for (let x = vx0; x <= vx1; x++) if (!m.inBounds(x, y)) { const id = groundBeyond(m, v.tileset.byId, x, y); if (id === m._v2cloud && x >= -2 && y >= -2 && x <= m.width + 1 && y <= m.height + 1) this.tile(v, m.tile('ground', Math.max(0, Math.min(m.width - 1, x)), Math.max(0, Math.min(m.height - 1, y))), x, y, undefined, true); this.tile(v, id, x, y, undefined, true); } return; } // the cloud bank has a ragged rim: snow shows through it
     // V2: same light as the map, trees follow in the stage
     const cl = (n, hi) => Math.max(0, Math.min(hi - 1, n));
