@@ -14,6 +14,33 @@ Music: approved recordings stay the lead; synced pad / percussion stems sit unde
 
 **Not checked:** nobody has listened to the sound yet. It is verified by measurement (loudness, peaks, loop length, clicks) and by which cues fire, not by ear. The badge jingle was triggered directly, not by beating a Master. Bike, rail and fishing sounds are wired but were not played live.
 
+## QA + polish pass (Dec 23, 2026, second session)
+
+**Correction to the entry above:** it read as if the whole cue list was in the game. It was not: `pickup`, `coin`, `tab`, `door_shop` were in the bank but never played, `stairs` was almost never heard, `error` only played in battle, and the trainer "spotted" moment asked for a cue that did not exist. All are wired now, and a test fails if a cue is missing or unused.
+
+**Fixed**
+- 26 rooms were treated as outdoors (3 town shops, the 9 Aurelith arena maps, lighthouse and lab floors and others): birds, wind, leaves and fireflies indoors. Rooms are now recognised from their floor / wall tiles (`placeOf` in `scape.js`), not only from the map name.
+- Snowfields without "snow" in the name (Cloudway, Cloudline, Cairnfold, First Lab grounds) get snow, not petals.
+- Caves other than Greystone played town / trail music; they now play the cave song.
+- Landing in water never drew its ring (the code sat behind a comment).
+- Staircases and cave mouths played a door creak.
+**Added:** hall song "trial" (original, A minor, 100 BPM, -17.8 LUFS) for Masters' halls, arena and stadium; trainer-spotted sting; shop door chime; coin / refusal sounds in shops; menu tab sound; found-item and prize sounds.
+**Visual polish:** one-pixel keyline on battle particles; an impact core for dark, devil, mystic, spirit and rain (they were almost empty on the frame the hit-stop holds); fuller grass hit; damage numbers sit above the head; fireflies glow yellow-green.
+
+**Checks:** 919 tests, 894 pass, 25 fail: the same 25 as before this lane, from this PC (python3 and the `ngraph.graph` package missing, tests that build Windows paths wrongly) plus `visitor_pc` and other checks not looked into. New live check `node tools/v2_audio_fx/live_check.mjs` (real game): bike, rail ride, fishing cast, trainer spotting, shop, stairs, cave mouth, hall, snowfield all pass, no console errors. Loudness: every track -16.2 to -17.9 LUFS, spread 1.7 LU. 144 fps at 1280x800 and 1920x1080. New evidence: `shots/v2_audio_fx/elements_sheet.png` (all 24 elements, `node tools/v2_audio_fx/sheet.mjs`).
+
+**Still not checked:** nobody has listened to any of it. The badge jingle was again triggered directly, not by beating a Master. The water-landing ring was triggered by calling the landing code on a water cell. A full fish catch was not played (only the cast). Not captured at 1280x720 or 2560x1440. No 10-minute keyboard / gamepad playtest.
+
+- [BOT-DECIDED] How to tell rooms from outdoors? - longer name list / the map's no-bike flag / ground tiles - tiles: Gullhaven is outdoors with no bike, while rooms are 84-100% floor + wall tiles and everything else is under 10%.
+- [BOT-DECIDED] Hall music - keep the shop tune / battle loop / new song - new song in the battle key at the town tempo (vault: halls tense).
+- [BOT-DECIDED] Cinder towns use mud tiles - squelch / dry steps - dry path steps.
+- [BOT-DECIDED] Dark elements' outline - dark / light - light, or they vanish on dark creatures.
+- [BOT-DECIDED] Where to add the new sounds - in each screen's file / in `src/fx/v2_fx.js` - the hook file, to avoid merge conflicts; one guarded line in `overworld.js` startWarp picks door / stairs / cave.
+
+**For other lanes**
+- Lane 3 (gameplay, also in V1): a trainer only spots you if you stop on a watched square; holding a direction walks straight past (`src/overnight/sight.js` tick returns while moving). Not changed.
+- Lane 1: `src/overworld/clock.js` INDOOR_OR_CAVE misses the same 26 rooms, so they likely get night colouring indoors. `placeOf(map).indoor` can be reused.
+
 ## Decisions
 
 - [BOT-DECIDED] How to upgrade the approved music? - rewrite the tunes / re-record / keep the recordings and add synced stems - kept the recordings as lead + stems (identity, keys and tempos cannot drift).
