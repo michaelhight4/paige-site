@@ -1,0 +1,933 @@
+{
+ "_note": "Pass 2 cave pockets: DRAFT placeholder lines (Coder). Text Bot / Story Bot own the final text; filled in only where overworld_lines.json has no entry.",
+ "maps": {
+  "r9_switchbacks": {
+   "r9_swp_hermit": {
+    "pages": [
+     "DRAFT: Nobody finds this ledge by walking. You came through the crack, huh?"
+    ],
+    "battle_lost": [
+     "DRAFT: Fine, fine. The rock keeps my secrets better than I do."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge to the south. It only goes one way."
+    ],
+    "trainer_class": "Hermit",
+    "name": "Odda",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_swp_egg_cairn": {
+    "pages": [
+     "DRAFT: A tiny cairn. Someone stacked 3 pebbles and carved a smiling face on the top one."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_swp_icecutter": {
+    "pages": [
+     "DRAFT: This seam is mine. I cut ice blocks for the camp."
+    ],
+    "battle_lost": [
+     "DRAFT: You hit harder than the frost does."
+    ],
+    "after": [
+     "DRAFT: There is a slide down by the far wall. Mind the drop."
+    ],
+    "trainer_class": "Ice Cutter",
+    "name": "Bran",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_swp_egg_snowman": {
+    "pages": [
+     "DRAFT: A snow figure in a climbing helmet. Its sign says: STILL WAITING FOR A ROPE."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_swp_echo": {
+    "pages": [
+     "DRAFT: Shout in here and the mountain shouts back. Want to hear it?"
+    ],
+    "battle_lost": [
+     "DRAFT: Even the echo went quiet."
+    ],
+    "after": [
+     "DRAFT: The ledge west drops you by the lower trail."
+    ],
+    "trainer_class": "Mountaineer",
+    "name": "Sefa",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_swp_egg_names": {
+    "pages": [
+     "DRAFT: Old names cut in the rock, a whole rope team. The newest one only says: WAS HERE FIRST."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_swp_warden": {
+    "pages": [
+     "DRAFT: You found the warden hut. Most climbers walk right past it."
+    ],
+    "battle_lost": [
+     "DRAFT: You climb like you fight. Fast."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you onto the south trail."
+    ],
+    "trainer_class": "Trail Warden",
+    "name": "Ilse",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_swp_egg_log": {
+    "pages": [
+     "DRAFT: The trail log. Last entry: Day 40. The view is still great. Snacks are not."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "r9_switchbacks_cave_w": {
+   "area_name": {
+    "pages": [
+     "Switchback Crevice"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "r9_switchbacks_cave_ne": {
+   "area_name": {
+    "pages": [
+     "Frost Seam"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "r9_switchbacks_cave_e": {
+   "area_name": {
+    "pages": [
+     "Echo Hollow"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "r9_switchbacks_cave_sw": {
+   "area_name": {
+    "pages": [
+     "Low Draught"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "r9_icefall": {
+   "r9_ifp_rimer": {
+    "pages": [
+     "DRAFT: The falls freeze from the top down. Up here is where it starts."
+    ],
+    "battle_lost": [
+     "DRAFT: The ice cracked first. Then me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge. The shelf below takes you back."
+    ],
+    "trainer_class": "Ice Cutter",
+    "name": "Maren",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_ifp_egg_sculpture": {
+    "pages": [
+     "DRAFT: A tiny Kilu carved in ice. Someone gave it a scarf made of real wool."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "r9_icefall_cave_n": {
+   "area_name": {
+    "pages": [
+     "Rime Gallery"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "fin_summit_camp": {
+   "r9_fscp_lookout": {
+    "pages": [
+     "DRAFT: You came up through the falls? Then you earned the view."
+    ],
+    "battle_lost": [
+     "DRAFT: Fair. The view is yours too now."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you right into camp."
+    ],
+    "trainer_class": "Mountaineer",
+    "name": "Kesia",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_fscp_egg_flag": {
+    "pages": [
+     "DRAFT: A tiny flag in the ice. It says: FIRST UP. Under it, smaller: SECOND UP."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_fscp_keeper": {
+    "pages": [
+     "DRAFT: The spire has a cellar. Nobody asks what is in it. You did."
+    ],
+    "battle_lost": [
+     "DRAFT: All right. It is mostly rocks. And me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge. The camp is right there."
+    ],
+    "trainer_class": "Hermit",
+    "name": "Aldo",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_fscp_egg_boots": {
+    "pages": [
+     "DRAFT: A row of tiny boots, smallest to biggest. The last pair is missing. Someone is still out there climbing."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "fin_summit_camp_cave": {
+   "area_name": {
+    "pages": [
+     "Spire Cellar"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "r9_old_riverbed": {
+   "r9_rbp_dowser": {
+    "pages": [
+     "DRAFT: The river left. The spring stayed. So did I."
+    ],
+    "battle_lost": [
+     "DRAFT: You found the water and the fight. Lucky day."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you by the nook."
+    ],
+    "trainer_class": "Dowser",
+    "name": "Wren",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rbp_egg_cup": {
+    "pages": [
+     "DRAFT: A tin cup on a nail. Scratched on it: BACK SOON. The dust says otherwise."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "r9_old_riverbed_cave": {
+   "area_name": {
+    "pages": [
+     "Dry Spring"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "r9_cairnfold": {
+   "r9_cfp_herder": {
+    "pages": [
+     "DRAFT: The herd naps up here. Keep it down. Or fight me loudly."
+    ],
+    "battle_lost": [
+     "DRAFT: Loud and good. The herd did not even wake."
+    ],
+    "after": [
+     "DRAFT: Hop off the ledge into the yard."
+    ],
+    "trainer_class": "Herder",
+    "name": "Bram",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_cfp_egg_bell": {
+    "pages": [
+     "DRAFT: A cowbell with no clapper. Someone wanted the herd to be quiet. It worked."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_cfp_ringer": {
+    "pages": [
+     "DRAFT: You hear that? No? Good. I tuned it out."
+    ],
+    "battle_lost": [
+     "DRAFT: All right, that rang true."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you in the grass."
+    ],
+    "trainer_class": "Bell Ringer",
+    "name": "Ottla",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_cfp_egg_rope": {
+    "pages": [
+     "DRAFT: A frayed rope goes up into the dark. You tug it. Far away, something goes bong."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_cfp_digger": {
+    "pages": [
+     "DRAFT: This crack runs all the way down to the old river. I dug it. Mostly."
+    ],
+    "battle_lost": [
+     "DRAFT: Fair. You dig a good fight."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge to the lane."
+    ],
+    "trainer_class": "Digger",
+    "name": "Pell",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_cfp_egg_spoons": {
+    "pages": [
+     "DRAFT: A pile of bent spoons. Every one of them tried. Every one of them lost to the rock."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "r9_cairnfold_cave_w": {
+   "area_name": {
+    "pages": [
+     "Hayloft Cave"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "r9_cairnfold_cave_e": {
+   "area_name": {
+    "pages": [
+     "Bell Cave"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "cindervale": {
+   "r9_cvp_watcher": {
+    "pages": [
+     "DRAFT: From up here I see the whole town. And now you."
+    ],
+    "battle_lost": [
+     "DRAFT: You climbed through ash for that? Respect."
+    ],
+    "after": [
+     "DRAFT: The ledge drops right into town."
+    ],
+    "trainer_class": "Ash Watcher",
+    "name": "Runa",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_cvp_egg_bell": {
+    "pages": [
+     "DRAFT: A soot-black bell in the wall. Ring it and the whole town looks up. Better not."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "cindervale_caldera": {
+   "r9_ccp_stoker": {
+    "pages": [
+     "DRAFT: The vent keeps my forge warm. You keep me busy. Fair trade?"
+    ],
+    "battle_lost": [
+     "DRAFT: Hot work. You out-heated me."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge. Mind the ash."
+    ],
+    "trainer_class": "Smelter",
+    "name": "Brann",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_ccp_egg_kettle": {
+    "pages": [
+     "DRAFT: A kettle sits on a hot rock. It has been boiling for years. Nobody knows who left it."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "cindervale_caldera_cave": {
+   "area_name": {
+    "pages": [
+     "Ash Vent"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "lanternport": {
+   "r9_lpp_signaller": {
+    "pages": [
+     "DRAFT: I flash the boats home from up here. You came the long way."
+    ],
+    "battle_lost": [
+     "DRAFT: Signal received. You win."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge into town."
+    ],
+    "trainer_class": "Signaller",
+    "name": "Marit",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_lpp_egg_mirror": {
+    "pages": [
+     "DRAFT: A cracked signal mirror. It still flashes: HI. It only knows one word."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "lanternport_grotto": {
+   "r9_lgp_lampwright": {
+    "pages": [
+     "DRAFT: Every lamp in the harbour was lit from this loft. Want to see how bright?"
+    ],
+    "battle_lost": [
+     "DRAFT: Bright enough. You win."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the pools."
+    ],
+    "trainer_class": "Lampwright",
+    "name": "Oona",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_lgp_egg_wicks": {
+    "pages": [
+     "DRAFT: A jar of spare wicks, all labelled by year. One label just says: OOPS."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "lanternport_grotto_cave": {
+   "area_name": {
+    "pages": [
+     "Lamp Loft"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_aurelith_saltmere": {
+   "r9_rasp_saltpan": {
+    "pages": [
+     "DRAFT: I rake salt up here where the wind cannot steal it. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: You raked me clean."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you back on the road."
+    ],
+    "trainer_class": "Salt Raker",
+    "name": "Dagny",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rasp_egg_heap": {
+    "pages": [
+     "DRAFT: A salt castle. Tiny salt flags. A sign: DO NOT LICK."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rasp_gullkeeper": {
+    "pages": [
+     "DRAFT: The gulls nest in this notch. They let me stay. Will you?"
+    ],
+    "battle_lost": [
+     "DRAFT: The gulls approve of you."
+    ],
+    "after": [
+     "DRAFT: Ledge down, and mind the feathers."
+    ],
+    "trainer_class": "Bird Keeper",
+    "name": "Tarn",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rasp_egg_feathers": {
+    "pages": [
+     "DRAFT: A nest of odd feathers. One is blue, one is gold, one is a pencil."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rasp_tidecaller": {
+    "pages": [
+     "DRAFT: From up here I call the tides in. You just walked in."
+    ],
+    "battle_lost": [
+     "DRAFT: The tide turns your way."
+    ],
+    "after": [
+     "DRAFT: Drop down to the north field."
+    ],
+    "trainer_class": "Tide Caller",
+    "name": "Ottilie",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rasp_egg_shell": {
+    "pages": [
+     "DRAFT: A huge spiral shell. Hold it to your ear: it hums the Saltmere song, off-key."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "route_aurelith_saltmere_cave_w": {
+   "area_name": {
+    "pages": [
+     "Salt Cellar"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_aurelith_saltmere_cave_m": {
+   "area_name": {
+    "pages": [
+     "Gull Notch"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_aurelith_saltmere_cave_e": {
+   "area_name": {
+    "pages": [
+     "Tide Loft"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_east": {
+   "r9_rep_ridgewalker": {
+    "pages": [
+     "DRAFT: Nobody walks the ridge but me. Until now. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: You walk it better than me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the field."
+    ],
+    "trainer_class": "Ridge Walker",
+    "name": "Edvin",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rep_egg_cairn": {
+    "pages": [
+     "DRAFT: A cairn of flat stones. The top one has a face drawn on it. It looks worried."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rep_denkeeper": {
+    "pages": [
+     "DRAFT: This den is mine. The rent is one battle."
+    ],
+    "battle_lost": [
+     "DRAFT: Rent paid in full."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you by the path."
+    ],
+    "trainer_class": "Hermit",
+    "name": "Saga",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rep_egg_chair": {
+    "pages": [
+     "DRAFT: A chair carved out of the rock. Very comfy. For a rock."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rep_nookie": {
+    "pages": [
+     "DRAFT: You found my nook! Nobody finds my nook."
+    ],
+    "battle_lost": [
+     "DRAFT: Fine, it is our nook now."
+    ],
+    "after": [
+     "DRAFT: Ledge down to the west field."
+    ],
+    "trainer_class": "Camper",
+    "name": "Liv",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rep_egg_kite": {
+    "pages": [
+     "DRAFT: A kite wedged in the rock. The string goes up and up and does not come down."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "route_east_cave_n": {
+   "area_name": {
+    "pages": [
+     "Ridge Hollow"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_east_cave_e": {
+   "area_name": {
+    "pages": [
+     "East Den"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_east_cave_w": {
+   "area_name": {
+    "pages": [
+     "West Nook"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_revival": {
+   "r9_rrp_bellkeeper": {
+    "pages": [
+     "DRAFT: The old bell hung up here once. Now I do. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: You rang my bell."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the field."
+    ],
+    "trainer_class": "Bell Keeper",
+    "name": "Halvard",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rrp_egg_bell": {
+    "pages": [
+     "DRAFT: A bell-shaped dent in the rock. Someone drew a clapper in it. Ding."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rrp_herbalist": {
+    "pages": [
+     "DRAFT: I grow moss up here. Very slowly. Battle while we wait?"
+    ],
+    "battle_lost": [
+     "DRAFT: The moss grew a bit. You won."
+    ],
+    "after": [
+     "DRAFT: Ledge down to the field."
+    ],
+    "trainer_class": "Gardener",
+    "name": "Maja",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rrp_egg_moss": {
+    "pages": [
+     "DRAFT: Moss in the shape of a heart. A tiny sign: TEN YEARS. WORTH IT."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rrp_larkwatcher": {
+    "pages": [
+     "DRAFT: The larks nest on this ledge. Quiet, please. Then battle."
+    ],
+    "battle_lost": [
+     "DRAFT: The larks cheered. Quietly."
+    ],
+    "after": [
+     "DRAFT: Drop down to the corridor."
+    ],
+    "trainer_class": "Bird Keeper",
+    "name": "Ingrid",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rrp_egg_nest": {
+    "pages": [
+     "DRAFT: A nest full of bright pebbles. One is a button. One is a coin. One is a pebble."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "route_revival_cave_n": {
+   "area_name": {
+    "pages": [
+     "Bell Loft"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_revival_cave_w": {
+   "area_name": {
+    "pages": [
+     "West Hollow"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_revival_cave_e": {
+   "area_name": {
+    "pages": [
+     "Lark Ledge"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "sunmeadow_fields": {
+   "r9_smfp_cloverpicker": {
+    "pages": [
+     "DRAFT: Four-leaf clovers grow only here. I counted. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: Lucky you."
+    ],
+    "after": [
+     "DRAFT: Ledge down and follow the strip east."
+    ],
+    "trainer_class": "Camper",
+    "name": "Elin",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_smfp_egg_clover": {
+    "pages": [
+     "DRAFT: A clover as big as a plate. It has five leaves. Someone glued one on."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "sunmeadow_fields_cave_nw": {
+   "area_name": {
+    "pages": [
+     "Clover Dell"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "aurelith": {
+   "r9_aurp_vaultkeeper": {
+    "pages": [
+     "DRAFT: This vault held the city gate keys. Now it holds me. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: Fine. The keys are gone anyway."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to Ring Street."
+    ],
+    "trainer_class": "Guard",
+    "name": "Hedda",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_aurp_egg_keyring": {
+    "pages": [
+     "DRAFT: A key ring as big as a wheel. Not one key fits anything."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_aurp_signaller": {
+    "pages": [
+     "DRAFT: I wave the lamp when a train comes. None has come in years. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: Green light. You may pass."
+    ],
+    "after": [
+     "DRAFT: Ledge down and head west."
+    ],
+    "trainer_class": "Engineer",
+    "name": "Algot",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_aurp_egg_lamp": {
+    "pages": [
+     "DRAFT: A signal lamp stuck on green. It has been green for nine years."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_aurp_porter": {
+    "pages": [
+     "DRAFT: Last stop! Well, the stop after the last stop. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: All change, then."
+    ],
+    "after": [
+     "DRAFT: Drop off the platform edge and go west."
+    ],
+    "trainer_class": "Porter",
+    "name": "Ansel",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_aurp_egg_clock": {
+    "pages": [
+     "DRAFT: A platform clock. Both hands point at the snack stand."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "aurelith_cave_nw": {
+   "area_name": {
+    "pages": [
+     "Gate Vault"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "aurelith_cave_ne": {
+   "area_name": {
+    "pages": [
+     "Signal Loft"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "revival_heights": {
+   "r9_rhp_technician": {
+    "pages": [
+     "DRAFT: Have you tried turning the battle off and on again? Battle!"
+    ],
+    "battle_lost": [
+     "DRAFT: Rebooting..."
+    ],
+    "after": [
+     "DRAFT: Ledge down, then west along the lane."
+    ],
+    "trainer_class": "Engineer",
+    "name": "Sixten",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rhp_egg_fan": {
+    "pages": [
+     "DRAFT: A big humming fan. It hums the company jingle, a little off-key."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "revival_heights_cave_ne": {
+   "area_name": {
+    "pages": [
+     "Server Nook"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_revival_sunmeadow": {
+   "r9_rhp_archivist": {
+    "pages": [
+     "DRAFT: Every memo since the company began is filed here. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: Filed under: lost."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the path."
+    ],
+    "trainer_class": "Clerk",
+    "name": "Ebba",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rhp_egg_memo": {
+    "pages": [
+     "DRAFT: A tower of memos. The top one says: please reply to the memo below."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "route_revival_sunmeadow_cave_archive": {
+   "area_name": {
+    "pages": [
+     "Archive Room"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_revival_saltmere": {
+   "r9_rhp_gardener": {
+    "pages": [
+     "DRAFT: The staff garden was closed for efficiency. I still water it. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: You grew on me."
+    ],
+    "after": [
+     "DRAFT: Ledge down and walk east to the path."
+    ],
+    "trainer_class": "Gardener",
+    "name": "Brita",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_rhp_egg_mug": {
+    "pages": [
+     "DRAFT: A mug on a bench. It says OKAYEST MANAGER IN THE WORLD."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "route_revival_saltmere_cave_garden": {
+   "area_name": {
+    "pages": [
+     "Break Garden"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_sunmeadow_mirefen": {
+   "r9_smfp_haymaker": {
+    "pages": [
+     "DRAFT: I stack hay up here where the goats cannot reach. Battle?"
+    ],
+    "battle_lost": [
+     "DRAFT: You out-stacked me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the path."
+    ],
+    "trainer_class": "Farmer",
+    "name": "Bodil",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_smfp_egg_scarecrow": {
+    "pages": [
+     "DRAFT: A tiny scarecrow. It is scaring one very small crow, who does not care."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_smfp_beekeeper": {
+    "pages": [
+     "DRAFT: Shh. The bees are asleep. Battle quietly."
+    ],
+    "battle_lost": [
+     "DRAFT: The bees slept through it."
+    ],
+    "after": [
+     "DRAFT: Ledge down and go west."
+    ],
+    "trainer_class": "Beekeeper",
+    "name": "Torvald",
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   },
+   "r9_smfp_egg_hive": {
+    "pages": [
+     "DRAFT: A hive in the rock wall. It hums. It is humming the Sunmeadow song."
+    ],
+    "status": "DRAFT (Coder placeholder, Text Bot to finish)"
+   }
+  },
+  "route_sunmeadow_mirefen_cave_loft": {
+   "area_name": {
+    "pages": [
+     "Hay Loft"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "route_sunmeadow_mirefen_cave_hive": {
+   "area_name": {
+    "pages": [
+     "Bee Hollow"
+    ],
+    "status": "DRAFT"
+   }
+  },
+  "aurelith_cave_e": {
+   "area_name": {
+    "pages": [
+     "Old Platform"
+    ],
+    "status": "DRAFT"
+   }
+  }
+ }
+}

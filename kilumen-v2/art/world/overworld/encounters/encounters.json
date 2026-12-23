@@ -1,0 +1,6122 @@
+{
+ "version": "0.1.0",
+ "date": "2026-10-22",
+ "owner": "World Design",
+ "placeholder_species": true,
+ "note": "Placeholder tables (parity C1/C2/C5/C8). Species are the 16 creatures that have art; Story Bot/Gary own the final pools. Levels follow the CRITICAL_PATH order (route1 before coin 1, thornwood before coin 2, greystone before coin 4, mirefen at coin 5). Structural reference only: no names, numbers or text from any other game.",
+ "roll": {
+  "per": "step onto an encounter cell (layer code 1 grass / 2 cave) or a zone rect",
+  "rate": "chance per step (zone.rate)",
+  "pick": "weighted by slot.weight among slots whose conditions match; level uniform in [lo, hi]",
+  "forced": "zone rects with forced:true are the critical-path chokepoints (forced_grass)",
+  "running_or_biking": "same rate (MOVEMENT.md)"
+ },
+ "variant_roll": {
+  "hook": "encounters.variant_roll(zone, slot, context) -> variant id or null",
+  "called": "after the species + level are picked, before the battle starts",
+  "variants": [
+   "normal",
+   "enraged (DD: off-grass ambush, always Enraged)",
+   "colour variant (rare; odds are Coder/Gary)"
+  ],
+  "default": "null -> normal; World supplies no odds"
+ },
+ "conditions": {
+  "time": "optional list of phases (dawn/day/dusk/night, time_of_day/grades.json schedule); slot only rolls in those phases",
+  "weather": "optional list (clear/storm); storm = storm_season set (route1 loads route1_storm)",
+  "flood": "true = only on flooded variants / floodwater cells",
+  "no condition": "slot always eligible"
+ },
+ "species_with_art": [
+  "ankerling",
+  "aurorel",
+  "barnaclump",
+  "bastonox",
+  "beaconfly",
+  "belfrydove",
+  "bleachghast",
+  "bleatling",
+  "blubbet",
+  "bramblehog",
+  "breakerfin",
+  "briarlet",
+  "brimtoad",
+  "brinecube",
+  "brinepipit",
+  "brineseal",
+  "bristlereef",
+  "brookhorn",
+  "bulwarkrab",
+  "burlbeetle",
+  "burrowmane",
+  "cairnant",
+  "cairnhorn",
+  "calderax",
+  "calderock",
+  "candlewren",
+  "capling",
+  "cascadorn",
+  "cavernmaw",
+  "cavernwing",
+  "charlurcher",
+  "chartmouse",
+  "chimelet",
+  "chiselbug",
+  "cinderwraith",
+  "cinderwyrm",
+  "cindrip",
+  "cliffpuff",
+  "clinkerback",
+  "cloverkin",
+  "cobblepup",
+  "cogwhisk",
+  "coilarch",
+  "columnpede",
+  "combwarden",
+  "cragmont",
+  "crowkin",
+  "dartling",
+  "dawnfin",
+  "delvelet",
+  "delvemaw",
+  "dewmite",
+  "ditchsnap",
+  "dormagnus",
+  "drenchcrab",
+  "dripweaver",
+  "dustbonnet",
+  "eavesgrim",
+  "echoshell",
+  "eftling",
+  "eftwarden",
+  "emberbrock",
+  "emberlunx",
+  "embermink",
+  "emberseraph",
+  "facetarch",
+  "facetling",
+  "faultgrin",
+  "fernlume",
+  "fernstag",
+  "finnip",
+  "fleecelight",
+  "flickermole",
+  "flockpup",
+  "floepaddle",
+  "foalgust",
+  "foamkin",
+  "foldwing",
+  "forgeharrow",
+  "foundrax",
+  "frondhart",
+  "frondlet",
+  "frostlop",
+  "frostweevil",
+  "galespar",
+  "gargolet",
+  "gauzewing",
+  "gearwarden",
+  "geodling",
+  "geodrake",
+  "geysirox",
+  "gildfinch",
+  "glarekit",
+  "glassvine",
+  "glimmerlamb",
+  "glimslug",
+  "glintfly",
+  "glintmoth",
+  "gloamtick",
+  "glyphforge",
+  "glyphmage",
+  "gnawford",
+  "grainling",
+  "halovy",
+  "hearthkit",
+  "highkite",
+  "hullwhale",
+  "hummbel",
+  "humstone",
+  "hushowl",
+  "hushpine",
+  "huskling",
+  "ingotitan",
+  "kelpstrider",
+  "kilnant",
+  "kilnowl",
+  "kilnpaw",
+  "kindlepup",
+  "lampwick",
+  "lancebeetle",
+  "lanternkeep",
+  "larkspar",
+  "lavalurk",
+  "ledgebex",
+  "ledgedove",
+  "lintmouse",
+  "loamworm",
+  "lurelamp",
+  "mantleox",
+  "medulet",
+  "millwhirl",
+  "minewisp",
+  "mirejaw",
+  "mirewump",
+  "mirrorkin",
+  "moatling",
+  "mooncrab",
+  "moorcoil",
+  "mournhorn",
+  "mournlily",
+  "mumblet",
+  "musselin",
+  "netspinner",
+  "nibbin",
+  "northling",
+  "novarch",
+  "nudiblume",
+  "obsidiax",
+  "olmling",
+  "ondravel",
+  "paleminnow",
+  "parasoleaf",
+  "peakbrute",
+  "pearlisk",
+  "pebbadillo",
+  "pebbit",
+  "pebblant",
+  "peeplark",
+  "pennantail",
+  "pharolith",
+  "pinchkin",
+  "plashcrown",
+  "polypip",
+  "pondkin",
+  "pouchbill",
+  "prismite",
+  "prismwing",
+  "puddlenip",
+  "puffwhirl",
+  "pumicepuff",
+  "pyrogrim",
+  "quaymouser",
+  "railmite",
+  "rakefin",
+  "raywing",
+  "reapmantis",
+  "reedcrane",
+  "reedmoot",
+  "reefshell",
+  "reverion",
+  "ribboneel",
+  "rillop",
+  "rimewick",
+  "rimewyrm",
+  "rooftrove",
+  "rubblon",
+  "runeskein",
+  "sailquill",
+  "sandstarlet",
+  "scorchkite",
+  "scutadillo",
+  "seaglint",
+  "seraphawk",
+  "shaftwraith",
+  "shagmount",
+  "shalekin",
+  "shardhart",
+  "shellbloom",
+  "shorehound",
+  "signalwren",
+  "skivvet",
+  "skyrender",
+  "slagrook",
+  "sluicekin",
+  "snapmoor",
+  "snowcairn",
+  "snowgrouse",
+  "snowmuff",
+  "snowroller",
+  "somnarch",
+  "sparkplume",
+  "spinelet",
+  "spinyclaw",
+  "spiralith",
+  "spirewing",
+  "spratwyrm",
+  "spraytern",
+  "sproutwyrm",
+  "squallwhirl",
+  "squidge",
+  "stonepede",
+  "stratodrake",
+  "streambarb",
+  "sunbasilisk",
+  "sunderhoof",
+  "talusmouse",
+  "tbdcandle",
+  "thistlehound",
+  "thistlepup",
+  "thornpod",
+  "tidemarrow",
+  "tidepony",
+  "tinderwren",
+  "toadcap",
+  "tollkin",
+  "topiarix",
+  "torrentpike",
+  "tumbloam",
+  "tundrarch",
+  "tuskwallow",
+  "velvetabby",
+  "vesperowl",
+  "wavelin",
+  "weathervex",
+  "whelkin",
+  "wickerling",
+  "wreckwarden",
+  "lampwisp",
+  "pumicub",
+  "foamfawn",
+  "undertusk",
+  "emberkip",
+  "breakwarden",
+  "kelpkit",
+  "wickmote",
+  "pyrevane",
+  "slagdrake",
+  "smoglet",
+  "hushlet",
+  "tidelore",
+  "flarekite",
+  "galecrest",
+  "drizzlop",
+  "nubbinray",
+  "cocklet",
+  "forgehorn",
+  "veilfin",
+  "lensmoth",
+  "smeltbull",
+  "paperpaw",
+  "lanternshade",
+  "swellhound",
+  "ashbun",
+  "anvilaurox",
+  "calderune",
+  "shoalpup",
+  "puffgill",
+  "fogkin",
+  "cinderpip",
+  "bellbuoy",
+  "geysquirt"
+ ],
+ "zones": {
+  "sunmeadow_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "tumbloam",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 30
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 30,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      3,
+      4
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "halovy",
+     "level": [
+      3,
+      4
+     ],
+     "weight": 2,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "rillop",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 18,
+     "weather": [
+      "storm"
+     ],
+     "flood": true,
+     "note": "storm variant only: floodwater washes river creatures into the grass"
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 20
+    },
+    {
+     "species": "jestrix",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 4,
+     "rarity": "uncommon",
+     "note": "Jestrix line: base form only in the wild; Japkit/Harlequop/Mummerhop/Maestrix come only from evolving (Oct 29 2026)"
+    },
+    {
+     "species": "peeplark",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "dewmite",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "pebblant",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "briarlet",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "mufflynx",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 10,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "cavernwing",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 10,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "prismwing",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 10,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "capling",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 10,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "lavalurk",
+     "level": [
+      2,
+      4
+     ],
+     "weight": 10,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "maps": [
+    "route1",
+    "route1_storm"
+   ]
+  },
+  "thornwood_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "burlbeetle",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 35
+    },
+    {
+     "species": "burrowmane",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 25
+    },
+    {
+     "species": "tumbloam",
+     "level": [
+      9,
+      12
+     ],
+     "weight": 15
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      10,
+      13
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 10,
+     "time": [
+      "dawn",
+      "day"
+     ]
+    },
+    {
+     "species": "dewmite",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "briarlet",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "capling",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "chiselbug",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 9,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "humstone",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 9,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "glintfly",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 9,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "sparkplume",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 9,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "parasoleaf",
+     "level": [
+      9,
+      13
+     ],
+     "weight": 9,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "maps": [
+    "thornwood"
+   ]
+  },
+  "greystone_glowfern": {
+   "method": "cave_fern",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "burrowmane",
+     "level": [
+      20,
+      25
+     ],
+     "weight": 30
+    },
+    {
+     "species": "bastonox",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 5
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      20,
+      25
+     ],
+     "weight": 30
+    },
+    {
+     "species": "slagrook",
+     "level": [
+      20,
+      25
+     ],
+     "weight": 20
+    },
+    {
+     "species": "tumbloam",
+     "level": [
+      20,
+      23
+     ],
+     "weight": 15
+    },
+    {
+     "species": "rubblon",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "columnpede",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "delvemaw",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "moatling",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "mournlily",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "mossmote",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "rimewick",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "crowkin",
+     "level": [
+      20,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "maps": [
+    "greystone_entrance"
+   ]
+  },
+  "mirefen_grass_w": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "mirewump",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 35
+    },
+    {
+     "species": "brookhorn",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 20
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 15
+    },
+    {
+     "species": "runeskein",
+     "level": [
+      41,
+      41
+     ],
+     "weight": 3,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 15,
+     "weather": [
+      "storm",
+      "clear"
+     ],
+     "time": [
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 12,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "toadcap",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "snapmoor",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "charlurcher",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kilnant",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "velvetabby",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "bramblehog",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "prismite",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "maps": [
+    "mirefen_bog"
+   ]
+  },
+  "mirefen_grass_ne": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "mirewump",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 35
+    },
+    {
+     "species": "brookhorn",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 20
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 15
+    },
+    {
+     "species": "runeskein",
+     "level": [
+      41,
+      41
+     ],
+     "weight": 4,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 15,
+     "weather": [
+      "storm",
+      "clear"
+     ],
+     "time": [
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 12,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "toadcap",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "snapmoor",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "mittling",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "mumblet",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "squidge",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "embermink",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "flickermole",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "maps": [
+    "mirefen_bog"
+   ]
+  },
+  "mirefen_grass_s": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "mirewump",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 35
+    },
+    {
+     "species": "brookhorn",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 20
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 15
+    },
+    {
+     "species": "runeskein",
+     "level": [
+      41,
+      41
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 15,
+     "weather": [
+      "storm",
+      "clear"
+     ],
+     "time": [
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 12,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "toadcap",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "snapmoor",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "netspinner",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "smoglet",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "glarekit",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "cliffpuff",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "maps": [
+    "mirefen_bog"
+   ]
+  },
+  "mirefen_bog_surf": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "mirewump",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 45
+    },
+    {
+     "species": "brookhorn",
+     "level": [
+      40,
+      41
+     ],
+     "weight": 35
+    },
+    {
+     "species": "tidemarrow",
+     "level": [
+      41,
+      42
+     ],
+     "weight": 5
+    },
+    {
+     "species": "rillop",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 15,
+     "weather": [
+      "storm"
+     ],
+     "flood": true
+    },
+    {
+     "species": "snapmoor",
+     "level": [
+      39,
+      42
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      39,
+      42
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      39,
+      42
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      39,
+      42
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kelpstrider",
+     "level": [
+      39,
+      42
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      39,
+      42
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "maps": [
+    "mirefen_bog"
+   ]
+  },
+  "route_east_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "spinelet",
+     "level": [
+      12,
+      15
+     ],
+     "weight": 25
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 25
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      12,
+      15
+     ],
+     "weight": 20
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      13,
+      16
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "foalgust",
+     "level": [
+      12,
+      15
+     ],
+     "weight": 10
+    },
+    {
+     "species": "halovy",
+     "level": [
+      15,
+      16
+     ],
+     "weight": 5,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "peeplark",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "larkspar",
+     "level": [
+      16,
+      16
+     ],
+     "weight": 1,
+     "spread": "habitat"
+    },
+    {
+     "species": "dewmite",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "huskling",
+     "level": [
+      16,
+      16
+     ],
+     "weight": 1,
+     "spread": "habitat"
+    },
+    {
+     "species": "pebblant",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "cairnant",
+     "level": [
+      16,
+      16
+     ],
+     "weight": 1,
+     "spread": "habitat"
+    },
+    {
+     "species": "briarlet",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "bramblehog",
+     "level": [
+      16,
+      16
+     ],
+     "weight": 1,
+     "spread": "habitat"
+    },
+    {
+     "species": "fogkin",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 16,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "stonepede",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 16,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "lampwick",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 16,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "hushpine",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 16,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "reedcrane",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 16,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_brookhollow_aurelith.json zone re_grass (grass)",
+   "band": "wild 12-16, trainers 13-17",
+   "maps": [
+    "route_east"
+   ]
+  },
+  "route_east_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "streambarb",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 55
+    },
+    {
+     "species": "musselin",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 40
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 11,
+     "spread": "habitat"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_brookhollow_aurelith.json zone re_river (water (Tideglide, revisit))",
+   "band": "wild 12-16, trainers 13-17",
+   "maps": []
+  },
+  "route_aurelith_saltmere_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "sailquill",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 30
+    },
+    {
+     "species": "medulet",
+     "level": [
+      15,
+      17
+     ],
+     "weight": 20
+    },
+    {
+     "species": "ankerling",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 20
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      15,
+      17
+     ],
+     "weight": 15
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      16,
+      18
+     ],
+     "weight": 10,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "halovy",
+     "level": [
+      17,
+      18
+     ],
+     "weight": 5,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "pinchkin",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      16,
+      18
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "brinepipit",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "spraytern",
+     "level": [
+      16,
+      18
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "ledgedove",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "belfrydove",
+     "level": [
+      16,
+      18
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "wickerling",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 22,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "paperpaw",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 22,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "snowroller",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 22,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kindlepup",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 22,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "ashbun",
+     "level": [
+      15,
+      18
+     ],
+     "weight": 22,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_saltmere_aurelith.json zone sa_dune_grass (grass)",
+   "band": "wild 15-18, trainers 16-19",
+   "maps": [
+    "route_aurelith_saltmere"
+   ]
+  },
+  "route_aurelith_saltmere_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "rakefin",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 60
+    },
+    {
+     "species": "ribboneel",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 15
+    },
+    {
+     "species": "whelkin",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 25
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "breakerfin",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "kelpstrider",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 7,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_saltmere_aurelith.json zone sa_creek (water (Tideglide, revisit))",
+   "band": "wild 15-18, trainers 16-19",
+   "maps": []
+  },
+  "saltmere_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "bulwarkrab",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 55
+    },
+    {
+     "species": "brineseal",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 30
+    },
+    {
+     "species": "breakerfin",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 10,
+     "spread": "habitat"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 12,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kelpstrider",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 12,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 12,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      20,
+      20
+     ],
+     "weight": 12,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_saltmere.json zone sm_harbour (water (Tideglide, revisit))",
+   "band": "Ron 2 L20; hall see halls/saltmere.json",
+   "maps": [
+    "saltmere"
+   ]
+  },
+  "route_revival_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "gargolet",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 25
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 20
+    },
+    {
+     "species": "sproutwyrm",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 20
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 15,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "halovy",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 5,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "glassvine",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 15
+    },
+    {
+     "species": "prismite",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 6
+    },
+    {
+     "species": "mirrorkin",
+     "level": [
+      23,
+      24
+     ],
+     "weight": 2
+    },
+    {
+     "species": "shalekin",
+     "level": [
+      23,
+      24
+     ],
+     "weight": 2
+    },
+    {
+     "species": "larkspar",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "cairnant",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "rubblon",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "scutadillo",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "rooftrove",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "bleachghast",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "fernlume",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "brimtoad",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 8,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "belfrydove",
+     "level": [
+      22,
+      24
+     ],
+     "weight": 8,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_thornwood_revival.json zone tr_grass (grass)",
+   "band": "wild 22-26 (region 3 early access)",
+   "maps": [
+    "route_revival"
+   ]
+  },
+  "route_revival_tr_crystal_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "halovy",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 30
+    },
+    {
+     "species": "gildfinch",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 40
+    },
+    {
+     "species": "tollkin",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "railmite",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 25
+    },
+    {
+     "species": "huskling",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "wickmote",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "mournhorn",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "mooncrab",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "kilnowl",
+     "level": [
+      23,
+      25
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_thornwood_revival.json zone tr_crystal_grass (grass (crystal-lit))",
+   "band": "wild 23-27 (region 3 early access)",
+   "maps": []
+  },
+  "route_revival_saltmere_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "sailquill",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 30
+    },
+    {
+     "species": "spraytern",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 20
+    },
+    {
+     "species": "chiselbug",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 20
+    },
+    {
+     "species": "glarekit",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 15
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "glassvine",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 12
+    },
+    {
+     "species": "prismite",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 6
+    },
+    {
+     "species": "spiralith",
+     "level": [
+      26,
+      27
+     ],
+     "weight": 3
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 7,
+     "spread": "habitat"
+    },
+    {
+     "species": "belfrydove",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 7,
+     "spread": "habitat"
+    },
+    {
+     "species": "lampwisp",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "glintmoth",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "thornpod",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "signalwren",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "obsidiax",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 7,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_revival_saltmere.json zone rs_grass (grass)",
+   "band": "wild 22-27 (region 3 early access)",
+   "maps": [
+    "route_revival_saltmere"
+   ]
+  },
+  "frostspire_pass_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "sailquill",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 30
+    },
+    {
+     "species": "snowgrouse",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 30
+    },
+    {
+     "species": "delvemaw",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 15
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 10,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "signalwren",
+     "level": [
+      25,
+      27
+     ],
+     "weight": 15
+    },
+    {
+     "species": "hushpine",
+     "level": [
+      27,
+      29
+     ],
+     "weight": 10,
+     "cute_r4": true
+    },
+    {
+     "species": "glintmoth",
+     "level": [
+      27,
+      29
+     ],
+     "weight": 8,
+     "cute_r4": true,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "cairnhorn",
+     "level": [
+      28,
+      30
+     ],
+     "weight": 5,
+     "cute_r4": true
+    },
+    {
+     "species": "larkspar",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "cairnant",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "rubblon",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "scutadillo",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "dustbonnet",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "dripweaver",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "railmite",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "seaglint",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 8,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "tinderwren",
+     "level": [
+      25,
+      30
+     ],
+     "weight": 8,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_greystone_frostspire.json zone fp_snowfern (grass (snow-fern, forced band))",
+   "band": "wild 25-27 (region 4, Master 4 at 29-31; build Oct 29 2026)",
+   "maps": [
+    "frostspire_pass"
+   ]
+  },
+  "frostspire_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "skyrender",
+     "level": [
+      26,
+      28
+     ],
+     "weight": 35
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      26,
+      28
+     ],
+     "weight": 25
+    },
+    {
+     "species": "signalwren",
+     "level": [
+      26,
+      28
+     ],
+     "weight": 20
+    },
+    {
+     "species": "halovy",
+     "level": [
+      26,
+      28
+     ],
+     "weight": 5,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "skivvet",
+     "level": [
+      30,
+      32
+     ],
+     "weight": 15
+    },
+    {
+     "species": "rimewick",
+     "level": [
+      26,
+      28
+     ],
+     "weight": 10,
+     "cute_r4": true
+    },
+    {
+     "species": "tbdcandle",
+     "level": [
+      29,
+      31
+     ],
+     "weight": 6,
+     "cute_r4": true,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      31,
+      33
+     ],
+     "weight": 2,
+     "cute_r4": true,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "larkspar",
+     "level": [
+      26,
+      33
+     ],
+     "weight": 7,
+     "spread": "habitat"
+    },
+    {
+     "species": "scutadillo",
+     "level": [
+      26,
+      33
+     ],
+     "weight": 7,
+     "spread": "habitat"
+    },
+    {
+     "species": "snugworm",
+     "level": [
+      26,
+      33
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "bellbuoy",
+     "level": [
+      26,
+      33
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "glimslug",
+     "level": [
+      26,
+      33
+     ],
+     "weight": 7,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "foldwing",
+     "level": [
+      26,
+      33
+     ],
+     "weight": 7,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "pouchbill",
+     "level": [
+      26,
+      33
+     ],
+     "weight": 7,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_frostspire.json zone fs_snow (grass (deep snow))",
+   "band": "wild 26-28 (region 4, Master 4 at 29-31; build Oct 29 2026)",
+   "maps": [
+    "frostspire"
+   ]
+  },
+  "frostspire_cave": {
+   "method": "cave",
+   "rate": 0.05,
+   "slots": [
+    {
+     "species": "gloamtick",
+     "level": [
+      27,
+      29
+     ],
+     "weight": 40
+    },
+    {
+     "species": "cairnhorn",
+     "level": [
+      30,
+      32
+     ],
+     "weight": 25
+    },
+    {
+     "species": "rubblon",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "columnpede",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "delvemaw",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "cairnant",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 4,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "lurelamp",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 4,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "shaftwraith",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 4,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "marmallow",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 4,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "pandember",
+     "level": [
+      27,
+      32
+     ],
+     "weight": 4,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_frostspire.json zone fs_ice_cave (cave)",
+   "band": "wild 27-29 (region 4, Master 4 at 29-31; build Oct 29 2026)",
+   "maps": []
+  },
+  "route_revival_sunmeadow_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "northling",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 40
+    },
+    {
+     "species": "halovy",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 20
+    },
+    {
+     "species": "snowmuff",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 20
+    },
+    {
+     "species": "glyphmage",
+     "level": [
+      40,
+      40
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 15,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "galespar",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "gauzewing",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "cairnant",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "bramblehog",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "combwarden",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "novarch",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "pharolith",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "haysquee",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "topiarix",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_revival_sunmeadow.json zone rsf_crystal (grass (crystal-lit))",
+   "band": "wild 31-34, trainers 32-34",
+   "maps": [
+    "route_revival_sunmeadow"
+   ]
+  },
+  "sunmeadow_fields_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "sailquill",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 25
+    },
+    {
+     "species": "glisterdew",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 25
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 15
+    },
+    {
+     "species": "snowmuff",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 15
+    },
+    {
+     "species": "halovy",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 8,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 12,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "galespar",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "gauzewing",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "cairnant",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "bramblehog",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "slagdrake",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "snowdrowse",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "vaultpede",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "glassvine",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "snowgrouse",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_sunmeadow_fields.json zone smf_meadow (grass)",
+   "band": "wild 30-34, trainers 31-35",
+   "maps": [
+    "sunmeadow_fields"
+   ]
+  },
+  "sunmeadow_fields_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "floepaddle",
+     "level": [
+      39,
+      39
+     ],
+     "weight": 30
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      40,
+      40
+     ],
+     "weight": 10
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "torrentpike",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kelpstrider",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_sunmeadow_fields.json zone smf_stream (water (Tideglide))",
+   "band": "wild 30-34, trainers 31-35",
+   "maps": [
+    "sunmeadow_fields"
+   ]
+  },
+  "route_sunmeadow_mirefen_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "frostweevil",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 30
+    },
+    {
+     "species": "eftwarden",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 25
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 15
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      40,
+      40
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 15,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "toadcap",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "snapmoor",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "faultgrin",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "undertusk",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kinkalume",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "northling",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "kilnpaw",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_sunmeadow_mirefen.json zone smm_reeds (grass (reeds))",
+   "band": "wild 32-35, trainers 33-36",
+   "maps": [
+    "route_sunmeadow_mirefen"
+   ]
+  },
+  "route_saltmere_mirefen_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "frostweevil",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 30
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 25
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 20
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 15,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      40,
+      40
+     ],
+     "weight": 10,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "toadcap",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "snapmoor",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "spread": "habitat"
+    },
+    {
+     "species": "glyphmage",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "gladlet",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "lensmoth",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "highkite",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "grainling",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_saltmere_mirefen.json zone sme_marsh (grass (salt marsh))",
+   "band": "wild 32-35, trainers 33-35",
+   "maps": [
+    "route_saltmere_mirefen"
+   ]
+  },
+  "route_saltmere_mirefen_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "paleminnow",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 30
+    },
+    {
+     "species": "brineseal",
+     "level": [
+      40,
+      40
+     ],
+     "weight": 20
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "breakerfin",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      39,
+      40
+     ],
+     "weight": 3,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_saltmere_mirefen.json zone sme_channel (water (Tideglide))",
+   "band": "wild 32-35, trainers 33-35",
+   "maps": [
+    "route_saltmere_mirefen"
+   ]
+  },
+  "route_coast_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "sailquill",
+     "level": [
+      46,
+      48
+     ],
+     "weight": 30
+    },
+    {
+     "species": "spraytern",
+     "level": [
+      46,
+      48
+     ],
+     "weight": 25
+    },
+    {
+     "species": "parasoleaf",
+     "level": [
+      46,
+      47
+     ],
+     "weight": 20,
+     "weather": [
+      "storm"
+     ]
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      46,
+      47
+     ],
+     "weight": 10
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      46,
+      48
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "shoalpup",
+     "level": [
+      43,
+      44
+     ],
+     "weight": 12,
+     "src": "new_r678"
+    },
+    {
+     "species": "cocklet",
+     "level": [
+      46,
+      48
+     ],
+     "weight": 10,
+     "src": "new_r678"
+    },
+    {
+     "species": "drizzlop",
+     "level": [
+      46,
+      48
+     ],
+     "weight": 4,
+     "src": "new_r678",
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "nubbinray",
+     "level": [
+      46,
+      48
+     ],
+     "weight": 10,
+     "src": "new_r678"
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      43,
+      48
+     ],
+     "weight": 8,
+     "spread": "habitat"
+    },
+    {
+     "species": "belfrydove",
+     "level": [
+      43,
+      48
+     ],
+     "weight": 8,
+     "spread": "habitat"
+    },
+    {
+     "species": "reapmantis",
+     "level": [
+      43,
+      48
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "veilfin",
+     "level": [
+      43,
+      48
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "eavesgrim",
+     "level": [
+      43,
+      48
+     ],
+     "weight": 8,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kelpkit",
+     "level": [
+      43,
+      48
+     ],
+     "weight": 8,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "gildfinch",
+     "level": [
+      43,
+      48
+     ],
+     "weight": 8,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_brookhollow_tidewater.json zone ct_dune (grass (dune))",
+   "band": "wild 38-42, trainers 39-43",
+   "maps": [
+    "route_coast"
+   ]
+  },
+  "route_coast_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "drenchcrab",
+     "level": [
+      46,
+      48
+     ],
+     "weight": 25
+    },
+    {
+     "species": "tuskwallow",
+     "level": [
+      47,
+      48
+     ],
+     "weight": 10
+    },
+    {
+     "species": "swellhound",
+     "level": [
+      45,
+      47
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      45,
+      48
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "breakerfin",
+     "level": [
+      45,
+      48
+     ],
+     "weight": 3,
+     "spread": "habitat"
+    },
+    {
+     "species": "kelpstrider",
+     "level": [
+      45,
+      48
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      45,
+      48
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      45,
+      48
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      45,
+      48
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_brookhollow_tidewater.json zone ct_flood (water (Tideglide, floodwater))",
+   "band": "wild 38-42, trainers 39-43",
+   "maps": [
+    "route_coast"
+   ]
+  },
+  "tidewater_coast_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "sailquill",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 35
+    },
+    {
+     "species": "nudiblume",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 30
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      47,
+      48
+     ],
+     "weight": 10
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "halovy",
+     "level": [
+      48,
+      49
+     ],
+     "weight": 10,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "puffgill",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 10,
+     "src": "new_r678"
+    },
+    {
+     "species": "kelpkit",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 10,
+     "src": "new_r678"
+    },
+    {
+     "species": "foamfawn",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 4,
+     "src": "new_r678"
+    },
+    {
+     "species": "drizzlop",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 3,
+     "src": "new_r678"
+    },
+    {
+     "species": "galecrest",
+     "level": [
+      48,
+      49
+     ],
+     "weight": 3,
+     "src": "new_r678"
+    },
+    {
+     "species": "breakwarden",
+     "level": [
+      48,
+      49
+     ],
+     "weight": 3,
+     "src": "new_r678"
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "spraytern",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "belfrydove",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "somnarch",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 9,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "lancebeetle",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 9,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "hushlet",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 9,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "shellbloom",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 9,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "thistlehound",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 9,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_tidewater_coast.json zone tc_dune (grass (dune))",
+   "band": "wild 40-45, trainers 41-45; hall see halls/tidewater_coast.json",
+   "maps": [
+    "tidewater_coast"
+   ]
+  },
+  "tidewater_coast_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "hullwhale",
+     "level": [
+      48,
+      49
+     ],
+     "weight": 25
+    },
+    {
+     "species": "wavelin",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 20
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 3,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kelpstrider",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 3,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 3,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 3,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_tidewater_coast.json zone tc_sea (water (Tideglide, sea lane))",
+   "band": "wild 40-45, trainers 41-45; hall see halls/tidewater_coast.json",
+   "maps": [
+    "tidewater_coast"
+   ]
+  },
+  "tidewater_coast_cave": {
+   "method": "cave",
+   "rate": 0.05,
+   "slots": [
+    {
+     "species": "gloamtick",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 40
+    },
+    {
+     "species": "pearlisk",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 40
+    },
+    {
+     "species": "runeskein",
+     "level": [
+      49,
+      49
+     ],
+     "weight": 20,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "undertusk",
+     "level": [
+      48,
+      49
+     ],
+     "weight": 3,
+     "src": "new_r678"
+    },
+    {
+     "species": "cocklet",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "cragmont",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "vaultpede",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "delvemaw",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "beaconfly",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "wreckwarden",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "vesperowl",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 6,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "calderock",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "foundrax",
+     "level": [
+      47,
+      49
+     ],
+     "weight": 6,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_tidewater_coast.json zone tc_grotto (cave)",
+   "band": "wild 40-45, trainers 41-45; hall see halls/tidewater_coast.json",
+   "maps": []
+  },
+  "lanternport_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "reefshell",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 15
+    },
+    {
+     "species": "rimewyrm",
+     "level": [
+      59,
+      59
+     ],
+     "weight": 3
+    },
+    {
+     "species": "mirejaw",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 4
+    },
+    {
+     "species": "bulwarkrab",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "breakerfin",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 2,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 2,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kelpstrider",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 2,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 2,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_lanternport.json zone lp_harbour (water (Tideglide))",
+   "band": "Ron 5 L47; hall see halls/lanternport.json",
+   "maps": [
+    "lanternport"
+   ]
+  },
+  "route_fernwick_lanternport_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "driftknot",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 30
+    },
+    {
+     "species": "shorehound",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 20
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 20,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ]
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 20,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "halovy",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 10,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "seraphawk",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 3,
+     "time": [
+      "dawn",
+      "day"
+     ]
+    },
+    {
+     "species": "shardhart",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 3
+    },
+    {
+     "species": "spirewing",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 3,
+     "time": [
+      "dawn",
+      "day"
+     ]
+    },
+    {
+     "species": "chimelet",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 4,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "reapmantis",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 3
+    },
+    {
+     "species": "glyphmage",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 2,
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "reedcrane",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 4
+    },
+    {
+     "species": "wickmote",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 12,
+     "src": "new_r678"
+    },
+    {
+     "species": "paperpaw",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 12,
+     "src": "new_r678"
+    },
+    {
+     "species": "lampwisp",
+     "level": [
+      54,
+      55
+     ],
+     "weight": 12,
+     "src": "new_r678"
+    },
+    {
+     "species": "lensmoth",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "src": "new_r678"
+    },
+    {
+     "species": "hushlet",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "src": "new_r678",
+     "time": [
+      "night"
+     ]
+    },
+    {
+     "species": "hearthkit",
+     "level": [
+      56,
+      58
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "fogkin",
+     "level": [
+      56,
+      59
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "bellbuoy",
+     "level": [
+      56,
+      59
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "tidelore",
+     "level": [
+      57,
+      59
+     ],
+     "weight": 3,
+     "src": "new_r678"
+    },
+    {
+     "species": "veilfin",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 2,
+     "src": "new_r678"
+    },
+    {
+     "species": "belfrydove",
+     "level": [
+      54,
+      60
+     ],
+     "weight": 23,
+     "spread": "habitat"
+    },
+    {
+     "species": "pyrogrim",
+     "level": [
+      54,
+      60
+     ],
+     "weight": 13,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "cinderwraith",
+     "level": [
+      54,
+      60
+     ],
+     "weight": 13,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "fernlume",
+     "level": [
+      54,
+      60
+     ],
+     "weight": 13,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "cloverkin",
+     "level": [
+      54,
+      60
+     ],
+     "weight": 13,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "dawnfin",
+     "level": [
+      54,
+      60
+     ],
+     "weight": 13,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_fernwick_lanternport.json zone fl_grass (grass)",
+   "band": "wild 44-47, trainers 45-47",
+   "maps": [
+    "route_fernwick_lanternport"
+   ]
+  },
+  "route_fernwick_lanternport_water": {
+   "method": "water (Tideglide)",
+   "rate": 0.0667,
+   "slots": [
+    {
+     "species": "sluicekin",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 50
+    },
+    {
+     "species": "reefshell",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 30
+    },
+    {
+     "species": "mirejaw",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5
+    },
+    {
+     "species": "rimewyrm",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 2
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "torrentpike",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "spread": "habitat"
+    },
+    {
+     "species": "foamkin",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "medulet",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "frostweevil",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "aurorel",
+     "level": [
+      57,
+      60
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_fernwick_lanternport.json zone fl_canal (water (Tideglide))",
+   "band": "wild 44-47, trainers 45-47",
+   "maps": []
+  },
+  "route_cindervale_grass": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "slagrook",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 30
+    },
+    {
+     "species": "obsidiax",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 25
+    },
+    {
+     "species": "brimtoad",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 15
+    },
+    {
+     "species": "pumicepuff",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 15
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "sunbasilisk",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 3
+    },
+    {
+     "species": "sunderhoof",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 1
+    },
+    {
+     "species": "peakbrute",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 3
+    },
+    {
+     "species": "reapmantis",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 2
+    },
+    {
+     "species": "ashbun",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 12,
+     "src": "new_r678"
+    },
+    {
+     "species": "pumicub",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 12,
+     "src": "new_r678"
+    },
+    {
+     "species": "emberkip",
+     "level": [
+      60,
+      61
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "forgehorn",
+     "level": [
+      58,
+      59
+     ],
+     "weight": 10,
+     "src": "new_r678"
+    },
+    {
+     "species": "smoglet",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "geysquirt",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 8,
+     "src": "new_r678"
+    },
+    {
+     "species": "cinderpip",
+     "level": [
+      66,
+      68
+     ],
+     "weight": 4,
+     "src": "new_r678"
+    },
+    {
+     "species": "flarekite",
+     "level": [
+      62,
+      66
+     ],
+     "weight": 5,
+     "src": "new_r678"
+    },
+    {
+     "species": "smeltbull",
+     "level": [
+      60,
+      65
+     ],
+     "weight": 6,
+     "src": "new_r678"
+    },
+    {
+     "species": "lanternshade",
+     "level": [
+      58,
+      68
+     ],
+     "weight": 10,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "wickmote",
+     "level": [
+      58,
+      68
+     ],
+     "weight": 10,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "paperpaw",
+     "level": [
+      58,
+      68
+     ],
+     "weight": 10,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "toadcap",
+     "level": [
+      58,
+      68
+     ],
+     "weight": 10,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "scorchkite",
+     "level": [
+      58,
+      68
+     ],
+     "weight": 10,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_aurelith_cindervale.json zone ac_ash (grass (ash grass))",
+   "band": "wild 46-50, trainers 47-51",
+   "maps": [
+    "route_cindervale"
+   ]
+  },
+  "route_cindervale_cave": {
+   "method": "cave",
+   "rate": 0.05,
+   "slots": [
+    {
+     "species": "slagrook",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 40
+    },
+    {
+     "species": "pumicepuff",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 40
+    },
+    {
+     "species": "mantleox",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 5
+    },
+    {
+     "species": "snowroller",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 5
+    },
+    {
+     "species": "cragmont",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "vaultpede",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "delvemaw",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "beaconwraith",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "mournlily",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "velvetabby",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "cinderpip",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "glimslug",
+     "level": [
+      67,
+      68
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_aurelith_cindervale.json zone ac_tube (cave (lava tube))",
+   "band": "wild 46-50, trainers 47-51",
+   "maps": []
+  },
+  "route_east_reeds": {
+   "method": "grass",
+   "rate": 0.0833,
+   "slots": [
+    {
+     "species": "spinelet",
+     "level": [
+      12,
+      15
+     ],
+     "weight": 25
+    },
+    {
+     "species": "sailquill",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 25
+    },
+    {
+     "species": "burlbeetle",
+     "level": [
+      12,
+      15
+     ],
+     "weight": 20
+    },
+    {
+     "species": "gloamtick",
+     "level": [
+      13,
+      16
+     ],
+     "weight": 15,
+     "time": [
+      "dusk",
+      "night"
+     ]
+    },
+    {
+     "species": "foalgust",
+     "level": [
+      12,
+      15
+     ],
+     "weight": 10
+    },
+    {
+     "species": "halovy",
+     "level": [
+      15,
+      16
+     ],
+     "weight": 5,
+     "time": [
+      "dawn"
+     ]
+    },
+    {
+     "species": "eftling",
+     "level": [
+      12,
+      15
+     ],
+     "weight": 8,
+     "tier": "uncommon"
+    },
+    {
+     "species": "capling",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "toadcap",
+     "level": [
+      16,
+      16
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "ditchsnap",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "snapmoor",
+     "level": [
+      16,
+      16
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "pondkin",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 4,
+     "spread": "habitat"
+    },
+    {
+     "species": "reedmoot",
+     "level": [
+      16,
+      16
+     ],
+     "weight": 2,
+     "spread": "habitat"
+    },
+    {
+     "species": "hummbel",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 11,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "minewisp",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 11,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "pebblant",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 11,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "brinepipit",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 11,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "glimmerlamb",
+     "level": [
+      12,
+      16
+     ],
+     "weight": 11,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ],
+   "source": "Game dev design/overnight_gd/encounters_route_brookhollow_aurelith.json zone re_grass (grass) (copied for this strip)",
+   "band": "wild 12-16, trainers 13-17",
+   "maps": [
+    "route_east"
+   ]
+  },
+  "gullhaven_sea_water": {
+   "method": "surf",
+   "rate": 0.08,
+   "band": [
+    52,
+    56
+   ],
+   "maps": [
+    "gullhaven_sea"
+   ],
+   "slots": [
+    {
+     "species": "wavelin",
+     "level": [
+      52,
+      55
+     ],
+     "weight": 30
+    },
+    {
+     "species": "reefshell",
+     "level": [
+      52,
+      55
+     ],
+     "weight": 25
+    },
+    {
+     "species": "ribboneel",
+     "level": [
+      53,
+      55
+     ],
+     "weight": 18
+    },
+    {
+     "species": "breakerfin",
+     "level": [
+      54,
+      56
+     ],
+     "weight": 12
+    },
+    {
+     "species": "hullwhale",
+     "level": [
+      54,
+      56
+     ],
+     "weight": 10
+    },
+    {
+     "species": "tidemarrow",
+     "level": [
+      56,
+      56
+     ],
+     "weight": 5
+    },
+    {
+     "species": "mittling",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "moatling",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "bleachghast",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "crownlet",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "fernstag",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ]
+  },
+  "gullhaven_cave_west_cave": {
+   "method": "cave",
+   "rate": 0.06,
+   "band": [
+    52,
+    56
+   ],
+   "maps": [
+    "gullhaven_cave_west"
+   ],
+   "slots": [
+    {
+     "species": "kelpstrider",
+     "level": [
+      52,
+      55
+     ],
+     "weight": 35
+    },
+    {
+     "species": "barnaclump",
+     "level": [
+      53,
+      55
+     ],
+     "weight": 30
+    },
+    {
+     "species": "echoshell",
+     "level": [
+      52,
+      54
+     ],
+     "weight": 25
+    },
+    {
+     "species": "olmling",
+     "level": [
+      55,
+      56
+     ],
+     "weight": 10
+    },
+    {
+     "species": "mossmote",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "glintmoth",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "lampwisp",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "lavalurk",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "obsidiax",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ]
+  },
+  "gullhaven_cave_east_cave": {
+   "method": "cave",
+   "rate": 0.06,
+   "band": [
+    52,
+    56
+   ],
+   "maps": [
+    "gullhaven_cave_east"
+   ],
+   "slots": [
+    {
+     "species": "pearlisk",
+     "level": [
+      52,
+      55
+     ],
+     "weight": 30
+    },
+    {
+     "species": "brinecube",
+     "level": [
+      52,
+      55
+     ],
+     "weight": 30
+    },
+    {
+     "species": "wreckwarden",
+     "level": [
+      53,
+      55
+     ],
+     "weight": 25
+    },
+    {
+     "species": "squidge",
+     "level": [
+      54,
+      56
+     ],
+     "weight": 10
+    },
+    {
+     "species": "medulet",
+     "level": [
+      56,
+      56
+     ],
+     "weight": 5
+    },
+    {
+     "species": "rooftrove",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "snugworm",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "kinkalume",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "night"
+     ],
+     "tod": "night",
+     "spread": "tod"
+    },
+    {
+     "species": "rimewick",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    },
+    {
+     "species": "hushpine",
+     "level": [
+      52,
+      56
+     ],
+     "weight": 5,
+     "time": [
+      "dawn",
+      "day",
+      "dusk"
+     ],
+     "tod": "day",
+     "spread": "tod"
+    }
+   ]
+  }
+ },
+ "species_without_art": [
+  "dewbell",
+  "driftknot",
+  "glisterdew",
+  "peatbellow"
+ ]
+}

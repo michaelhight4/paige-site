@@ -1,0 +1,70 @@
+{
+ "hushpine_front": {
+  "scale": 0.1404494382022472,
+  "org": [
+   202,
+   144
+  ],
+  "size": [
+   94,
+   100
+  ],
+  "src": "raw/battle_front.jpg",
+  "colours": 26
+ },
+ "hushpine_back": {
+  "scale": 0.1440922190201729,
+  "org": [
+   220,
+   148
+  ],
+  "size": [
+   87,
+   100
+  ],
+  "src": "raw/battle_back.jpg",
+  "colours": 16
+ },
+ "hushpine_ow_down": {
+  "scale": 0.12903225806451613,
+  "org": [
+   35,
+   167
+  ],
+  "size": [
+   37,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 17
+ },
+ "hushpine_ow_left": {
+  "scale": 0.13134328358208955,
+  "org": [
+   350,
+   173
+  ],
+  "size": [
+   38,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 19
+ },
+ "hushpine_ow_right": {
+  "mirror_of": "hushpine_ow_left"
+ },
+ "hushpine_ow_up": {
+  "scale": 0.1282798833819242,
+  "org": [
+   976,
+   170
+  ],
+  "size": [
+   35,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 13
+ }
+}
