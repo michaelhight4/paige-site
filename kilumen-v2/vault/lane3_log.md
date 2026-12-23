@@ -36,6 +36,17 @@ Checked in the running game at 1280x800 and 1920x1080 (keyboard, mouse, pad code
 | 26 | Interiors | Chair, table and sofa tiles in `ix2_kit.png` have a faint shadow strip (alpha 72) baked into their top 4 rows: the "stray bars" of item 19 | Lane 1 |
 | 27 | Interiors | 161 squares on 46 maps hold furniture whose lowest row is a wall square (sinks, stoves, bookcases, polishers). List: `node tools/qa_v2/placement.mjs` | Lane 1 |
 | 28 | Audio | First key press drops one frame of about 400 ms (headless Chrome): audio unlock opens an audio context and ZzFX opens a second one | Lane 2 |
+| 29 | Storage | Still V1's phone list; no way to trade places with a full team, move between boxes, sort or let go | fixed (team, 6x5 box, details) |
+| 30 | Names | Renaming used the browser's prompt box: it leaves full screen and a gamepad cannot use it | fixed (name box in the game) |
+| 31 | Saves | No way to move a save to another PC or keep a copy | fixed (Options, Save files) |
+| 32 | Help | No list of controls anywhere in the game | fixed (Options, Controls) |
+| 33 | Gamepad | The Menu button never opened the menu; on "Press Enter or Start" it closed the title; in a turn-based battle it closed the battle screen | fixed |
+| 34 | Gamepad | Dash track, town events, Games, Feeds and the rail list needed a mouse | fixed (one cursor for keyboard and pad) |
+| 35 | Gamepad | Crystals, team switch and leaving had no button in real-time battles | fixed (View, L3, hold Menu) |
+| 36 | Menus | Labels of 9-11 px in many places; long names and "58/58" cut; Esc on two Team questions threw an error | fixed |
+| 37 | Sports | Panels were monospace text on navy, unlike every other menu | fixed |
+| 38 | Coins | The tug of war medal picture was missing (404); numbers sat beside their coins | fixed |
+| 39 | Feeds | The panel keeps its 1280 size at 1920x1080 (readable, but small) | open |
 
 Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be walked through. The "ghost" squares it lists are drawn by the engine (hall puzzle pieces, lab props), lie in forest, or are sealed on purpose (Aurelith 53,44, between three cafe tables; opening it fails the reachability test).
 
@@ -57,14 +68,22 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
 - [BOT-DECIDED] Real-time crystal tab — centre; lower left — chose lower left, beside the fight.
 - [BOT-DECIDED] Site card — edit `multimedia-data.js` (outside my files); add the card from `games.html` — chose `games.html`. The V2 card sits right after V1. The home page carousel reads `multimedia-data.js`, so V2 is not on it.
 - [BOT-DECIDED] Card picture — new art; the V2 title screen — chose the title screen (`tools/qa_v2/card.mjs`).
+- [BOT-DECIDED] Storage layout — list; one box at a time beside the team — chose the box. The element filter looks through every box at once.
+- [BOT-DECIDED] Letting a creature go — only at the terminal, for gold; also in Storage, for nothing — chose both. "Keep it" is the first answer, a held item returns to the pack, and the last creature able to battle cannot leave.
+- [BOT-DECIDED] Save copies — share codes; a file — chose a file, marked as V2 so a V1 save is refused. The save it replaces stays as that slot's backup. Nothing leaves the PC.
+- [BOT-DECIDED] Tabs and boxes — Q / E, Page Up / Page Down, LB / RB everywhere.
+- [BOT-DECIDED] Mouse-only panels — rewrite each; one cursor laid over them — chose the cursor (`src/ui/overlay_nav.js`), the panels keep their own code.
+- [BOT-DECIDED] L3 toggled the debug grid on a gamepad — removed; F3 still does.
+- [BOT-DECIDED] Tug of war medal — new frame; the game's own Saltmere medal with a new face — chose the second (`tools/art_v2/tug_medal.mjs`).
 
 ## 3. Tests
 - Changed for PC only: rtx_look, rtb_xy, caves_r78 (quest HUD), v0109_flicker_perf (fit check), touch_input_standard (chip).
 - Made to run on Windows (file URLs, CRLF): 16 test files plus three encounter tools. They failed before any V2 change.
-- Suite: `node --test --test-force-exit tests/*.test.mjs` — 1007 tests, 1000 pass. The 7 left need tools missing on this PC (python3: density_balance, live_flags, town_liveliness, encounter check.py, tv/couch check; npm packages: dev_console_tabs needs playwright, world graph needs ngraph.graph).
+- Suite: `node --test --test-force-exit tests/*.test.mjs` — 1028 tests, 1021 pass. The 7 left need tools missing on this PC (python3: density_balance, live_flags, town_liveliness, encounter check.py, tv/couch check; npm packages: dev_console_tabs needs playwright, world graph needs ngraph.graph).
 - Browser checks, all with `KV2_PW=<dir with playwright-core>`: `tools/qa_v2/tour.mjs` (screens), `feel.mjs` (movement and dialogue), `battle.mjs` and `rtb.mjs` (HUD overlap), `grid.mjs` (squares, feet, walk-behind), `perf.mjs` (frames, menu time).
 - 1080p on this PC: about 7 ms per frame walking in Brookhollow and on Trail 1, 7-14 ms in Aurelith; menus open in 30-62 ms. Building a map takes one 100-500 ms frame.
-- Not tested with a real gamepad; the button code was read, not played.
+- `tools/qa_v2/input.mjs` plays Storage, names, save copies, panels, a real-time battle and the title with the keyboard and a simulated gamepad (75 checks). `rich.mjs` shoots the mid-game screens and lists cut or tiny text. A real gamepad has still not been tried.
+- `feel.mjs` still fails its first-walk check (item 28, 181-375 ms).
 - Shots: `shots/v2_ux/`.
 
 ## 4. Notes for the merge
@@ -75,4 +94,6 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
   - `overworld.js` `frame`: keep both: `this.lerp = this.acc / TICK_MS; this.render(); this.presenter?.draw();`
   - `style.css`: keep both rules; leave out `touch-action`.
   - `ui_tools2.js` `OPTION_ICONS`: join the two lists.
+- New files: `src/ui/{v2_pc.css,storage_screen,help_screens,name_entry,overlay_nav}`, `src/systems/storage_ops.js`. `v2_pc.css` must stay after `ui.css` in `index.html`.
+- `hall_v2.js` (one line): a two-minute timer no longer keeps Node test runs open.
 - After the merge run `tools/qa_v2/grid.mjs`: the roof and city spots say SKIP here and should say PASS there.

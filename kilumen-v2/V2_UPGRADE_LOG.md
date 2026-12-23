@@ -19,4 +19,5 @@ Running log of the Kilumen V2 upgrade. Decisions made without Gary's direct inpu
 - Movement without stutter or lost presses, in-between frames, camera stops at map edges.
 - Desktop menus, turn-based and real-time battle HUDs that never cover a creature, "{town} Games" naming, V2 logo.
 - Site: V2 card beside V1 in `games.html` and `games.js`, details page `games/kilumen-v2.html`.
+- New Storage, name entry, Controls and Save files screens; every panel works by keyboard and gamepad.
 - Walk-behind and base-only collision come from Lane 1. Open items for Lanes 1 and 2, merge steps and decisions: `vault/lane3_log.md`.
