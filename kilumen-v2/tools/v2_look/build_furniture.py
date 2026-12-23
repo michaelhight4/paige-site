@@ -423,6 +423,55 @@ def spire():
     for y in (180, 270): s.rc(95, y, 161, y + 9, GOLD.line); s.rc(96, y + 2, 160, y + 8, GOLD.c); s.rc(96, y + 6, 130, y + 8, GOLD.edge)
     return s
 add('x_city_spire', spire())
+def bare():  # dead tree: crooked trunk, forked limbs, a few hanging moss threads
+    s = S(64, 128, 56); m = R('7d7284')
+    def limb(x, y, a, L, w, d):
+        x1, y1 = x + math.cos(a) * L, y + math.sin(a) * L; n = int(L)
+        for i in range(n + 1): t = i / n; X, Y, W = x + (x1 - x) * t, y + (y1 - y) * t, max(.8, w * (1 - t * .45)); s.el(X, Y, W + 1, W + 1, m.line); Q.append((X, Y, W))
+        if d:
+            for q in ((.5, -.42) if d % 2 else (.3, -.62)): limb(x1, y1, a + q + s.r.uniform(-.15, .15), L * s.r.uniform(.6, .72), w * .55, d - 1)
+        elif s.r.random() < .5: s.rc(int(x1), int(y1) - 9, int(x1) + 1, int(y1), R('6f8a58').side)
+    Q = []; s.poly([(20, 0), (44, 0), (38, 12), (27, 12)], m.line); s.poly([(22, 1), (42, 1), (37, 11), (28, 11)], m.c); limb(32, 6, 1.6, 38, 6, 3)
+    for X, Y, W in Q: s.el(X, Y, W, W, m.side)
+    for X, Y, W in Q: s.el(X - W * .3, Y, W * .55, W * .7, m.top if Y > 40 else m.c)
+    s.ln(30, 4, 29, 36, m.edge, 1); s.poly([(34, 1), (42, 1), (37, 10)], m.under); return s
+def reeds(water=False):
+    s = S(64, 62, 57); m = R('6f9a4a'); r = s.r
+    if water: s.el(32, 7, 24, 5, R('5f93c4').side); s.el(32, 8, 22, 4, R('5f93c4').top); s.el(32, 8, 19, 3, R('4f7fb0').c)
+    for i in range(22):
+        x = r.uniform(14, 50); b = r.uniform(3, 11); L = r.uniform(18, 38); q = (x - 32) * .28 + r.uniform(-2, 2); c = r.choice([m.under, m.side, m.side, m.c, m.top]); s.poly([(x - 1.6, b), (x + 1.6, b), (x + q, b + L)], c)
+    for x, h, q in ((20, 46, -3), (29, 54, 0), (38, 50, 2), (46, 41, 4)): s.ln(x, 6, x + q, h - 8, m.side, 1); X = x + q; b = R('8a5a3a'); s.rc(X - 2, h - 9, X + 3, h + 3, b.line); s.rc(X - 1, h - 8, X + 2, h + 2, b.c); s.rc(X - 1, h - 6, X, h + 2, b.edge); s.rc(X, h + 3, X + 1, h + 7, m.side)
+    return s
+def pillar():
+    s = S(64, 128, 58); m = R('4f9690'); s.box(12, 52, 0, 12, 8, m, False); s.rc(20, 14, 44, 106, m.line); s.rc(21, 14, 43, 106, m.c); s.rc(21, 14, 27, 106, m.top); s.rc(23, 14, 24, 106, m.edge); s.rc(35, 14, 43, 106, m.side); s.rc(40, 14, 43, 106, m.under); s.rc(21, 14, 43, 19, m.under)
+    for y in (34, 84): s.rc(18, y, 46, y + 7, GOLD.line); s.rc(19, y + 1, 45, y + 6, GOLD.c); s.rc(19, y + 4, 40, y + 6, GOLD.edge)
+    s.box(12, 52, 104, 9, 10, m, False); s.rc(21, 100, 43, 104, m.under); return s
+def barrier(lit=True):
+    s = S(64, 66, 59); m = R('6b6484'); s.rc(2, 0, 62, 9, m.line); s.rc(3, 1, 61, 8, m.c); s.rc(3, 6, 61, 8, m.top); v = VIOLET if lit else R('6e6a80')
+    for x, w, h in ((11, 9, 40), (26, 10, 58), (41, 9, 48), (54, 7, 34)):
+        s.poly([(x - w, 7), (x + w, 7), (x + w * .8, h - 12), (x, h), (x - w * .8, h - 12)], v.line); s.poly([(x - w + 2, 8), (x, 8), (x, h - 3), (x - w * .8 + 1, h - 12)], v.top); s.poly([(x, 8), (x + w - 2, 8), (x + w * .8 - 1, h - 12), (x, h - 3)], v.side); s.rc(x - w + 3, 10, x - w + 5, h - 14, v.glint if lit else v.edge); s.rc(x - w + 2, 7, x + w - 1, 10, v.under)
+    return s
+def stall(c, goods):
+    s = S(64, 120, 60); w = WOODO; m = R(c); W = R('efe4cc')
+    for x in (4, 55): s.rc(x, 30, x + 5, 88, w.line); s.rc(x + 1, 30, x + 4, 88, w.c); s.rc(x + 1, 30, x + 2, 88, w.edge)
+    s.rc(9, 44, 55, 78, R('5a4a5c').under); s.box(1, 63, 0, 32, 16, w); [s.rc(x, 4, x + 1, 30, w.side) for x in (16, 32, 48)]; s.rc(2, 27, 62, 31, m.under); s.rc(2, 28, 62, 31, m.c)
+    for i in range(16):  # goods in two rows on the counter
+        x, y = 8 + (i % 8) * 6.8 + (3 if i > 7 else 0), 44 - (i // 8) * 7; g = R(goods[(i * 5 + i // 8) % len(goods)]); s.el(x, y, 4.4, 4, g.line); s.el(x, y + .5, 3.4, 3, g.c); s.el(x - 1, y + 1.6, 1.6, 1.2, g.edge)
+    for i in range(6):  # awning: warm top plane, darker valance with scallops
+        q = m if i % 2 == 0 else W; a, b = i * 64 / 6, (i + 1) * 64 / 6; A0, B0 = 8 + i * 8, 8 + (i + 1) * 8
+        s.poly([(a, 78), (b, 78), (B0, 112), (A0, 112)], q.c); s.poly([(a * .5 + A0 * .5, 95), (b * .5 + B0 * .5, 95), (B0, 112), (A0, 112)], q.top); s.rc(a, 71, b, 78, q.side); s.el((a + b) / 2, 71, 5.4, 4, q.side); s.rc(a, 77, b, 78, q.edge)
+    s.ln(0, 78, 8, 112, m.line, 1); s.ln(63, 78, 56, 112, m.line, 1); s.rc(8, 111, 56, 113, m.line); s.rc(8, 63, 56, 66, R('5a4a5c').line); return s
+def cafe():
+    s = S(64, 84, 61); m = R('c25a4c'); W = R('efe4cc'); w = WOODO
+    for x in (4, 48): s.box(x, x + 12, 0, 12, 7, w)
+    s.rc(29, 0, 35, 22, IRON.line); s.rc(30, 0, 34, 22, IRON.top); s.el(32, 22, 19, 8, W.line); s.el(32, 23, 18, 7, W.side); s.el(32, 25, 18, 6, W.top); s.mug(20, 24); s.rc(31, 26, 34, 74, w.line); s.rc(32, 26, 33, 74, w.top)
+    for i in range(8): a, b = 2 + i * 7.5, 2 + (i + 1) * 7.5; q = m if i % 2 == 0 else W; s.poly([(a, 54), (b, 54), (32 + (b - 32) * .1, 80), (32 + (a - 32) * .1, 80)], (q.top, q.top, q.c, q.c, q.c, q.c, q.side, q.side)[i]); s.poly([(a, 54), (b, 54), ((a + b) / 2, 49)], q.under)
+    s.el(32, 80, 2, 2, GOLD.c); return s
+def street_tree():  # stone tree box, straight trunk, round crown: two squares tall on one square of ground
+    s = S(64, 126, 62); t = R('8a5f42'); m = R('5fa050'); s.box(10, 54, 0, 14, 12, STONE, False); s.rc(14, 15, 50, 24, R('6b4a3c').c); s.rc(27, 18, 37, 62, t.line); s.rc(28, 18, 36, 62, t.c); s.rc(28, 18, 31, 62, t.top); s.rc(34, 18, 36, 62, t.under)
+    leaves(s, 17, 72, 16, 17, m, 90); leaves(s, 47, 72, 16, 17, m, 90); leaves(s, 32, 86, 26, 30, m, 420); return s
+add('x_dead_tree', bare()); add('x_reeds', reeds()); add('x_reeds_water', reeds(True)); add('x_station_pillar', pillar()); add('crystal_barrier_lit', barrier()); add('crystal_barrier_dim', barrier(False)); add('x_city_cafe_table', cafe()); add('x_city_tree_base', street_tree())
+for n, c, g in (('fruit', 'c25a4c', ('d9564a', 'e6a040', '7fb04a')), ('crystal', '7c60b0', ('a58ae0', '7fb9d2', 'd98ab8')), ('bread', 'c99a5a', ('d9a862', 'b97f46', 'e6c890')), ('fabric', '4a6fb0', ('5b86b4', 'c25a4c', 'e0b850')), ('flowers', '4f9a5c', ('e07a8c', 'f0c860', 'b08ae0', 'f4ead8')), ('toys', 'd980a0', ('6fb0d8', 'f0c050', 'e0685a'))): add('x_city_stall_' + n, stall(c, g))
 # identical pictures share one place on the sheet; every sprite is trimmed at the top only
 seen, items, js = {}, [], {}
 for n, (im, k) in A.items():

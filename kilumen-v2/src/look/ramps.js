@@ -42,6 +42,8 @@ export function rampClass(name = '') {
   if (/^(i_)?floor_|^x_(platform|station)_floor/.test(name)) return 'floor';
   if (/^i?_?i?wall_(face|upper|top)|^i_wall_/.test(name)) return 'wall';
   if (/^cave_\d/.test(name)) return 'cave';
+  if (/^cave_water/.test(name)) return 'cavewater';
+  if (/^x_bog/.test(name)) return 'bog';
   const n = name.replace(/^(x_|xs_)/, ''), dark = />?grass_dark/.test(n);
   if (/^grass_dark_\d/.test(n)) return 'darkgrass';
   if (/^(grass|thaw_grass)(_|$)/.test(n)) return 'grass';
@@ -86,7 +88,18 @@ export function calmPixels(a, k, grade, lut) {
 }
 
 /** Recolour RGBA data in place. Pixels off the palette are graded by `lut(r, g, b)` when given. */
+/** Dark pools: ripples and weed keep `k` of their distance to the pool's own colour, so the surface lies still behind people. */
+const POOL = { cavewater: { base: [52, 92, 142], k: 0.42, is: (r, g, b) => b > r + 14 || Math.min(r, g, b) > 150 }, bog: { base: [44, 72, 70], k: 0.45, is: (r, g, b) => r <= g + 6 || b > g } };
+export function poolPixels(a, cls, grade, lut) {
+  const p = POOL[cls], graded = grade && !grade.identity && lut;
+  for (let i = 0; i < a.length; i += 4) { if (!a[i + 3]) continue; let o = [a[i], a[i + 1], a[i + 2]];
+    if (p.is(...o)) o = o.map((v, j) => Math.round(p.base[j] + (v - p.base[j]) * p.k));
+    if (graded) { const q = lut((o[0] << 16) | (o[1] << 8) | o[2]); o = [q >> 16, (q >> 8) & 255, q & 255]; }
+    a[i] = o[0]; a[i + 1] = o[1]; a[i + 2] = o[2]; }
+  return a;
+}
 export function rampPixels(a, cls, grade, lut = null) {
+  if (POOL[cls]) return poolPixels(a, cls, grade, lut);
   if (CALM[cls] !== undefined) return calmPixels(a, CALM[cls], grade, lut);
   const memo = new Map(), graded = grade && !grade.identity;
   for (let i = 0; i < a.length; i += 4) {

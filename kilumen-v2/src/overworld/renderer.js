@@ -7,6 +7,7 @@
 // Depth pass (depth.js, Oct 22 2026): its cached static layer (object contact shadows + indoor wall-base shading) runs
 // right after ground/decoration, before the decals; the character contact shadows run after living `under`, just
 // before the first character. Both are under every character and over the floor.
+import { skinOf } from '../look/skins.js?v=v0.2.115-alpha';
 import { drawCurrents } from './current.js?v=v0.2.115-alpha';
 import { TILE, HUMAN_W, HUMAN_H } from './constants.js?v=v0.2.115-alpha';
 import { waterClass, familyOf, edgeMask, variantTile } from './water_depth.js?v=v0.2.115-alpha'; // one consistent deep water look
@@ -62,7 +63,7 @@ export class Renderer {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
       if (st && layer === 'ground') { st.drawScatter(ctx, v); st.drawShadows(ctx, v); } // on the ground, under everything that stands
     }
-    st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
+    st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
     v.r9fx?.decorationFx?.(ctx, v); // decoration_fx: Wellspire lab tank particle overlays (src/region9/tank_overlays.js), before characters; Ondravel (r9fx.draw) above
     if (!st) v.ixlight?.draw(ctx, v, 'lower'); // Interiors v2: cached plane lighting on redrawn furniture + floor light spill
     if (!st) v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
@@ -162,6 +163,13 @@ export class Renderer {
     id = v.swap?.get(id) ?? id;
     let ts = v.tileset, t = ts.byId.get(id);
     if (!t) return;
+    const sk = this.skinned !== false && v.stage?.ready ? skinOf(v.stage, v.map, ts.byId, t, x, y) : null; // V2 tile skins (src/look/skins.js)
+    if (sk) {
+      const im = v.grade && !v.grade.identity && v.gradeImage ? v.gradeImage(v.stage.simg, v.grade, 'map') : v.stage.simg, X = (x * TILE - v.cam.x) * v.zoom, Y = (y * TILE - v.cam.y) * v.zoom, D = TILE * v.zoom, wk = frame == null && v.wind ? v.wind.kind(id) : 0, rs = wk ? v.rustles?.get(x + ',' + y) : null;
+      if (wk && v.wind.draw(this.ctx, im, sk[0][0], sk[0][1], TILE, X, Y, D, v.zoom, wk, x, y, rs == null ? null : v.ms - rs)) return;
+      for (const [a, b] of sk) this.ctx.drawImage(im, a, b, TILE, TILE, X, Y, D, D);
+      return;
+    }
     const idx = frame ?? tileFrame(t, v.ms, v.rustles?.get(x + ',' + y));
     let img, S = ts.size;
     const graded = v.grade && !v.grade.identity && v.tileset1x && v.gradeImage;

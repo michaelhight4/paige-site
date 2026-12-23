@@ -10,6 +10,7 @@ import { loadImage, loadJson } from '../overworld/assets.js?v=v0.2.115-alpha';
 import { canopyOffset } from '../overworld/wind.js?v=v0.2.115-alpha';
 import { gradeImage, lutLookup } from '../overworld/palette.js?v=v0.2.115-alpha';
 import { lampLevel } from '../overworld/nightfx.js?v=v0.2.115-alpha';
+import { isTerrain, placeTerrain } from './cliffs.js?v=v0.2.115-alpha';
 import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2.115-alpha';
 
 const BASE = { tree_base: 'leaf', gh_tree_base: 'leaf', gh_tree_base_inner: 'leaf', treed_base: 'dark', snowpine_base: 'snow' };
@@ -61,12 +62,16 @@ export class Stage {
       this.meta = {}; for (const s of Object.values(meta.sprites)) (this.meta[s.kind] ||= []).push(s); this.trees = img;
     } catch (e) { console.warn('V2 stage: tree art missing, using map tiles', e.message); }
     try { const [img, meta] = await Promise.all([loadImage(dir + 'furniture.png'), loadJson(dir + 'furniture.json')]); this.furn = meta; this.fimg = img; } catch (e) { console.warn('V2 stage: furniture art missing, using map tiles', e.message); }
+    try { const [img, meta] = await Promise.all([loadImage(dir + 'cliffs.png'), loadJson(dir + 'cliffs.json')]); this.cliffs = meta; this.cimg = img; } catch (e) { console.warn('V2 stage: cliff art missing, using map tiles', e.message); }
+    try { const [img, meta] = await Promise.all([loadImage(dir + 'skins.png'), loadJson(dir + 'skins.json')]); this.skins = meta; this.simg = img; } catch (e) { console.warn('V2 stage: tile skins missing, using map tiles', e.message); }
     return this;
   }
+  /** Ledge, cliff or stair square drawn from the cliff kit. */
+  terrain(t) { return !!this.cliffs && !!t && (t._v2land ??= isTerrain(t.name)); }
   furnName(t) { return !this.furn || !t ? null : (t._v2furn ??= this.furn[t.name] ? t.name : this.furn[partOf(t.name)] ? partOf(t.name) : ''); }
   get ready() { return this.enabled && !!this.trees; }
   /** Does the stage draw this tile itself? */
-  owns(t) { return this.ready && !!t && ((t._v2tree ??= isTreeTile(t.name)) || !!this.furnName(t)); }
+  owns(t) { return this.ready && !!t && (t.name === 'x_city_tree_top' && !!this.furn || (t._v2tree ??= isTreeTile(t.name)) || !!this.furnName(t) || this.terrain(t)); }
   /** Ground tile to draw instead (the woven rug that V1 baked into the floor is a real rug here). */
   floorId(t, map) {
     if (this.furn && (t.name === 'floor_carpet' || t.name === 'rug')) return carpetFloor(map, t.id) || t.id;
@@ -80,7 +85,7 @@ export class Stage {
       const set = this.meta[t.kind + (t.big ? '_l' : '_s')] || this.meta[t.kind + '_s'], s = set[Math.floor(t.pick * set.length)];
       objs.push({ tree: true, t, s, X: t.x * TILE + (t.cols * TILE - s.w) / 2 + t.dx, Y: t.foot - s.h - 3 + t.dy, w: s.w, h: s.h, foot: t.foot });
     }
-    const all = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name)), multi = all.filter((o) => !this.furnName(o.t)), wall = (x, y) => WALLISH.test(byId.get(m.tile('ground', x, y))?.name || '');
+    const all = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name)), multi = all.filter((o) => !this.furnName(o.t) && !this.terrain(o.t)), wall = (x, y) => WALLISH.test(byId.get(m.tile('ground', x, y))?.name || '');
     const pieces = all.filter((o) => this.furnName(o.t) && !this.furn[this.furnName(o.t)].flat);
     if (this.furn) {
       for (const layer of ['decoration', 'overlay']) for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const t = byId.get(m.tile(layer, x, y)); if (t && this.furn[t.name] && partOf(t.name) === t.name) pieces.push({ name: t.name, x, y, w: 1, h: 1, t, cells: [] }); }
@@ -100,7 +105,7 @@ export class Stage {
     const furn = objs.filter((b) => b.furn), flats = furn.filter((b) => b.s.flat), hang = furn.filter((b) => b.s.hang), stand = furn.filter((b) => !b.s.flat && !b.s.hang).sort((p, q) => p.foot - q.foot);
     for (const b of flats) for (const l of at.values()) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } // rugs never cover anyone
     const rows = new Map(); for (const b of objs) if (b.tree) { const r = b.t.y; if (!rows.has(r)) rows.set(r, []); rows.get(r).push(b); }
-    e = { sig, objs, at, rows, multi, flats, hang, stand, shadow: null, tint: null };
+    e = { sig, objs, land: this.cliffs ? placeTerrain(m, byId) : [], at, rows, multi, flats, hang, stand, shadow: null, tint: null };
     this.cache.set(m, e); if (this.cache.size > 3) { const [k, o] = this.cache.entries().next().value; if (o.shadow) o.shadow.width = o.shadow.height = 0; this.cache.delete(k); }
     return e;
   }
@@ -118,6 +123,12 @@ export class Stage {
   }
   _furn(ctx, b, cam, img, v = null) { if (b.o.rug) { this._rug(ctx, b, cam, img); return; } ctx.drawImage(img, b.s.x, b.s.y, b.s.w, b.s.h, b.X - cam.x, b.Y - cam.y, b.s.w, b.s.h);
     if (b.s.lit && img !== this.fimg && v && lampLevel(v.minute ?? 0)) for (const [x, y, w, h] of b.s.lit) ctx.drawImage(this.fimg, b.s.x + x, b.s.y + y, w, h, b.X - cam.x + x, b.Y - cam.y + y, w, h); } // lamp glass keeps its own light
+  /** Raised ground in view: ledges, cliffs, stairs (under everything that stands). */
+  drawTerrain(ctx, v) {
+    if (!this.ready || !this.cliffs) return;
+    const e = this.scene(v), img = v.grade && !v.grade.identity ? gradeImage(this.cimg, v.grade, 'map') : this.cimg, W = ctx.canvas.width, H = ctx.canvas.height;
+    for (const p of e.land) { const s = this.cliffs[p.key], x = p.X - v.cam.x, y = p.Y - v.cam.y; if (s && x > -TILE && x < W && y > -s.h && y < H) ctx.drawImage(img, s.x + p.col * TILE, s.y, TILE, s.h, x, y, TILE, s.h); }
+  }
   /** Furniture in view: rugs, then the room's contact shadows, then standing pieces back to front. */
   drawFurniture(ctx, v) {
     if (!this.ready || !this.furn) return;
@@ -222,7 +233,7 @@ export class Stage {
       a.fillRect(x0 - 1, y1 - 2, x1 - x0 + 3, 5); a.fillRect(x1, yb, 3, y1 - yb + 2);
     }
     for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { // single-square props
-      const id = m.tile('decoration', x, y), t = id && ts.byId.get(id); if (!t || seen.has(x + ',' + y) || isTreeTile(t.name) || this.furnName(t) || FLAT.test(t.name) || t.collision === 'walk' || m.code(x, y) === 0) continue;
+      const id = m.tile('decoration', x, y), t = id && ts.byId.get(id); if (!t || seen.has(x + ',' + y) || isTreeTile(t.name) || this.furnName(t) || this.terrain(t) || FLAT.test(t.name) || t.collision === 'walk' || m.code(x, y) === 0) continue;
       const im = ts.images.get(t.sheet); if (!im) continue; const wide = /fence|hedge|bench|planter|stall/.test(t.name);
       cast(im, (t.index % ts.columns) * S, Math.floor(t.index / ts.columns) * S, S, S, x * TILE, (y + 1) * TILE - (wide ? 6 : 5), TILE, TILE, 0.8); if (!wide) pad(x * TILE + 34, (y + 1) * TILE - 5, /lamp|sign|lantern/.test(t.name) ? 8 : 20, 3);
     }
