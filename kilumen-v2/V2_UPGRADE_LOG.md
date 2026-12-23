@@ -13,3 +13,10 @@ Running log of the Kilumen V2 upgrade. Decisions made without Gary's direct inpu
 - `vault/lane1_log.md` — 3D look, world building, color, interiors
 - `vault/lane2_log.md` — audio & FX
 - `vault/lane3_log.md` — UX, feel, V1 gaps, site integration
+
+## Lane 3: UX, feel and site (Dec 23, 2026)
+- PC only: touch controls, rotate gate and phone layouts removed.
+- Movement without stutter or lost presses, in-between frames, camera stops at map edges.
+- Desktop menus, turn-based and real-time battle HUDs that never cover a creature, "{town} Games" naming, V2 logo.
+- Site: V2 card beside V1 in `games.html` and `games.js`, details page `games/kilumen-v2.html`.
+- Walk-behind and base-only collision come from Lane 1. Open items for Lanes 1 and 2, merge steps and decisions: `vault/lane3_log.md`.

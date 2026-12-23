@@ -19,7 +19,7 @@ const run = async ([w, hh], spot) => {
         if (!p) { console.log('SKIP', w, n, 'no open square behind it (base-only collision not on this branch)'); continue; }
         await g.warp(map, ...p);
       }
-      await sleep(800); await g.shot(path.join(out, `grid_${n}_${w}.png`));
+      for (let i = 0; i < 16; i++) { await g.page.keyboard.press('f'); await sleep(50); } await sleep(500); await g.shot(path.join(out, `grid_${n}_${w}.png`));
       const off = await g.ev(() => { const s = kilumen.scene, all = [['player', s.player], ...[...(s.npcs?.values?.() || s.npcs?.list || [])].map((n) => [n.id || 'npc', n])];
         return all.filter(([, a]) => { const p = a?.pixel?.(1); return p && !(a.moving || a.mover?.moving || a.still === false) && (p.x % 64 || p.y % 64); }).map(([id]) => id); });
       if (off.length) { bad++; console.log('FAIL', w, n, 'not centred on a square:', off.join(' ')); } else console.log('PASS', w, n);
