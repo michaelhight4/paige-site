@@ -13,15 +13,8 @@ export const PROFILE_URL = (id) => new URL(`./platform/${id}.json`, import.meta.
  * @param {{search?: string, coarse?: boolean, touchCapable?: boolean}} env
  * @returns {{id: 'pc'|'mobile', reason: string}}
  */
-export function choosePlatform({ search = '', coarse = false, touchCapable = false } = {}) {
-  const q = new URLSearchParams(search);
-  const p = (q.get('platform') || '').toLowerCase();
-  if (PLATFORM_IDS.includes(p)) return { id: p, reason: `?platform=${p}` };
-  if (q.get('touch') === '1') return { id: 'mobile', reason: '?touch=1' };
-  if (q.get('touch') === '0') return { id: 'pc', reason: '?touch=0' };
-  if (coarse) return { id: 'mobile', reason: '(pointer: coarse)' };
-  if (touchCapable) return { id: 'mobile', reason: 'touch-capable' };
-  return { id: 'pc', reason: 'default' };
+export function choosePlatform() { // V2 is PC and web only (Gary): touch pads, the turn-sideways gate and phone shortcuts never start
+  return { id: 'pc', reason: 'V2 is PC only' };
 }
 
 /** Integer zoom for a canvas height (device px) from a profile's zoom block. Never fractional, never below 1. */

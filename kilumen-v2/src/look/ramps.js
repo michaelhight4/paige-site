@@ -20,7 +20,7 @@ const TALL = { '18382c': '2f6448', '24522e': '37744a', '244e34': '356f4a', '3676
 const WATER = { '2c64a8': '3f83b3', '30488c': '3a7bad', '1e4078': '3573a6', '4a70ba': '4f94bd', '7ac2e8': '6eb2cf', 'ccc6c2': 'c3d3d6' };
 
 export const CLASSES = {
-  water: { day: M(WATER), base: hx('2c64a8'), k: 0.6 },
+  water: { day: M({ ...WATER, 'ccc6c2': '83bbd4' }), base: hx('2c64a8'), k: 0.6 },
   grass: { day: M({ ...WATER, ...GRASS }), base: hx('52983a'), k: 0.5 },
   darkgrass: { day: M({ ...WATER, ...DARKG }), base: hx('367634'), k: 0.55 },
   path: { day: M({ ...WATER, ...GRASS, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },

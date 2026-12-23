@@ -89,7 +89,7 @@ export class Overworld {
     this.canvas = canvas; this.input = input; this.config = config; this.opts = opts;
     this.renderer = new Renderer(canvas);
     this.presenter = new Presenter(canvas); // V2: 1x world frame -> sharp enlargement to the window
-    this.gridfx = { on: false }; this.stage = new Stage(); // V2 depth stage: trees, sun shadows, walk-behind
+    this.gridfx = { on: false }; this.stage = new Stage(); this.stage.still = () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')); // V2 depth stage: trees, sun shadows, walk-behind
     this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')), lite: this.opts.platform?.id === 'mobile' });
     this.player = new GridMover(opts.start || config.start);
     this.map = null; this.tileset = null; this.zoom = 2;

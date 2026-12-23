@@ -10,6 +10,7 @@ import { loadImage, loadJson } from '../overworld/assets.js?v=v0.2.115-alpha';
 import { canopyOffset } from '../overworld/wind.js?v=v0.2.115-alpha';
 import { gradeImage, lutLookup } from '../overworld/palette.js?v=v0.2.115-alpha';
 import { lampLevel } from '../overworld/nightfx.js?v=v0.2.115-alpha';
+import { drawAlive, isAlive } from './alive.js?v=v0.2.115-alpha';
 import { isTerrain, placeTerrain } from './cliffs.js?v=v0.2.115-alpha';
 import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2.115-alpha';
 
@@ -137,7 +138,7 @@ export class Stage {
     if (isIndoor(v.map.name)) { e.room ||= this._room(v, e); ctx.drawImage(e.room, -v.cam.x, -v.cam.y); }
     for (const b of e.hang) if (vis(b)) { ctx.fillStyle = 'rgba(18,24,52,0.24)'; ctx.fillRect(b.X - v.cam.x + b.s.b[0] + 3, b.Y - v.cam.y + 5, b.s.b[1] - b.s.b[0], b.h - 2); this._furn(ctx, b, v.cam, img); } // thin wall shadow
     this.plots?.(ctx, v);
-    for (const b of e.stand) if (vis(b)) this._furn(ctx, b, v.cam, img, v);
+    for (const b of e.stand) if (vis(b)) { this._furn(ctx, b, v.cam, img, v); if (isAlive(b.o.name)) drawAlive(ctx, b, b.X - v.cam.x, b.Y - v.cam.y, this.still?.() ? 0 : v.ms || 0); }
   }
   /** Indoor planes: skirting board on every wall face, a soft dark strip where wall meets floor, contact + cast shadow per piece, window light. */
   _room(v, e) {
@@ -170,6 +171,13 @@ export class Stage {
     if (eave) { fill(0, 0, 0, eave, [[0, 'rgba(255,232,180,0.2)'], [0.45, 'rgba(255,232,180,0.05)'], [0.55, cool(0)], [1, cool(0.12)]], 0, 0, w, eave); fill(0, eave, 0, eave + 34, [[0, cool(0.3)], [0.35, cool(0.16)], [1, cool(0)]], 0, eave, w, 34); }
     fill(0, h - 40, 0, h, [[0, cool(0)], [0.75, cool(0.13)], [1, cool(0.3)]], 0, h - 40, w, 40); fill(w * 0.62, 0, w, 0, [[0, cool(0)], [1, cool(0.13)]], 0, eave, w, h - eave);
     k.globalCompositeOperation = 'destination-in'; k.drawImage(c, 0, 0); c.width = c.height = 0; return l;
+  }
+  /** Far air: the top of an outdoor view is a touch cooler and paler, the near edge a touch deeper, like a camera tilted at the ground. */
+  drawAir(ctx, v) {
+    if (!this.ready || isIndoor(v.map.name)) return;
+    const W = ctx.canvas.width, H = ctx.canvas.height, k = W + 'x' + H;
+    if (this._airK !== k) { this._airK = k; const g = (this._air = ctx.createLinearGradient(0, 0, 0, H)); g.addColorStop(0, 'rgba(176,204,236,0.13)'); g.addColorStop(0.3, 'rgba(176,204,236,0)'); g.addColorStop(0.8, 'rgba(24,26,62,0)'); g.addColorStop(1, 'rgba(24,26,62,0.09)'); }
+    ctx.fillStyle = this._air; ctx.fillRect(0, 0, W, H);
   }
   drawFacades(ctx, v) {
     if (!this.ready || isIndoor(v.map.name)) return;

@@ -29,7 +29,6 @@ export function ixFlags(search = (globalThis.location && globalThis.location.sea
 // lamps / stove / TV / windows, then a dithered coloured glow (warm lamps, blue TV, pale moon at windows). Public buildings (heal, lab,
 // shop, office, hall, station) keep their lights on, so they only dim slightly. Drawn after characters + overlay (renderer 'night').
 const SHADE = { night: 0.46, dusk: 0.2, dawn: 0.16 }, PUBLIC_K = 0.35, PUBLIC_RE = /^(heal_|lab_|mart_|station_|hall_|shop_|office_)|_hall_int$|^(shop|office|station|heal_centre)_int$/;
-const B4 = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 const SRC = [ // [name test, colour, radius px, glow strength]
   [/tv_back|(^|_)tv($|_)|crt/, [70, 146, 206], 112, 0.9], [/stove|fireplace|forge|oven/, [252, 196, 96], 100, 0.45],
   [/lamp|lantern|candle|side3|radio|heal_machine|crystal_display|specimen|server/, [252, 214, 140], 110, 0.4],
@@ -44,20 +43,15 @@ function buildShade(v, phase, indoorFn) {
     const t = byId.get(m.tile(L, x, y)); if (!t || !t.name) continue;
     for (const [re, c, r, g, cool] of SRC) if (re.test(t.name)) { if (!lights.some((l) => Math.abs(l.x - x * TILE) < 40 && Math.abs(l.y - (y + (cool ? 1.2 : 0)) * TILE) < 40)) lights.push({ x: x * TILE + 32, y: y * TILE + (cool ? 112 : 40), c, r, g, cool }); break; }
   }
-  const cv = new OffscreenCanvas(W, H), cx = cv.getContext('2d'), img = cx.createImageData(W, H), d = img.data;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    let lit = 0, best = null, bl = 0;
-    for (const l of lights) { const f = 1 - Math.hypot(x - l.x, (y - l.y) * 1.25) / l.r; if (f > 0) { lit = Math.max(lit, f); if (f * l.g > bl) { bl = f * l.g; best = l; } } }
-    const th = B4[y & 3][x & 3] / 16; let step = lit > 0.66 ? 1 : lit > 0.33 ? (th < 0.75 ? 0.75 : 0.5) : lit > 0 ? (th < 0.35 ? 0.4 : 0) : 0; // stepped + dithered pools
-    if (best && best.cool) step = Math.min(step, 0.45); // moonlight never opens the shade to the warm day floor: it tints it cool instead
-    const k = (y * W + x) * 4, sa = a * (1 - step);
-    if (best && bl > th * 0.9 && step >= 0.4) { // coloured glow pixel (dithered)
-      const ga = Math.min(0.7, bl) * (phase === 'night' ? 1 : 0.5);
-      d[k] = best.c[0]; d[k + 1] = best.c[1]; d[k + 2] = best.c[2]; d[k + 3] = Math.round(Math.max(ga, sa) * 255 * 0.6); continue;
-    }
-    d[k] = 18; d[k + 1] = 14; d[k + 2] = 42; d[k + 3] = Math.round(sa * 255);
-  }
-  cx.putImageData(img, 0, 0); return cv;
+  // V2: smooth pools instead of stepped checkered rings. Lamps lift the cool shade and leave a warm veil; moonlight only tints.
+  const cv = new OffscreenCanvas(W, H), cx = cv.getContext('2d'), k = phase === 'night' ? 1 : 0.55;
+  cx.fillStyle = `rgba(22,24,70,${a})`; cx.fillRect(0, 0, W, H);
+  const pool = (l, r, stops) => { cx.save(); cx.translate(l.x, l.y + 14); cx.scale(1, 0.8); const g = cx.createRadialGradient(0, 0, 0, 0, 0, r); for (const [q, al, c] of stops) g.addColorStop(q, `rgba(${c || '0,0,0'},${al})`); cx.fillStyle = g; cx.fillRect(-r, -r, r * 2, r * 2); cx.restore(); };
+  cx.globalCompositeOperation = 'destination-out';
+  for (const l of lights) { const m = l.cool ? 0.3 : 0.95; pool(l, l.r * 1.55, [[0, m], [0.3, m * 0.78], [0.62, m * 0.3], [1, 0]]); }
+  cx.globalCompositeOperation = 'source-over';
+  for (const l of lights) { const c = l.c.join(','), near = lights.filter((o) => Math.hypot(o.x - l.x, o.y - l.y) < 190).length, m = (Math.min(0.26, l.g * 0.5) * k * (a / a0)) / near ** 0.7 /* stacked lamps share one veil */; pool(l, l.r * 1.4, [[0, m, c], [0.4, m * 0.55, c], [1, 0, c]]); }
+  return cv;
 }
 
 const WALL_RE = /wall|iwall/, NOT_FLOOR_RE = /wall|stairs|window|door/;

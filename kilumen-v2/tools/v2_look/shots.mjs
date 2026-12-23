@@ -21,7 +21,7 @@ const srv = http.createServer((q, r) => {
     r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }).end(d); });
 });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${srv.address().port}/${GAME}/?sw=0&save=0&timescale=0&hour=${opt.hour || 12}&audio=0&enc=0&cv=0&motion=reduce&weather=${opt.weather || 'clear'}&dev=1&lead=${opt.lead || 'nibbin'}&title=0${opt.battle ? "" : "&ui=0"}&${opt.q || ''}`;
+const base = `http://127.0.0.1:${srv.address().port}/${GAME}/?sw=0&save=0&timescale=0&hour=${opt.hour || 12}&audio=0&enc=0&cv=0&motion=${opt.motion || "reduce"}&weather=${opt.weather || 'clear'}&dev=1&lead=${opt.lead || 'nibbin'}&title=0${opt.battle ? "" : "&ui=0"}&${opt.q || ''}`;
 const b = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), errors = new Set();
 const queue = [...views];
@@ -52,6 +52,7 @@ async function worker() {
       await page.evaluate(async ([b, ph]) => { const u = kilumen.ui; await u.sdReady; u.closeAll(); u.q = new URLSearchParams('phase=' + (ph || 'day')); u.open('battle', b === '1' ? {} : { biome: b }); }, [biome, ph]).catch((e) => errors.add(String(e)));
       if (!(await page.waitForSelector('.ui-battle', { timeout: 4000 }).catch(() => null))) { errors.add('no battle on ' + map); continue; } await sleep(2600);
     }
+    if (opt.eval) console.log(JSON.stringify(await page.evaluate(`(${opt.eval})()`).catch((e) => String(e))));
     await sleep(120);
     await page.screenshot({ path: path.join(out, `${tag || `${map}_${x}_${y}`}.png`) });
   }
