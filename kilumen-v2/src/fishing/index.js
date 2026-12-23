@@ -8,6 +8,7 @@
 // Gear v1 (design/FISHING_GEAR.md): Driftline / Lanternreach rod gifts (Saltmere fisher, Lanternport keeper), earned baits
 // (Lantern Moth, Hollowstar Roe), a bait picker before each cast (only when the bag holds bait), one bait used per landed cast.
 // Art: bobber, line, splash, ripples and the leaping shadow are drawn in code from the Kilumen palette (our own art).
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
 import { FISHING_URL, TIMING, TEXT, bestRod, facedWater, planCast, judgePress, castArc, ease, bitePrompt, BAIT_IDS, ROD_GIFTS, gearGiftFor, catchFlags } from './logic.js?v=v0.2.115-alpha';
 import { ITEMS } from '../systems/items.js?v=v0.2.115-alpha';
 import { TILE, DELTA } from '../overworld/constants.js?v=v0.2.115-alpha';
@@ -31,7 +32,7 @@ export function installFishing(scene, { ui = () => globalThis.window?.kilumen?.u
   const promptFor = (fx) => {
     const device = scene.input?.lastDevice || null;
     let confirmLabel = null;
-    try { confirmLabel = device === 'keyboard' || !device ? (scene.opts?.platform?.profile?.controls?.prompts?.keyboard?.confirm_button?.label ?? null) : null; } catch {}
+    try { confirmLabel = device === 'keyboard' || !device ? (scene.opts?.platform?.profile?.controls?.prompts?.keyboard?.confirm_button?.label && `the ${keyLabel('KeyF')} key`) : null; } catch {}
     const pr = bitePrompt({ touch: fx.touch, device, confirmLabel });
     return { ...pr, label: String(T(pr.textKey, { key: pr.key })[0]).replace('{key}', pr.key) };
   };

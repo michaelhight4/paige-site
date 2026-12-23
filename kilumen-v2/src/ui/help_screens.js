@@ -2,6 +2,8 @@
 import { SLOTS, slotKey, listSlots, readMeta, planLoad, fmtPlayTime } from '../overworld/save_slots.js?v=v0.2.115-alpha';
 import { isLoadableSave } from '../overworld/save_schema.js?v=v0.2.115-alpha';
 
+import { ACTIONS, label, nameOf, bind, reset, listen, changed } from '../platform/keymap.js?v=v0.2.115-alpha';
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // [what, keyboard, mouse, gamepad]. The word 'Click' below is player text, not a listener.
 export const CONTROLS = [
@@ -11,14 +13,35 @@ export const CONTROLS = [
   ['Real-time battles', [['Move', 'W A S D|Arrows', '', 'Left stick|D-pad'], ['Skills', 'Q E R F', 'Click', 'A B X Y|LB RB LT RT'], ['Dodge, hold to sprint', 'X|Shift', 'Dodge button', 'R3'], ['Switch creature', '1 - 6', 'Click its picture', ''], ['Next creature', 'Tab', 'Team button', 'L3'], ['Crystals', 'G', 'Crystal button', 'View'], ['Turn-based', 'T', 'Mode button', ''], ['Leave a wild battle', 'Hold Esc|Caps Lock', 'Hold Leave', 'Hold Menu']]], // touch-ok: words shown to the player, not a listener
   ['Window', [['Full screen', 'Alt + Enter', 'Options', '']]],
 ];
+const STD = { W: 'KeyW', A: 'KeyA', S: 'KeyS', D: 'KeyD', F: 'KeyF', X: 'KeyX', C: 'KeyC', M: 'KeyM', Q: 'KeyQ', E: 'KeyE', R: 'KeyR', G: 'KeyG', T: 'KeyT', Tab: 'Tab', Shift: 'ShiftLeft' };
+/** Keyboard column with the player's own keys: whole words are swapped, so 'Hold Shift' and 'W A S D' both follow. */
+const mine = (s) => (s ? s.replace(/\b(Shift|Tab|[WASDFXCMQERGT])\b/g, (k) => label(STD[k])) : s);
 const caps = (s) => (s ? s.split('|').map((k) => `<kbd>${esc(k)}</kbd>`).join('') : '<span class="soft">–</span>');
 
 export function controlsScreen(ui) {
   return { scr: 'controls', pat: 'waves', title: 'Controls', glyph: 'options', sel: 0, cols: 1, count: () => 0,
-    render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves"><div class="plate ct"><table>${CONTROLS.map(([h, rows]) => `<tbody><tr class="hd"><th scope="col">${h}</th><th scope="col">Keyboard</th><th scope="col">Mouse</th><th scope="col">Gamepad</th></tr>${rows.map(([w, k, m, p]) => `<tr><th scope="row">${esc(w)}</th><td class="kcaps">${caps(k)}</td><td>${m ? esc(m) : '<span class="soft">–</span>'}</td><td class="kcaps">${caps(p)}</td></tr>`).join('')}</tbody>`).join('')}</table></div></div>`,
+    render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves"><div class="plate ct"><table>${CONTROLS.map(([h, rows]) => `<tbody><tr class="hd"><th scope="col">${h}</th><th scope="col">Keyboard</th><th scope="col">Mouse</th><th scope="col">Gamepad</th></tr>${rows.map(([w, k, m, p]) => `<tr><th scope="row">${esc(w)}</th><td class="kcaps">${caps(mine(k))}</td><td>${m ? esc(m) : '<span class="soft">–</span>'}</td><td class="kcaps">${caps(p)}</td></tr>`).join('')}</tbody>`).join('')}</table></div></div>`,
     hint: () => ui.hintText([['▲▼', 'Scroll'], ['B', 'Back']]),
     onPage: (d) => ui.stage.querySelector('.ui-scroll')?.scrollBy({ top: d * 400 }),
     handle: ({ dir, a, b }) => { if (dir === 'up' || dir === 'down') ui.stage.querySelector('.ui-scroll')?.scrollBy({ top: dir === 'up' ? -90 : 90 }); else if (a || b) ui.back(); } };
+}
+
+/** Options > Change keys. Choose a row, then press the new key. A key that is in use changes places, so no action is ever left without one. */
+export function keysScreen(ui) {
+  let wait = -1, stop = null, timer = 0;
+  const N = ACTIONS.length, end = () => { stop?.(); stop = null; clearTimeout(timer); wait = -1; };
+  const scr = { scr: 'keys', pat: 'waves', title: 'Change keys', glyph: 'options', sel: 0, cols: 1, count: () => N + 1,
+    render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves" data-scroll><div class="plate ui-pad sv-top">Choose an action, then press its new key. If another action has that key, the two change places. Arrows, Enter, Space, Z and Esc always work too.</div>
+      <ul class="ui-list opt-list ky">${ACTIONS.map(([c, t], i) => `<li class="ui-row" data-i="${i}"><span class="grow">${esc(t)}</span><span class="kcaps"><kbd class="${i === wait ? 'on' : ''}">${i === wait ? 'Press a key' : esc(label(c))}</kbd></span></li>`).join('')}
+      <li class="ui-row" data-i="${N}"><span class="grow">Back to the standard keys</span><span class="price">${changed() ? 'Reset' : 'In use'}</span></li></ul></div>`,
+    hint: () => ui.hintText([['▲▼', 'Pick'], ['A', 'Change'], ['B', 'Back']]),
+    onA: (i) => {
+      if (i === wait) return; end();
+      if (i === N) { if (changed()) { reset(); ui.note('Standard keys are back.', 2000); } ui.rerender(); return; }
+      wait = i; const done = (code) => { end(); if (ui.top !== scr) return; if (code) { const r = bind(ACTIONS[i][0], code); ui.note(!r.ok ? `${nameOf(code)} cannot be used here.` : r.swapped ? `${nameOf(code)} set. ${ACTIONS.find((a) => a[0] === r.swapped)[1]} is now ${label(r.swapped)}.` : `${nameOf(code)} set.`, 2600); } ui.rerender(); };
+      stop = listen(done); timer = setTimeout(() => done(null), 8000); ui.rerender();
+    } };
+  return scr;
 }
 
 /** A save file as text. `game` marks it as V2, so a V1 save or some other JSON is refused with a clear message. */

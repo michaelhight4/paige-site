@@ -25,7 +25,8 @@ import { maxEnergy, maxHp, xpForLevel, displayName } from '../systems/creature.j
 import { BATTLE_ITEMS } from '../systems/items.js?v=v0.2.115-alpha';
 import { Col } from '../overworld/constants.js?v=v0.2.115-alpha';
 import { reducedMotion } from '../sports/hype.js?v=v0.2.115-alpha';
-import { actionFor, SKILL_LABELS, padSkillEdges, capsFlipped, padFaceEdges, faceSlots, assignFace, faceIndex, FACES, PAD_DODGE, PAD_FACE, PAD_CRYSTAL, PAD_LEAVE, PAD_TEAM, XY_STORE } from './keys.js?v=v0.2.115-alpha';
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
+import { actionFor, padSkillEdges, capsFlipped, padFaceEdges, faceSlots, assignFace, faceIndex, FACES, PAD_DODGE, PAD_FACE, PAD_CRYSTAL, PAD_LEAVE, PAD_TEAM, XY_STORE } from './keys.js?v=v0.2.115-alpha';
 import { qolFlags, XP_SHARE } from '../qol/flags.js?v=v0.2.115-alpha';
 import { diffOf, getDifficulty, scaleFoes } from '../systems/difficulty.js?v=v0.2.115-alpha';
 import { modeButton, reactionLines, SHOUT } from './switch.js?v=v0.2.115-alpha';
@@ -87,8 +88,10 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
     });
     if (carry) sim.foes.forEach((f, i) => { const h = carry.foes[i]?.hp; if (Number.isFinite(h)) f.c.hp = Math.max(1, Math.min(f.mhp, Math.round(h))); });
     if (q.get('rtbcatch') === '1') sim.forceCatch = true; if (q.get('rtbcatch') === '0') sim.forceCatch = false; // dev / clips only
-    const keyNames = { skills: SKILL_LABELS.slice(), party: true, swap: 'Tab', crystal: 'G', leave: 'Hold Esc', help: trainer ? 'WASD move · QERF skills · X dodge, hold to sprint · 1-6 switch · Tab team' // trainer fights: no crystal, mode switch or leave
-        : 'WASD move · QERF skills · X dodge, hold to sprint · 1-6 switch · Tab team · G capture · hold Esc leave' };
+    const K = keyLabel, KB = { skills: ['KeyQ', 'KeyE', 'KeyR', 'KeyF'].map(K), team: K('Tab'), crystal: K('KeyG'), move: ['KeyW', 'KeyA', 'KeyS', 'KeyD'].map(K).join(' ').replace(/^(\S) (\S) (\S) (\S)$/, '$1$2$3$4'), dodge: K('KeyX') }; // V2: the player's own keys
+    const KH = `${KB.move} move · ${KB.skills.join(' ')} skills · ${KB.dodge} dodge, hold to sprint · 1-6 switch · ${KB.team} team`;
+    const keyNames = { skills: KB.skills, party: true, swap: KB.team, crystal: KB.crystal, leave: 'Hold Esc', help: trainer ? KH // trainer fights: no crystal, mode switch or leave
+        : `${KH} · ${KB.crystal} capture · hold Esc leave` };
     const view = new RtView({ scene, sim, reduced: reducedMotion(q), keyNames });
     if (trainer) { // the overworld trainer reacts + talks (speech bubbles above their head; PH text keys rtb_trainer.*, Text Bot owns the lines)
       const cat = ui.T?.('system_item_catalogue', {}) || {}, IN = { tonicsmall: 'tonic_small', toniclarge: 'tonic_large' };

@@ -16,6 +16,7 @@ import { GridMover } from './movement.js?v=v0.2.115-alpha';
 import { DEV } from '../dev/runtime.js?v=v0.2.115-alpha';
 import { cameraFor, pickZoom, outsideFillFor, MASTER_HALL } from './camera.js?v=v0.2.115-alpha';
 import { promptScheme, promptVars, viewPlan } from '../platform.js?v=v0.2.115-alpha';
+import { keyFor, label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
 import { loadImage, loadJson, reloadJson, resolveUrl } from './assets.js?v=v0.2.115-alpha';
 import { loadTileset, tilesetFileForZoom, indexTileset, withIx2Kit, withArenaArt, prefetchTilesetJson } from './tileset.js?v=v0.2.115-alpha';
 import { IxLight, ixFlags } from './ixlight.js?v=v0.2.115-alpha';
@@ -446,7 +447,9 @@ export class Overworld {
    *  used (pc keyboard/controller, mobile touch); CONFIG.buttonNames is the fallback. Re-resolved per page, never saved. */
   promptVars() {
     const profile = this.opts.platform?.profile;
-    return promptVars(profile, promptScheme(profile, this.input?.lastDevice), this.config.buttonNames);
+    const out = promptVars(profile, promptScheme(profile, this.input?.lastDevice), this.config.buttonNames);
+    if (this.input?.lastDevice !== 'controller') for (const [k, std] of [['run_button', 'KeyX'], ['bike_button', 'KeyC'], ['confirm_button', 'KeyF']]) if (keyFor(std) !== std) out[k] = `the ${keyLabel(std)} key`; // V2: the player's own keys
+    return out;
   }
 
   /** Placeholder values (lines _meta.placeholders + button names). {nick} is re-picked per conversation. */

@@ -15,7 +15,8 @@ import { installFullscreenKey, toggleFullscreen, canFullscreen, isFullscreen } f
 import { onTap, installDragGuard } from '../shared/tap_guard.js?v=v0.2.115-alpha';
 import { installOverlayNav } from './overlay_nav.js?v=v0.2.115-alpha'; // V2: keyboard and gamepad in the sports and feeding panels
 import { askText } from './name_entry.js?v=v0.2.115-alpha'; // V2: names are typed inside the game
-import { controlsScreen, savesScreen } from './help_screens.js?v=v0.2.115-alpha'; // V2: Options > Controls, Options > Save files
+import { controlsScreen, savesScreen, keysScreen } from './help_screens.js?v=v0.2.115-alpha';
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha'; // V2: Options > Controls, Options > Save files
 // FX prep (Oct 22, 2026): hit effects drawn from the transparent redraws' sidecar JSON (natural size, anchor, total_ms); gated by
 // HIT_EFFECTS_ENABLED / HIT_TRAVEL_FX_ENABLED in ./data.js; dev preview ?fxpreview=staging. See ./hit_fx.js.
 import { areaName } from '../overworld/area_sign.js?v=v0.2.115-alpha';
@@ -363,8 +364,8 @@ export class GameUI {
     const pad = this.scene.input?.lastDevice === 'controller'; // UI tools pass: Kenney input-prompt PLACEHOLDER glyphs (keyboard, or Xbox when a pad was used last); text kept for readers
     const G = pad ? { A: ['xbox_button_a'], B: ['xbox_button_b'], '▲▼◀▶': ['xbox_dpad_all'], '▲▼': ['xbox_dpad_vertical'], '◀▶': ['xbox_dpad_horizontal'] }
       : {};
-    const T = pad ? { A: 'A', B: 'B' } : { A: 'F / Enter', B: 'X / Esc' };
-    const cap = pad ? { PAGE: ['LB', 'RB'] } : { A: ['F', 'Enter'], B: ['X', 'Esc'], PAGE: ['Q', 'E'], '▲▼◀▶': ['▲', '▼', '◀', '▶'], '▲▼': ['▲', '▼'], '◀▶': ['◀', '▶'] }; // V2: one keycap style and the same confirm key as the world prompts
+    const T = pad ? { A: 'A', B: 'B' } : { A: `${keyLabel('KeyF')} / Enter`, B: `${keyLabel('KeyX')} / Esc` };
+    const cap = pad ? { PAGE: ['LB', 'RB'] } : { A: [keyLabel('KeyF'), 'Enter'], B: [keyLabel('KeyX'), 'Esc'], PAGE: [keyLabel('KeyQ'), keyLabel('KeyE')], '▲▼◀▶': ['▲', '▼', '◀', '▶'], '▲▼': ['▲', '▼'], '◀▶': ['◀', '▶'] }; // V2: one keycap style and the same confirm key as the world prompts
     return parts.map(([k, v]) => (cap[k] ? `<span class="kcaps">${cap[k].map((c) => `<kbd>${c}</kbd>`).join('')}</span> ${v}` : G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
   }
 
@@ -503,7 +504,7 @@ export class GameUI {
     // PC talk prompt (Gary 11:31 AM CT Oct 23): keyboard shows a keycap (profile ui.interactKey, 'F'), a pad shows A.
     // Words: profile ui.interactVerbs {npc, sign, object}; the phone profile turns the whole prompt off (interactPrompt).
     const pad = this.scene.input?.lastDevice === 'controller';
-    const glyphA = pad ? 'A' : (this.cfg.interactKey || 'F'), vb = this.cfg.interactVerbs || {};
+    const glyphA = pad ? 'A' : keyLabel('KeyF'), vb = this.cfg.interactVerbs || {};
     verb = (verb === 'Talk' ? vb.npc : verb === 'Read' ? vb.sign : vb.object) || verb;
     this.prompt.classList.toggle('key', !pad);
     this.prompt.querySelector('.g').textContent = glyphA; this.prompt.querySelector('.t').textContent = verb;
@@ -787,15 +788,16 @@ export class GameUI {
   }
 
   scr_controls() { return controlsScreen(this); }
+  scr_keys() { return keysScreen(this); }
   scr_saves() { return savesScreen(this, this.scene); }
   scr_options() {
     const s = this.scene;
-    const GROUPS = [['Picture', ['Full screen', 'RTX look', 'Depth shadows', 'Cloud shadows', 'Ambient life', 'Wind', 'Menu motion']], ['Sound', ['Sound', 'Volume', 'Music volume', 'Effects volume', 'Company voice', 'RITA voice']], ['Play', null], ['Help and saves', ['Controls', 'Save files', "I'm stuck", 'Account', 'Sign in', 'Dev menu']]]; // null: every row no other group names
+    const GROUPS = [['Picture', ['Full screen', 'RTX look', 'Depth shadows', 'Cloud shadows', 'Ambient life', 'Wind', 'Menu motion']], ['Sound', ['Sound', 'Volume', 'Music volume', 'Effects volume', 'Company voice', 'RITA voice']], ['Play', null], ['Help and saves', ['Controls', 'Change keys', 'Save files', "I'm stuck", 'Account', 'Sign in', 'Dev menu']]]; // null: every row no other group names
     const named = new Set(GROUPS.flatMap((g) => g[1] || []));
     const groups = () => { const all = list(); return GROUPS.map(([h, l]) => [h, l ? l.map((n) => all.find((r) => r[0] === n)).filter(Boolean) : all.filter((r) => !named.has(r[0]))]).filter((g) => g[1].length); };
     const rows = () => groups().flatMap((g) => g[1]);
     const list = () => [
-      ['Controls', 'Open', () => this.open('controls')], ['Save files', 'Open', () => this.open('saves')],
+      ['Controls', 'Open', () => this.open('controls')], ['Change keys', 'Open', () => this.open('keys')], ['Save files', 'Open', () => this.open('saves')],
       ...(canFullscreen() ? [['Full screen', isFullscreen() ? 'On' : 'Off', () => { toggleFullscreen().then(() => { if (this.top === scr) this.rerender(); }); }]] : []), // also Alt+Enter
       ['Cloud shadows', s.life?.state?.().clouds ? 'On' : 'Off', () => s.life.toggle('clouds')],
       ['Ambient life', s.life?.state?.().life ? 'On' : 'Off', () => s.life.toggle('life')],

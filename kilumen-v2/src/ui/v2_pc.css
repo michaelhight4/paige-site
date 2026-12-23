@@ -44,14 +44,14 @@ body .bar-row { font-size: max(12px, .85em); } .bar-row b, .el-chip, .sys-lead, 
 .sv-top { margin-bottom: 12px; } .sv-row { min-height: 72px; } .sv-row .grow { line-height: 1.45; }
 
 /* sports and town event panels: cream plates and dark outlines like every other menu (they were terminal text on navy) */
-body #town-ev, body #sports-ov { font: 700 clamp(15px, 1.75vh, 20px)/1.4 ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; color: var(--ink, #1a1226); }
+body #town-ev, body #sports-ov { font: 700 clamp(15px, 1.75vh, 38px)/1.4 ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; color: var(--ink, #1a1226); }
 body #town-ev { background: rgba(16, 8, 32, .72); }
 body #town-ev .box, body #sports-ov .box { background: #fffaf0; color: var(--ink, #1a1226); border: 4px solid #1a1226; border-radius: 20px; box-shadow: 0 6px 0 #1a1226, 0 18px 40px rgba(16, 8, 32, .45); }
-body #town-ev .box { width: min(92vw, 56em); padding: 18px 22px; } body #sports-ov .box { width: min(92vw, 960px); padding: 18px 24px; } body #sports-ov .box::before { margin: -18px -24px 14px; border-radius: 14px 14px 0 0; }
+body #town-ev .box { width: min(92vw, 56em); padding: 18px 22px; } body #sports-ov .box { width: min(92vw, max(960px, 50em)); padding: 18px 24px; } body #sports-ov .box::before { margin: -18px -24px 14px; border-radius: 14px 14px 0 0; }
 body #town-ev h2, body #sports-ov h2, body #town-ev.oly .box.wide h2 { display: table; margin: 0 auto 12px; padding: 4px 20px; font-size: 1.25em; letter-spacing: .01em; color: #1a1226; background: #ffd23f; border: 3px solid #1a1226; border-radius: 999px; box-shadow: 0 3px 0 #1a1226; text-shadow: none; animation: none; }
 body #town-ev button, body #sports-ov button { font: inherit; min-height: 44px; margin: 10px 5px 0; padding: 6px 20px; color: #1a1226; background: #fffaf0; border: 3px solid #1a1226; border-radius: 12px; box-shadow: 0 4px 0 #1a1226; }
 body #town-ev button[data-a=go], body #town-ev button[data-a=r], body #sports-ov .mode button { background: #ffd23f; } body #town-ev button:hover, body #sports-ov button:hover { transform: translateY(-1px); box-shadow: 0 5px 0 #1a1226; } body #town-ev button:active, body #sports-ov button:active { transform: translateY(3px); box-shadow: 0 1px 0 #1a1226; }
-body #town-ev button:disabled, body #sports-ov button:disabled { opacity: 1; color: #6d6478; background: #e4dfe0; box-shadow: none; transform: none; }
+body #town-ev button:disabled, body #sports-ov button:disabled { opacity: 1; color: #5a5264; background: #e4dfe0; box-shadow: none; transform: none; }
 body #town-ev .mon { width: 7.8em; box-sizing: border-box; margin: 5px; padding: 8px 4px 6px; border: 3px solid #1a1226; border-radius: 14px; background: #f1ebf7; vertical-align: top; min-height: 118px; } body #town-ev .mon img { width: 64px; height: 64px; object-fit: contain; } body #town-ev .mon span:not(.tag) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body #town-ev .mon.sel { border-color: #1a1226; background: #ffe89a; } body #town-ev .mon .tag { font-size: 13px; line-height: 1; min-height: 13px; color: #0a7a35; } body #town-ev .crew, body #town-ev .cupline { margin: 6px 0; }
 body #town-ev .rv { padding: 8px 12px; border: 3px solid #1a1226; border-radius: 14px; background: #f1ebf7; } body #town-ev .rv b, body #town-ev .rank tr.me, body #town-ev.oly tr.me, body #town-ev.oly .champ, body #town-ev.oly .ev b { color: #9a4b00; } body #town-ev .react { font-style: normal; color: #4a3f66; }
@@ -79,3 +79,28 @@ body .fx-team { padding: 7px; margin: -7px; }
 .ui-battle[data-scr="battle"] .b-bottom { isolation: isolate; }
 .ui-battle[data-scr="battle"] .b-bottom::before { content: ''; position: absolute; z-index: -1; left: calc(-1 * var(--ui-inset-left, 4vw)); right: calc(-1 * var(--ui-inset-right, 4vw)); top: -14px; bottom: calc(-1 * var(--ui-inset-bottom, 4vh));
   border-top: 4px solid var(--outline); background: radial-gradient(circle, rgba(255, 255, 255, .05) 3px, transparent 3.5px) 0 0 / 24px 24px, linear-gradient(#4a3a6e, #2b2145); box-shadow: inset 0 4px 0 rgba(255, 255, 255, .14); }
+
+/* Lumen Line stop list: the same cream plate as the other town panels (it was navy, and 640 px wide in any window) */
+body #rail-ov { font: 700 clamp(15px, 1.75vh, 38px)/1.4 ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif; color: #1a1226; background: rgba(16, 8, 32, .72); }
+body #rail-ov .box { width: min(92vw, 40em); padding: 18px 24px; background: #fffaf0; border: 4px solid #1a1226; border-radius: 20px; box-shadow: 0 6px 0 #1a1226, 0 18px 40px rgba(16, 8, 32, .45); }
+body #rail-ov h2 { display: table; margin: 0 auto 10px; padding: 4px 20px; font-size: 1.25em; color: #1a1226; text-shadow: none; background: #ffd23f; border: 3px solid #1a1226; border-radius: 999px; } body #rail-ov .sub { opacity: 1; text-align: center; font-size: .9em; color: #4a3f66; }
+body #rail-ov ol::before { background: #1a1226; } body #rail-ov li { background: #f1ebf7; border-color: #1a1226; border-radius: 12px; } body #rail-ov li::before { background: #fffaf0; border-color: #1a1226; }
+body #rail-ov li.sel { background: #ffe89a; border-color: #1a1226; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #1a1226; transform: none; } body #rail-ov li.sel::before { background: #ffd23f; }
+body #rail-ov li.here { background: #d9f2d0; border-color: #1a1226; } body #rail-ov li.here::before { background: #3fae4a; } body #rail-ov li.here .tag { color: #1f5e27; } body #rail-ov .tag { font-size: max(12px, .85em); color: #4a3f66; }
+body #rail-ov li.off { opacity: 1; color: #5a5264; background: #e4dfe0; border-style: dashed; }
+body #rail-ov button, body #rail-ov button.alt { min-height: 44px; padding: 6px 20px; color: #1a1226; background: #ffd23f; border: 3px solid #1a1226; border-radius: 12px; box-shadow: 0 4px 0 #1a1226; } body #rail-ov button.alt { background: #fffaf0; }
+body #rail-ov button:disabled { opacity: 1; color: #5a5264; background: #e4dfe0; box-shadow: none; }
+
+/* team cards share the panel's height, so six fill it and one stays card-sized */
+.ui-team.sys-team { --g: clamp(6px, 1.1vh, 16px); gap: var(--g); height: 100%; grid-auto-rows: calc((100% - 5 * var(--g)) / 6); } .sys-team .sys-card { box-sizing: border-box; min-height: 0; align-content: center; padding-top: 0; padding-bottom: 0; row-gap: clamp(0px, calc((100vh - 760px) / 40), 10px); }
+/* tall windows: Feeds grows by half and whole steps so its pixel art stays even; portraits in Team, Storage and the town panels grow too */
+@media (min-height: 1000px) and (min-width: 1640px) { #feeds-ov .fd-box { zoom: 1.5; } }
+@media (min-height: 1300px) and (min-width: 2200px) { #feeds-ov .fd-box { zoom: 2; } .ui-card { gap: 6px 18px; } .sys-team .sys-ico { --s: 4; } .ui-card .ui-icon, .st-mate .st-ico, .st-slot .st-ico { width: 128px; height: 128px; } body #town-ev .mon img, body #sports-ov .mon img { width: 128px; height: 128px; } }
+@media (min-height: 1950px) and (min-width: 3300px) { #feeds-ov .fd-box { zoom: 3; } }
+
+/* text contrast of at least 4.5 : 1 */
+body .fx-bn { -webkit-text-stroke: 5px #3a2433; paint-order: stroke fill; text-shadow: none; } body .fx-rita i { background: #3a639a; }
+body .pg-dot { background: #c22c22; } body .pg-btb:not(.on) { color: #4a2fc0; }
+
+/* Change keys */
+.ky .kcaps kbd { min-width: 3em; padding: 2px 10px; font-size: max(13px, .9em) !important; } .ky kbd.on { background: var(--sun); color: var(--ink); animation: ui-breathe-op 1s ease-in-out infinite; }

@@ -1,6 +1,7 @@
 // Town practice events UI (Oct 29 2026). Talk to <town>_practice_coach -> pick a creature -> play -> result + reaction.
 // Practice only: no prize, no podium; best score per event saved in sports state (.town). Logic: town_events.js.
 // Regions not built yet (LIVE_REGION) get a "still being built" line instead of the event.
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
 import { eventFor, coachId, recordRun, scoreOf, gradeOf } from './town_events.js?v=v0.2.115-alpha';
 import { TS, tt } from './town_strings.js?v=v0.2.115-alpha';
 import { gt } from '../garden/strings.js?v=v0.2.115-alpha';
@@ -36,7 +37,7 @@ const imgFor = (sp) => { if (!sheet.has(sp)) { const im = new Image(); im.src = 
 const nameOf = (c) => c.nickname || c.name || speciesName(c.species);
 
 /** The how-to line names the key for the device in use: A on a gamepad, F on a keyboard. */
-export const howText = (s, device) => (device === 'controller' ? s : s.replace(/\bA\b/g, 'F'));
+export const howText = (s, device) => (device === 'controller' ? s : s.replace(/\bA\b/g, keyLabel('KeyF')));
 
 export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
   const day = () => scene.clock?.day || 0, wallet = () => sys()?.wallet, rm = reducedMotion(new URLSearchParams(location.search));

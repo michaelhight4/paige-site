@@ -20,6 +20,7 @@
 import { ALPHA_QUERY, DEV_REQUESTED } from './alpha.js?v=v0.2.115-alpha';
 /** Hint only (the role is decided by the server in dev/devgate.js): skip loading supabase-js for players with no site sign-in. */
 function devSessionHint() { try { for (let i = 0; i < localStorage.length; i++) if (/^sb-[a-z0-9]+-auth-token$/.test(localStorage.key(i) || '')) return true; } catch (e) { /* storage blocked */ } return false; }
+import './platform/keymap.js?v=v0.2.115-alpha'; // V2: the player's own keys; first, so its listener runs before every other
 import { CONFIG } from './config.js?v=v0.2.115-alpha';
 import { Input } from './overworld/input.js?v=v0.2.115-alpha';
 import { Overworld } from './overworld/overworld.js?v=v0.2.115-alpha';
@@ -160,7 +161,7 @@ const scene = new Overworld(canvas, input, CONFIG, {
 scene.mood = new Mood(scene, { switches: resolveMood({ profile: platform.profile.mood, query: q }) }); // cinematic mood layers (Gary's easy set, Oct 23)
 scene.mood.ready = fetch('src/overworld/mood.json').then((r) => r.json()).then((d) => { scene.mood.data = d; scene.mood._mapName = null; return true; }).catch((e) => { console.warn('mood presets off:', e.message); return false; });
 window.addEventListener('keydown', (e) => { // living-world toggles (K / L are free in input.js)
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (ALPHA || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; // V2: dev builds only. A stray K, L or J used to switch the player's shadows or wildlife off; Options has all three
   if (e.code === 'KeyK') toast(`Cloud shadows ${scene.life.toggle('clouds') ? 'on' : 'off'}`);
   else if (e.code === 'KeyL') toast(`Ambient life ${scene.life.toggle('life') ? 'on' : 'off'}`);
   else if (e.code === 'KeyN' && !ALPHA) toast(`Night FX ${scene.nightfx.toggle() ? 'on' : 'off'}`);

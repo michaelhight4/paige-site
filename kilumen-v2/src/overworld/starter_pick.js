@@ -7,6 +7,7 @@
 // whole-pixel sized so it stays crisp; its name; its element(s) as a coloured chip WITH the element name; its one-line blurb.
 // Data: src/ui/data.js SPECIES (real names, elements, blurbs). No stats shown (none invented).
 // Placed in the free band between the visible touch controls (phone), centred on PC, so nothing covers it.
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
 import { onTap } from '../shared/tap_guard.js?v=v0.2.115-alpha'; // touch input standard
 import { speciesById, battleSpriteRel, ELEMENT_LABEL } from '../ui/data.js?v=v0.2.115-alpha';
 
@@ -97,7 +98,7 @@ export class StarterPicker {
       const cards = species.map(starterCard);
       this.cur = { cards, sel: Math.max(0, Math.min(cards.length - 1, sel | 0)), resolve, reduced: !!o.reduced };
       this.title.textContent = o.title || 'Choose your partner';
-      this.hint.textContent = o.hint || ('\u25C0 \u25B6 to look \u00B7 A / Enter to choose \u00B7 B / Esc to back out');
+      this.hint.textContent = o.hint || (globalThis.kilumen?.scene?.input?.lastDevice === 'controller' ? '\u25C0 \u25B6 to look \u00B7 A to choose \u00B7 B to back out' : `\u25C0 \u25B6 to look \u00B7 ${keyLabel('KeyF')} / Enter to choose \u00B7 ${keyLabel('KeyX')} / Esc to back out`);
       this.tabs.replaceChildren(...cards.map((c, i) => {
         const b = this.doc.createElement('button'); b.type = 'button'; b.className = 'sp-tab'; b.dataset.i = String(i); b.setAttribute('role', 'radio');
         b.dataset.el = c.el[0];

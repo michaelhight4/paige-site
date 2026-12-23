@@ -5,6 +5,8 @@
 // speaker = {name, portrait (url, one frame), battle (url of the 64x128 trainer sprite), zoom, thought (inner monologue style)}
 // Input comes from the scene each tick (handle(snap)), so it shares the game's keyboard / pad mapping.
 
+import { deviceText, label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
+const lastDevice = () => globalThis.kilumen?.scene?.input?.lastDevice || null;
 import { onTap } from '../shared/tap_guard.js?v=v0.2.115-alpha'; // touch input standard
 
 export class Dialog {
@@ -83,6 +85,7 @@ export class Dialog {
   _hint() {
     const on = !!this.cur && this.list.hidden;
     if (on) { this.hint.hidden = true; void this.hint.offsetWidth; this.hint.style.setProperty('--dlg-chars', String([...this.text.textContent].length)); }
+    this.hint.textContent = `Press ${lastDevice() === 'controller' ? 'A' : keyLabel('KeyF')}`; // V2: the button of the device in use
     this.hint.hidden = !on; this.box.classList.toggle('hint-on', on);
   }
 
@@ -155,7 +158,7 @@ export class Dialog {
     this._pageAt = globalThis.performance?.now?.() || 0; this.box.classList.remove('rv-done');
     this.list.replaceChildren(); this.list.hidden = true;
     if (c.type === 'say' || c.type === 'ask') {
-      this.text.textContent = c.pages[c.i] ?? '';
+      this.text.textContent = deviceText(c.pages[c.i] ?? '', lastDevice());
       this.text.hidden = false;
       const lastPage = c.i >= c.pages.length - 1;
       if (c.type === 'ask' && lastPage) this._items(c.choices.map((t) => ({ t })), c.sel, 0);
@@ -166,7 +169,7 @@ export class Dialog {
       if (c.open != null) {
         const e = c.items[c.open];
         this.name.textContent = `${e.from}: ${e.subject}`; this.name.hidden = false;
-        this.text.textContent = e.pages[c.page] ?? ''; this.text.hidden = false; this.more.hidden = false;
+        this.text.textContent = deviceText(e.pages[c.page] ?? '', lastDevice()); this.text.hidden = false; this.more.hidden = false;
         this.shown.push(e.pages[c.page]);
       } else {
         this.name.textContent = c.title; this.name.hidden = false;
