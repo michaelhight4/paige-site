@@ -35,7 +35,7 @@ Checked in the running game at 1280x800 and 1920x1080 (keyboard, mouse, pad code
 | 25 | Menus | Third phone row clipped at 1280x800; Storage cursor covered the name; small text in Team details | fixed |
 | 26 | Interiors | Chair, table and sofa tiles in `ix2_kit.png` have a faint shadow strip (alpha 72) baked into their top 4 rows: the "stray bars" of item 19 | Lane 1 |
 | 27 | Interiors | 161 squares on 46 maps hold furniture whose lowest row is a wall square (sinks, stoves, bookcases, polishers). List: `node tools/qa_v2/placement.mjs` | Lane 1 |
-| 28 | Audio | First key press drops one frame of about 400 ms (headless Chrome): audio unlock opens an audio context and ZzFX opens a second one | Lane 2 |
+| 28 | Audio | First key press drops one frame of about 400 ms (headless Chrome): audio unlock opens an audio context and ZzFX opens a second one | fixed in part: ZzFX no longer opens its own (one line in `vendor/zzfx/ZzFX.js`). Opening the one that is left can still take up to 400 ms, once, on the first key press, normally on the title screen |
 | 29 | Storage | Still V1's phone list; no way to trade places with a full team, move between boxes, sort or let go | fixed (team, 6x5 box, details) |
 | 30 | Names | Renaming used the browser's prompt box: it leaves full screen and a gamepad cannot use it | fixed (name box in the game) |
 | 31 | Saves | No way to move a save to another PC or keep a copy | fixed (Options, Save files) |
@@ -46,7 +46,19 @@ Checked in the running game at 1280x800 and 1920x1080 (keyboard, mouse, pad code
 | 36 | Menus | Labels of 9-11 px in many places; long names and "58/58" cut; Esc on two Team questions threw an error | fixed |
 | 37 | Sports | Panels were monospace text on navy, unlike every other menu | fixed |
 | 38 | Coins | The tug of war medal picture was missing (404); numbers sat beside their coins | fixed |
-| 39 | Feeds | The panel keeps its 1280 size at 1920x1080 (readable, but small) | open |
+| 39 | Feeds | The panel keeps its 1280 size at 1920x1080 (readable, but small) | fixed (1.5x at 1080p, 2x at 1440p, 3x at 4K) |
+| 40 | Battle | In caves, mountains and sea-cave labs both creatures stood 11-25% of the screen away from their painted spots; coast, lab and others needed the picture zoomed 1.3-1.8x (blurry), and a creature could end up at the window's edge | fixed (deck behind the message row) |
+| 41 | Battle | Creatures and HP cards stopped growing above 1080p | fixed (4x at 1440p, 6x at 4K) |
+| 42 | Menus | Above 1080p the menus left wide margins, Team filled two thirds of its panel, portraits stayed at 64 px | fixed |
+| 43 | Benefits | RT Employee Benefits showed raw text keys ("nodes.rt_node_station_m.name") for five key card perks and one branch | fixed (uses the story text already written) |
+| 44 | Rail | The Lumen Line list was navy, 640 px wide in any window, with half-faded stops | fixed |
+| 45 | Keys | No way to change keys | fixed (Options, Change keys) |
+| 46 | Keys | A stray K, L or J switched cloud shadows, wildlife or depth shadows off | fixed (dev builds only; Options has all three) |
+| 47 | Prompts | "Press A" shown to keyboard players, "Press F" to gamepad players | fixed |
+| 48 | Text | "route 1" and "elite fighters" are on the vault's blocked list | fixed (Trail 1, top fighters) |
+| 49 | Contrast | Fullness number 1.4 : 1, RITA's tip badge 2.7 : 1, three more under 4.5 : 1 | fixed; `rich.mjs` now measures it on solid backgrounds |
+| 50 | RTX look | On Lane 1's branch the shader does not compile, so the whole lighting look is off: `rtx.js` line 133 has a `//` comment with code after it on the same line | **Lane 1** (message sent) |
+| 51 | Battle | Lane 1's drawn stone discs in caves now sit on top of the painted spots, and the far one touches your HP card at 1080p | Lane 1 (decide if they are still needed) |
 
 Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be walked through. The "ghost" squares it lists are drawn by the engine (hall puzzle pieces, lab props), lie in forest, or are sealed on purpose (Aurelith 53,44, between three cafe tables; opening it fails the reachability test).
 
@@ -76,24 +88,33 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
 - [BOT-DECIDED] L3 toggled the debug grid on a gamepad — removed; F3 still does.
 - [BOT-DECIDED] Tug of war medal — new frame; the game's own Saltmere medal with a new face — chose the second (`tools/art_v2/tug_medal.mjs`).
 
+- [BOT-DECIDED] Battle framing — zoom the picture until both creatures fit; nudge creatures off their spots; let the picture end at a deck behind the message row — chose the deck. Every backdrop now shows at its own size with both creatures on their spots, at all sizes from 1280x720 to 4K.
+- [BOT-DECIDED] Changing keys — each screen reads its own key table; one layer that turns the player's key into the standard key — chose the layer (`src/platform/keymap.js`), so battles, panels and mini games all follow it.
+- [BOT-DECIDED] A key that is already in use — refuse it; take it away; the two actions change places — chose change places, so no action is ever left without a key. Arrows, Enter, Space, Z and Esc are fixed.
+- [BOT-DECIDED] Where changed keys are kept — in the save; in the browser — chose the browser, since they belong to the PC and not to the game.
+- [BOT-DECIDED] Window sizes to check — the prompt's two; the vault's list — chose both (stricter): `KV2_SIZES=all`.
+
 ## 3. Tests
 - Changed for PC only: rtx_look, rtb_xy, caves_r78 (quest HUD), v0109_flicker_perf (fit check), touch_input_standard (chip).
 - Made to run on Windows (file URLs, CRLF): 16 test files plus three encounter tools. They failed before any V2 change.
-- Suite: `node --test --test-force-exit tests/*.test.mjs` — 1028 tests, 1021 pass. The 7 left need tools missing on this PC (python3: density_balance, live_flags, town_liveliness, encounter check.py, tv/couch check; npm packages: dev_console_tabs needs playwright, world graph needs ngraph.graph).
+- Suite: `node --test --test-force-exit tests/*.test.mjs` — 1029 tests, 1022 pass. The 7 left need tools missing on this PC (python3: density_balance, live_flags, town_liveliness, encounter check.py, tv/couch check; npm packages: dev_console_tabs needs playwright, world graph needs ngraph.graph).
 - Browser checks, all with `KV2_PW=<dir with playwright-core>`: `tools/qa_v2/tour.mjs` (screens), `feel.mjs` (movement and dialogue), `battle.mjs` and `rtb.mjs` (HUD overlap), `grid.mjs` (squares, feet, walk-behind), `perf.mjs` (frames, menu time).
 - 1080p on this PC: about 7 ms per frame walking in Brookhollow and on Trail 1, 7-14 ms in Aurelith; menus open in 30-62 ms. Building a map takes one 100-500 ms frame.
-- `tools/qa_v2/input.mjs` plays Storage, names, save copies, panels, a real-time battle and the title with the keyboard and a simulated gamepad (75 checks). `rich.mjs` shoots the mid-game screens and lists cut or tiny text. A real gamepad has still not been tried.
-- `feel.mjs` still fails its first-walk check (item 28, 181-375 ms).
+- `tools/qa_v2/input.mjs` plays Storage, names, save copies, panels, a real-time battle and the title with the keyboard and a simulated gamepad (90 checks). `rich.mjs` shoots the mid-game screens and lists cut or tiny text. A real gamepad has still not been tried.
+- `feel.mjs` passes, first walk included (item 28).
+- `tools/qa_v2/stage.mjs` checks all backdrops at every size: on their spots, clear of the cards, away from the edges.
+- Trial merge of all three lanes (Dec 23, evening, thrown away afterwards): same 7 missing-tool failures, 90 of 90 input checks, no HUD overlap, walk-behind roof and city spots PASS, about 7 ms per frame. Only item 50 was broken.
 - Shots: `shots/v2_ux/`.
 
 ## 4. Notes for the merge
 - `sw.js` is generated. Run `node tools/sw/build_sw.mjs` again after all lanes are merged, or new files are missing offline.
-- Dry-run merge with Lane 1 (13855a54) and Lane 2: three files conflict, all small.
-  - `overworld.js` constructor: keep Lane 1's `presenter` and `stage` lines, and my `wind` line without `lite`.
-  - `overworld.js` `resize()`: keep Lane 1's `frameFor` block (it returns early) and drop the `fitCanvas` and `nativeRenderDiv` phone lines around it.
-  - `overworld.js` `frame`: keep both: `this.lerp = this.acc / TICK_MS; this.render(); this.presenter?.draw();`
-  - `style.css`: keep both rules; leave out `touch-action`.
-  - `ui_tools2.js` `OPTION_ICONS`: join the two lists.
-- New files: `src/ui/{v2_pc.css,storage_screen,help_screens,name_entry,overlay_nav}`, `src/systems/storage_ops.js`. `v2_pc.css` must stay after `ui.css` in `index.html`.
+- Trial merge with Lane 1 (2f4f1490) and Lane 2 (f588a819). Small conflicts in six files:
+  - `overworld.js` constructor: keep Lane 1's `presenter` and `gridfx` / `stage` lines, and my `wind` line without `lite`.
+  - `overworld.js` `resize()`: after the `dpr` line put Lane 1's `frameFor` block (it returns early; drop its `fitCanvas` test), then my lines. Leave out the `nativeRenderDiv` phone lines.
+  - `overworld.js` frame: keep both: `this.lerp = this.acc / TICK_MS; this.render(); this.presenter?.draw();`
+  - `platform.js`: keep mine (`viewPlan`; `choosePlatform` is already there). `style.css`: keep both rules, without `touch-action`.
+  - `ui_sd.js`: keep Lane 2's `fx.opened(root)` and Lane 1's `attachBattleShadows(root)`.
+  - `town_ui.js`: Lane 2's line with my `speciesName(...)`. `ui_tools2.js`: Lane 2's list, and keep my `Object.assign(OPTION_ICONS, ...)`.
+- New files: `src/ui/{v2_pc.css,storage_screen,help_screens,name_entry,overlay_nav}`, `src/systems/storage_ops.js`, `src/platform/keymap.js` (must stay the first game import in `main.js`). `v2_pc.css` must stay after `ui.css` in `index.html`.
 - `hall_v2.js` (one line): a two-minute timer no longer keeps Node test runs open.
 - After the merge run `tools/qa_v2/grid.mjs`: the roof and city spots say SKIP here and should say PASS there.

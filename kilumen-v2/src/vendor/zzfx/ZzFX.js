@@ -59,7 +59,7 @@ export const ZZFX =
     sampleRate: 44100,
     
     // create shared audio context
-    audioContext: new AudioContext,
+    audioContext: globalThis.Howler?.ctx ? null : new AudioContext, // Kilumen V2 change: audio.js hands over howler's context right after loading; opening a second one here froze the first step for about 400 ms
 
     // play a sound from zzfx paramerters
     play: function(...parameters)
