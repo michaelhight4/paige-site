@@ -16,19 +16,24 @@ const SNOW = { 'fafcff': 'f1f3f6', 'f0f5fc': 'e6ebf4', 'e4edf9': 'dbe3f0', 'd6e4
 const CAVE = { '5e5866': '6b6474', '3e3a48': '575063', '827a84': '7d7583', '54444e': '605566', '29252b': '484255', '342842': '4a4159', 'a8a0a4': '918993', '2c2320': '474051' };
 const TALL = { '18382c': '2f6448', '24522e': '37744a', '244e34': '356f4a', '367634': '478e50', '38683e': '427f4d', '54864e': '589a57', '52983a': '5ca556', '78ba48': '80c063', 'a6d460': 'aad97c' };
 
+// open water after the deep remap (water_depth.js): a clear mid blue-green field, ripples one quiet step away from it
+const WATER = { '2c64a8': '3f83b3', '30488c': '3a7bad', '1e4078': '3573a6', '4a70ba': '4f94bd', '7ac2e8': '6eb2cf', 'ccc6c2': 'c3d3d6' };
+
 export const CLASSES = {
-  grass: { day: M(GRASS), base: hx('52983a'), k: 0.5 },
-  darkgrass: { day: M(DARKG), base: hx('367634'), k: 0.55 },
-  path: { day: M({ ...GRASS, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
-  darkpath: { day: M({ ...DARKG, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
-  trail: { day: M({ ...GRASS, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
-  darktrail: { day: M({ ...DARKG, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
-  sand: { day: M({ ...GRASS, ...SAND }), base: hx('e8ce92'), k: 0.6, mix: true },
-  mud: { day: M({ ...DARKG, ...MUD }), base: hx('6a442e'), k: 0.6, mix: true },
-  snow: { day: M({ ...GRASS, ...SNOW }), base: hx('ecdec4'), k: 1, mix: true },
+  water: { day: M(WATER), base: hx('2c64a8'), k: 0.6 },
+  grass: { day: M({ ...WATER, ...GRASS }), base: hx('52983a'), k: 0.5 },
+  darkgrass: { day: M({ ...WATER, ...DARKG }), base: hx('367634'), k: 0.55 },
+  path: { day: M({ ...WATER, ...GRASS, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
+  darkpath: { day: M({ ...WATER, ...DARKG, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
+  trail: { day: M({ ...WATER, ...GRASS, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
+  darktrail: { day: M({ ...WATER, ...DARKG, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
+  sand: { day: M({ ...WATER, ...GRASS, ...SAND }), base: hx('e8ce92'), k: 0.6, mix: true },
+  mud: { day: M({ ...WATER, ...DARKG, ...MUD }), base: hx('6a442e'), k: 0.6, mix: true },
+  snow: { day: M({ ...WATER, ...GRASS, ...SNOW }), base: hx('ecdec4'), k: 1, mix: true },
   cave: { day: M(CAVE), base: hx('5e5866'), k: 0.7 },
   tall: { day: M(TALL), base: hx('367634'), k: 0.75 },
 };
+const BLUES = new Set(['2c64a8', '30488c', '1e4078', '4a70ba', '7ac2e8'].map(hx));
 const GREENS = new Set(Object.keys(GRASS).filter((k) => k !== 'f8eabe').map(hx));
 
 /** Ramp class of a tile by its tileset name, or null (tile keeps its own colours). */
@@ -43,6 +48,7 @@ export function rampClass(name = '') {
   if (/^sand(>|_)/.test(n)) return 'sand';
   if (/^(mud|moss)(>|_)/.test(n)) return 'mud';
   if (/^(snow|snowline)(>|_)/.test(n)) return 'snow';
+  if (/^(water|x_water|x_sea)(_\d+)?$/.test(name)) return 'water';
   if (/^water>path/.test(n)) return 'path';
   if (/^water>trail/.test(n)) return 'trail';
   if (/^water>sand/.test(n)) return 'sand';
@@ -61,7 +67,7 @@ export function rampColour(cls, key, grade = null) {
   if (!grade || grade.identity) return C.day.get(key) ?? key;
   const g = grade.map.get(key); if (g === undefined) return key;
   if (!C.day.has(key)) return g;
-  const base = C.mix && GREENS.has(key) ? hx('52983a') : C.base;
+  const base = BLUES.has(key) ? hx('2c64a8') : C.mix && GREENS.has(key) ? hx('52983a') : C.base;
   return mixc(g, grade.map.get(base) ?? g, C.k);
 }
 

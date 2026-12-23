@@ -70,14 +70,14 @@ export function buildMask(map, outdoor) {
 /** Grade + light setup for a phase (pure). */
 export function phaseLook(phase, outdoor, wet = false) {
   const P = {
-    morning: { amb: [1.0, 0.98, 0.95], lift: [0.0, 0.01, 0.03], gain: [1.04, 1.0, 0.94], sun: 0.8, sat: 1.1, lamps: 0 },
-    day:     { amb: [1.0, 1.0, 1.0],   lift: [0.0, 0.01, 0.025], gain: [1.03, 1.01, 0.97], sun: 1.0, sat: 1.12, lamps: 0 },
-    evening: { amb: [1.0, 0.92, 0.85], lift: [0.02, 0.0, 0.04], gain: [1.08, 0.97, 0.86], sun: 0.7, sat: 1.12, lamps: 0.6 },
+    morning: { amb: [1.0, 0.98, 0.95], lift: [0.0, 0.01, 0.03], gain: [1.03, 1.0, 0.96], sun: 0.8, sat: 1.0, lamps: 0 },
+    day:     { amb: [1.0, 1.0, 1.0],   lift: [0.0, 0.01, 0.025], gain: [1.02, 1.005, 0.98], sun: 1.0, sat: 1.0, lamps: 0 },
+    evening: { amb: [1.0, 0.92, 0.85], lift: [0.02, 0.0, 0.04], gain: [1.06, 0.98, 0.9], sun: 0.7, sat: 1.02, lamps: 0.6 },
     night:   { amb: [0.96, 0.96, 1.0], lift: [0.0, 0.0, 0.02], gain: [1.0, 1.0, 1.0], sun: 0.0, sat: 0.9, lamps: 1 },
   };
   const k = phase === 'dusk' ? 'evening' : phase === 'dawn' ? 'morning' : P[phase] ? phase : 'day';
   const o = { ...P[k] };
-  o.exposure = 1.06; o.bloom = 1;
+  o.exposure = 1.04; o.bloom = 1; // V2: calmer grade, volume comes from the painted planes and the sun shadows
   if (!outdoor) { o.sun = 0; o.amb = [1, 0.98, 0.95]; }
   else if (wet) { // rain reads overcast: no sun/god rays, dimmer + cooler + flatter, bloom mostly off (lamps still glow at night)
     o.sun = 0; o.exposure = 0.76; o.bloom = 0.25; o.sat = Math.min(o.sat, 0.82);
@@ -129,12 +129,19 @@ void main(){
   vec3 N = normalize(vec3((h00+2.*h01+h02)-(h20+2.*h21+h22), (h02+2.*h12+h22)-(h00+2.*h10+h20), 0.55)); // y up in uv
   vec3 col = pow(base, vec3(2.2));
   // water reflection: mirror about the shoreline above (up to 4 tiles)
-  if (m.g > .5) { float ty = floor(w.y/T); float edge = -1.;
+  if (m.g > .5 && base.b > base.r + .06) { float ty = floor(w.y/T); float edge = -1.;
     for (int k=1;k<=4;k++){ if (mask(vec2(w.x, (ty-float(k))*T+1.)).g < .5){ edge = (ty-float(k)+1.)*T; break; } }
     if (edge > 0.) { float d = w.y-edge; vec2 r = vec2(w.x + sin(w.y*.21+uTime*2.4)*1.2, edge-d);
-      vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .42*(1.-smoothstep(0., 3.*T, d));
+      vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .30*(1.-smoothstep(0., 1.6*T, d));
       col = mix(col, rc*vec3(.78,.9,1.05), f); }
-    col += vec3(.02,.04,.06)*(.5+.5*sin(w.x*.08+w.y*.05+uTime*1.7))*uOutdoor; }
+    if (uOutdoor > .5) { vec2 q = floor(w/2.)*2.; vec2 c = floor(q/T)*T; vec2 f = q-c; // 2 px grid: stays pixel art
+      float n = vnoise(vec2(q.x*.018+uTime*.10, q.y*.05-uTime*.05)); // broad sky sheen, stretched sideways like reflected cloud
+      col = mix(col, vec3(.42,.66,.86)*(1.-uNight*.85), smoothstep(.40,.95,n)*.13);
+      float g = vnoise(vec2(q.x*.07+uTime*.5, q.y*.22-uTime*.25))*vnoise(vec2(q.x*.05-uTime*.35, q.y*.3)); col += vec3(.75,.9,1.)*step(.52,g)*.16*(1.-uNight*.6);
+      float e = 99.; if (mask(c+vec2(32.,-32.)).g<.5) e=min(e,f.y); if (mask(c+vec2(32.,96.)).g<.5) e=min(e,T-2.-f.y); if (mask(c+vec2(-32.,32.)).g<.5) e=min(e,f.x); if (mask(c+vec2(96.,32.)).g<.5) e=min(e,T-2.-f.x);
+      float wob = vnoise(q*.09+vec2(uTime*.25,0.))*7., p = sin(uTime*1.1+(q.x+q.y)*.012)*2.5; // breathing foam: a solid lip and one broken line further out
+      float foam = step(e, 5.+wob*.5+p) + .55*step(abs(e-(15.+wob+p)),1.)*step(.42,vnoise(q*.06+uTime*.12));
+      col = mix(col, vec3(.80,.90,.92)*(1.-uNight*.72), clamp(foam,0.,1.)*.72); } }
   // rain puddles (Pokemon style): mirror the cell above about this cell's top edge
   if (uWet > 0. && m.b > .5) { float n = vnoise(w/(T*1.35)) * .75 + vnoise(w/(T*.45)) * .25; float pm = smoothstep(.58,.66,n)*uWet;
     if (pm > 0.) { float top = floor(w.y/T)*T; vec2 r = vec2(w.x, 2.*top - w.y - 2.);
@@ -143,7 +150,7 @@ void main(){
       col = mix(col*.82, rc*vec3(.72,.82,1.0)+vec3(.015,.02,.035), pm*.6) + ring*pm*.06; } }
   // sun relief on the auto normals + ambient
   vec3 L0 = normalize(vec3(-.55,.6,.6)); float nl = dot(N, L0);
-  vec3 lit = uAmb*(1. + uSun*.22*(nl-.6));
+  vec3 lit = uAmb*(1. + uSun*.06*(nl-.6));
   // dynamic point lights with soft shadows
   vec3 acc = vec3(0.);
   for (int i=0;i<${MAX_LIGHTS};i++){ if (i>=uN) break; vec3 lp = uLP[i]; vec2 dv = lp.xy - w; float d = length(dv); float r = lp.z;
@@ -154,7 +161,7 @@ void main(){
     acc += uLC[i]*a*sh*(.45+.55*max(dot(N,ld),0.)); }
   col = col*lit + col*acc*2.4 + acc*.05;
   // bloom + god rays
-  vec3 bl = texture(uB, vUv).rgb; col += pow(bl, vec3(2.2))*(.55+.5*uNight)*uBloom;
+  vec3 bl = texture(uB, vUv).rgb; col += pow(bl, vec3(2.2))*(.42+.6*uNight)*uBloom;
   if (uGod > .5 && uSun > 0.) { vec2 sp = vec2(-.25, 1.35); vec2 dlt = (sp - vUv)/24.; vec2 uv = vUv; float dec = 1.; vec3 gr = vec3(0.);
     for (int i=0;i<24;i++){ uv += dlt; gr += texture(uB, uv).rgb*dec; dec *= .93; }
     col += pow(gr/10., vec3(2.2))*vec3(1.,.9,.7)*uSun*.55; }
@@ -162,8 +169,11 @@ void main(){
   col = PBRNeutralToneMapping(col*uExposure);
   col = pow(max(col, 0.), vec3(1./2.2));
   col = col*uGain + uLift*(1.-col);
-  float l = lum(col); col = mix(vec3(l), col, uSat); col = (col-.5)*1.05+.5;
-  vec2 vc = vUv-.5; col *= 1.-dot(vc,vc)*.32;
+  float l = lum(col); col = mix(vec3(l), col, uSat);
+  // V2 colour script: shade leans indigo, lit planes lean gold; the far (top) edge of an outdoor view is a touch hazier, the near edge deeper
+  float k = smoothstep(.12,.78,l); col *= mix(vec3(.965,.975,1.05), vec3(1.022,1.004,.965), k);
+  if (uOutdoor > .5) { float far = smoothstep(.62,1.,vUv.y)*(1.-uNight*.6); col = mix(col, vec3(.74,.84,.93)*(1.-uNight*.7), far*.06); col *= 1.-smoothstep(.3,0.,vUv.y)*.045; }
+  vec2 vc = vUv-.5; col *= 1.-dot(vc,vc)*.12;
   o = vec4(clamp(col,0.,1.),1.); }`;
 
 export const FS_COMP_SRC = FS_COMP;

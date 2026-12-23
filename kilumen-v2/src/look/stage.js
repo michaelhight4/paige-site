@@ -160,6 +160,7 @@ export class Stage {
   /** One actor: tight contact shadow + its own picture thrown to the lower right. */
   actorShadow(ctx, v, a) {
     if (!this.ready || !a.img) return;
+    if (!isIndoor(v.map.name)) for (const b of this.scene(v).at.get(Math.floor((a.px + TILE / 2) / TILE) + ',' + Math.floor((a.py + TILE - 6) / TILE)) || []) if (b.foot > a.feet + 1) return; // behind a roof or crown: its shadow is hidden too
     const z = v.zoom, w = a.w || TILE, h = a.h || 96, k = a.sheetScale || 1, X = (a.px - v.cam.x) * z, foot = (a.py + TILE - 6 - v.cam.y) * z, out = !isIndoor(v.map.name), L = out ? 0.6 : 0.34, up = a.lift || 0;
     const S = this.tinted(a.img, '#121834');
     ctx.save(); ctx.globalAlpha = out && !v.grade?.name?.startsWith('night') ? 0.3 : 0.2;
