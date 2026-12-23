@@ -65,6 +65,30 @@ Live: `live_check` 27 of 27; full fish catch into battle; a wild battle won with
 - [BOT-DECIDED] Flash limit - per creature / whole battle - whole battle, because the 3 Hz rule is about what the eye sees.
 - [BOT-DECIDED] Gamepad Start bug - fix here / hand over - handed to Lane 3 (their file, open changes on their branch).
 
+## QA + polish pass 3: capture, evolution, status moments (Dec 23, 2026, fourth session)
+
+The lane list was already complete. Earlier passes checked that capture and evolution played, not how they looked frame by frame. This pass recorded them (upgrade plan, Audio/FX item 4).
+
+**Fixed**
+- Capture: the success stars burst on the empty platform where the creature had been, and the break-free burst came after the creature was already back. Both now happen at the crystal in the trainer's hand, on the right frame, once. The absorb particles were never triggered; they are now.
+- Evolution: about five seconds were silent between the first and last sound, and stopping it with B made no sound. Each stage now has its own sound (rising pulse, reveal, stop), and the jingle lands on the burst instead of a second after it. The area music steps back for the whole scene.
+- Fainting was almost invisible: now rising wisps and dust. Stat arrows and the drowsy Z were too small to read on a dark creature: larger, evenly spaced, Z redrawn.
+**Added:** evolution particles in the new form's element (flames, drops, leaves...), sound only under reduced motion (`src/fx/v2_evo_fx.js`). Three new sounds. `node tools/v2_audio_fx/film.mjs [clip ...]` records a sequence in the real game as a contact sheet.
+
+**Checks:** 925 tests, 900 pass, 25 fail: the same 25 by name as before this session. `live_check` now also plays the game's own evolution scene (finished and stopped with B) and a crystal from the pack (broke free and caught): all pass, no console errors. For the caught case the test page makes the catch roll treat the creature as worn out. `deep_check` passes; soak at 1920x1080 117-144 fps. Music loudness unchanged (spread 1.7 LU). Evidence: `shots/v2_audio_fx/film_{evolve,caught,breakout,faint}_{1280x800,1920x1080}.png`.
+
+**Still not checked:** nobody has listened to it, including the three new sounds. No real gamepad, no 10-minute playtest, no Master beaten for the badge jingle. The new effects were not filmed at 1280x720 or 2560x1440. Evolution was filmed for fire and water only; the other elements are covered by a unit test.
+
+**Merging (dry run with `git merge-tree`, nothing merged):** two conflicts, both "keep both sides".
+- `src/battle/ui_sd.js` with Lane 1: keep `kilumen?.fx?.opened?.(root)` and `attachBattleShadows(root)`.
+- `src/ui/ui_tools2.js` with Lane 3: `OPTION_ICONS` needs Lane 3's list plus `'Ambience volume': 'cloud', 'Screen shake': 'zap', 'Reduce flashing': 'sun'`.
+- Lane 3 rebuilt `sw.js` on its branch; it must be rebuilt again after the merge to include `src/fx/` and `src/audio/v2/`.
+
+- [BOT-DECIDED] Evolution jingle - after the burst with the text / on the burst - on the burst, so sound and picture hit together.
+- [BOT-DECIDED] Evolution colours - one fixed colour / the old form's / the new form's element - the new form's element.
+- [BOT-DECIDED] Where capture bursts come from - the battle screen / the capture player - the capture player (`src/ui/fx_art.js`), which knows the frame and the hand position.
+- [BOT-DECIDED] `01 Ruleset.md` is only in `vault/setup_starter/` - read that one; its "no AI signatures in commits" rule was followed.
+
 ## Decisions
 
 - [BOT-DECIDED] How to upgrade the approved music? - rewrite the tunes / re-record / keep the recordings and add synced stems - kept the recordings as lead + stems (identity, keys and tempos cannot drift).
