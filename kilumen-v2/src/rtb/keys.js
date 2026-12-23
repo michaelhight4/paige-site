@@ -39,7 +39,7 @@ export function sweepDeg(left, total) { return total > 0 ? Math.round(360 * Math
 // active creature, the player picks which in 'set' mode (default skills 1-4), saved per creature uid. Phone: the touchpad A / B plus
 // on-screen X / Y above them. Pad (standard mapping): A 0 / B 1 / X 2 / Y 3. Keyboard keeps Q E R F for every skill (KeyX is dodge).
 // Dodge used to sit on phone B: it moves to its own Dodge button in the skill bar (tap = dodge, hold = sprint); pad dodge = R3 (11).
-export const FACES = ['a', 'b', 'x', 'y'], PAD_FACE = { a: 0, b: 1, x: 2, y: 3 }, PAD_X = 2, PAD_Y = 3, PAD_DODGE = 11, XY_STORE = 'kilumen_rtb_faces';
+export const FACES = ['a', 'b', 'x', 'y'], PAD_FACE = { a: 0, b: 1, x: 2, y: 3 }, PAD_X = 2, PAD_Y = 3, PAD_DODGE = 11, PAD_CRYSTAL = 8, PAD_LEAVE = 9, PAD_TEAM = 10, XY_STORE = 'kilumen_rtb_faces';
 /** pad buttons now / before -> face edges in FACES order, e.g. ['a', 'y'] */
 export function padFaceEdges(now, prev) { return FACES.filter((k) => now[PAD_FACE[k]] && !prev[PAD_FACE[k]]); }
 /** kept for older callers: X / Y edges only */

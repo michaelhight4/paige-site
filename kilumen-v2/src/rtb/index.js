@@ -25,7 +25,7 @@ import { maxEnergy, maxHp, xpForLevel, displayName } from '../systems/creature.j
 import { BATTLE_ITEMS } from '../systems/items.js?v=v0.2.115-alpha';
 import { Col } from '../overworld/constants.js?v=v0.2.115-alpha';
 import { reducedMotion } from '../sports/hype.js?v=v0.2.115-alpha';
-import { actionFor, SKILL_LABELS, padSkillEdges, capsFlipped, padFaceEdges, faceSlots, assignFace, faceIndex, FACES, PAD_DODGE, XY_STORE } from './keys.js?v=v0.2.115-alpha';
+import { actionFor, SKILL_LABELS, padSkillEdges, capsFlipped, padFaceEdges, faceSlots, assignFace, faceIndex, FACES, PAD_DODGE, PAD_FACE, PAD_CRYSTAL, PAD_LEAVE, PAD_TEAM, XY_STORE } from './keys.js?v=v0.2.115-alpha';
 import { qolFlags, XP_SHARE } from '../qol/flags.js?v=v0.2.115-alpha';
 import { diffOf, getDifficulty, scaleFoes } from '../systems/difficulty.js?v=v0.2.115-alpha';
 import { modeButton, reactionLines, SHOUT } from './switch.js?v=v0.2.115-alpha';
@@ -166,6 +166,9 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
     const pollPads = () => { // standard-mapping pads: A / B / X / Y = face skills, LB / RB / LT / RT = skills 1-4, R3 dodge (edges)
       const pads = navigator.getGamepads?.() || [];
       for (const p of pads) { if (!p || p.mapping !== 'standard') continue; const now = p.buttons.map((b) => !!b?.pressed), prev = padPrev.get(p.index) || [];
+        const edge = (i) => now[i] && !prev[i];
+        if (edge(PAD_CRYSTAL)) inp.crystal = globalThis.KILUMEN_RTB_CAPTURE_OFF !== true; if (edge(PAD_TEAM)) inp.swap = true; if (now[PAD_LEAVE]) inp.retreat = true; else if (prev[PAD_LEAVE]) inp.retreat = false;
+        if (cap.open) { if (edge(PAD_FACE.a)) inp.capPick = cap.hl; if (edge(PAD_FACE.x)) inp.capNext = true; if (edge(PAD_FACE.b)) inp.crystal = true; padPrev.set(p.index, now); continue; } // crystal tab: A picks, X = next, B closes
         const e = padSkillEdges(now, prev); if (e.length) inp.fire = e[0];
         for (const k of padFaceEdges(now, prev)) { inp.fire = faceSlot(k); view.facePress(k, true); setTimeout(() => view.facePress(k, false), 110); }
         if (now[PAD_DODGE] && !prev[PAD_DODGE]) bPress(); else if (!now[PAD_DODGE] && prev[PAD_DODGE]) bRelease();

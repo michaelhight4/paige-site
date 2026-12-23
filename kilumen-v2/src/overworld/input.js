@@ -1,6 +1,6 @@
 // Kilumen V2 overworld: input (PC and web only). Keyboard always; standard-mapping gamepads. Everything is reduced to
 // {dir (latest held wins), a (edge), b (held), select (edge), debug (edge)}.
-// Gamepad (standard mapping): d-pad/left stick, A = 0, B = 1 (hold to run), Select = 8 (bike), L3 = 10 (debug).
+// Gamepad (standard mapping): d-pad/left stick, A = 0, B = 1 (hold to run), Select = 8 (bike).
 const KEY_DIR = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
   KeyW: 'up', KeyS: 'down', KeyA: 'left', KeyD: 'right',
@@ -127,7 +127,7 @@ export class Input {
         dir = Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 'right' : 'left') : (ay > 0 ? 'down' : 'up');
       if (dir !== (this.sources.get(id) ?? null)) { if (dir) this._press(id, dir); else this._release(id); }
       const prev = this.padPrev.get(p.index) || {};
-      const a = !!p.buttons[0]?.pressed, sel = !!p.buttons[8]?.pressed, dbg = !!p.buttons[10]?.pressed, b = !!p.buttons[1]?.pressed;
+      const a = !!p.buttons[0]?.pressed, sel = !!p.buttons[8]?.pressed, dbg = false, b = !!p.buttons[1]?.pressed;
       if (a && !prev.a) this.aQueued = true;
       if (sel && !prev.sel) this.selQueued = true;
       if (b && !prev.b) this.bQueued = true; // B = back in dialogue lists, same as the keyboard
