@@ -37,6 +37,8 @@ const STEPS = {
 // ---- elemental hits -----------------------------------------------------------------------------------------------
 const crack = (g = 0.8) => [{ w: 'noise', a: 0.0005, r: 0.028, g, hp: 1700 }, { w: 'pulse', d: 0.5, f: [[0, 900], [0.03, 160]], a: 0.0005, r: 0.035, g: g * 0.35 }];
 const punch = (f = 82, g = 0.95, r = 0.2) => [{ w: 'sine', f: [[0, f * 4.2], [0.035, f * 1.3], [0.2, f * 0.72]], a: 0.001, h: 0.015, r, g, drive: 1.2 }];
+/** Many small voices at once, each a filtered buzz with its own pitch, start and vowel: a crowd, never one person. */
+const crowd = (r, s, n, [lo, hi], a, bright) => [{ w: 'noise', a: a * 1.4, h: s * 0.3, r: s * 0.6, g: 0.3, hp: 700, lp: [[0, 1100], [s * 0.3, bright * 1.7], [s, 1000]], q: 1.2 }, ...Array.from({ length: n }, () => { const f = lo + r() * (hi - lo), at = r() * s * 0.28, l = s * (0.45 + r() * 0.3); return { w: 'saw', at, f: [[0, f * 0.86], [0.12, f * (1.05 + r() * 0.2)], [l, f * 0.9]], vib: [4 + r() * 3, 0.35], a: a * (0.7 + r()), h: l * 0.3, r: l * 0.6, g: 0.075, lp: [[0, 600], [0.14, 900 + r() * (bright - 900)], [l, 620]], q: 3, pan: r() * 1.9 - 0.95 }; })];
 const sparkle = (r, base, n, at, g, span = 0.18) => Array.from({ length: n }, (_, i) => ({ w: 'sine', f: hz(base + [0, 4, 7, 11, 14, 16, 19][Math.floor(r() * 7)]), at: at + (i / n) * span, a: 0.001, r: 0.13, g: g * (1 - i / n * 0.6), pan: r() * 1.4 - 0.7 }));
 const HITS = {
   normal: (v, r) => [...crack(0.8), ...punch(86), { w: 'grit', f: 2400, a: 0.001, r: 0.11, g: 0.34, lp: 3000 }],
@@ -93,7 +95,7 @@ const M = {
   pickup: ['ui', -23, 1, () => ({ layers: [click(0.3), ...run([84, 88, 91, 96], 0.045, 0.06, 0.36), { w: 'sine', f: hz(103), at: 0.14, a: 0.002, r: 0.3, g: 0.2 }], echo: [0.11, 0.25, 0.2] })],
   coin: ['ui', -24, 1, () => [N(0, 88, 0.03, 0.4, { d: 0.5 }), N(0.05, 93, 0.16, 0.42, { d: 0.5, r: 0.26 })]],
   blip: ['ui', -34, 3, (v) => [N(0, 77 + v * 2, 0.008, 0.5, { d: 0.5, r: 0.03, lp: 2800 })]],
-  ...Object.fromEntries([['fan_c', 77], ['fan_e', 81], ['fan_g', 84], ['fan_c2', 89]].map(([k, m]) => [k, ['jingle', -22, 1, () => lead(0, m, k === 'fan_c2' ? 0.5 : 0.12)]])),
+  ...Object.fromEntries([['fan_c', 74], ['fan_e', 78], ['fan_g', 81], ['fan_c2', 86]] /* D major: they close the Games podium, over the Games song */.map(([k, m]) => [k, ['jingle', -22, 1, () => lead(0, m, k === 'fan_c2' ? 0.5 : 0.12)]])),
 
   // movement
   grass: ['step', -30, 3, (v, r) => [0, 1, 2].map((i) => ({ w: 'noise', at: i * 0.03 + r() * 0.014, a: 0.014, h: 0.008, r: 0.085, g: 0.5 - i * 0.1, hp: 1700 + r() * 900, lp: 7400, pan: r() - 0.5 }))],
@@ -156,6 +158,32 @@ const M = {
   evolve_stop: ['fx', -23, 1, (v, r) => ({ layers: [{ w: 'noise', a: 0.02, r: 0.5, g: 0.26, hp: 300, lp: [[0, 3600], [0.5, 500]] }, ...[77, 72, 69, 65].map((m, i) => ({ w: 'tri', f: hz(m), at: i * 0.12, a: 0.008, h: 0.05, r: 0.28, g: 0.34 - i * 0.04 })), thud(70, 0.5, 0.18, 0.48)], echo: [0.14, 0.3, 0.2] })],
   evolve_done: ['jingle', -17, 1, (v, r) => ({ layers: [thud(50, 1, 0.4), { w: 'noise', a: 0.002, r: 0.5, g: 0.3, hp: 3000 }, ...[[0.05, 81, 0.1], [0.17, 84, 0.1], [0.29, 89, 0.24], [0.56, 88, 0.1], [0.68, 91, 0.1], [0.8, 93, 0.8]].flatMap(([t, m, l]) => lead(t, m, l, 0.36)), ...chord(0.29, [65, 69, 72], 0.24, 0.14), ...chord(0.8, [65, 69, 72, 77], 0.8, 0.15), ...sparkle(r, 93, 12, 0.85, 0.14, 0.8)], echo: [0.15, 0.35, 0.22] })],
 
+  // the {town} Games (src/fx/v2_games_fx.js, src/sports/hype.js): D major like the Games song
+  race_count: ['fx', -20, 1, () => [click(0.4, 2400), thud(96, 0.9, 0.16), N(0.004, 74, 0.09, 0.4), N(0.004, 62, 0.09, 0.3, { d: 0.5 })]],
+  race_go: ['fx', -18, 1, (v, r) => ({ layers: [click(0.6, 2400), ...[74, 78, 81, 86].map((m, i) => N(0, m, 0.4, 0.24, { pan: (i - 1.5) * 0.3 })), thud(62, 1, 0.26), { w: 'noise', a: 0.002, r: 0.3, g: 0.34, hp: 2400 }, ...sparkle(r, 86, 4, 0.05, 0.14, 0.2)], echo: [0.11, 0.3, 0.16] })],
+  race_whoosh: ['fx', -24, 1, () => [{ w: 'noise', a: 0.2, r: 0.26, g: 0.6, lp: [[0, 600], [0.22, 5600], [0.46, 900]], hp: 260, q: 1.6 }]],
+  race_tape: ['fx', -19, 1, (v, r) => [{ w: 'noise', a: 0.004, r: 0.2, g: 0.7, hp: [[0, 900], [0.14, 5200]] }, { w: 'saw', f: [[0, 294], [0.2, 1175]], a: 0.004, r: 0.2, g: 0.2, lp: 4200 }, thud(84, 0.8, 0.14), ...sparkle(r, 86, 5, 0.06, 0.18, 0.2)]],
+  race_stamp: ['fx', -21, 2, (v) => [click(0.5, 2600), thud(82 + v * 6, 1.1, 0.13), { w: 'noise', a: 0.001, r: 0.05, g: 0.4, lp: 2400 }]],
+  race_record: ['jingle', -21, 1, (v, r) => ({ layers: [...[74, 78, 81, 86, 90].flatMap((m, i) => lead(i * 0.07, m, i === 4 ? 0.3 : 0.05, 0.34)), ...sparkle(r, 90, 7, 0.3, 0.16, 0.35)], echo: [0.12, 0.3, 0.2] })],
+  race_fanfare: ['jingle', -18, 1, (v, r) => ({ layers: [...[[0, 74, 0.1], [0.14, 74, 0.06], [0.23, 78, 0.1], [0.37, 81, 0.28], [0.68, 79, 0.1], [0.82, 81, 0.1], [0.96, 86, 0.8]].flatMap(([t, m, l]) => lead(t, m, l, 0.36)), ...chord(0.37, [62, 66, 69], 0.26, 0.14), ...chord(0.68, [67, 71, 74], 0.24, 0.13), ...chord(0.96, [62, 66, 69, 74], 0.8, 0.15), ...[0, 0.37, 0.68, 0.96].flatMap((t) => drum(t, 0.6)), ...snare(0.23, 0.22), ...snare(0.82, 0.22), ...sparkle(r, 86, 8, 1.0, 0.14, 0.6)], echo: [0.14, 0.3, 0.18] })],
+  drumroll: ['fx', -25, 1, (v, r) => [...Array.from({ length: 26 }, (_, i) => ({ w: 'grit', f: 6200, at: i * 0.036, a: 0.001, r: 0.045, g: (0.2 + i * 0.016) * (0.85 + r() * 0.3), hp: 900, lp: 6800 })), ...drum(0.95, 0.8), ...snare(0.95, 0.4)]],
+  game_good: ['ui', -26, 1, () => [click(0.3, 3000), N(0, 81, 0.04, 0.36), N(0.045, 86, 0.06, 0.32)]],
+  game_perfect: ['ui', -24, 1, (v, r) => ({ layers: [click(0.4, 3000), N(0, 86, 0.04, 0.36), N(0.04, 90, 0.04, 0.34), N(0.08, 93, 0.14, 0.36), ...sparkle(r, 93, 4, 0.08, 0.16, 0.12)], echo: [0.09, 0.25, 0.16] })],
+  game_bad: ['ui', -25, 1, () => [thud(110, 0.6, 0.09), N(0, 65, 0.06, 0.36, { d: 0.5, lp: 1900 }), N(0.08, 61, 0.12, 0.36, { d: 0.5, lp: 1700 })]],
+  game_tick: ['ui', -29, 1, () => [click(0.5, 3800), N(0, 86, 0.012, 0.36, { d: 0.5 })]],
+  relay_lamp: ['ui', -24, 1, () => ({ layers: [{ w: 'sine', f: hz(74), fm: [2, 1.2, 0.12], a: 0.002, h: 0.05, r: 0.26, g: 0.5 }, { w: 'tri', f: hz(74), a: 0.003, h: 0.05, r: 0.14, g: 0.2 }], echo: [0.1, 0.2, 0.12] })],
+  heave: ['move', -24, 2, (v, r) => [{ w: 'grit', f: 900 + v * 120, a: 0.03, h: 0.05, r: 0.13, g: 0.4, lp: 1500, trem: [38, 0.6] }, thud(74 + v * 6, 0.8, 0.16, 0.03), { w: 'noise', a: 0.05, r: 0.1, g: 0.16, lp: 2600, hp: 500 }]],
+  ice_scrape: ['move', -26, 2, (v) => [{ w: 'noise', a: 0.02, h: 0.05, r: 0.24, g: 0.5, hp: 2600, lp: [[0, 8200], [0.3, 3600]], trem: [26 + v * 5, 0.4] }, { w: 'sine', f: [[0, 2100 + v * 160], [0.2, 1500]], a: 0.01, r: 0.16, g: 0.08 }]],
+  arrow_hit: ['fx', -23, 2, (v) => [click(0.6, 2200), { w: 'noise', a: 0.001, r: 0.05, g: 0.6, lp: 1700, q: 2 }, { w: 'tri', f: 196 + v * 14, vib: [26, 0.8], a: 0.001, r: 0.2, g: 0.3 }]],
+  crowd_cheer: ['fx', -25, 2, (v, r) => crowd(r, 1.2, 26, [250, 330], 0.2, 1500)],
+  crowd_roar: ['fx', -21, 2, (v, r) => crowd(r, 1.9, 46, [230, 350], 0.12, 1900)],
+  crowd_gasp: ['fx', -26, 2, (v, r) => [{ w: 'noise', a: 0.16, r: 0.32, g: 0.4, hp: 500, lp: [[0, 900], [0.16, 2600], [0.5, 900]], q: 1.8 }, ...Array.from({ length: 12 }, () => { const f = 240 + r() * 160, at = r() * 0.08; return { w: 'saw', at, f: [[0, f], [0.14, f * 1.22], [0.42, f * 0.8]], a: 0.08, h: 0.08, r: 0.24, g: 0.1, lp: [[0, 700], [0.16, 1050], [0.42, 520]], q: 3, pan: r() * 1.8 - 0.9 }; })]],
+
+  // garden and the derby scale
+  dig: ['move', -25, 2, (v, r) => [0, 0.17].flatMap((at) => [{ w: 'grit', f: 1500 + r() * 500, at, a: 0.012, h: 0.02, r: 0.09, g: 0.5, lp: 2600 }, thud(96 + v * 8, 0.5, 0.07, at + 0.03)])],
+  pour: ['move', -27, 1, (v, r) => [{ w: 'noise', a: 0.08, h: 0.4, r: 0.3, g: 0.34, hp: 900, lp: 5200, trem: [13, 0.3] }, ...Array.from({ length: 14 }, (_, i) => ({ w: 'sine', at: 0.06 + i * 0.045 + r() * 0.02, f: [[0, 700 + r() * 500], [0.04, 1300 + r() * 600]], a: 0.002, r: 0.045, g: 0.16, pan: r() - 0.5 }))]],
+  scale_clunk: ['fx', -23, 1, () => [thud(92, 0.9, 0.12), { w: 'noise', a: 0.001, r: 0.05, g: 0.4, lp: 1800 }, { w: 'sine', f: 523, fm: [2.76, 1.4, 0.1], at: 0.03, a: 0.001, r: 0.3, g: 0.22 }, ...Array.from({ length: 7 }, (_, i) => click(0.24 - i * 0.02, 3600, 0.12 + i * 0.05 + i * i * 0.004))]],
+
   // ambience one-shots (wildlife, drips). Original little phrases, not recordings
   bird_a: ['amb', -38, 3, (v, r) => [0, 1, 2].flatMap((i) => [cry(i * 0.13, 98 + v, 103 + v - i, 0.05, 0.4), cry(i * 0.13 + 0.05, 103 + v - i, 99 + v, 0.04, 0.3)])],
   bird_b: ['amb', -39, 3, (v) => [cry(0, 91 + v, 96 + v, 0.12, 0.4), cry(0.18, 96 + v, 93 + v, 0.2, 0.36)]],
@@ -192,6 +220,9 @@ export function renderCue(id, variant = 0, rate = 44100) {
 }
 
 // ---- ambience beds: seamless noise loops ---------------------------------------------------------------------------
+/** n speakers over s seconds: phrases of short syllables, then a breath. */
+const babble = (r, s, n, g) => Array.from({ length: n }, (_, k) => { const o = [], f0 = k % 3 ? 105 + r() * 55 : 185 + r() * 60, pan = r() * 1.8 - 0.9; let t = r() * 1.2;
+  while (t < s - 0.4) { const words = 4 + Math.floor(r() * 7); for (let i = 0; i < words && t < s - 0.4; i++) { const l = 0.07 + r() * 0.1, f = f0 * (1.12 - i / words * 0.22 + r() * 0.08), v = [[480, 700], [620, 460], [380, 560], [720, 520]][Math.floor(r() * 4)]; o.push({ w: 'saw', at: t, f: [[0, f], [l, f * 0.95]], a: 0.022, h: l * 0.5, r: l * 0.7, g: g * (0.6 + r() * 0.5), lp: [[0, v[0]], [l, v[1]]], hp: 160, q: 3.4, pan }); t += l * 1.35 + (r() < 0.15 ? 0.09 : 0); } t += 0.5 + r() * 1.5; } return o; }).flat();
 export const BEDS = {
   wind: { s: 11, db: -40, make: (r) => [{ w: 'brown', a: 0.01, h: 20, r: 1, g: 1, lp: [[0, 420], [2.5, 900], [5, 380], [8, 1150], [11, 420], [12, 480]], q: 1.4 }] },
   leaves: { s: 9, db: -43, make: (r) => [{ w: 'noise', a: 0.01, h: 20, r: 1, g: 0.5, hp: 1500, lp: [[0, 3000], [2, 5400], [4.4, 2700], [6.8, 5900], [9, 3000], [10, 3500]], trem: [0.444, 0.6] }] },
@@ -201,6 +232,10 @@ export const BEDS = {
   rain: { s: 7, db: -36, make: (r) => [{ w: 'noise', a: 0.01, h: 20, r: 1, g: 0.42, hp: 900, lp: 7000 }, { w: 'brown', a: 0.01, h: 20, r: 1, g: 0.5, lp: 700 }, ...Array.from({ length: 90 }, () => ({ w: 'sine', at: r() * 6.8, f: [[0, 1500 + r() * 2200], [0.02, 900]], a: 0.001, r: 0.024, g: 0.12, pan: r() * 1.8 - 0.9 }))] },
   cave: { s: 13, db: -42, make: (r) => [{ w: 'brown', a: 0.01, h: 20, r: 1, g: 1, lp: [[0, 170], [4, 290], [8, 150], [13, 170], [14, 200]], q: 3 }, { w: 'sine', a: 0.01, h: 20, r: 1, f: 55, g: 0.12, trem: [2 / 13, 0.6] }] },
   room: { s: 6, db: -50, make: (r) => [{ w: 'brown', a: 0.01, h: 20, r: 1, g: 1, lp: 260 }] },
+  // people nearby: overlapping syllables with their own pitch and vowel, so it reads as talk and never as words
+  murmur: { s: 13, db: -43, make: (r) => babble(r, 13, 9, 0.16) },
+  // the stands at the Games: the same, many more of them, with hand claps scattered through
+  crowd: { s: 12, db: -39, make: (r) => [...babble(r, 12, 24, 0.12), { w: 'noise', a: 0.01, h: 20, r: 1, g: 0.05, hp: 600, lp: 1800, trem: [0.25, 0.4] }, ...Array.from({ length: 70 }, () => ({ w: 'noise', at: r() * 11.8, a: 0.001, r: 0.024, g: 0.12 + r() * 0.12, hp: 900, lp: 3000, q: 1.6, pan: r() * 1.9 - 0.95 }))] },
   lava: { s: 8, db: -41, make: (r) => [{ w: 'brown', a: 0.01, h: 20, r: 1, g: 1.4, lp: [[0, 260], [3, 480], [6, 240], [8, 260], [9, 300]], drive: 1 }, ...Array.from({ length: 14 }, () => ({ w: 'sine', at: r() * 7.4, f: [[0, 80 + r() * 40], [0.12, 170 + r() * 80]], a: 0.01, r: 0.12, g: 0.3, pan: r() - 0.5 }))] },
 };
 /** Seamless loop: the second past the end is crossfaded (equal power) into the start. */

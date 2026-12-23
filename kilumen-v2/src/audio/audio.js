@@ -293,11 +293,12 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
   }
 
   // V2 soundscape: ambience beds + reverb space follow the map, clock, weather and what is around the player (polled by follow())
-  let near = { key: '', water: 0, trees: 0 }, lifeAt = 0;
-  function scape(scene, busy) {
+  let near = { key: '', water: 0, trees: 0, people: 0 }, lifeAt = 0;
+  function scape(scene, busy, games = null) {
     if (!st.v2 || !scene?.map) return;
     const key = `${scene.map.name}|${scene.player?.x >> 1}|${scene.player?.y >> 1}`; if (key !== near.key) near = { key, ...surroundings(scene) };
-    const s = soundscapeFor({ map: scene.map.name, place: placeOf(scene.map), phase: scene.phase, weather: scene.life?.weather, water: near.water, trees: near.trees, busy });
+    const wx = busy && doc.querySelector('.ui-battle .wx:not([hidden])')?.className || ''; // region 5-6 battles bring their own weather: sound like what is on screen
+    const s = soundscapeFor({ map: scene.map.name, place: placeOf(scene.map), phase: scene.phase, weather: /wx-storm/.test(wx) ? 'storm' : /wx-rain/.test(wx) ? 'rain' : scene.life?.weather, bolts: /wx-storm/.test(wx) && !/reduce-flashing/.test(wx), water: near.water, trees: near.trees, people: near.people, busy, games });
     st.v2.setBeds(s.beds); st.v2.setSpace(s.space);
     const now = Date.now(), dt = Math.min(2, (now - lifeAt) / 1000); lifeAt = now;
     if (!settings.muted && settings.ambience > 0 && !doc.hidden && scene.life?.settings?.life !== false) for (const [cue, p] of s.life) if (Math.random() < p * dt) st.v2.play(cue, { pan: Math.random() * 1.6 - 0.8, gain: 0.55 + Math.random() * 0.45, delay: Math.random() * 0.4 });
@@ -363,6 +364,7 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
       const tick = () => { try {
         // DRAFT battle loop while any battle screen is up (sd engine or old shell both render .ui-battle); off = old behaviour
         if (DRAFT_AUDIO.music && DRAFT_MUSIC.battle && doc.querySelector?.('.ui-battle, .rtb-hud')) { scape(scene, true); return api.music('battle'); }
+        const hype = scene.fx2?.games?.level?.(); if (hype != null) { scape(scene, false, hype); return api.music(st.v2 ? 'games' : st.track); } // a {town} Games screen is open
         scape(scene, false);
         if (st.v2 && globalThis.kilumen?.ui?.top?.scr === 'title') return api.music('brookhollow.day'); // V2: the title screen has music (V1 was silent)
         if (!scene.fade) api.music(trackFor({ map: scene.map?.name, zone: scene.zone?.(), phase: scene.phase, place: placeOf(scene.map) }));

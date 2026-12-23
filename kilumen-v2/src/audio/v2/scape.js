@@ -45,14 +45,17 @@ const COAST = /tidewater|gullhaven|coast|saltmere|lanternport|harbour|seaport|la
  * Soundscape for the moment. env: { map, place (placeOf, optional), phase, weather, water 0..1 (share of water cells near the player), trees 0..1, busy (battle up) }
  * -> { beds: { id: gain 0..1 }, life: [[cue, chance per second], ...], space: 'outdoor' | 'room' | 'cave' | 'hall' }
  */
-export function soundscapeFor({ map = '', place = null, phase = 'day', weather = 'fair', water = 0, trees = 0, busy = false } = {}) {
+export function soundscapeFor({ map = '', place = null, phase = 'day', weather = 'fair', water = 0, trees = 0, people = 0, busy = false, games = null, bolts = false } = {}) {
   const beds = {}, life = [], cave = place?.cave ?? isCaveName(map), indoor = place?.indoor ?? (!cave && isIndoorName(map)), night = phase === 'night' || phase === 'dusk', wet = weather === 'rain' || weather === 'storm';
-  if (busy) return { beds: indoor || cave ? {} : { wind: 0.35, ...(wet ? { rain: 0.7 } : {}) }, life, space: cave ? 'cave' : 'outdoor' };
+  if (games != null) return { beds: { crowd: 0.35 + 0.65 * games }, life, space: 'outdoor' }; // a Games screen is up: 0 = menu, 1 = the stands on their feet
+  if (busy) return { beds: indoor || cave ? {} : { wind: 0.35, ...(wet ? { rain: 0.7 } : {}) }, life: weather === 'storm' && !bolts ? [['thunder', 0.05]] : life, space: cave ? 'cave' : 'outdoor' }; // bolts: the lightning on screen brings its own thunder
+  const talk = Math.min(1, Math.max(0, people - 0.8) * 0.3); // one passer-by is not a murmur
   if (cave) {
     beds.cave = 1; if (water > 0.03) beds.water = Math.min(0.7, water * 3); life.push(['drip', 0.28]);
     return { beds, life, space: 'cave' };
   }
-  if (indoor) { beds.room = 1; if (wet) beds.rain = 0.22; return { beds, life, space: /hall|arena|stadium|station/.test(map) ? 'hall' : 'room' }; }
+  if (indoor) { beds.room = 1; if (wet) beds.rain = 0.22; if (talk > 0.05) beds.murmur = talk * 0.7; return { beds, life, space: /hall|arena|stadium|station/.test(map) ? 'hall' : 'room' }; }
+  if (talk > 0.05) beds.murmur = talk * (night ? 0.4 : wet ? 0.5 : 1);
   const coast = COAST.test(map), snow = place?.snow || SNOW.test(map), marsh = MARSH.test(map), hot = HOT.test(map);
   beds.wind = snow ? 1 : coast ? 0.7 : 0.45;
   if (!snow && !hot) beds.leaves = Math.min(1, 0.25 + trees * 2.2);
@@ -69,13 +72,14 @@ export function soundscapeFor({ map = '', place = null, phase = 'day', weather =
   if (trees > 0.05 && !snow) life.push(['leaf_gust', 0.045]);
   return { beds, life, space: 'outdoor' };
 }
-/** Share of water / tree cells in the (2r+1)^2 box round the player. */
+/** Share of water / tree cells in the (2r+1)^2 box round the player, and how many people are near (each counts less with distance). */
 export function surroundings(scene, r = 7) {
-  const m = scene?.map, p = scene?.player; if (!m || !p) return { water: 0, trees: 0 };
+  const m = scene?.map, p = scene?.player; if (!m || !p) return { water: 0, trees: 0, people: 0 };
   let w = 0, t = 0, n = 0;
   for (let y = Math.max(0, p.y - r); y <= Math.min(m.height - 1, p.y + r); y++) for (let x = Math.max(0, p.x - r); x <= Math.min(m.width - 1, p.x + r); x++) {
     n++; const c = m.code(x, y); if (c === 3 || c === 11) w++;
     const name = m._byId?.get(m.tile('overlay', x, y))?.name || ''; if (/tree|pine|bush/.test(name)) t++;
   }
-  return n ? { water: w / n, trees: t / n } : { water: 0, trees: 0 };
+  let people = 0; for (const q of scene.npcs?.list || []) people += Math.max(0, 1 - Math.hypot(q.x - p.x, q.y - p.y) / 11);
+  return n ? { water: w / n, trees: t / n, people } : { water: 0, trees: 0, people };
 }

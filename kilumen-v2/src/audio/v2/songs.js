@@ -46,6 +46,11 @@ SONGS.far_marsh = { ...SONGS.far_town, voice: 'flute', groove: 'sway', arp: 0.2 
 SONGS.far_shore = { ...SONGS.far_town, voice: 'flute', groove: 'stroll', arp: 0.5 };
 SONGS.far_ember = { ...SONGS.far_town, voice: 'pulse', groove: 'march', arp: 0.25 };
 
+// the {town} Games: D major at 132 like the Trails. 'tension' is the final stretch: it fades in over the same bars, so key and tempo never move
+SONGS.games = { bpm: 132, bars: 16, voice: 'pulse', groove: 'march', arp: 0.45, tension: true, ch: 'D A Bm G D A G A Bm F#m G D Em A G,A D',
+  lead: 'D5:1 F#5:1 A5:2 F#5:1 A5:1 D6:2 C#6:2 A5:2 E5:4 D5:1 F#5:1 B5:2 A5:1 F#5:1 D5:2 G5:2 B5:2 A5:1 G5:1 F#5:2 D5:1 F#5:1 A5:2 F#5:1 A5:1 D6:2 E6:2 C#6:2 A5:4 B5:2 A5:1 G5:1 D5:2 G5:2 A5:3 G5:1 E5:4 '
+    + 'F#5:3 D5:1 B4:2 D5:2 C#5:3 F#5:1 A5:4 B5:2 A5:1 G5:1 D5:2 G5:2 F#5:3 E5:1 D5:4 E5:1 G5:1 B5:2 G5:1 B5:1 E6:2 C#6:2 A5:2 E5:2 A5:2 B5:2 G5:2 C#6:2 A5:2 D6:6 -:2' };
+
 /** Scene track id (audio.js trackFor) -> { loop: approved recording, backing } or { song }. */
 const ZONE_SONG = { frostspire: 'far_frost', mirefen: 'far_marsh', tidewater_coast: 'far_shore', gullhaven: 'far_shore', cindervale: 'far_ember', wellspire: 'far_frost' };
 export function v2SourceFor(id, draftMusic = {}) {
@@ -55,6 +60,7 @@ export function v2SourceFor(id, draftMusic = {}) {
   if (id === 'heal_centre') return { song: 'carer' };
   if (id === 'cave') return { song: 'hollow' };
   if (id === 'hall') return { song: 'trial' };
+  if (id === 'games') return { song: 'games' };
   if (id === 'interior') return { song: 'parlour' };
   const [zone, tod] = id.split('.');
   if (zone === 'greystone_caverns') return { song: 'hollow' };
@@ -132,5 +138,6 @@ export function renderSong(id, rate) {
   for (let k = 0; k < S.bars; k++) perc.push(...groove(S.groove, k * 4 * b, b, k, r));
   const out = { main: level(renderLoop(main, n, rate, 11), -17.5, rate) };
   if (perc.length) out.perc = level(renderLoop(perc, n, rate, 13), -28, rate);
+  if (S.tension) { const t = []; for (let k = 0; k < S.bars; k++) t.push(...tension(k * 4 * b, b)); out.tension = level(renderLoop(t, n, rate, 17), -23, rate); }
   return out;
 }
