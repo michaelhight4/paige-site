@@ -90,6 +90,7 @@ for i, r in enumerate(('dark_a', 'dark_b', 'dark_b')): add('dark_l', f'dark_l{i}
 for i in range(3): add('pine_s', f'pine_s{i}', pine(64, (124, 120, 128)[i], 'pine', 71 + i, 14))
 for i in range(3): add('snow_s', f'snow_s{i}', pine(64, (124, 120, 128)[i], 'pine', 81 + i, 14, True))
 for i in range(2): add('snow_l', f'snow_l{i}', pine(96, (156, 150)[i], 'pine', 91 + i, 16, True))
+add('grand_l', 'grand_l0', broadleaf(128, 188, 'leaf_a', 97, 24))  # landmark oak: two squares of ground
 W = 1024; x = y = rowh = 0; pos = {}
 for kind, name, im in SPECS:
     h, w = im.shape[:2]

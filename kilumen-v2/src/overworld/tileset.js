@@ -1,6 +1,7 @@
 // Kilumen overworld: tileset loading (README section 6). The 1x/2x/3x JSON files share ids and indices;
 // we load the set that matches the integer zoom so tiles blit 1:1 at 1080p (2x) and 1440p (3x).
 import { loadImage, loadJson, resolveUrl } from './assets.js?v=v0.2.115-alpha';
+import { SHARED_ID } from './constants.js?v=v0.2.115-alpha';
 import { ixFlags } from './ixlight.js?v=v0.2.115-alpha';
 import { withHallAnim, withHallArt } from '../progression/hall_anim.js?v=v0.2.115-alpha';
 
@@ -23,7 +24,9 @@ export function prefetchTilesetJson(url) {
 /** Index tileset JSON (pure; also used by Node tests). */
 export function indexTileset(ts) {
   const byId = new Map();
-  for (const t of ts.tiles) byId.set(t.id, t);
+  // V2: 47 ids are used twice (the landmark oak and city stadium share theirs with the arena and hall kits). The kit keeps the
+  // id; the hidden tile stays reachable at id + SHARED_ID, and GameMap.attachTileset points outdoor maps there.
+  for (const t of ts.tiles) { const had = byId.get(t.id); if (had && had.name !== t.name) byId.set(t.id + SHARED_ID, { ...had, id: t.id + SHARED_ID }); byId.set(t.id, t); }
   return { meta: ts, size: ts.tile_size, columns: ts.columns_per_sheet || COLUMNS, codes: ts.collision_codes, byId };
 }
 

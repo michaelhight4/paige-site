@@ -14,7 +14,7 @@ import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2
 
 const BASE = { tree_base: 'leaf', gh_tree_base: 'leaf', gh_tree_base_inner: 'leaf', treed_base: 'dark', snowpine_base: 'snow' };
 const TOPS = /^(tree_top|treed_top|snowpine_top|gh_tree_top)$/, PINE2 = /^x_pine_snow(_small)?_(\d)_(\d)$/;
-export const isTreeTile = (n = '') => n in BASE || TOPS.test(n) || PINE2.test(n);
+export const isTreeTile = (n = '') => n in BASE || TOPS.test(n) || PINE2.test(n) || /^lm_big_tree_/.test(n);
 /** Solid decoration that lies flat or is part of the terrain: no thrown shadow. */
 const FLAT = /(ledge|cliff|track|bridge|boardwalk|rail|reeds_water|_mat|^mat_|barrier|tall_|fern|^gate_|plate_|stairs|crystal_grass|thicket|dock|pool|crop|garden_patch|cave_entrance|net$)/;
 export const SUN = Object.freeze({ dx: 0.5, dy: 0.26, core: 0.2, rim: 0.12, ao: 0.3 }); // shadow offset per px of height, alphas
@@ -34,6 +34,7 @@ export function placeTrees(map, byId) {
     const n = byId.get(map.tile('decoration', x, y))?.name; if (!n) continue;
     const p2 = PINE2.exec(n); let kind = BASE[n], cols = 1;
     if (p2) { if (+p2[2] !== 1 || +p2[3] !== 0) continue; kind = 'snow'; cols = p2[1] ? 1 : 2; }
+    if (n === 'lm_big_tree_1_0') { kind = 'grand'; cols = 2; } // landmark oak (V1 showed water tiles here)
     if (!kind) continue;
     const room = [-1, cols].every((d) => solid(x + d, y) && solid(x + d, y - 1)), deep = room && solid(x, y + 1) && solid(x, y - 1);
     const big = cols === 2 || (room && hash(x, y, 1) < (deep ? 0.6 : 0.4));

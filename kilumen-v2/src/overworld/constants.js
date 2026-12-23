@@ -77,3 +77,6 @@ export const ANIM = Object.freeze({
 /** Warp fade (each half). Short, per the brief. */
 export const FADE_OUT_MS = 180;
 export const FADE_IN_MS = 180;
+
+/** V2: a base tile whose id an arena/hall kit tile also uses is kept at id + SHARED_ID (tileset.js, map.js). */
+export const SHARED_ID = 40000;

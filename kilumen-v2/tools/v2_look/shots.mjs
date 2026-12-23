@@ -21,12 +21,13 @@ const srv = http.createServer((q, r) => {
     r.writeHead(200, { 'content-type': MIME[path.extname(p)] || 'application/octet-stream' }).end(d); });
 });
 await new Promise((r) => srv.listen(0, '127.0.0.1', r));
-const base = `http://127.0.0.1:${srv.address().port}/${GAME}/?sw=0&save=0&timescale=0&hour=${opt.hour || 12}&audio=0&enc=0&cv=0&motion=reduce&weather=${opt.weather || 'clear'}&dev=1&lead=${opt.lead || 'nibbin'}&title=0&ui=0&${opt.q || ''}`;
+const base = `http://127.0.0.1:${srv.address().port}/${GAME}/?sw=0&save=0&timescale=0&hour=${opt.hour || 12}&audio=0&enc=0&cv=0&motion=reduce&weather=${opt.weather || 'clear'}&dev=1&lead=${opt.lead || 'nibbin'}&title=0${opt.battle ? "" : "&ui=0"}&${opt.q || ''}`;
 const b = await chromium.launch({ executablePath: process.env.CHROME || 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: ['--use-angle=d3d11', '--ignore-gpu-blocklist'] });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms)), errors = new Set();
 const queue = [...views];
 async function worker() {
   const page = await b.newPage({ viewport: { width: w, height: h } });
+  await page.addInitScript(() => { try { for (const p of ['', 'kilumenv2::']) localStorage.setItem(p + 'kilumen_alpha_notice_seen.v1', '1'); } catch { /* private mode */ } });
   await page.route(/googlesyndication|google-analytics|supabase|esm\.sh/, (r) => r.abort());
   page.on('pageerror', (e) => errors.add(String(e)));
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|404/.test(m.text())) errors.add(m.text()); });
@@ -45,6 +46,12 @@ async function worker() {
     }
     await sleep(700);
     await page.evaluate((grid) => { const s = kilumen.scene; if (grid && s.gridfx) s.gridfx.on = true; const t = document.getElementById('toast'); if (t) t.hidden = true; document.querySelectorAll('.area-sign,#areasign,#area-sign').forEach((e) => e.remove()); }, !!opt.grid);
+    if (opt.battle) { // --battle=<biome>[,phase]: open a battle on that backdrop
+      const [biome, ph] = String(opt.battle).split(',');
+      await page.waitForFunction(() => window.kilumen?.ui?.sdReady, null, { timeout: 8000 }).catch(() => {});
+      await page.evaluate(async ([b, ph]) => { const u = kilumen.ui; await u.sdReady; u.closeAll(); u.q = new URLSearchParams('phase=' + (ph || 'day')); u.open('battle', b === '1' ? {} : { biome: b }); }, [biome, ph]).catch((e) => errors.add(String(e)));
+      if (!(await page.waitForSelector('.ui-battle', { timeout: 4000 }).catch(() => null))) { errors.add('no battle on ' + map); continue; } await sleep(2600);
+    }
     await sleep(120);
     await page.screenshot({ path: path.join(out, `${tag || `${map}_${x}_${y}`}.png`) });
   }

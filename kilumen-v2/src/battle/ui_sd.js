@@ -17,6 +17,7 @@ import { KILUMEN_RULES } from './data/rules.js?v=v0.2.115-alpha';
 import { STAT_NAMES } from './data/creatures.js?v=v0.2.115-alpha';
 import { diffOf, getDifficulty, scaleFoes, masterItems } from '../systems/difficulty.js?v=v0.2.115-alpha';
 import { PLATFORM_BIOMES, PLATFORM_SIZES, drawPlatform } from './data/platforms.js?v=v0.2.115-alpha';
+import { attachBattleShadows } from '../look/battle_shadow.js?v=v0.2.115-alpha';
 import { solveBattleLayout } from './hud_layout.js?v=v0.2.115-alpha'; // creatures clear of the HUD (painted backdrops: zoom/shift)
 import { heldIconHtml, heldIconSrc, wireHeldIcons } from '../ui/held_icons.js?v=v0.2.115-alpha'; // held-item icon per slot (Oct 29 2026)
 import { heldFromEngine, heldToEngine } from './data/held_items.js?v=v0.2.115-alpha';
@@ -155,6 +156,7 @@ export function makeSdBattle(ui, opts, h) {
       <div class="b-bottom"><div class="plate b-msg" id="b-msg" data-act="msg"></div><div class="ui-panel b-cmds" id="b-cmds" data-scr="battle" data-pat="waves" data-scroll hidden></div></div>
       <div class="b-bars"></div></div>`;
     root = layer.firstElementChild;
+    attachBattleShadows(root); // V2 look: thrown + contact shadow under both creatures
     if (ui.scene?.region56 || ui.q?.get('wx')) import('../region56/weather_lite.js?v=v0.2.115-alpha').then((m) => { if (root.isConnected) scr.wx = m.attachBattleWeather(root, { scene: ui.scene, query: ui.q }); }).catch((e) => console.error('weather lite:', e)); // [r56 weather lite] .wx between .bg and .b-field
     // HUD layout (Oct 30 2026, Gary: "why is the health bar covering the sprite"): cards and the message/command row keep their
     // classic places; hud_layout.js moves the creatures (painted backdrops: zooms/shifts the backdrop so the painted pads land in

@@ -1,6 +1,7 @@
 // Kilumen overworld: map model (pure, no DOM). Loads the World Design map JSON format
 // (art/world/overworld/OVERWORLD_README.md sections 6-7) and answers collision / warp / exit queries.
-import { Col, WALKABLE, DELTA, EDGE_FOR_DIR } from './constants.js?v=v0.2.115-alpha';
+import { Col, WALKABLE, DELTA, EDGE_FOR_DIR, SHARED_ID } from './constants.js?v=v0.2.115-alpha';
+import { isIndoor } from './clock.js?v=v0.2.115-alpha';
 import { DEV } from '../dev/runtime.js?v=v0.2.115-alpha';
 
 export const LAYER_ORDER = ['ground', 'decoration', 'overlay']; // overlay is y-sorted with characters (see renderer)
@@ -57,6 +58,7 @@ export class GameMap {
    */
   attachTileset(byId) {
     this._byId = byId;
+    if (!this.json.arena_theme && !isIndoor(this.name)) for (const k of ['ground', 'decoration', 'overlay']) for (const row of this.layers[k] || []) for (let x = 0; x < row.length; x++) if (byId.has(row[x] + SHARED_ID)) row[x] += SHARED_ID; // V2: outdoor maps mean the base tile, not the arena/hall kit's
     this._byName = new Map([...byId.values()].map((t) => [t.name, t]));
     this._rampDir.clear();
     for (let y = 0; y < this.height; y++) for (let x = 0; x < this.width; x++) {
