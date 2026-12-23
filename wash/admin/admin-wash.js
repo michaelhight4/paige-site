@@ -17,6 +17,7 @@ import {
 import {
   FIELD_TAB_ID, loadFieldState, saveFieldState, fieldReferenceHtml, bindFieldReference,
 } from './field-reference.js?v=14';
+import { mountQuickQuote, googleKeySettingsHtml, bindGoogleKeySettings } from './satellite-measure.js?v=18';
 
 // [BOT-DECIDED] Default landing tab is 'overview' so Gary, Kevin, or any new admin sees Company Combined Totals + Per-Person Breakdown immediately.
 // [BOT-DECIDED] Active admin identity ('gary', 'kevin', etc.) persists in localStorage ('pw_active_admin_id') so each phone stays signed into its own queue.
@@ -2063,6 +2064,8 @@ export async function mountAdmin(root, opts) {
       <div class="actions"><button class="btn" id="save-s" type="button">Save settings</button>
       ${api.mode === 'demo' ? '<button class="btn ghost" id="reset-d" type="button">Reset demo data</button>' : ''}</div>
       <p class="hint">SMS stays on tap-to-text until a provider is registered. Webhook hooks live in the pw-sms and pw-portal Edge Functions.</p>`;
+    panel.insertAdjacentHTML('beforeend', googleKeySettingsHtml(typeof localStorage === 'undefined' ? null : localStorage));
+    bindGoogleKeySettings(panel, typeof localStorage === 'undefined' ? null : localStorage, toast);
     panel.querySelector('#geo-home').onclick = async () => {
       const err = panel.querySelector('#home-geo-err');
       err.textContent = '';
@@ -2099,6 +2102,9 @@ export async function mountAdmin(root, opts) {
     panel.querySelector('#reset-d')?.addEventListener('click', () => { api.reset(); toast('Reset demo data.'); settings(); });
   }
 
-  bindQuickQuote();
+  // Upgraded Quick Quote + satellite polygon measurer lives in ./satellite-measure.js (COD-362) to keep this file's diff small.
+  mountQuickQuote(root, {
+    api, db, accounts, currentAdmin, toast, lookupProperty, propertyIntelHtml, MIN_LOOKUP_CHARS, show,
+  });
   show('overview');
 }
