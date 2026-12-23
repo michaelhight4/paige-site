@@ -1,7 +1,7 @@
 // Kilumen V2 battle juice (lane 2): one overlay canvas per battle + the impact stack from the vault
 // (wind-up -> 1-2 frame flash -> hit-stop -> recoil -> particles -> whole-pixel shake -> number -> sound).
 // ui_sd.js calls on(beat, info) from its protocol playback; nothing here touches rules, layout or timers of the battle itself.
-import { Particles } from './v2_particles.js?v=v0.2.115-alpha';
+import { BITMAPS, Particles } from './v2_particles.js?v=v0.2.115-alpha';
 import { fxFor, COMMON_FX } from './v2_elements.js?v=v0.2.115-alpha';
 import { battleCues, hitFeel, DUCK_FOR } from './v2_dispatch.js?v=v0.2.115-alpha';
 import { fxPrefs } from './v2_settings.js?v=v0.2.115-alpha';
@@ -45,7 +45,7 @@ export class V2BattleFx {
   at(s) { const img = this.root.querySelector(`#${s}-mon`); if (!img) return null; const g = spriteGeom(img, this.root), bh = (g.body.y1 - g.body.y0) * g.h; return { img, x: g.cx / this.z, y: g.cy / this.z, top: g.top + g.body.y0 * g.h, cx: g.cx, scale: Math.max(0.8, Math.min(2, bh / this.z / 48)) }; }
   emit(s, layers, { mult = 1 } = {}) {
     const p = this.at(s); if (!p) return 0; const d = this.prefs().density; let n = 0; this._size();
-    for (const l of layers) n += this.P.emit(p.x, p.y, l, { mult: mult * d, scale: p.scale, dir: s === 'p1' ? -1 : 1 });
+    for (const l of layers) n += this.P.emit(p.x, p.y, BITMAPS[l.shape] ? { ...l, outline: true } : l, { mult: mult * d, scale: p.scale, dir: s === 'p1' ? -1 : 1 });
     this._loop(); return n;
   }
   _loop() {
@@ -69,7 +69,7 @@ export class V2BattleFx {
   flash(s) { const img = this.root.querySelector(`#${s}-mon`); if (!img || !this.prefs().flash) return; img.classList.add('v2-flash'); setTimeout(() => img.classList.remove('v2-flash'), 34); }
   number(s, n, kind = '') {
     const p = this.at(s); if (!p) return null; const e = document.createElement('div'), txt = (kind === 'heal' ? '+' : '-') + Math.abs(n); e.className = `b-dmg v2-num ${kind}`; e.setAttribute('aria-hidden', 'true');
-    e.innerHTML = [...txt].map((c, i) => `<b style="--i:${i}">${c}</b>`).join(''); e.style.left = `${Math.round(p.cx)}px`; e.style.top = `${Math.round(Math.max(28, p.top + 6))}px`;
+    e.innerHTML = [...txt].map((c, i) => `<b style="--i:${i}">${c}</b>`).join(''); e.style.left = `${Math.round(p.cx)}px`; e.style.top = `${Math.round(Math.max(44, p.top - 14))}px`; // over the head, never on the face
     this.root.appendChild(e); setTimeout(() => e.remove(), 640 + txt.length * 28); return e;
   }
 

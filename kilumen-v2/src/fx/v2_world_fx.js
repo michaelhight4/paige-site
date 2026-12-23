@@ -33,7 +33,7 @@ const LOOK = {
   glint: { layer: 'top', shape: 'spark', pal: ['#3a4a6a', '#a8c8e8', '#ffffff'], life: [0.8, 1.6], spin: 3, v: [0, -2] }, mote: { layer: 'over', shape: 'px', pal: ['#b89078', '#f0dcc0', '#fff4d8'], size: 2, life: [4, 8], v: [3, -4], sway: 6, hz: 0.2, alpha: 0.55 },
   flake: { layer: 'over', shape: 'flake', pal: ['#7f9fc6', '#e8f2fc', '#ffffff'], size: [1, 2], life: [4, 7], v: [24, 38], sway: 10, hz: 0.35, spin: 2, edge: true }, ember: { layer: 'top', shape: 'px', pal: ['#a23432', '#f07a2c', '#ffd070'], size: [2, 3], life: [2, 4], v: [8, -34], sway: 8, hz: 0.5 },
   spore: { layer: 'over', shape: 'px', pal: ['#5e7a34', '#b8d070', '#e8f4b0'], size: [2, 3], life: [4, 7], v: [5, -7], sway: 10, hz: 0.2, alpha: 0.8 }, petal: { layer: 'over', shape: 'petal', pal: ['#c87090', '#f4b0c8', '#ffe4ee'], size: 2, life: [5, 8], v: [30, 18], sway: 12, hz: 0.4, spin: 3, edge: true },
-  leaf: { layer: 'over', shape: 'leaf', pal: ['#24522e', '#78ba48', '#c8e070'], size: 2, life: [4, 7], v: [34, 20], sway: 14, hz: 0.45, spin: 4, edge: true }, firefly: { layer: 'top', shape: 'spark', pal: ['#5a7a20', '#d8f070', '#fbffd0'], size: 1, life: [2.5, 5], v: [2, -3], sway: 12, hz: 0.25, spin: 2 },
+  leaf: { layer: 'over', shape: 'leaf', pal: ['#24522e', '#78ba48', '#c8e070'], size: 2, life: [4, 7], v: [34, 20], sway: 14, hz: 0.45, spin: 4, edge: true }, firefly: { layer: 'top', shape: 'glow', pal: ['#4e7a20', '#b4dc3c', '#f0ff8a'], size: 2, life: [2.5, 5], v: [2, -3], sway: 12, hz: 0.25, spin: 2 },
 };
 const NIGHT = { night: [0.5, 0.55, 0.8], dusk: [0.85, 0.72, 0.78], dawn: [0.95, 0.88, 0.88] };
 /** Daylight tint for non-glowing particles, so dust is not bright white at midnight. */

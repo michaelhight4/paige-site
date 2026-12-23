@@ -27,6 +27,18 @@ export const BITMAPS = {
   up: [['..+..', '.+#+.', '+###+', '..#..', '..#..']],
   down: [['..#..', '..#..', '+###+', '.+#+.', '..+..']],
 };
+// glow: fireflies, a soft dot that swells and dims
+BITMAPS.glow = [['.#.', '#+#', '.#.'], ['.-.', '-#-', '.-.'], ['...', '.#.', '...'], ['.-.', '-#-', '.-.']];
+const EDGES = new Map();
+/** Cells just outside a bitmap's silhouette (4-neighbours): the keyline that keeps a particle readable on any backdrop. */
+export function edgeCells(b) {
+  let e = EDGES.get(b); if (e) return e; e = []; const on = (x, y) => !!b[y]?.[x] && b[y][x] !== '.';
+  for (let y = -1; y <= b.length; y++) for (let x = -1; x <= b[0].length; x++) if (!on(x, y) && (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1))) e.push([x, y]);
+  EDGES.set(b, e); return e;
+}
+const lum = (h) => { const v = parseInt(h.slice(1), 16); return ((v >> 16) & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + (v & 255) * 0.11; };
+/** Keyline colour: the palette's dark; a dark element (shadow, slag) gets its light instead, or it would vanish on a dark creature. */
+export const keyline = ([dk, base, lt]) => (base[0] === '#' && lum(base) < 70 ? lt : dk);
 const lerp = (a, b, k) => a + (b - a) * k;
 const span = (v, r) => (Array.isArray(v) ? v[0] + (v[1] - v[0]) * r() : v ?? 0);
 
@@ -96,6 +108,8 @@ export class Particles {
       else if (p.shape === 'bolt') { let bx = x, by = y; const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v; for (let i = 0; i < 5; i++) { const o = i & 1 ? 2 : -2; for (let j = 0; j < 3; j++) R(bx - uy * (o * j) / 2, by + ux * (o * j) / 2, s, s, i < 2 ? lt : base); bx -= ux * 3 * s; by -= uy * 3 * s; } }
       else {
         const fr = BITMAPS[p.shape] || BITMAPS.spark, b = fr[(p.frame + (p.spin ? Math.floor(p.t * p.spin) : 0)) % fr.length], hw = (b[0].length * s) >> 1, hh = (b.length * s) >> 1;
+        if (p.outline) { const c = (p.key ||= keyline(p.pal)); if (s === 1) for (const [i, j] of edgeCells(b)) R(x - hw + i, y - hh + j, 1, 1, c);
+          else for (let j = 0; j < b.length; j++) for (let i = 0; i < b[j].length; i++) if (b[j][i] !== '.') { const X = x - hw + i * s, Y = y - hh + j * s; R(X - 1, Y, s + 2, s, c); R(X, Y - 1, s, s + 2, c); } } // always one pixel, however big the particle
         for (let j = 0; j < b.length; j++) for (let i = 0; i < b[j].length; i++) { const ch = b[j][i]; if (ch !== '.') R(x - hw + i * s, y - hh + j * s, s, s, ch === '+' ? lt : ch === '-' ? dk : base); }
       }
     }

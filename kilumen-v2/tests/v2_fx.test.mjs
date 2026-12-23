@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { ELEMENTS } from '../src/battle/data/elements.js';
 import { ELEMENT_FX, COMMON_FX, fxFor } from '../src/fx/v2_elements.js';
-import { BITMAPS, Particles } from '../src/fx/v2_particles.js';
+import { BITMAPS, Particles, edgeCells, keyline } from '../src/fx/v2_particles.js';
 import { battleCues, rtbCues, logCues, passageCue, isShopName, hitFeel, panOf, DUCK_FOR } from '../src/fx/v2_dispatch.js';
 import { STEP_FX, V2WorldFx, ambientFor, footfalls, tintFor } from '../src/fx/v2_world_fx.js';
 import { wipeAmount } from '../src/fx/v2_wipe.js';
@@ -39,6 +39,14 @@ test('particles: capped, deterministic, finite, freeze holds them, and they all 
   const run = () => { const P = new Particles({ max: 300, seed: 4 }); for (const el of ELEMENTS) for (const l of ELEMENT_FX[el].hit) P.emit(100, 100, l); assert.ok(P.count <= 300); for (let i = 0; i < 12; i++) P.step(1 / 60); return P; };
   const a = run(), b = run(); assert.deepEqual(a.list.map((p) => [p.x, p.y]), b.list.map((p) => [p.x, p.y])); assert.ok(a.list.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
   const x = a.list.map((p) => p.x); a.freeze(0.1); a.freeze(0.05); a.step(0.05); assert.deepEqual(a.list.map((p) => p.x), x); a.step(0.06); assert.notDeepEqual(a.list.map((p) => p.x), x); for (let i = 0; i < 200; i++) a.step(1 / 60); assert.equal(a.count, 0);
+});
+test('keyline: battle shapes get a one-pixel outline that contrasts with their own colour', () => {
+  assert.equal(edgeCells(['#']).length, 4); assert.equal(keyline(['#18382c', '#4ea03e', '#b8dc62']), '#18382c'); assert.equal(keyline(['#0e0a1c', '#3a2a5a', '#7a5aa8']), '#7a5aa8');
+  for (const size of [1, 2, 3]) { const P = new Particles(), seen = []; P.add({ shape: 'spark', x: 20, y: 20, size, outline: true, pal: ['#000001', '#888888', '#ffffff'], life: 1 }); let col; P.draw({ set fillStyle(v) { col = v; }, set globalAlpha(v) {}, fillRect: (x, y, w, h) => seen.push([col, x, y, w, h]) });
+    const box = (c) => { const q = seen.filter((r) => r[0] === c); return [Math.min(...q.map((r) => r[1])), Math.max(...q.map((r) => r[1] + r[3]))]; }, o = box('#000001'), i = box('#ffffff'); assert.deepEqual([i[0] - o[0], o[1] - i[1]], [1, 1], 'size ' + size); }
+});
+test('every element shows its own shape at the moment the hit-stop holds (0.07 s)', () => {
+  for (const el of ELEMENTS) { const P = new Particles({ seed: 21 }); for (const l of ELEMENT_FX[el].hit) P.emit(0, 0, l); P.step(0.07); assert.ok(P.list.filter((p) => p.t > 0 && Math.hypot(p.x, p.y) < 34).length >= 4, el); }
 });
 test('particles draw in whole pixels only', () => {
   const P = new Particles(); for (const f of Object.values(ELEMENT_FX)) for (const l of f.hit) P.emit(50.3, 40.7, l); P.step(0.1); let n = 0;
