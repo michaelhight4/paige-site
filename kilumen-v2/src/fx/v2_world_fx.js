@@ -5,11 +5,11 @@ import { fxPrefs } from './v2_settings.js?v=v0.2.115-alpha';
 import { terrainAt, isIndoorName, isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
 const TILE = 64, DT = 1 / 60;
 export const STRIDE = { walk: 64, run: 96, bike: 72 }; // px travelled per footfall / wheel tick
-const D = (pal, o) => ({ shape: 'px', pal, sp: [10, 26], ang: [-170, -10], drag: 4, life: [0.25, 0.45], size: [2, 4], box: [14, 3], n: 4, ...o });
+const D = (pal, o) => ({ shape: 'px', pal, sp: [40, 110], ang: [-172, -8], drag: 5, life: [0.3, 0.5], size: [3, 5], box: [22, 4], n: 5, ...o });
 /** What a step kicks up on each terrain (null = clean floor). */
 export const STEP_FX = {
-  grass: D(['#24522e', '#4ea03e', '#a8d060'], { n: 3, sp: [26, 54], ang: [-140, -40], g: 160, drag: 0, size: [2, 2], life: [0.25, 0.4] }), path: D(['#64462e', '#c49a64', '#e8d0a0']), sand: D(['#9a7448', '#dcc088', '#f4e4b8'], { n: 6 }), snow: D(['#8ca8c8', '#dce8f4', '#ffffff'], { n: 6, sp: [14, 34] }),
-  mud: D(['#2a2636', '#5a4a3a', '#8a7a58'], { n: 4, g: 180, drag: 0, sp: [30, 56], size: [2, 3] }), water: D(['#2c64a8', '#8ed0e8', '#f0fcff'], { n: 6, g: 220, drag: 0, sp: [40, 80], ang: [-130, -50], size: [2, 3] }), ice: D(['#6a9cc0', '#c8ecf8', '#ffffff'], { n: 2, shape: 'spark', size: 1, sp: [10, 24] }),
+  grass: D(['#24522e', '#4ea03e', '#a8d060'], { n: 4, sp: [70, 130], ang: [-155, -25], g: 260, drag: 0, size: [3, 4], life: [0.3, 0.45] }), path: D(['#64462e', '#c49a64', '#e8d0a0']), sand: D(['#9a7448', '#dcc088', '#f4e4b8'], { n: 6 }), snow: D(['#8ca8c8', '#dce8f4', '#ffffff'], { n: 7, sp: [40, 110] }),
+  mud: D(['#2a2636', '#5a4a3a', '#8a7a58'], { n: 4, g: 260, drag: 0, sp: [60, 120], size: [3, 4] }), water: D(['#2c64a8', '#8ed0e8', '#f0fcff'], { n: 6, g: 320, drag: 0, sp: [80, 150], ang: [-145, -35], size: [3, 4] }), ice: D(['#6a9cc0', '#c8ecf8', '#ffffff'], { n: 2, shape: 'spark', size: 1, sp: [10, 24] }),
   wood: null, bridge: null, stone: null, metal: null, carpet: null,
 };
 const DUSTY = D(['#6a6478', '#b8b0b8', '#e8e0dc'], { n: 3 }); // hard floors: only for running, riding and landing
@@ -83,7 +83,7 @@ export class V2WorldFx {
   }
   land(x, y, tx, ty) {
     const t = terrainAt(this.scene, tx, ty), wet = t === 'water'; this.stats.lands++; this.cue(wet ? 'land_water' : 'land'); if (!wet) this.cue('step_' + t, { gain: 0.8, delay: 0.02 });
-    const l = STEP_FX[t] || DUSTY; for (const a of [[150, 200], [-20, 30]]) this.puff(x, y, { ...l, n: 8, ang: a, sp: [40, 90], box: [18, 2], life: [0.3, 0.55], g: wet ? 220 : 0 }, 1); this.puff(x, y, { ...l, n: 5, sp: [16, 40] }, 1, 'over'); if (t === 'grass') for (const a of [[160, 185], [-5, 20]]) this.puff(x, y, { ...DUSTY, pal: ['#64462e', '#c49a64', '#e8d0a0'], n: 6, ang: a, sp: [60, 120], size: [3, 5], life: [0.35, 0.55] }, 1, 'over'); // above tall grass, or the blades hide it if (wet) { this.L.under.emit(x, y, { ...RING, r: [6, 34] }, { tint: this.tint }); }
+    const l = STEP_FX[t] || DUSTY; for (const a of [[165, 205], [-25, 15]]) this.puff(x, y, { ...l, n: 8, ang: a, sp: [150, 300], box: [28, 4], life: [0.35, 0.55], g: wet ? 320 : 0 }, 1); this.puff(x, y, { ...l, n: 5, sp: [60, 140] }, 1, 'over'); if (t === 'grass') for (const a of [[165, 200], [-20, 15]]) this.puff(x, y, { ...DUSTY, pal: ['#64462e', '#c49a64', '#e8d0a0'], n: 8, ang: a, sp: [170, 340], size: [4, 7], life: [0.35, 0.55] }, 1, 'over'); // above tall grass, or the blades hide it if (wet) { this.L.under.emit(x, y, { ...RING, r: [6, 34] }, { tint: this.tint }); }
   }
   /** Other walkers: visible dust and a very quiet rustle near you. */
   people() {

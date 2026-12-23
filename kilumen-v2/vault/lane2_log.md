@@ -10,9 +10,9 @@ Music: approved recordings stay the lead; synced pad / percussion stems sit unde
 **FX** (`src/fx/`): pixel particle engine; per-element hit + cast recipes; hit-stop, whole-pixel shake, recoil, 1-2 frame flash, damage / crit / heal numbers; pixel-diamond battle wipe (replaces the white flash); footstep dust, hop landings, water rings, petals / leaves / snow / embers / spores / fireflies / dust motes.
 **Options:** new rows Ambience volume, Screen shake, Reduce flashing.
 
-**Checks:** full suite 912 tests, 887 pass, 25 fail; the same 25 failed before this lane started (mostly python missing on this PC). New: `tests/v2_audio.test.mjs` (11), `tests/v2_fx.test.mjs` (12). Played live in Chrome from a real save: win, capture, ledge hop, real-time battle, reduced motion, 5 other maps; no console errors; 99-144 fps at 1920x1080, 104-144 fps at 1280x800. Screenshots: `shots/v2_audio_fx/` (`node tools/v2_audio_fx/shots.mjs`).
+**Checks:** full suite 913 tests, 888 pass, 25 fail; the same 25 failed before this lane started (mostly python missing on this PC). New: `tests/v2_audio.test.mjs` (11), `tests/v2_fx.test.mjs` (13). Played live in Chrome from a real save: wild win, full trainer win, capture, ledge hop, real-time battle, heal machine, evolution, reduced motion, 5 other maps; no console errors; 99-144 fps at 1920x1080, 104-144 fps at 1280x800. Screenshots: `shots/v2_audio_fx/` (`node tools/v2_audio_fx/shots.mjs`).
 
-**Not checked:** nobody has listened to the sound yet. It is verified by measurement (loudness, peaks, loop length, clicks) and by which cues fire, not by ear. Trainer battles, evolution, healing and badge jingles are wired but were not played live.
+**Not checked:** nobody has listened to the sound yet. It is verified by measurement (loudness, peaks, loop length, clicks) and by which cues fire, not by ear. The badge jingle was triggered directly, not by beating a Master. Bike, rail and fishing sounds are wired but were not played live.
 
 ## Decisions
 

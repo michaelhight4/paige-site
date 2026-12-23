@@ -48,6 +48,10 @@ test('footsteps: every terrain is mapped, and strides count distance, not time',
   for (const t of TERRAINS) { assert.ok(t in STEP_FX, t); assert.ok(CUES['step_' + t], t); }
   let n = 0; for (let d = 0; d < 640; d += 4) n += footfalls(d, d + 4, 64); assert.equal(n, 10); assert.equal(footfalls(600, 4, 64), 0); assert.equal(footfalls(0, 200, 64), 3);
 });
+test('landing dust clears the character: it spreads past a 64 px body within a few frames', () => {
+  const s = read('src/fx/v2_world_fx.js'), P = new Particles({ seed: 2 }); const m = /ang: a, sp: \[(\d+), (\d+)\], size: \[4, 7\]/.exec(s); assert.ok(m);
+  for (const a of [[165, 200], [-20, 15]]) P.emit(0, 0, { ...STEP_FX.path, n: 8, ang: a, sp: [+m[1], +m[2]], box: [28, 4] }); for (let i = 0; i < 8; i++) P.step(1 / 60); const xs = P.list.map((p) => p.x); assert.ok(Math.min(...xs) < -28 && Math.max(...xs) > 28, `${Math.min(...xs)}..${Math.max(...xs)}`);
+});
 test('ambience particles match the place and thin out under reduced motion', () => {
   const K = (o) => ambientFor(o).map((a) => a.kind); assert.deepEqual(K({ map: 'route1', flowers: 3 }), ['petal', 'leaf']); assert.deepEqual(K({ map: 'route1', phase: 'night' }), ['firefly']); assert.deepEqual(K({ map: 'frostspire' }), ['flake']); assert.deepEqual(K({ map: 'cindervale_caldera' }), ['ember']); assert.deepEqual(K({ map: 'house_1f' }), ['mote']); assert.deepEqual(K({ map: 'greystone_b1' }), ['glint']); assert.deepEqual(K({ map: 'route1', wet: true }), []);
   assert.ok(ambientFor({ map: 'frostspire', reduced: true })[0].want < ambientFor({ map: 'frostspire' })[0].want / 2); assert.equal(tintFor('day'), null); assert.match(tintFor('night')('#ffffff'), /^rgb\(/);

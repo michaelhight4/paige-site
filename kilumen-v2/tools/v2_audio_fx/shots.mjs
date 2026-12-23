@@ -6,7 +6,8 @@ const run = async ([w, h]) => {
   const br = await launch(), S = (p, n) => p.shot(`${OUT}${n}_${w}x${h}.png`);
   try {
     const p = await openGame(br, sv.url, { w, h }); await p.evaluate('(()=>{kilumen.scene.hooks.onEncounterTile=null})()');
-    await p.down('ArrowDown'); for (let i = 0; i < 60 && !(await p.evaluate('kilumen.fx.world.stats.lands')); i++) await sleep(20); await sleep(90); await S(p, 'ledge_landing'); await p.up('ArrowDown');
+    await p.evaluate("(()=>{const w=kilumen.fx.world,o=w.land;w.land=function(...a){o.apply(w,a);const p=kilumen.scene.player;p.locked=true;setTimeout(()=>{p.locked=false},900);setTimeout(()=>{for(const k in w.L)w.L[k].freeze(1)},110)}})()"); // hold the puff still: a screenshot takes longer than the effect
+    await p.down('ArrowDown'); for (let i = 0; i < 60 && !(await p.evaluate('kilumen.fx.world.stats.lands')); i++) await sleep(20); await sleep(150); await S(p, 'ledge_landing'); await p.up('ArrowDown');
     await p.evaluate('kilumen.scene.setHour(23)'); await sleep(1500); await S(p, 'night_fireflies'); await p.evaluate('kilumen.scene.setHour(12)');
     await p.evaluate("(()=>{kilumen.fx.encounter('wild')})()"); await sleep(190); await S(p, 'battle_wipe'); await sleep(500); await p.evaluate('kilumen.fx.wipe.remove()');
     await p.evaluate("(()=>{kilumen.ui.wild.openBattle({species:'cindrip',level:9})})()"); await p.until("kilumen.ui.top?.scr==='battle' && !document.querySelector('#b-cmds')?.hidden", 15000);
