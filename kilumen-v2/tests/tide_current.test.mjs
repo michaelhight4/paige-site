@@ -93,6 +93,6 @@ test('sideways input during the sweep escapes into calm water and the push stops
 test('overlay: animated streaks, static under reduced motion', () => {
   const calls = { rect: 0, stroke: 0 }, ctx = { canvas: { width: 2000, height: 2000 }, save() {}, restore() {}, fillRect() { calls.rect++; }, beginPath() {}, moveTo() {}, lineTo() {}, stroke() { calls.stroke++; } };
   const v = { map: { json }, zoom: 1, cam: { x: 0, y: 0 }, ms: 100, life: { reducedMotion: false } };
-  drawCurrents(ctx, v); assert.ok(calls.rect > 9 && calls.stroke === 0);
-  calls.rect = 0; v.life.reducedMotion = true; drawCurrents(ctx, v); assert.equal(calls.stroke, 9); assert.equal(calls.rect, 9);
+  drawCurrents(ctx, v); assert.ok(calls.rect > 9 && calls.stroke === 0); const moving = calls.rect;
+  calls.rect = 0; v.life.reducedMotion = true; drawCurrents(ctx, v); assert.ok(calls.rect > 9 && moving > 9); // V2: the lane picture stays, only its movement stops (v2_waterfront.test.mjs)
 });

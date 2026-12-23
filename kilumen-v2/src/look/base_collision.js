@@ -15,7 +15,7 @@ export function multiTileObjects(map, byId) {
   const objs = new Map();
   for (const layer of ['decoration', 'overlay']) for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const t = byId.get(map.tile(layer, x, y)), m = t && partOf(t.name); if (!m) continue;
-    const r = +m[2], c = +m[3], k = m[1] + '|' + (x - c) + ',' + (y - r); let o = objs.get(k);
+    const flip = m[1] === 'hd_cargoship', r = +m[flip ? 3 : 2], c = +m[flip ? 2 : 3], k = m[1] + '|' + (x - c) + ',' + (y - r); let o = objs.get(k);
     if (!o) objs.set(k, o = { name: m[1], x: x - c, y: y - r, w: 1, h: 1, t, cells: [] });
     o.w = Math.max(o.w, c + 1); o.h = Math.max(o.h, r + 1); o.cells.push({ x, y, r, c, layer, id: t.id });
   }

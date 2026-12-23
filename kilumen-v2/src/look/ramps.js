@@ -20,7 +20,7 @@ const TALL = { '18382c': '2f6448', '24522e': '37744a', '244e34': '356f4a', '3676
 const WATER = { '2c64a8': '3f83b3', '30488c': '3a7bad', '1e4078': '3573a6', '4a70ba': '4f94bd', '7ac2e8': '6eb2cf', 'ccc6c2': 'c3d3d6' };
 
 export const CLASSES = {
-  water: { day: M({ ...WATER, 'ccc6c2': '83bbd4' }), base: hx('2c64a8'), k: 0.6 },
+  water: { day: M({ ...WATER, 'ccc6c2': '83bbd4' }), base: hx('2c64a8'), k: 0.36, mute: 0.3 },
   grass: { day: M({ ...WATER, ...GRASS }), base: hx('52983a'), k: 0.5 },
   darkgrass: { day: M({ ...WATER, ...DARKG }), base: hx('367634'), k: 0.55 },
   path: { day: M({ ...WATER, ...GRASS, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
@@ -72,7 +72,8 @@ export function rampColour(cls, key, grade = null) {
   const g = grade.map.get(key); if (g === undefined) return key;
   if (!C.day.has(key)) return g;
   const base = BLUES.has(key) ? hx('2c64a8') : C.mix && GREENS.has(key) ? hx('52983a') : C.base;
-  return mixc(g, grade.map.get(base) ?? g, C.k);
+  const c = mixc(g, grade.map.get(base) ?? g, C.k); if (!C.mute) return c;
+  const L = Math.round(0.3 * (c >> 16) + 0.59 * ((c >> 8) & 255) + 0.11 * (c & 255)); return mixc((L << 16) | (L << 8) | L, c, C.mute); // a dark sea is a quiet sea
 }
 
 /** Rooms: floors keep 45% and walls 75% of their own contrast around the tile's mean, slightly greyed, so furniture and people lead. */

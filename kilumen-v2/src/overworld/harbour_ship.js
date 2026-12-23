@@ -27,7 +27,7 @@ export function merchantShipCells(cfg, height) {
 export function drawMerchantShip(ctx, v, life, TILE) {
   const m = life.map, cfg = m?.json?.ambient?.merchant_ship;
   const p = merchantShipPos(life.scene.clock.min, cfg);
-  life.merchantShip = p;
+  life.merchantShip = p; const st = v.stage?.ready && v.stage.furn?.[cfg?.tiles] ? v.stage : null; if (st) st.guest = null;
   if (!p) return;
   const ts = v.tileset, z = v.zoom, wx0 = p.x * TILE, wy0 = p.y * TILE;
   ctx.save();
@@ -36,7 +36,8 @@ export function drawMerchantShip(ctx, v, life, TILE) {
     const rid = m.tileByName?.(m.json.ambient?.ripple_tile || 'fish_ripple')?.id, rt = rid && ts.byId.get(rid), a = rt?.animation;
     if (a) { const fr = a.frames[Math.floor(life.scene.ms / (a.frame_ms || 120)) % a.frames.length]; for (let c = 0; c < cfg.w; c++) life._tileAt(ctx, v, rid, fr, wx0 + c * TILE, wy0 + (p.phase === 'arriving' ? cfg.h : -1) * TILE, false); }
   }
-  for (let r = 0; r < cfg.h; r++) for (let c = 0; c < cfg.w; c++) {
+  if (st) st.drawGuest(ctx, v, cfg.tiles, p.x, p.y, cfg.w, cfg.h); // V2: one standing picture; people on the quay behind it are covered (stage.cover)
+  else for (let r = 0; r < cfg.h; r++) for (let c = 0; c < cfg.w; c++) {
     const id = m.tileByName?.(`${cfg.tiles}_${c}_${r}`)?.id, t = id && ts.byId.get(id);
     if (t && life._visible(v, wx0 + c * TILE, wy0 + r * TILE)) life._tileAt(ctx, v, id, t.index, wx0 + c * TILE, wy0 + r * TILE, false);
   }

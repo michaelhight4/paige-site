@@ -4115,8 +4115,8 @@
     512,
     512,
     0,
-    513,
     0,
+    513,
     0,
     0,
     0,
@@ -10319,8 +10319,8 @@
     1,
     1,
     0,
-    1,
     0,
+    1,
     0,
     0,
     0,
@@ -15938,7 +15938,7 @@
  "signs": [
   {
    "id": "sunmeadow_fields_sign",
-   "x": 13,
+   "x": 14,
    "y": 16,
    "text": "DRAFT dev label: Sunmeadow Fields",
    "read_from": "down",

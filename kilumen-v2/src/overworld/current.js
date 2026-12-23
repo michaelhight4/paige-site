@@ -7,7 +7,8 @@
 //  - a sideways press into free calm (non-current) water beside the current escapes it; the push stops on calm water.
 //  - the overlay (drawCurrents) streaks move with the flow; reduced motion draws static chevrons only (push still works).
 // Input: uses the existing d-pad/keys only; nothing here is tap- or hold-activated, so no new touch gesture can move anyone.
-import { Col, DELTA, TILE } from './constants.js?v=v0.2.115-alpha';
+import { Col, DELTA } from './constants.js?v=v0.2.115-alpha';
+import { tideLanes, drawLane } from '../look/sea.js?v=v0.2.115-alpha';
 
 export const OPP = Object.freeze({ up: 'down', down: 'up', left: 'right', right: 'left' });
 const WET = new Set([Col.WATER, Col.DEEP_WATER]);
@@ -80,32 +81,9 @@ export function reducedMotion(v) {
   try { return !!g.matchMedia?.('(prefers-reduced-motion: reduce)').matches; } catch { return false; }
 }
 
-/** Rushing-flow overlay, drawn under characters. Streak offset = phase(ms) along the flow; static chevrons when reduced. */
+/** Rushing-flow overlay, drawn under characters (picture: src/look/sea.js). Crests run downstream; a still picture when reduced. */
 export function drawCurrents(ctx, v) {
-  const c = (v.map?.json || v.map?.def)?.currents; if (!c) return;
-  const z = v.zoom, cam = v.cam, still = reducedMotion(v), ph = still ? 0 : ((v.ms || 0) / 450) % 1;
-  ctx.save();
-  for (const [k, dir] of Object.entries(c)) {
-    const [x, y] = k.split(',').map(Number), d = DELTA[dir]; if (!d) continue;
-    const sx = (x * TILE - cam.x) * z, sy = (y * TILE - cam.y) * z, S = TILE * z;
-    if (sx < -S || sy < -S || sx > ctx.canvas.width || sy > ctx.canvas.height) continue;
-    ctx.fillStyle = 'rgba(20,70,140,0.45)'; ctx.fillRect(sx, sy, S, S);
-    const h = !!d.x, sgn = h ? d.x : d.y;
-    if (still) { // static chevron pointing downstream
-      ctx.strokeStyle = 'rgba(230,248,255,0.7)'; ctx.lineWidth = Math.max(1, 3 * z / 2); ctx.beginPath();
-      const cx = sx + S / 2, cy = sy + S / 2, a = S * 0.18;
-      if (h) { ctx.moveTo(cx - sgn * a, cy - a); ctx.lineTo(cx + sgn * a, cy); ctx.lineTo(cx - sgn * a, cy + a); }
-      else { ctx.moveTo(cx - a, cy - sgn * a); ctx.lineTo(cx, cy + sgn * a); ctx.lineTo(cx + a, cy - sgn * a); }
-      ctx.stroke(); continue;
-    }
-    ctx.fillStyle = 'rgba(240,252,255,0.9)';
-    for (let i = 0; i < 4; i++) { // 4 lanes of streaks, each lane offset so they don't march in step
-      const lane = (i + 0.5) / 4, t = ((ph + i * 0.37) % 1) * 1.4 - 0.4, along = (sgn > 0 ? t : 1 - t), len = 0.45;
-      const a0 = Math.max(0, along - (sgn > 0 ? len : 0)), a1 = Math.min(1, along + (sgn > 0 ? 0 : len)); if (a1 <= a0) continue;
-      const th = Math.max(2, S * 0.05);
-      if (h) ctx.fillRect(sx + a0 * S, sy + lane * S - th / 2, (a1 - a0) * S, th);
-      else ctx.fillRect(sx + lane * S - th / 2, sy + a0 * S, th, (a1 - a0) * S);
-    }
-  }
-  ctx.restore();
+  const m = v.map?.json || v.map?.def, c = m?.currents; if (!c) return;
+  const lanes = (m._v2lanes ||= tideLanes(c)), still = reducedMotion(v);
+  ctx.save(); for (const l of lanes) drawLane(ctx, v, l, still); ctx.restore();
 }

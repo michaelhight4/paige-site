@@ -10,6 +10,7 @@ import { loadImage, loadJson } from '../overworld/assets.js?v=v0.2.115-alpha';
 import { canopyOffset } from '../overworld/wind.js?v=v0.2.115-alpha';
 import { gradeImage, lutLookup } from '../overworld/palette.js?v=v0.2.115-alpha';
 import { lampLevel } from '../overworld/nightfx.js?v=v0.2.115-alpha';
+import { MARGIN, hasBeyond, decoBeyond } from './beyond.js?v=v0.2.115-alpha';
 import { drawAlive, isAlive } from './alive.js?v=v0.2.115-alpha';
 import { isTerrain, placeTerrain, groundStyle } from './cliffs.js?v=v0.2.115-alpha';
 import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2.115-alpha';
@@ -29,19 +30,30 @@ const lerp = (a, b, t) => a + (b - a) * t;
 /** Smooth value noise: neighbouring trees share a hue, so a forest reads as groves. */
 const grove = (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y; return lerp(lerp(hash(X, Y, 9), hash(X + 1, Y, 9), u), lerp(hash(X, Y + 1, 9), hash(X + 1, Y + 1, 9), u), v); };
 
+const pickOf = (x, y) => Math.min(0.999, grove(x / 4.5, y / 3.5) * 0.75 + hash(x, y, 2) * 0.25);
+/** Squares right in front of a chest, a person or a sign that players must see (secret items stay secret). */
+const inFrontOf = (map) => { const s = new Set(), j = map.json || map.def || {}; for (const o of [...(j.items || []), ...(j.npcs || []), ...(j.signs || [])]) if (!o.hidden && o.kind !== 'hint') s.add(o.x + ',' + (o.y + 1)); return s; };
 /** Trees of a map (pure): [{x, y, big, kind, pick, dx, dy, foot, cols}]. foot = baseFootY in native px. */
 export function placeTrees(map, byId) {
-  const out = [], solid = (x, y) => !map.inBounds(x, y) || (!WALKABLE.has(map.code(x, y)) && map.code(x, y) === 1);
+  const out = [], solid = (x, y) => !map.inBounds(x, y) || (!WALKABLE.has(map.code(x, y)) && map.code(x, y) === 1), front = inFrontOf(map);
   for (let y = 0; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const n = byId.get(map.tile('decoration', x, y))?.name; if (!n) continue;
     const p2 = PINE2.exec(n); let kind = BASE[n], cols = 1;
     if (p2) { if (+p2[2] !== 1 || +p2[3] !== 0) continue; kind = 'snow'; cols = p2[1] ? 1 : 2; }
     if (n === 'lm_big_tree_1_0') { kind = 'grand'; cols = 2; } // landmark oak (V1 showed water tiles here)
     if (!kind) continue;
+    if (p2 && cols === 2 && (front.has(x + ',' + y) || front.has(x + 1 + ',' + y))) { for (const a of [x, x + 1]) out.push({ x: a, y, cols: 1, kind, big: false, low: true, pick: pickOf(a, y), dx: 0, dy: 0, foot: (y + 1) * TILE }); continue; } // a wide pine becomes two low ones
     const room = [-1, cols].every((d) => solid(x + d, y) && solid(x + d, y - 1)), deep = room && solid(x, y + 1) && solid(x, y - 1);
-    const big = cols === 2 || (room && hash(x, y, 1) < (deep ? 0.6 : 0.4));
-    out.push({ x, y, cols, kind, big, pick: Math.min(0.999, grove(x / 4.5, y / 3.5) * 0.75 + hash(x, y, 2) * 0.25),
-      dx: deep && cols === 1 ? Math.round((hash(x, y, 3) - 0.5) * 14) : 0, dy: deep ? -Math.round(hash(x, y, 4) * 12) : 0, foot: (y + 1) * TILE });
+    const low = cols === 1 && front.has(x + ',' + y), side = front.has(x - 1 + ',' + y) || front.has(x + 1 + ',' + y); // something visible stands right behind: a shrub, and no wide crown beside it
+    const big = !low && !(side && cols === 1) && (cols === 2 || (room && hash(x, y, 1) < (deep ? 0.6 : 0.4)));
+    out.push({ x, y, cols, kind, big, low, pick: pickOf(x, y),
+      dx: deep && cols === 1 && !low && !side ? Math.round((hash(x, y, 3) - 0.5) * 14) : 0, dy: deep ? -Math.round(hash(x, y, 4) * 12) : 0, foot: (y + 1) * TILE });
+  }
+  if (hasBeyond(map.name)) for (let y = -MARGIN.y; y < map.height + MARGIN.y; y++) for (let x = -MARGIN.x; x < map.width + MARGIN.x; x++) { // the forest goes on past the edge
+    if (map.inBounds(x, y)) { x = map.width - 1; continue; }
+    const n = decoBeyond(map, byId, x, y), snow = PINE2.test(n), kind = BASE[n] || (snow || TOPS.test(n) ? 'snow' : ''); if (!kind || kind === 'snow' && hash(x, y, 8) < 0.45) continue;
+    const same = [-1, 1].every((d) => { const q = decoBeyond(map, byId, x + d, y); return q in BASE || PINE2.test(q); }), big = same && kind !== 'snow' && hash(x, y, 1) < 0.6;
+    out.push({ x, y, cols: 1, kind, big, out: true, pick: pickOf(x, y), dx: same ? Math.round((hash(x, y, 3) - 0.5) * 14) : 0, dy: same ? -Math.round(hash(x, y, 4) * 12) : 0, foot: (y + 1) * TILE });
   }
   return out;
 }
@@ -66,6 +78,7 @@ export class Stage {
     try { const [img, meta] = await Promise.all([loadImage(dir + 'furniture.png'), loadJson(dir + 'furniture.json')]); this.furn = meta; this.fimg = img; } catch (e) { console.warn('V2 stage: furniture art missing, using map tiles', e.message); }
     try { const [img, meta] = await Promise.all([loadImage(dir + 'cliffs.png'), loadJson(dir + 'cliffs.json')]); this.cliffs = meta; this.cimg = img; } catch (e) { console.warn('V2 stage: cliff art missing, using map tiles', e.message); }
     try { const [img, meta] = await Promise.all([loadImage(dir + 'skins.png'), loadJson(dir + 'skins.json')]); this.skins = meta; this.simg = img; } catch (e) { console.warn('V2 stage: tile skins missing, using map tiles', e.message); }
+    try { this.wimg = await loadImage(dir + 'water.png'); } catch (e) { console.warn('V2 stage: open water missing, using map tiles', e.message); }
     return this;
   }
   /** Ledge, cliff or stair square drawn from the cliff kit. */
@@ -90,7 +103,7 @@ export class Stage {
     if (e && e.sig === sig) return e;
     const byId = v.tileset.byId, objs = [], at = new Map();
     for (const t of placeTrees(m, byId)) {
-      const set = this.meta[t.kind + (t.big ? '_l' : '_s')] || this.meta[t.kind + '_s'], s = set[Math.floor(t.pick * set.length)];
+      const set = this.meta[t.kind + (t.low ? '_low' : t.big ? '_l' : '_s')] || this.meta[t.kind + '_s'], s = set[Math.floor(t.pick * set.length)];
       objs.push({ tree: true, t, s, X: t.x * TILE + (t.cols * TILE - s.w) / 2 + t.dx, Y: t.foot - s.h - 3 + t.dy, w: s.w, h: s.h, foot: t.foot });
     }
     const all = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name)), multi = all.filter((o) => !this.furnName(o.t) && !this.terrain(o.t)), wall = (x, y) => WALLISH.test(byId.get(m.tile('ground', x, y))?.name || '');
@@ -132,6 +145,11 @@ export class Stage {
   }
   _furn(ctx, b, cam, img, v = null) { if (b.o.rug) { this._rug(ctx, b, cam, img); return; } ctx.drawImage(img, b.s.x, b.s.y, b.s.w, b.s.h, b.X - cam.x, b.Y - cam.y, b.s.w, b.s.h);
     if (b.s.lit && img !== this.fimg && v && lampLevel(v.minute ?? 0)) for (const [x, y, w, h] of b.s.lit) ctx.drawImage(this.fimg, b.s.x + x, b.s.y + y, w, h, b.X - cam.x + x, b.Y - cam.y + y, w, h); } // lamp glass keeps its own light
+  /** A visiting piece that is not in the map (the scheduled merchant ship): drawn here, then sorted against people like any furniture. */
+  drawGuest(ctx, v, name, x, y, w, h) {
+    const s = this.furn[name], foot = Math.round((y + h) * TILE), q = this.still?.() ? 0 : Math.round(Math.sin((v.ms || 0) / 1100)), b = (this.guest = { furn: true, map: v.map, o: { name, w, h }, s, X: Math.round(x * TILE + (w * TILE - s.w) / 2), Y: foot - 5 - s.h + q, w: s.w, h: s.h, foot });
+    ctx.globalAlpha = 0.24; ctx.drawImage(this.tinted(this.fimg, '#121834'), s.x, s.y, s.w, s.h, b.X - v.cam.x + 12, b.Y - v.cam.y + 7, s.w, s.h); ctx.globalAlpha = 1; this._furn(ctx, b, v.cam, this.fsheet(v), v);
+  }
   /** Raised ground in view: ledges, cliffs, stairs (under everything that stands). */
   drawTerrain(ctx, v) {
     if (!this.ready || !this.cliffs) return;
@@ -146,7 +164,7 @@ export class Stage {
     if (isIndoor(v.map.name)) { e.room ||= this._room(v, e); ctx.drawImage(e.room, -v.cam.x, -v.cam.y); }
     for (const b of e.hang) if (vis(b)) { ctx.fillStyle = 'rgba(18,24,52,0.24)'; ctx.fillRect(b.X - v.cam.x + b.s.b[0] + 3, b.Y - v.cam.y + 5, b.s.b[1] - b.s.b[0], b.h - 2); this._furn(ctx, b, v.cam, img); } // thin wall shadow
     this.plots?.(ctx, v);
-    for (const b of e.stand) if (vis(b)) { this._furn(ctx, b, v.cam, img, v); if (isAlive(b.o.name)) drawAlive(ctx, b, b.X - v.cam.x, b.Y - v.cam.y, this.still?.() ? 0 : v.ms || 0); }
+    for (const b of e.stand) if (vis(b)) { if (b.s.afloat) { const q = this.still?.() ? 0 : Math.round(Math.sin((v.ms || 0) / 820 + b.X * 0.7)); this._furn(ctx, b, { x: v.cam.x, y: v.cam.y - q }, img, v); continue; } this._furn(ctx, b, v.cam, img, v); if (isAlive(b.o.name)) drawAlive(ctx, b, b.X - v.cam.x, b.Y - v.cam.y, this.still?.() ? 0 : v.ms || 0); }
   }
   /** Indoor planes: skirting board on every wall face, a soft dark strip where wall meets floor, contact + cast shadow per piece, window light. */
   _room(v, e) {
@@ -218,6 +236,7 @@ export class Stage {
     if (!this.ready || a._swim) return;
     const e = this.scene(v), w = a.w || TILE, h = a.h || 96, x0 = a.px + (TILE - w) / 2, y0 = a.py + TILE - h, hit = new Set();
     for (let cy = Math.floor(y0 / TILE); cy * TILE < y0 + h; cy++) for (let cx = Math.floor(x0 / TILE); cx * TILE < x0 + w; cx++) for (const b of e.at.get(cx + ',' + cy) || []) if (b.foot > a.feet + 1) hit.add(b);
+    const gu = this.guest; if (gu && gu.map === v.map && gu.foot > a.feet + 1 && gu.X < x0 + w && gu.X + gu.w > x0 && gu.Y < y0 + h && gu.Y + gu.h > y0) hit.add(gu);
     if (!hit.size) return;
     const t = (this._tmp ||= document.createElement('canvas')); if (t.width !== w || t.height !== h) { t.width = w; t.height = h; } const g = t.getContext('2d');
     g.globalCompositeOperation = 'source-over'; g.imageSmoothingEnabled = false; g.clearRect(0, 0, w, h);
@@ -244,17 +263,18 @@ export class Stage {
 
   // ---- shadows ----------------------------------------------------------------------------------------------------
   _bake(v, e) {
-    const m = v.map, byId = v.tileset.byId, ts = v.tileset1x || v.tileset, S = ts.size, w = (m.width * TILE) / 2, h = (m.height * TILE) / 2;
+    const m = v.map, byId = v.tileset.byId, ts = v.tileset1x || v.tileset, S = ts.size, mg = hasBeyond(m.name) ? [MARGIN.x * TILE / 2, MARGIN.y * TILE / 2] : [0, 0], w = (m.width * TILE) / 2 + mg[0] * 2, h = (m.height * TILE) / 2 + mg[1] * 2; e.shOff = mg;
     const mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; return [c, g]; };
-    const [M, g] = mk(), [A, a] = mk(), [out, o] = mk(); g.fillStyle = a.fillStyle = '#000';
+    const [M, g] = mk(), [A, a] = mk(), [out, o] = mk(); g.fillStyle = a.fillStyle = '#000'; const home = () => g.setTransform(1, 0, 0, 1, mg[0], mg[1]); home(); a.setTransform(1, 0, 0, 1, mg[0], mg[1]);
     const cast = (img, sx, sy, sw, sh, X, foot, dw, dh, k = 1) => { // picture laid on the ground: height -> right and down
-      g.setTransform(0.5, 0, -SUN.dx * k * 0.5, -SUN.dy * k * 0.5, (X + SUN.dx * k * dh) / 2, (foot + SUN.dy * k * dh) / 2); g.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh); g.setTransform(1, 0, 0, 1, 0, 0); };
+      g.setTransform(0.5, 0, -SUN.dx * k * 0.5, -SUN.dy * k * 0.5, (X + SUN.dx * k * dh) / 2 + mg[0], (foot + SUN.dy * k * dh) / 2 + mg[1]); g.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh); home(); };
     const pad = (cx, y, rw, rh) => { for (let i = -rh; i <= rh; i += 2) { const q = Math.round((rw * Math.sqrt(1 - (i / (rh + 1)) ** 2)) / 2) * 2; a.fillRect((cx - q) / 2, (y + i) / 2, q, 1); } };
     const seen = new Set();
-    for (const b of e.objs) if (b.tree) { const below = m.code(b.t.x, b.t.y + 1), right = m.code(b.t.x + b.t.cols, b.t.y), under = isTreeTile(byId.get(m.tile('decoration', b.t.x, b.t.y + 1))?.name) && isTreeTile(byId.get(m.tile('decoration', b.t.x + b.t.cols, b.t.y))?.name);
+    for (const b of e.objs) if (b.tree) { if (b.t.out && decoBeyond(m, byId, b.t.x, b.t.y + 1) && decoBeyond(m, byId, b.t.x + 1, b.t.y) && b.t.kind !== 'snow') continue; const below = m.code(b.t.x, b.t.y + 1), right = m.code(b.t.x + b.t.cols, b.t.y), under = isTreeTile(byId.get(m.tile('decoration', b.t.x, b.t.y + 1))?.name) && isTreeTile(byId.get(m.tile('decoration', b.t.x + b.t.cols, b.t.y))?.name);
       if (under && below === 1 && right === 1) continue; // deep in the forest: never seen
       cast(this.trees, b.s.x, b.s.y, b.s.w, b.s.h, b.X, b.foot - 5, b.w, b.h, 0.62); pad(b.X + b.w / 2 + 2, b.foot - 5, b.big ? 18 : 13, 4); }
     for (const b of e.stand) { // outdoor props: their own silhouette laid on the ground
+      if (b.s.ghost) continue; if (b.s.afloat) { const d = Math.min(12, 5 + b.o.h * 2); g.drawImage(this.fimg, b.s.x, b.s.y, b.s.w, b.s.h, (b.X + d) / 2, (b.Y + d * 0.6) / 2, b.w / 2, b.h / 2); continue; } // hulls: the shade lies on the water beside them
       cast(this.fimg, b.s.x, b.s.y, b.s.w, b.s.h, b.X, b.at - 2, b.w, b.h, 0.72); const c = (b.s.b[0] + b.s.b[1]) / 2, half = (b.s.b[1] - b.s.b[0]) / 2; if (half < 30) pad(b.X + c + 2, b.at - 1, half + 3, 3); else a.fillRect((b.X + b.s.b[0]) / 2, b.at / 2 - 1, half, 2);
     }
     for (const b of e.multi) { // buildings and big props: a solid block swept away from the sun
@@ -305,7 +325,7 @@ export class Stage {
     const night = v.grade?.name?.startsWith('night'), col = night ? 'rgb(10,12,44)' : 'rgb(18,24,52)', z = v.zoom, W = ctx.canvas.width / z, H = ctx.canvas.height / z;
     if (e.tint !== col) { const g = e.shadow.getContext('2d'); g.globalCompositeOperation = 'source-in'; g.fillStyle = col; g.fillRect(0, 0, e.shadow.width, e.shadow.height); e.tint = col; }
     const cx = Math.floor(v.cam.x / 2) * 2, cy = Math.floor(v.cam.y / 2) * 2;
-    ctx.globalAlpha = night ? 0.7 : 1; ctx.drawImage(e.shadow, cx / 2, cy / 2, W / 2 + 2, H / 2 + 2, (cx - v.cam.x) * z, (cy - v.cam.y) * z, (W + 4) * z, (H + 4) * z); ctx.globalAlpha = 1;
+    ctx.globalAlpha = night ? 0.7 : 1; ctx.drawImage(e.shadow, cx / 2 + e.shOff[0], cy / 2 + e.shOff[1], W / 2 + 2, H / 2 + 2, (cx - v.cam.x) * z, (cy - v.cam.y) * z, (W + 4) * z, (H + 4) * z); ctx.globalAlpha = 1;
   }
 
   /** One actor: tight contact shadow + its own picture thrown to the lower right. */

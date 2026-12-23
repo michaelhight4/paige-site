@@ -7,6 +7,8 @@
 // Depth pass (depth.js, Oct 22 2026): its cached static layer (object contact shadows + indoor wall-base shading) runs
 // right after ground/decoration, before the decals; the character contact shadows run after living `under`, just
 // before the first character. Both are under every character and over the floor.
+import { groundBeyond, hasBeyond } from '../look/beyond.js?v=v0.2.115-alpha'; // V2: the land goes on past the map edge
+import { drawSea } from '../look/sea.js?v=v0.2.115-alpha'; // V2: one calm sea
 import { skinOf } from '../look/skins.js?v=v0.2.115-alpha';
 import { drawCurrents } from './current.js?v=v0.2.115-alpha';
 import { TILE, HUMAN_W, HUMAN_H } from './constants.js?v=v0.2.115-alpha';
@@ -63,7 +65,7 @@ export class Renderer {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && id && layer === 'ground') { const t = v.tileset.byId.get(id), u = t && st.underId(m, v.tileset.byId, t, x, y); if (u) this.tile(v, u, x, y, undefined, true); } if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
       if (st && layer === 'ground') { st.drawScatter(ctx, v); st.drawShadows(ctx, v); } // on the ground, under everything that stands
     }
-    st?.drawFacades(ctx, v); st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
+    st?.drawFacades(ctx, v); st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, Math.floor(cam.y / TILE), Math.floor((cam.y + H / z - 1) / TILE));
     v.r9fx?.decorationFx?.(ctx, v); // decoration_fx: Wellspire lab tank particle overlays (src/region9/tank_overlays.js), before characters; Ondravel (r9fx.draw) above
     if (!st) v.ixlight?.draw(ctx, v, 'lower'); // Interiors v2: cached plane lighting on redrawn furniture + floor light spill
     if (!st) v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
@@ -139,6 +141,8 @@ export class Renderer {
     const vx0 = Math.floor(cam.x / TILE), vy0 = Math.floor(cam.y / TILE);
     const vx1 = Math.floor((cam.x + W / z - 1) / TILE), vy1 = Math.floor((cam.y + H / z - 1) / TILE);
     if (vx0 >= 0 && vy0 >= 0 && vx1 < m.width && vy1 < m.height) return;
+    if (v.stage?.ready && hasBeyond(m.name)) { for (let y = vy0; y <= vy1; y++) for (let x = vx0; x <= vx1; x++) if (!m.inBounds(x, y)) { const id = groundBeyond(m, v.tileset.byId, x, y); if (id === m._v2cloud && x >= -2 && y >= -2 && x <= m.width + 1 && y <= m.height + 1) this.tile(v, m.tile('ground', Math.max(0, Math.min(m.width - 1, x)), Math.max(0, Math.min(m.height - 1, y))), x, y, undefined, true); this.tile(v, id, x, y, undefined, true); } return; } // the cloud bank has a ragged rim: snow shows through it
+    // V2: same light as the map, trees follow in the stage
     const cl = (n, hi) => Math.max(0, Math.min(hi - 1, n));
     for (let y = vy0; y <= vy1; y++) for (let x = vx0; x <= vx1; x++) {
       if (x >= 0 && y >= 0 && x < m.width && y < m.height) continue;
@@ -171,6 +175,7 @@ export class Renderer {
       return;
     }
     const idx = frame ?? tileFrame(t, v.ms, v.rustles?.get(x + ',' + y));
+    if (ground && this.waterDepth !== false && v.look !== false && ts.size === TILE && drawSea(this.ctx, v, t, idx, x, y)) return;
     let img, S = ts.size;
     const graded = v.grade && !v.grade.identity && v.tileset1x && v.gradeImage;
     const wc = ground && this.waterDepth !== false && v.waterDepth !== false ? waterClass(v.map, x, y) : 0; // water_depth.js: 2 = water (one deep look)

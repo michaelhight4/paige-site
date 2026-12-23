@@ -1,0 +1,81 @@
+// Kilumen V2 look: open water. One calm, slowly moving picture (art/world/overworld/v2/water.png, tools/v2_look/build_water.py) lies under
+// every sea square, so a harbour full of blocked squares and a swimmable bay are the same sea. Shore tiles keep their land and foam lip;
+// only their water is cut out. Piers and quays lay a cool shadow on the water below them. Tide lanes are drawn as moving water
+// (called from src/overworld/current.js, which keeps the rules). Picture only: collision, riding and fishing stay as they were.
+import { TILE, DELTA } from '../overworld/constants.js?v=v0.2.115-alpha';
+import { rampColour } from './ramps.js?v=v0.2.115-alpha';
+import { rampTile, tileClass } from './tiles.js?v=v0.2.115-alpha';
+import { variantTile, DEEP } from '../overworld/water_depth.js?v=v0.2.115-alpha';
+
+const FRAMES = 8, FRAME_MS = 260, SEA = /^(x_)?(water|sea)(_\d+)?$/, SHORE = /^(x_|xs_)?water>/, mod = (n, k) => ((n % k) + k) % k;
+export const PIER = /^(bridge_dock|x_boardwalk_[hv])$/;
+/** 'open' (all water), 'shore' (land with a water edge) or '' (pure). */
+export const seaKind = (name = '') => (SEA.test(name) ? 'open' : SHORE.test(name) ? 'shore' : '');
+const BLUE = new Set([0x2c64a8, 0x30488c, 0x1e4078, 0x4a70ba, 0x7ac2e8]), SPECK = 0xccc6c2; // colours of a shore tile's water after the deep remap; the speck is a glint unless land touches it
+
+/** Cut the water out of a shore tile, keeping `lip` px of foam along the land (pure, RGBA in place). */
+export function cutWater(a, S, lip = 4) {
+  const key = (i) => (a[i] << 16) | (a[i + 1] << 8) | a[i + 2], land = new Uint8Array(S * S), near = new Uint8Array(S * S);
+  for (let p = 0; p < S * S; p++) { const k = key(p * 4); land[p] = a[p * 4 + 3] && !BLUE.has(k) && k !== SPECK ? 1 : 0; }
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (land[y * S + x]) for (let v = Math.max(0, y - lip); v <= Math.min(S - 1, y + lip); v++) for (let u = Math.max(0, x - lip); u <= Math.min(S - 1, x + lip); u++) near[v * S + u] = 1;
+  for (let p = 0; p < S * S; p++) if (!near[p]) a[p * 4 + 3] = 0;
+  return a;
+}
+const cuts = new WeakMap(); // sheet -> Map(cell -> canvas)
+function cutTile(img, sx, sy) {
+  let m = cuts.get(img); if (!m) cuts.set(img, m = new Map()); const k = sx + ',' + sy; let c = m.get(k); if (c) return c;
+  const s = variantTile(img, sx, sy, TILE, 'sea', DEEP, 0); if (!s) return null;
+  c = document.createElement('canvas'); c.width = c.height = TILE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const d = g.getImageData(0, 0, TILE, TILE); cutWater(d.data, TILE); g.putImageData(d, 0, 0); m.set(k, c); return c;
+}
+const nameAt = (m, byId, l, x, y) => (m.inBounds(x, y) ? byId.get(m.tile(l, x, y))?.name || '' : '');
+/** Draw one ground square of sea. false = not a sea square, the caller draws it. */
+export function drawSea(ctx, v, t, idx, x, y) {
+  const img = v.stage?.wimg, kind = img && (t._v2sea ??= seaKind(t.name)); if (!kind) return false;
+  const z = v.zoom, X = (x * TILE - v.cam.x) * z, Y = (y * TILE - v.cam.y) * z, D = TILE * z, f = Math.floor((v.ms || 0) / FRAME_MS) % FRAMES;
+  const put = (c) => ctx.drawImage(c, 0, 0, TILE, TILE, X, Y, D, D);
+  put(rampTile(img, f * 256 + mod(x, 4) * TILE, mod(y, 4) * TILE, 'water', v.grade));
+  if (kind === 'shore') { const ts = v.tileset1x || v.tileset, c = cutTile(ts.images.get(t.sheet), (idx % ts.columns) * TILE, Math.floor(idx / ts.columns) * TILE); if (c) put(rampTile(c, 0, 0, tileClass(t), v.grade)); }
+  const m = v.map, byId = v.tileset.byId; // a pier to the north keeps the sun off the water at its feet
+  if (m._v2pierRev !== (m._v2rev || 0)) { m._v2pierRev = m._v2rev || 0; m._v2pier = new Map(); }
+  const k = y * 4096 + x; let p = m._v2pier.get(k); if (p === undefined) { const is = (a, b) => PIER.test(nameAt(m, byId, 'ground', a, b)) || PIER.test(nameAt(m, byId, 'decoration', a, b)); m._v2pier.set(k, p = is(x, y) ? 0 : (is(x, y - 1) ? 1 : 0) | (is(x - 1, y) ? 2 : 0) | (is(x - 1, y - 1) ? 4 : 0)); }
+  if (p) { const q = (a, i, j, w, h) => { ctx.fillStyle = `rgba(14,24,62,${a})`; ctx.fillRect(X + i * z, Y + j * z, w * z, h * z); };
+    if (p & 1) { const i = p & 6 ? 0 : 10; q(0.4, i, 0, TILE - i, 12); q(0.24, i + (i ? 4 : 0), 12, TILE - i - (i ? 4 : 0), 6); } // under the deck
+    if (p & 2) { const j = p & 1 ? 18 : p & 4 ? 0 : 12; q(0.26, 0, j, 12, TILE - j); q(0.14, 12, j, 5, TILE - j); } // beside it
+    else if ((p & 4) && !(p & 1)) q(0.26, 0, 0, 12, 12); }
+  return true;
+}
+
+/** Tide lanes of a map (pure): currents joined into straight runs [{x, y, n, dir}], x/y = the upstream square. */
+export function tideLanes(currents) {
+  const out = [], done = new Set();
+  for (const [k, dir] of Object.entries(currents || {})) {
+    const d = DELTA[dir]; if (!d || done.has(k)) continue; let [x, y] = k.split(',').map(Number);
+    while (currents[(x - d.x) + ',' + (y - d.y)] === dir) { x -= d.x; y -= d.y; }
+    let n = 0; while (currents[(x + d.x * n) + ',' + (y + d.y * n)] === dir) { done.add((x + d.x * n) + ',' + (y + d.y * n)); n++; }
+    out.push({ x, y, n, dir });
+  }
+  return out;
+}
+const wave = (s) => Math.round(Math.sin(s * 0.045) * 2 + Math.sin(s * 0.021 + 2) * 2), ease = (u) => u * u * (3 - 2 * u);
+/** Half width of the lane `s` px from its start (pure): both ends run out in a point, the sides wander a little. */
+export const laneWidth = (s, len) => { const e = Math.min(1, Math.max(0, Math.min(s, len - s) / 56)); return Math.round((26 * ease(e)) / 2) * 2; };
+/** A rushing lane: darker water, bow-shaped crests and thin streaks that run downstream; still picture under reduced motion. */
+export function drawLane(ctx, v, lane, still) {
+  const z = v.zoom, d = DELTA[lane.dir], h = !!d.x, sg = h ? d.x : d.y, len = lane.n * TILE, ms = still ? 0 : v.ms || 0;
+  const ox = ((lane.x + (sg < 0 && h ? 1 : 0)) * TILE - v.cam.x), oy = ((lane.y + (sg < 0 && !h ? 1 : 0)) * TILE - v.cam.y), W = ctx.canvas.width / z, H = ctx.canvas.height / z;
+  const x1 = ox + (h ? sg * len : TILE), y1 = oy + (h ? TILE : sg * len); if (Math.max(ox, x1) < 0 || Math.min(ox, x1) > W || Math.max(oy, y1) < 0 || Math.min(oy, y1) > H) return;
+  const lo = h ? (sg > 0 ? -ox : ox - W) : (sg > 0 ? -oy : oy - H), hi = lo + (h ? W : H); // visible part of the lane, along the flow
+  const R = (s, q, a, b, c) => { ctx.fillStyle = c; const A = (sg > 0 ? s : -s - a); if (h) ctx.fillRect((ox + A) * z, (oy + 32 + q) * z, a * z, b * z); else ctx.fillRect((ox + 32 + q) * z, (oy + A) * z, b * z, a * z); }; // s along the flow, q across it
+  const hex = (k, a) => { const c = rampColour('water', k, v.grade); return `rgba(${c >> 16},${(c >> 8) & 255},${c & 255},${a})`; };
+  const deep = hex(0x30488c, 0.55), core = hex(0x1e4078, 0.6), light = hex(0x7ac2e8, 0.75), foam = hex(0xccc6c2, 0.95);
+  const from = Math.max(0, Math.floor(lo / 4) * 4), to = Math.min(len, hi + 4);
+  for (let s = from; s < to; s += 4) { const w = laneWidth(s, len), o = wave(s); if (w < 2) continue; R(s, o - w, 4, w * 2, deep); if (w > 10) R(s, o - w + 6, 4, w * 2 - 12, core); }
+  const run = Math.floor(ms / 16) * 1.6; // px travelled: about a square and a half a second
+  for (let i = 0; i < Math.ceil(len / 64); i++) { // crests: an arrow of foam bent by the flow, points downstream
+    const s0 = mod(i * 64 + 32 + run, len); if (s0 < lo - 40 || s0 > hi + 40) continue; const w = laneWidth(s0, len) - 8; if (w < 6) continue;
+    for (let q = 0; q <= w; q += 2) { const back = Math.round((q * q) / 26), s = Math.round((s0 - back) / 2) * 2; if (s < 0) break; const o = wave(s), c = q < w * 0.65 ? foam : light, l = q < 6 ? 8 : 6; R(s, o + q, l, 2, c); if (q) R(s, o - q - 2, l, 2, c); }
+  }
+  for (let i = 0; i < Math.ceil(len / 26); i++) { // streaks
+    const s = mod(i * 79 + run * (1.15 + (i % 3) * 0.12), len), q = ((i * 37) % 44) - 22, l = 14 + ((i * 13) % 16); if (s < lo - 40 || s > hi + 40 || Math.abs(q) > laneWidth(s, len) - 4 || s + l > len) continue;
+    R(Math.round(s / 2) * 2, wave(s) + Math.round(q / 2) * 2, l, 2, light); }
+}
