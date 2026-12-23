@@ -1,5 +1,5 @@
 // Lane 2 live check: plays the places and moments a unit test cannot, in the real game, and asserts which cues / beds / music fired.
-// Run: node tools/v2_audio_fx/live_check.mjs   (three browsers side by side)
+// Run: node tools/v2_audio_fx/live_check.mjs   (six browsers side by side)
 import { serve, launch } from './browser.mjs'; import { openGame, sleep } from './game.mjs';
 const only = process.argv[2]; // optional: run one map
 const sv = await serve(), jobs = []; let bad = 0;
@@ -38,7 +38,7 @@ const heard = (p, id, ms = 6000) => p.until((id) => (kilumen.audio.state().v2.pl
     if (item === 'apex_crystal') await p.evaluate('(()=>{const o=Math.pow;Math.pow=()=>0;const t=setInterval(()=>{if(kilumen.audio.state().v2.played.cap_raise){Math.pow=o;clearInterval(t)}},20)})()'); await p.press('z'); // test page only: the catch roll sees a worn-out foe (95%), so a success gets played too
     const end = await p.until("(kilumen.audio.state().v2.played.catch||0)+(kilumen.audio.state().v2.played.cap_break||0)>0", 15000); await sleep(2500); const b = await p.evaluate('_b'), won = await played(p, 'catch');
     ok(end && b[0]?.[0] === 'absorb' && b[1]?.[0] === (won ? 'caught' : 'breakout') && b[1][1] < 50 && b.length === (won ? 2 : 3), 'capture: ' + (won ? 'caught' : 'broke free') + ', burst at the crystal, once', b); });
-  await Promise.all([0, 1, 2].map(async () => { const br = await launch(); try { for (let j; (j = jobs.shift());) await j(br); } finally { await br.close(); } }));
+  await Promise.all([0, 1, 2, 3, 4, 5].map(async () => { const br = await launch(); try { for (let j; (j = jobs.shift());) await j(br); } finally { await br.close(); } }));
 }
 sv.close();
 console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0);
