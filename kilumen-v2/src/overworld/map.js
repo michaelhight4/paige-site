@@ -34,6 +34,7 @@ export class GameMap {
       this.layers[k] = g;
     }
     if (!this.layers.collision) throw new Error(`${this.name}: no collision layer`);
+    this.builtCollision = this.layers.collision.map((r) => r.slice()); // as drawn in the map file: QA overlay shows what base-only collision opened
     this.warps = json.warps || [];
     this.exits = json.exits || [];
     this.npcs = json.npcs || [];

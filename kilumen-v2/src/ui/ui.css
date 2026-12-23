@@ -160,7 +160,7 @@
 body.ui-dlg-open .ui-hud .hud-top, body.ui-open .ui-hud { visibility: hidden; }
 .hud-banner { position: absolute; left: calc(var(--safe-left, 0px) + var(--ui-hud-edge, 16px)); top: calc(var(--safe-top, 0px) + var(--ui-hud-edge, 16px));
   display: flex; align-items: center; gap: 10px; padding: 6px 22px 6px 8px; border: var(--bw) solid var(--outline); border-radius: var(--r-plate) var(--r-chip) var(--r-chip) var(--r-plate);
-  box-shadow: var(--shadow-drop); transform: translateX(-120%); transition: transform var(--t-slow) var(--ease-pop); overflow: hidden; }
+  box-shadow: var(--shadow-drop); transform: translateX(calc(-100% - 40px)); transition: transform var(--t-slow) var(--ease-pop); overflow: hidden; }
 .hud-banner.show { transform: none; }
 .hud-banner .plate { padding: 4px 14px; font-size: var(--ui-banner-font, 1.15em); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .hud-banner { box-sizing: border-box; max-width: var(--ui-banner-max, 46vw); } .hud-banner .kind { flex: none; }

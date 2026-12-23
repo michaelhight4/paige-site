@@ -433,7 +433,7 @@ export class GameUI {
   }
   _bannerKind(zone = (this.scene.layout?.zones || []).find((z) => z.id === this.scene.zone?.())) {
     const n = this.scene.map.name;
-    return /_int$|^home_|^house_|^heal_|^lab_|^rt_|^office|^shop|^station|^club/.test(n) ? 'Indoors' : /^greystone/.test(n) ? 'Cave' : zone?.type === 'town' ? 'Town' : /^route|thornwood|mirefen/.test(n) ? 'Trail' : 'Area';
+    return /_int$|^home_|^house_|^heal_|^lab_|^rt_|^office|^shop|^station|^club/.test(n) ? 'Indoors' : /^greystone/.test(n) ? 'Cave' : zone?.type === 'town' ? 'Town' : zone?.type === 'city' ? 'City' : /^route|thornwood|mirefen/.test(n) ? 'Trail' : 'Area';
   }
   /** The HUD (and its banner) is hidden while a full-screen menu is open (ui.css body.ui-open .ui-hud). */
   _hudHidden() { return !!this.active || this.body.classList.contains('ui-open'); }
