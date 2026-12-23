@@ -61,7 +61,7 @@ export const CSS = `
 .fd-mon.r-like{animation:fdhop .45s ease 3}.fd-mon.r-dislike{animation:fdshake .3s ease 3}.fd-mon.r-neutral{animation:fdhop .6s ease 1}
 .fd-heart{position:absolute;left:52px;top:4px;font-size:26px;animation:fdpuff 1.2s ease forwards}.fd-heart.r-like{color:#e0506a}.fd-heart.r-dislike{color:#7a8a5a}
 @keyframes fdhop{50%{transform:translateY(-12px)}}@keyframes fdshake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}@keyframes fdpuff{from{transform:translateY(10px) scale(.5);opacity:0}30%{opacity:1}to{transform:translateY(-14px) scale(1.2);opacity:0}}
-.fd-hint{font-size:12px;color:#6b5a3a;margin-bottom:6px}.fd-plots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.fd-hint{font-size:14px;color:#e2d3b4;margin-bottom:6px}.fd-plots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .fd-plot{display:flex;flex-direction:column;gap:4px;align-items:center;background:#fff8e6;border:2px solid #c9b07a;border-radius:12px;padding:8px;font-size:12px;text-align:center}
 .fd-plot .soil{width:64px;height:56px;border-radius:50% 50% 12px 12px;background:radial-gradient(#8a5a33,#5a3a20);display:flex;align-items:flex-end;justify-content:center}.fd-plot .soil .fd-ico{width:48px;height:48px}
 .fd-plot button{font-size:11px;padding:4px 6px;border-radius:8px;border:2px solid #6b4f2a;background:#efe1b8}.fd-grow{width:100%;height:8px;background:#e8dcc0;border-radius:4px;overflow:hidden}.fd-grow i{display:block;height:100%;background:#6b8f3a}

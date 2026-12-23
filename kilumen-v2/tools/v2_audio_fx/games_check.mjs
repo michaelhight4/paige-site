@@ -1,8 +1,8 @@
 // Lane 2 live check of the {town} Games, derby, garden, storms and crowds: plays each screen in the real game, side by side, about a minute.
-// Run: node tools/v2_audio_fx/games_check.mjs [name]
+// Run: node tools/v2_audio_fx/games_check.mjs [name] [--shots]   (--shots: also save the Aurelith Games screenshots)
 import fs from 'node:fs'; import { fileURLToPath } from 'node:url'; import { serve, launch } from './browser.mjs'; import { openGame, sleep } from './game.mjs';
 const limit = setTimeout(() => { console.log('FAIL time limit'); process.exit(2); }, 110000); limit.unref();
-const only = process.argv[2], sv = await serve(), jobs = []; let bad = 0;
+const shots = process.argv.includes('--shots'), only = process.argv.slice(2).find((a) => a !== '--shots'), sv = await serve(), jobs = []; let bad = 0;
 const ok = (c, name, got) => { if (!c) bad++; console.log(c ? 'ok  ' : 'FAIL', name, c ? '' : JSON.stringify(got)); };
 const V = (p) => p.evaluate('kilumen.audio.state().v2.played'), heard = (p, id, ms = 6000) => p.until((id) => (kilumen.audio.state().v2.played[id] || 0) > 0, ms, id);
 const at = (name, o, f) => (!only || only === name) && jobs.push(async () => { const br = await launch(); try { const p = await openGame(br, sv.url, { map: 'brookhollow', x: 28, y: 24, party: ['rillop', 'cindrip', 'rillop'].map((species, i) => ({ species, level: 20 + i })), ...o }); await p.press('ArrowDown', 30); await p.until('kilumen.sports?.town', 8000); await sleep(700); await f(p, name); ok(!p.errors.length, name + ': no console errors', p.errors.slice(0, 3)); } catch (e) { ok(false, name, e.message); } finally { await br.close(); } });
@@ -24,7 +24,7 @@ for (const [town, [key, cue]] of Object.entries(EV)) at(town, {}, async (p, n) =
 });
 at('tug', {}, async (p, n) => { await p.evaluate(`void ${T}.openTug()`); await sleep(400); await p.evaluate("document.querySelector('#town-ev [data-a=go]').click()"); for (let i = 0; i < 40 && await p.evaluate(`${T}.state().phase==='play'`); i++) { await p.press('f', 60); await sleep(180); } await all(p, n, ['race_go', 'heave']); });
 at('major', {}, async (p, n) => {
-  const r = await p.evaluate(`(()=>{try{void ${T}.openMajor();return ${T}.state().phase}catch(e){return e.message}})()`); ok(r === 'major_intro', 'Aurelith Games: the screen opens', r); await sleep(700); if (!only) fs.mkdirSync(fileURLToPath(new URL('../../shots/v2_audio_fx/', import.meta.url)), { recursive: true });
+  const r = await p.evaluate(`(()=>{try{void ${T}.openMajor();return ${T}.state().phase}catch(e){return e.message}})()`); ok(r === 'major_intro', 'Aurelith Games: the screen opens', r); await sleep(700); if (!shots) return; fs.mkdirSync(fileURLToPath(new URL('../../shots/v2_audio_fx/', import.meta.url)), { recursive: true });
   for (const [w, h] of [[1280, 800], [1920, 1080]]) { await p.size(w, h); await sleep(250); await p.shot(fileURLToPath(new URL(`../../shots/v2_audio_fx/aurelith_games_${w}x${h}.png`, import.meta.url))); }
 });
 at('meet', { flags: ['beat_fernwick_master'] }, async (p, n) => {

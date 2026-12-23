@@ -31,7 +31,7 @@ const CSS = `
 .sp-wrap{position:fixed;inset:0;z-index:30;pointer-events:none}
 .sp-wrap[hidden]{display:none}
 .sp-panel{position:fixed;pointer-events:auto;box-sizing:border-box;background:#1c1626;color:#f4ead2;border:3px solid #f4ead2;border-radius:16px;
-  box-shadow:0 0 0 3px #1a1226,0 10px 30px rgba(0,0,0,.5);padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-family:inherit;
+  box-shadow:0 0 0 3px #1a1226,0 10px 30px rgba(0,0,0,.5);padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-family:var(--ui-family, ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif);
   font-size:clamp(14px,1.6vh,20px)}
 .sp-title{margin:0;font-size:1.05em;font-weight:800;letter-spacing:.02em}
 .sp-tabs{display:flex;gap:8px;margin:0;padding:0;list-style:none}
