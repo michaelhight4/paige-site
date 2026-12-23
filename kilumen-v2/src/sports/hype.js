@@ -80,7 +80,7 @@ export function makeSfx(audio) {
 // ---------------- drawing helpers ----------------
 /** Big outlined gradient text (centred at x,y). cols = [top, mid, bottom]. */
 export function bigText(g, txt, x, y, size, cols = ['#fff7b0', '#ffc928', '#e8582a'], outline = '#1b1f2a') {
-  g.save(); g.font = `bold ${size}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.save(); g.font = `bold ${size}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.lineWidth = Math.max(4, size / 6); g.strokeStyle = outline; g.strokeText(txt, x, y);
   g.lineWidth = Math.max(2, size / 16); g.strokeStyle = '#ffffff'; g.strokeText(txt, x, y);
   const gr = g.createLinearGradient(0, y - size / 2, 0, y + size / 2); gr.addColorStop(0, cols[0]); gr.addColorStop(0.55, cols[1]); gr.addColorStop(1, cols[2]);
@@ -88,7 +88,7 @@ export function bigText(g, txt, x, y, size, cols = ['#fff7b0', '#ffc928', '#e858
 }
 function emote(g, x, y, glyph, col = '#1b1f2a') {
   g.fillStyle = '#1b1f2a'; g.fillRect(x - 9, y - 9, 18, 16); g.fillStyle = '#fff'; g.fillRect(x - 8, y - 8, 16, 14); g.fillRect(x - 2, y + 6, 4, 3);
-  g.fillStyle = col; g.font = 'bold 11px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(glyph, x, y - 1); g.textBaseline = 'alphabetic';
+  g.fillStyle = col; g.font = 'bold 11px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(glyph, x, y - 1); g.textBaseline = 'alphabetic';
 }
 function sprite(g, im, cx, footY, size, p = {}) {
   if (!im?.complete || !im.naturalWidth) return;
@@ -294,7 +294,7 @@ export function runRaceShow(o) {
       for (let y = TOP + 10; y < 344; y += 29) for (let x = -near - 48; x < W; x += 48) g.fillRect(x + ((((y - TOP) / 29) | 0) % 2) * 24, y, 14, 2);
       g.fillStyle = '#f3ead2'; for (const y of LINES) g.fillRect(0, y, W, 2);
       g.fillStyle = '#4f8a3a'; g.fillRect(0, 346, W, 14);
-      for (let m = 0; m <= DIST; m += 10) { const x = m * PPM - camX + 40; if (x < -40 || x > W + 40) continue; g.fillStyle = '#f3ead2aa'; g.fillRect(x, TOP, 2, 232); g.fillStyle = '#fff'; g.font = '10px monospace'; g.textAlign = 'left'; g.fillText(m + 'm', x + 3, TOP + 10); }
+      for (let m = 0; m <= DIST; m += 10) { const x = m * PPM - camX + 40; if (x < -40 || x > W + 40) continue; g.fillStyle = '#f3ead2aa'; g.fillRect(x, TOP, 2, 232); g.fillStyle = '#fff'; g.font = '10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(m + 'm', x + 3, TOP + 10); }
       const fx = DIST * PPM - camX + 40; for (let y = TOP; y < 344; y += 6) for (let k = 0; k < 2; k++) { g.fillStyle = ((y / 6 + k) | 0) % 2 ? '#111' : '#fff'; g.fillRect(fx + k * 6, y, 6, 6); }
       // speed lines (scale with the player's speed)
       const sp = tReal > 0 && !me.done ? me.v / me.vTop : 0;
@@ -323,10 +323,10 @@ export function runRaceShow(o) {
       for (const r of race.racers) {
         const cx = r.x * PPM - camX + 48, ly = LANE_Y[r.lane] - 34;
         const pl = tReal >= 0 ? (r.done ? race.order.indexOf(r) + 1 : ord.indexOf(r) + 1) : 0;
-        const label = (r.isPlayer ? '▶ ' : '') + r.name; g.font = '10px monospace'; g.textAlign = 'left';
+        const label = (r.isPlayer ? '▶ ' : '') + r.name; g.font = '10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'left';
         const w = g.measureText(label).width + (pl ? 30 : 6), x = Math.min(W - w - 4, cx + SPR / 2 + 2);
         g.fillStyle = '#1b1f2abb'; g.fillRect(x, ly - 9, w, 13);
-        if (pl) { g.font = 'bold 10px monospace'; g.fillStyle = PLACE_COL[pl][1]; g.fillText(S['place_' + pl], x + 3, ly); g.font = '10px monospace'; }
+        if (pl) { g.font = 'bold 10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = PLACE_COL[pl][1]; g.fillText(S['place_' + pl], x + 3, ly); g.font = '10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; }
         g.fillStyle = r.isPlayer ? '#ffd77a' : '#f3ead2'; g.fillText(label, x + (pl ? 27 : 3), ly);
       }
       // near foreground layer (moves 1.6x the camera): rail posts + grass blades sell the speed
@@ -341,20 +341,20 @@ export function runRaceShow(o) {
       g.fillStyle = '#141a26cc'; g.fillRect(0, 0, W, 24);
       g.fillStyle = '#44506b'; g.fillRect(150, 10, 380, 4);
       for (const r of race.racers) { g.fillStyle = r.isPlayer ? '#ffd77a' : LANE_COL[r.lane]; g.fillRect(150 + (r.x / DIST) * 376, 6 + r.lane, 4, 10); }
-      g.fillStyle = '#f3ead2'; g.font = '11px monospace'; g.textAlign = 'left'; g.fillText(showTime(Math.max(0, race.clock)).toFixed(1) + 's', 96, 16);
-      if (tReal >= 0) { const pl = me.done ? race.order.indexOf(me) + 1 : ord.indexOf(me) + 1; bigText(g, S['place_' + pl], 30, 16, 18, PLACE_COL[pl]); g.fillStyle = '#f3ead2'; g.font = '10px monospace'; g.fillText('/' + race.racers.length, 54, 20); }
+      g.fillStyle = '#f3ead2'; g.font = '11px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(showTime(Math.max(0, race.clock)).toFixed(1) + 's', 96, 16);
+      if (tReal >= 0) { const pl = me.done ? race.order.indexOf(me) + 1 : ord.indexOf(me) + 1; bigText(g, S['place_' + pl], 30, 16, 18, PLACE_COL[pl]); g.fillStyle = '#f3ead2'; g.font = '10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillText('/' + race.racers.length, 54, 20); }
       g.fillText(S.stat_stamina, 540, 12); g.fillStyle = '#44506b'; g.fillRect(540, 16, 90, 4); g.fillStyle = me.energy / me.pool < 0.35 ? '#e8584a' : '#7fd27a'; g.fillRect(540, 16, 90 * (me.energy / me.pool), 4);
       g.textAlign = 'center';
       // countdown: 3-2-1 scale from huge down to normal, then GO! burst
       if (tReal >= -CD && tReal < 0) { const d = lastDigit, st0 = -CD + (3 - d) * TIMING.beat, u = tReal - st0, sc = 1 + 2.4 * (1 - ease(u / 0.22));
         g.save(); g.translate(W / 2, 100); g.scale(sc, sc); bigText(g, String(d), 0, 0, 56, d === 1 ? ['#fff', '#7ad25a', '#2a8a3a'] : undefined); g.restore();
-        g.fillStyle = '#f3ead2'; g.font = '11px monospace'; g.fillText(S.tap_go, W / 2, 140); }
+        g.fillStyle = '#f3ead2'; g.font = '11px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillText(S.tap_go, W / 2, 140); }
       if (tReal >= 0 && tReal - goT < 0.8 && me.inputs.start !== -1) { const u = (tReal - goT) / 0.8, sc = 0.6 + 0.8 * back(u * 3); g.save(); g.translate(W / 2, 100); g.scale(sc, sc);
         if (!rm) { g.fillStyle = '#ffc92855'; for (let i = 0; i < 12; i++) { g.save(); g.rotate(i / 12 * 6.28 + u); g.fillRect(0, -6, 160, 12); g.restore(); } }
         bigText(g, S.go, 0, 0, 64, ['#ffffff', '#7ad25a', '#1f7a3a']); g.restore(); }
       // push / sprint prompt
       if (st.prompt) { const p = pingPong((race.clock - st.prompt.t0) / TIMING.play), bx = W / 2 - 150;
-        g.fillStyle = '#141a26dd'; g.fillRect(bx - 8, 46, 316, 56); g.fillStyle = '#f3ead2'; g.font = '12px monospace'; g.fillText(st.prompt.kind === 'push' ? S.push_prompt : S.sprint_prompt, W / 2, 62);
+        g.fillStyle = '#141a26dd'; g.fillRect(bx - 8, 46, 316, 56); g.fillStyle = '#f3ead2'; g.font = '12px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillText(st.prompt.kind === 'push' ? S.push_prompt : S.sprint_prompt, W / 2, 62);
         g.fillStyle = '#44506b'; g.fillRect(bx, 72, 300, 18); g.fillStyle = '#7fd27a'; g.fillRect(bx + 300 * (0.5 - half), 72, 300 * half * 2, 18);
         g.fillStyle = '#ffd77a'; g.fillRect(bx + 300 * p - 2, 68, 4, 26); g.fillStyle = '#e86a5a'; g.fillRect(bx, 96, 300 * (1 - (race.clock - st.prompt.t0) / race.window), 3); }
       // Final Stretch banner slides across
@@ -369,11 +369,11 @@ export function runRaceShow(o) {
           g.save(); g.globalAlpha = 1 - out; g.translate(W / 2, 92); g.rotate(-0.12);
           g.fillStyle = '#1b1f2add'; g.fillRect(-W * a, -34, W * 2 * a, 68); g.fillStyle = '#ffc928'; g.fillRect(-W * a, -36, W * 2 * a, 4); g.fillRect(-W * a, 32, W * 2 * a, 4);
           const sc = u < 0.15 ? 2 - ease(u / 0.15) : 1; g.scale(sc, sc); bigText(g, S.finish, 0, 0, 62); g.restore(); }
-        if (photo && u < 2.4 && u > 0.2) { g.fillStyle = '#ffffff'; g.font = 'bold 14px monospace'; g.fillText(S.ann_photo, W / 2, 140); }
+        if (photo && u < 2.4 && u > 0.2) { g.fillStyle = '#ffffff'; g.font = 'bold 14px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillText(S.ann_photo, W / 2, 140); }
       }
       if (recordT > -1 && tReal - recordT < 2.2) { const u = tReal - recordT, sc = u < 0.15 ? 2.5 - 1.5 * ease(u / 0.15) : 1; g.save(); g.translate(W / 2, 150); g.scale(sc, sc); bigText(g, S.new_record, 0, 0, 26, ['#ffffff', '#ff7ad2', '#7a4ae8']); g.restore(); }
       // announcer strip
-      if (ann && annT > 0 && !(banner && bannerT > 0)) { g.fillStyle = '#141a26e6'; g.fillRect(0, 24, W, 20); g.fillStyle = '#ffc928'; g.fillRect(0, 42, W, 2); const shown = ann.slice(0, Math.ceil((ann.length * (1.8 - Math.max(0, annT - 0.0))) * 3)); g.fillStyle = '#f3ead2'; g.font = '12px monospace'; g.textAlign = 'left'; g.fillText('» ' + shown, 8, 38); g.textAlign = 'center'; }
+      if (ann && annT > 0 && !(banner && bannerT > 0)) { g.fillStyle = '#141a26e6'; g.fillRect(0, 24, W, 20); g.fillStyle = '#ffc928'; g.fillRect(0, 42, W, 2); const shown = ann.slice(0, Math.ceil((ann.length * (1.8 - Math.max(0, annT - 0.0))) * 3)); g.fillStyle = '#f3ead2'; g.font = '12px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('» ' + shown, 8, 38); g.textAlign = 'center'; }
       g.restore();
       if (flashT > 0) { g.fillStyle = `rgba(255,255,255,${(flashT / 0.12) * 0.6})`; g.fillRect(0, 0, W, H); }
       // wipe -> scoreboard
@@ -402,8 +402,8 @@ export function runRaceShow(o) {
         g.fillStyle = LANE_COL[r.lane]; g.fillRect(24, y - 4, 6, 40);
         const p = win ? { dy: -Math.round(Math.abs(Math.sin(el * 8)) * 6) } : place === order.length && revealed ? { sy: 0.92 } : {};
         sprite(g, framesFor(r.species)[0], 70, y + 36, 44, p);
-        g.textAlign = 'left'; g.font = 'bold 14px monospace'; g.fillStyle = r.isPlayer ? '#ffd77a' : '#f3ead2'; g.fillText(r.name + (r.isPlayer ? ' (' + S.you + ')' : ''), 100, y + 20);
-        g.fillStyle = '#000'; g.fillRect(380, y + 2, 120, 28); g.font = 'bold 20px monospace'; g.fillStyle = done ? '#ffc928' : '#ff6a4a'; g.textAlign = 'right'; g.fillText(showTime(v).toFixed(2) + 's', 494, y + 24);
+        g.textAlign = 'left'; g.font = 'bold 14px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = r.isPlayer ? '#ffd77a' : '#f3ead2'; g.fillText(r.name + (r.isPlayer ? ' (' + S.you + ')' : ''), 100, y + 20);
+        g.fillStyle = '#000'; g.fillRect(380, y + 2, 120, 28); g.font = 'bold 20px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = done ? '#ffc928' : '#ff6a4a'; g.textAlign = 'right'; g.fillText(showTime(v).toFixed(2) + 's', 494, y + 24);
         if (done) { const k = Math.min(1, (el - (r.finish / maxT) * TIMING.board) / 0.12), sc = 2.6 - 1.6 * ease(k); g.save(); g.translate(560, y + 16); g.scale(sc, sc); bigText(g, S['place_' + place], 0, 0, 20, PLACE_COL[place]); g.restore(); }
       });
       if (ticking) sfx.tick();
@@ -412,10 +412,10 @@ export function runRaceShow(o) {
       if (revealed) {
         const w = order[0], u = el - TIMING.board, sc = u < 0.2 ? 2 - ease(u / 0.2) : 1;
         g.save(); g.translate(W / 2, 270); g.scale(sc, sc); bigText(g, t('winner', { name: w.name }), 0, 0, 22); g.restore();
-        g.textAlign = 'left'; g.font = '12px monospace'; g.fillStyle = '#9ad1ff'; g.fillText(S.coach_name + ': ' + coachLine(res.ctx), 28, 302);
+        g.textAlign = 'left'; g.font = '12px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = '#9ad1ff'; g.fillText(S.coach_name + ': ' + coachLine(res.ctx), 28, 302);
         g.fillStyle = '#ffd77a'; g.fillText(monLine(res.place, me.name) + (res.place === 1 ? '  ♪' : res.place === order.length ? '  …' : ''), 28, 322);
         if (res.place === 1 && !o.isFinal) { g.textAlign = 'right'; g.fillStyle = '#7ad25a'; g.fillText(S.you_won, W - 28, 322); }
-        if (el > TIMING.board + 0.8) { g.textAlign = 'center'; g.fillStyle = '#f3ead2aa'; g.font = '10px monospace'; g.fillText(S.tap_continue, W / 2, 348); }
+        if (el > TIMING.board + 0.8) { g.textAlign = 'center'; g.fillStyle = '#f3ead2aa'; g.font = '10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillText(S.tap_continue, W / 2, 348); }
         conf?.draw(g, dt, el);
       }
     }
@@ -460,7 +460,7 @@ export function runChampion(o) {
         g.fillStyle = '#7a4a08'; g.beginPath(); g.arc(mx, my, rr, 0, 6.28); g.fill(); g.fillStyle = '#ffc928'; g.beginPath(); g.arc(mx, my, rr - 8, 0, 6.28); g.fill();
         g.strokeStyle = '#e8a030'; g.lineWidth = 6; g.beginPath(); g.arc(mx, my, rr - 22, 0, 6.28); g.stroke();
         g.fillStyle = '#fff3a0'; g.fillRect(mx - 52, my - 50, 22, 12); g.fillRect(mx - 58, my - 36, 10, 10);
-        g.fillStyle = '#b8780a'; g.font = 'bold 96px monospace'; g.textAlign = 'center'; g.fillText('1', mx, my + 32);
+        g.fillStyle = '#b8780a'; g.font = 'bold 96px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('1', mx, my + 32);
         if (!rm && Math.sin(tm * 2.5) > 0.85) { g.fillStyle = '#fff'; g.fillRect(mx + 40, my - 64, 4, 22); g.fillRect(mx + 31, my - 55, 22, 4); }
         g.restore(); }
       // podium floor
@@ -477,12 +477,12 @@ export function runChampion(o) {
       conf.draw(g, dt, tm);
       // bottom bar: name, ID, time, gold count-up
       g.fillStyle = '#1b1f2aee'; g.fillRect(0, 314, W, 46); g.fillStyle = '#ffc928'; g.fillRect(0, 314, W, 3);
-      g.textAlign = 'left'; g.font = 'bold 13px monospace'; g.fillStyle = '#9ad1ff'; g.fillText(S.champ_name, 14, 334); g.fillText(S.champ_id, 160, 334); g.fillText(o.scoreLabel || S.champ_time, 300, 334);
+      g.textAlign = 'left'; g.font = 'bold 13px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = '#9ad1ff'; g.fillText(S.champ_name, 14, 334); g.fillText(S.champ_id, 160, 334); g.fillText(o.scoreLabel || S.champ_time, 300, 334);
       g.fillStyle = '#f3ead2'; g.fillText(o.name, 14, 352); g.fillText(idText(o.id), 160, 352); g.fillText(o.scoreText ?? (showTime(o.time).toFixed(2) + 's'), 300, 352);
       if (tm > 0.9 && coinT < 0) coinT = 0; if (coinT >= 0) { coinT += dt; const n = Math.min(o.prize, Math.round(o.prize * ease(coinT / 1.4))); if (n > shown) { shown = n; sfx.coin(); if (n >= o.prize && !flashed) { flashed = true; sfx.stamp(); } } }
-      g.textAlign = 'right'; bigText(g, t('champ_gold', { n: shown.toLocaleString('en-US') }), 560, 336, 20); g.textAlign = 'right'; g.font = '11px monospace'; g.fillStyle = '#ffd77a';
+      g.textAlign = 'right'; bigText(g, t('champ_gold', { n: shown.toLocaleString('en-US') }), 560, 336, 20); g.textAlign = 'right'; g.font = '11px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillStyle = '#ffd77a';
       g.fillText(S.wallet + ' ' + (o.coinsFrom + shown).toLocaleString('en-US'), W - 12, 354);
-      if (shown >= o.prize && tm > 2.2) { g.textAlign = 'center'; g.fillStyle = '#ffffffcc'; g.font = '10px monospace'; g.fillText(S.tap_continue, W / 2, 306); }
+      if (shown >= o.prize && tm > 2.2) { g.textAlign = 'center'; g.fillStyle = '#ffffffcc'; g.font = '10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.fillText(S.tap_continue, W / 2, 306); }
       o.st.champ = { shown, prize: o.prize, coinsFrom: o.coinsFrom };
       requestAnimationFrame(frame);
     };

@@ -62,11 +62,11 @@ function sprite(g, im, x, foot, o = {}) {
 }
 const shadow = (g, x, y, w = 18) => { g.fillStyle = 'rgba(0,0,0,.28)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(y), w / 2, 2.5, 0, 0, 6.283); g.fill(); };
 function text(g, s, x, y, size, col = '#fff', align = 'center', out = '#1b1f2a') {
-  g.font = `bold ${size}px monospace`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = `bold ${size}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.lineWidth = Math.max(2, size / 4); g.strokeStyle = out; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y);
 }
 function big(g, s, x, y, size, k = 1) {
-  g.save(); g.translate(x, y); g.scale(k, k); g.font = `bold ${size}px monospace`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.save(); g.translate(x, y); g.scale(k, k); g.font = `bold ${size}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.lineWidth = size / 4; g.strokeStyle = '#1b1f2a'; g.strokeText(s, 0, 0); g.lineWidth = size / 10; g.strokeStyle = '#fff'; g.strokeText(s, 0, 0);
   g.fillStyle = '#ffc928'; g.fillText(s, 0, 0); g.restore();
 }
@@ -144,7 +144,7 @@ function venueRace(g, v, camX, t, rm, cheer) {
   }
 }
 function finishLine(g, sx, y0, y1) { for (let y = y0; y < y1; y += 4) for (let k = 0; k < 2; k++) R(g, ((y / 4 + k) % 2) ? '#ffffff' : '#1b1f2a', sx + k * 4, y, 4, 4); }
-function nameTag(g, l, x, y) { const s = l.name; g.font = 'bold 7px monospace'; const w = Math.ceil(g.measureText(s).width) + 6; R(g, '#1b1f2acc', x - w / 2, y - 5, w, 10); R(g, l.me ? '#e8c26a' : '#5b7bd5', x - w / 2, y + 4, w, 1); text(g, s, x, y, 7, l.me ? '#ffd86a' : '#f3ead2'); }
+function nameTag(g, l, x, y) { const s = l.name; g.font = 'bold 7px "Nunito", "Trebuchet MS", system-ui, sans-serif'; const w = Math.ceil(g.measureText(s).width) + 6; R(g, '#1b1f2acc', x - w / 2, y - 5, w, 10); R(g, l.me ? '#e8c26a' : '#5b7bd5', x - w / 2, y + 4, w, 1); text(g, s, x, y, 7, l.me ? '#ffd86a' : '#f3ead2'); }
 function placePop(g, l, t, x, y) {
   if (t < l.f) return; const a = t - l.f, k = a < 0.18 ? 0.4 + (a / 0.18) * 0.9 : a < 0.3 ? 1.3 - ((a - 0.18) / 0.12) * 0.3 : 1;
   const col = ['#ffc928', '#d8dde8', '#d08a4a', '#8fa0c0'][l.place - 1] || '#8fa0c0';

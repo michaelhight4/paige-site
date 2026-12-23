@@ -68,6 +68,21 @@
     "felt_shelf": 0.832
    }
   },
+  "tug_of_war": {
+   "town": "saltmere",
+   "achievement_ids": [
+    "event_tug_of_war"
+   ],
+   "design": "teal ribbon, rope with two knots and a red flag (made by tools/art_v2/tug_medal.mjs)",
+   "icon": {
+    "1x": "1x/sport_tug_of_war.png",
+    "2x": "2x/sport_tug_of_war.png"
+   },
+   "locked": {
+    "1x": "1x/sport_tug_of_war_locked.png",
+    "2x": "2x/sport_tug_of_war_locked.png"
+   }
+  },
   "signal_relay": {
    "town": "revival_heights",
    "achievement_ids": [

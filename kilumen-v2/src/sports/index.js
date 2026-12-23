@@ -32,7 +32,7 @@ function framesFor(sp) {
 }
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
-#sports-ov{position:fixed;inset:0;z-index:9000;background:#141a26ee;color:#f3ead2;font:14px/1.35 monospace;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none}
+#sports-ov{position:fixed;inset:0;z-index:9000;background:#141a26ee;color:#f3ead2;font:14px/1.35 "Nunito", "Trebuchet MS", system-ui, sans-serif;display:flex;align-items:center;justify-content:center;touch-action:manipulation;user-select:none}
 #sports-ov .box{width:min(96vw,760px);max-height:94vh;overflow:auto;background:#22293a;border:3px solid #e8c26a;border-radius:6px;padding:12px}
 #sports-ov h2{margin:0 0 6px;color:#ffd77a;font-size:20px}#sports-ov .sub{opacity:.8;margin-bottom:8px}
 #sports-ov .mons{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
@@ -46,7 +46,7 @@ const CSS = `
 #sports-ov table{border-collapse:collapse;width:100%;margin:4px 0 8px}#sports-ov td,#sports-ov th{padding:3px 6px;border-bottom:1px solid #3a4560;text-align:left}
 #sports-ov tr.me td{color:#ffd77a;font-weight:bold}
 #sports-ov .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}#sports-ov .mode{background:#2d3549;border:2px solid #44506b;border-radius:4px;padding:10px}#sports-ov .mode h3{margin:0 0 4px;color:#ffd77a;font-size:16px}#sports-ov .note{color:#e8a08a;min-height:1.3em}#sports-ov .gold{color:#ffd77a}#sports-ov button:disabled{opacity:.45;cursor:default}
-#sports-btn{position:fixed;left:8px;top:8px;z-index:8000;font:13px monospace;padding:8px 10px;background:#e8c26acc;border:2px solid #1b1f2a;border-radius:4px;color:#1b1f2a;cursor:pointer}
+#sports-btn{position:fixed;left:8px;top:8px;z-index:8000;font:13px "Nunito", "Trebuchet MS", system-ui, sans-serif;padding:8px 10px;background:#e8c26acc;border:2px solid #1b1f2a;border-radius:4px;color:#1b1f2a;cursor:pointer}
 /* v0.2.41 hype skin (Gary 2:11 AM CT Oct 29): stadium colours, bold animated panels, bouncy buttons, portrait cards, A/B pad */
 #sports-ov{background:radial-gradient(ellipse at 50% 0%,#3a4d8fcc 0,#141a26f2 60%),repeating-linear-gradient(90deg,#ffffff08 0 2px,transparent 2px 22px);overflow:hidden}
 #sports-ov::before{content:"";position:absolute;left:0;right:0;bottom:0;height:22vh;background:repeating-linear-gradient(180deg,#c4573f 0 calc(22vh/4 - 3px),#f3ead2 calc(22vh/4 - 3px) calc(22vh/4));opacity:.35;pointer-events:none}
