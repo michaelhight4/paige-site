@@ -14,7 +14,7 @@
 import { TILE, Col } from './constants.js?v=v0.2.115-alpha';
 import { cameraFor } from './camera.js?v=v0.2.115-alpha';
 import { drawMerchantShip } from './harbour_ship.js?v=v0.2.115-alpha';
-import { INDOOR_OR_CAVE, isIndoor } from './clock.js?v=v0.2.115-alpha';
+import { INDOOR_OR_CAVE, isIndoor, isCovered } from './clock.js?v=v0.2.115-alpha';
 
 /** Interiors + caves: one list, defined in clock.js (same rule as tools/progression.py INDOOR_OR_CAVE). */
 export { INDOOR_OR_CAVE };
@@ -214,7 +214,7 @@ export class LivingWorld {
   get hourF() { return (this.scene.clock.min % 1440) / 60; }
 
   enter(map) {
-    this.map = map; this.outdoor = !isIndoorOrCave(map.name);
+    this.map = map; this.outdoor = !isCovered(map.name);
     const h = hashStr(map.name), P = CLOUD_MASK * CLOUD_CELL;
     this.seedOff = { x: h % P, y: Math.floor(h / P) % P };
     this.rand = mulberry32(h ^ Math.imul((this.scene.clock.day || 0) + 1, 0x9e3779b1));

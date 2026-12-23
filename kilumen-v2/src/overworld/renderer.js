@@ -12,7 +12,7 @@ import { drawCurrents } from './current.js?v=v0.2.115-alpha';
 import { TILE, HUMAN_W, HUMAN_H } from './constants.js?v=v0.2.115-alpha';
 import { waterClass, familyOf, edgeMask, variantTile } from './water_depth.js?v=v0.2.115-alpha'; // one consistent deep water look
 
-import { tileClass, rampTile } from '../look/tiles.js?v=v0.2.115-alpha'; // V2: calm ground ramps
+import { tileClass, rampTile, blindWall } from '../look/tiles.js?v=v0.2.115-alpha'; // V2: calm ground ramps
 
 export const SHADOW = 'rgba(26,18,38,0.376)'; // the kit's one translucent colour, rgba(26,18,38,96)
 
@@ -60,7 +60,7 @@ export class Renderer {
 
     const st = v.stage?.ready ? v.stage : null, outdoor = v.outdoor !== false; // V2 depth stage (src/look/stage.js)
     for (const layer of ['ground', 'decoration']) {
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && id && layer === 'ground') { const t = v.tileset.byId.get(id), u = t && st.underId(m, v.tileset.byId, t, x, y); if (u) this.tile(v, u, x, y, undefined, true); } if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
       if (st && layer === 'ground') { st.drawScatter(ctx, v); st.drawShadows(ctx, v); } // on the ground, under everything that stands
     }
     st?.drawFacades(ctx, v); st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
@@ -181,7 +181,7 @@ export class Renderer {
     if (!img) return;
     const D = TILE * v.zoom;
     let sx = (idx % ts.columns) * S, sy = Math.floor(idx / ts.columns) * S;
-    const rc = !wc && S === TILE && v.look !== false ? tileClass(t) : null;
+    const rc = !wc && S === TILE && v.look !== false ? blindWall(t.name, x) || tileClass(t) : null;
     if (rc) { img = rampTile((graded ? v.tileset1x : v.tileset).images.get(t.sheet), sx, sy, rc, v.grade); sx = sy = 0; }
     if (wc) { // recolour the native cell first, then grade it like any tile (binary alpha, palette colours)
       let c = variantTile(img, (idx % ts.columns) * S, Math.floor(idx / ts.columns) * S, S, familyOf(t.name), wc, edgeMask(v.map, x, y, wc));

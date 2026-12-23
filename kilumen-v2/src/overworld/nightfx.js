@@ -19,7 +19,7 @@
 //  3. clouds: living.js cloud shadows get a thin night layer (NIGHT_CLOUD_LEVEL) that dims the moonlight, and are
 //     paused (static) under reduced motion. Interiors / caves: nothing (clock.js isIndoor).
 import { TILE } from './constants.js?v=v0.2.115-alpha';
-import { isIndoor } from './clock.js?v=v0.2.115-alpha';
+import { isCovered } from './clock.js?v=v0.2.115-alpha';
 import { mulberry32, hashStr } from './living.js?v=v0.2.115-alpha';
 
 import { moonHueGrade, lowSunGrade } from '../look/night.js?v=v0.2.115-alpha';
@@ -251,7 +251,7 @@ export class NightFx {
   }
 
   enter(map) {
-    this.map = map; this.outdoor = !isIndoor(map.name); this._buf = null; this.windows = []; this.lights = [];
+    this.map = map; this.outdoor = !isCovered(map.name); this._buf = null; this.windows = []; this.lights = [];
     if (!this.on || !this.outdoor || !this.A) return;
     const byId = map._byId, nameAt = (L, x, y) => byId?.get(map.tile(L, x, y))?.name || null;
     const a = findAnchors(map, nameAt, this.A);

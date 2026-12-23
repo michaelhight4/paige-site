@@ -7,7 +7,7 @@ from concurrent.futures import ProcessPoolExecutor
 import numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from rocklib import rock, lip, hx, OUT, STONE
+from rocklib import rock, ramp, lip, hx, OUT, STONE
 # ---- tall grass: blades are drawn pixel by pixel; tone climbs from cool root to warm tip, left side lit
 KINDS = {'grass': dict(ramp=('24513f', '2f6b41', '3f8646', '5da04c', '86ba57', 'b0d46c'), head=None, H=32),
          'snow': dict(ramp=('2f5a72', '3a7488', '4f929c', '78b1b4', 'aed3d2', 'eef6f4'), head=None, H=32),
@@ -131,10 +131,83 @@ def lava():
         for y, c in ((20, ('d0cede', '8b8aa4', '3e3c5c')), (41, ('d0cede', '8b8aa4', '3e3c5c')), (31, ('dcc8f4', '9a70d0', '4a3478'))): q[y] = [*hx(c[0]), 255]; q[y + 1:y + 3] = [*hx(c[1]), 255]; q[y + 3] = [*hx(c[2]), 255]
         P['rail_' + 'hv'[v]] = q.transpose(1, 0, 2) if v else q
     return P
+# ---- masters' halls: a wall square is a lit cap (top plane) or, where open floor lies in front of it, a short cap + a coursed stone face
+HALLS = {  # cap, face, inlay: every town's hall has its own stone, all darker than the pale floors so the maze reads at a glance
+    'moss': ('8fa67e', '66805f', 'd9c27a'), 'blue': ('8aa9c4', '5a7ea6', 'cfe6ee'), 'violet': ('a79cc6', '7768a4', 'd9c0f4'), 'teal': ('86a89c', '58807a', 'd8d08a'), 'ember': ('b98a78', '8f5548', 'f2b65c'),
+    'sea': ('84adb0', '4f8490', 'e8d9a8'), 'slate': ('9a9db4', '6b6e8c', 'f0c870'), 'ice': ('a9c6dc', '6f97bc', 'eaf6fa')}
+def hall(nm):
+    capc, facec, inl = HALLS[nm]; P = {}; CAP = 20; r = np.random.default_rng(sum(map(ord, nm))); t = ramp(capc); f = ramp(facec); G = [ramp(inl)[i] for i in (1, 3, 5)]; full = lambda q: np.dstack([q, np.full(q.shape[:2], 255.)])
+    top = np.zeros((128, 256, 3)); top[:] = t[3]  # calm slabs 64 x 32, one quiet seam
+    for j in range(4):
+        for i in range(4):
+            x0 = (i * 64 + (32 if j % 2 else 0)) % 256; k = r.uniform(-.05, .05)
+            for x in range(x0, x0 + 64): top[j * 32:j * 32 + 32, x % 256] *= 1 + k
+            top[j * 32:j * 32 + 32, x0] = t[3] * .72 + t[2] * .28; top[j * 32:j * 32 + 32, (x0 + 1) % 256] = t[3] * .7 + t[4] * .3
+        top[j * 32] = t[3] * .72 + t[2] * .28; top[j * 32 + 1] = t[3] * .7 + t[4] * .3
+    for g in range(8): x, y = g % 4 * 64, g // 4 * 64; P[f'hall_{nm}_top_{g % 4}{g // 4}'] = full(top[y:y + 64, x:x + 64])
+    face = np.zeros((64, 256, 3)); face[:] = f[3]; face[:CAP] = top[:CAP]; face[0:1] = top[2]; H = 64 - CAP
+    for j, (y0, h) in enumerate(((CAP, 15), (CAP + 15, 15), (CAP + 30, 14))):
+        for i in range(8):
+            x0 = i * 32 + (16 if j % 2 else 0); k = 1 + r.uniform(-.07, .07)
+            for x in range(x0, x0 + 32):
+                q = x % 256; e = x - x0; face[y0:y0 + h, q] = f[3] * k if e < 27 else f[3] * k * .6 + f[2] * .4; face[y0 + 1, q] = f[4]; face[y0 + h - 2:y0 + h, q] = f[2]; face[y0 + h - 1, q] = f[1]
+            face[y0:y0 + h, x0 % 256] = f[1]; face[y0 + 1:y0 + h - 2, (x0 + 1) % 256] = f[4]
+    k = np.clip((np.arange(H) - 6) / (H - 6), 0, 1)[:, None, None] * .34; face[CAP:] = face[CAP:] * (1 - k) + face[CAP:] * hx('6a6cb0') / 255 * k
+    for y, c in ((CAP - 3, t[5]), (CAP - 2, t[4]), (CAP - 1, t[4]), (CAP, f[0]), (CAP + 1, f[1]), (CAP + 2, f[1] * .5 + f[2] * .5)): face[y] = c  # lit front edge of the cap, shade right under it
+    for x in range(96 - 9, 96 + 10):  # one inlaid stone every four squares
+        for y in range(43 - 9, 43 + 10):
+            d = abs(x - 96) + abs(y - 43)
+            if d <= 9: face[y, x] = f[0] if d > 7 else G[0] if (x - 96) + (y - 43) > 2 else G[2] if (x - 96) + (y - 43) < -3 else G[1]
+    for g in range(4):
+        for i, e in enumerate('mlro'):
+            q = face[:, g * 64:g * 64 + 64].copy()
+            if i & 1: q[:CAP, 0:1] = t[2]; q[:CAP, 1:4] = t[5]; q[CAP:, 0:1] = f[0]; q[CAP:, 1:4] = q[CAP:, 1:4] * .45 + f[5] * .55
+            if i & 2: q[:CAP, 63:] = t[1]; q[:CAP, 60:63] = t[2]; q[CAP:, 63:] = f[0]; q[CAP:, 56:63] = q[CAP:, 56:63] * .55 + f[1] * .45
+            P[f'hall_{nm}_face_{e}_{g}'] = full(q)
+    for m in range(1, 16):  # open sides of a cap (N1 E2 W8; 4 = the wall ends in front: never used for a cap)
+        q = np.zeros((64, 64, 4)); put = lambda ys, xs, c: q.__setitem__((ys, xs), [*c, 255])
+        if m & 1: put(slice(0, 1), slice(None), t[1]); put(slice(1, 4), slice(None), t[5]); put(slice(4, 5), slice(None), t[2])
+        if m & 2: put(slice(None), slice(60, 63), t[2]); put(slice(None), slice(63, 64), t[0])
+        if m & 8: put(slice(None), slice(0, 1), t[1]); put(slice(None), slice(1, 4), t[5]); put(slice(5 if m & 1 else 0, None), slice(4, 5), t[2])
+        P[f'hall_{nm}_rim_{m}'] = q
+    return P
+def snowice():  # pond ice, thawed grass and the snow that drifts over the edge of both
+    P = {}; full = lambda q: np.dstack([q, np.full(q.shape[:2], 255.)]); r = np.random.default_rng(5); yy, xx = np.mgrid[0:256, 0:256].astype(float); w = 2 * math.pi / 256
+    v = np.sin((xx + yy) * w * 2 + 1.1 * np.sin((xx - yy) * w)) + .5 * np.sin((xx + yy) * w * 5 + 2 * np.sin(yy * w)); v = np.floor(v * 2) / 2; C = [hx(c) for c in ('93bfd8', '9ec8de', 'a9d1e4', 'b6dbea')]
+    ice = np.array(C)[np.select([v < -.6, v < .3, v < 1.05], [0, 1, 2], 3)]
+    for _ in range(15):  # short glints and a few hair cracks, all along the light
+        x, y, L = r.integers(256), r.integers(256), r.integers(10, 26); c = hx('dff2f7') if r.random() < .7 else hx('7fb0cd')
+        for i in range(L): ice[(y - i) % 256, (x + i) % 256] = c; ice[(y - i) % 256, (x + i + 1) % 256] = c
+    gr = np.zeros((256, 256, 3)); gr[:] = hx('6fa551')
+    for _ in range(1500):
+        x, y, L = r.integers(256), r.integers(256), r.integers(3, 7); c = hx(['649b50', '79af58', '79af58', '86b75e', '5f964e'][r.integers(5)])
+        for i in range(L): gr[(y - i) % 256, (x + i // 3) % 256] = c
+    for g in range(16): x, y = g % 4 * 64, g // 4 * 64; P[f'ice_{g % 4}{g // 4}'] = full(ice[y:y + 64, x:x + 64]); P[f'thaw_{g % 4}{g // 4}'] = full(gr[y:y + 64, x:x + 64])
+    y, x = np.mgrid[0:64, 0:64].astype(float); wob = lambda t, s: 2.4 * np.sin(t * math.pi / 32 + s) + 1.6 * np.sin(t * math.pi * 3 / 32 + s * 2.3)  # wraps every square, so neighbours meet
+    def drift(d):  # d = how deep a point lies inside the snow (px, > 0 = snow)
+        q = np.zeros((64, 64, 4))
+        for lo, hi, c, a in ((-5, 0, '2a3a78', 60), (0, 2, 'aebfdc', 255), (2, 5, 'd3def0', 255), (5, 99, 'edf1f6', 255)): k = (d > lo) & (d <= hi); q[k] = [*hx(c), a]
+        return q
+    D = [11 + wob(x, 0) - y, 11 + wob(y, 1) - (63 - x), 11 + wob(x, 2) - (63 - y), 11 + wob(y, 3) - x]
+    for m in range(1, 16):
+        d = np.full((64, 64), -99.)
+        for s in range(4):
+            if m >> s & 1: d = np.maximum(d, D[s])
+        for a, b, X, Y in ((0, 3, 0, 0), (0, 1, 63, 0), (2, 1, 63, 63), (2, 3, 0, 63)):  # two sides meet in a round corner
+            if m >> a & 1 and m >> b & 1: d = np.maximum(d, 30 - np.hypot(np.abs(x - X) - 0, np.abs(y - Y)) * .98)
+        P[f'drift_{m}'] = drift(d)
+    for i, (X, Y) in enumerate(((0, 0), (63, 0), (63, 63), (0, 63))): P[f'drift_c{i}'] = drift(13 - np.hypot(x - X, y - Y))
+    for m in range(1, 16):  # ice set into a stone floor: sunk a little, lit far edge
+        q = np.zeros((64, 64, 4)); S = [y, 63 - x, 63 - y, x]
+        for s in (2, 1, 3, 0):
+            if not m >> s & 1: continue
+            for lo, hi, c in ((0, 2, '4f6f94'), (2, 5, '6f9abc' if s in (0, 3) else 'cfe8f1')): k = (S[s] >= lo) & (S[s] < hi); q[k] = [*hx(c), 255]
+        P[f'ice_rim_{m}'] = q
+    return P
 def main():
     P = {}
     with ProcessPoolExecutor(5) as ex:
-        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava)]
+        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice)] + [ex.submit(hall, k) for k in HALLS]
         for f in jobs: P.update(f.result())
     js, uniq, W = {}, {}, 1024; items = []
     for n, im in P.items():

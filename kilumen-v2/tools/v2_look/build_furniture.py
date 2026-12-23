@@ -472,6 +472,9 @@ def street_tree():  # stone tree box, straight trunk, round crown: two squares t
     leaves(s, 17, 72, 16, 17, m, 90); leaves(s, 47, 72, 16, 17, m, 90); leaves(s, 32, 86, 26, 30, m, 420); return s
 add('x_dead_tree', bare()); add('x_reeds', reeds()); add('x_reeds_water', reeds(True)); add('x_station_pillar', pillar()); add('crystal_barrier_lit', barrier()); add('crystal_barrier_dim', barrier(False)); add('x_city_cafe_table', cafe()); add('x_city_tree_base', street_tree())
 for n, c, g in (('fruit', 'c25a4c', ('d9564a', 'e6a040', '7fb04a')), ('crystal', '7c60b0', ('a58ae0', '7fb9d2', 'd98ab8')), ('bread', 'c99a5a', ('d9a862', 'b97f46', 'e6c890')), ('fabric', '4a6fb0', ('5b86b4', 'c25a4c', 'e0b850')), ('flowers', '4f9a5c', ('e07a8c', 'f0c860', 'b08ae0', 'f4ead8')), ('toys', 'd980a0', ('6fb0d8', 'f0c050', 'e0685a'))): add('x_city_stall_' + n, stall(c, g))
+import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cave_mouth import mouth, STYLES
+for k in STYLES: A['cave_entrance' + ('' if k == 'grass' else '~' + k)] = (mouth(k), {})
 # identical pictures share one place on the sheet; every sprite is trimmed at the top only
 seen, items, js = {}, [], {}
 for n, (im, k) in A.items():

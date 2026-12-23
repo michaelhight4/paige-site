@@ -5,13 +5,13 @@
 //    They are baked once per map on a 2 px grid and tinted by the time-of-day grade.
 //  - walk-behind: anyone whose feet are above an object's base line is covered by it; a soft cool silhouette shows the player.
 import { TILE, WALKABLE } from '../overworld/constants.js?v=v0.2.115-alpha';
-import { isIndoor } from '../overworld/clock.js?v=v0.2.115-alpha';
+import { isIndoor, isCovered } from '../overworld/clock.js?v=v0.2.115-alpha';
 import { loadImage, loadJson } from '../overworld/assets.js?v=v0.2.115-alpha';
 import { canopyOffset } from '../overworld/wind.js?v=v0.2.115-alpha';
 import { gradeImage, lutLookup } from '../overworld/palette.js?v=v0.2.115-alpha';
 import { lampLevel } from '../overworld/nightfx.js?v=v0.2.115-alpha';
 import { drawAlive, isAlive } from './alive.js?v=v0.2.115-alpha';
-import { isTerrain, placeTerrain } from './cliffs.js?v=v0.2.115-alpha';
+import { isTerrain, placeTerrain, groundStyle } from './cliffs.js?v=v0.2.115-alpha';
 import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2.115-alpha';
 
 const BASE = { tree_base: 'leaf', gh_tree_base: 'leaf', gh_tree_base_inner: 'leaf', treed_base: 'dark', snowpine_base: 'snow' };
@@ -48,11 +48,12 @@ export function placeTrees(map, byId) {
 
 /** Plain floor of a room that has a carpet patch in it (0 = the whole room is carpeted). */
 const carpetFloor = (m, id) => { if (m._v2floor === undefined) { const n = new Map(); for (let y = 3; y < m.height; y++) for (let x = 0; x < m.width; x++) { const i = m.tile('ground', x, y); n.set(i, (n.get(i) || 0) + 1); } const c = n.get(id) || 0; n.delete(id); const top = [...n].sort((a, b) => b[1] - a[1])[0]; m._v2floor = top && top[1] > c * 0.8 ? top[0] : 0; } return m._v2floor; };
-const WALLISH = /wall/, partOf = (n) => { const m = /^(.*)_(\d+)_(\d+)$/.exec(n || ''); return m ? m[1] : n; };
+const HEDGE = /^bush$/, SEE_THROUGH = /^(i_)?(hold)?plate_|^(i_)?gate_|^crystal_barrier_|^door_mat|^ha_.*gate_(open|closed)$|^x_city_stadium_/, WALLISH = /wall/, partOf = (n) => { const m = /^(.*)_(\d+)_(\d+)$/.exec(n || ''); return m ? m[1] : n; };
 /** Where one piece of furniture stands (pure): sprite name, left edge and base line in native px. */
-export function placeFurniture(o, furn, isWall) {
+export function placeFurniture(o, furn, isWall, style = '') {
   let name = o.name; const f = furn[name], low = furn[name + '~low'];
   if (f.wall && low && !isWall(o.x, o.y + o.h - 2)) name += '~low'; // a kitchen block away from the wall has no hanging cupboard
+  if (style && furn[`${name}~${style}`]) name += '~' + style; // a cave mouth wears the ground it stands on
   const s = furn[name]; return { name, s, X: o.x * TILE + (o.w * TILE - s.w) / 2, foot: (o.y + o.h) * TILE - (s.flat || s.hang ? Math.max(0, (o.h * TILE - s.h) / 2) : 5) };
 }
 
@@ -78,6 +79,12 @@ export class Stage {
     if (this.furn && (t.name === 'floor_carpet' || t.name === 'rug')) return carpetFloor(map, t.id) || t.id;
     return this.furn && /^kit_rug_worn_purple_on_floor(\d+)/.test(t.name) ? +/floor(\d+)/.exec(t.name)[1] : t.id; }
 
+  /** Floor to lay under a see-through ground tile (plates, crystal gates, door mats stand in the ground layer and used to show black). */
+  underId(map, byId, t, x, y) {
+    if (!SEE_THROUGH.test(t.name)) return 0;
+    for (const [a, b] of [[0, 1], [0, -1], [-1, 0], [1, 0], [0, 2], [0, -2]]) { const id = map.inBounds(x + a, y + b) && map.tile('ground', x + a, y + b), n = id && byId.get(id)?.name; if (n && !WALLISH.test(n) && !SEE_THROUGH.test(n)) return id; }
+    return 0; }
+
   scene(v) {
     const m = v.map, sig = (m._v2rev || 0) + '|' + (isIndoor(m.name) ? v.phase : '') + '|' + (v.tileset1x || v.tileset).url; let e = this.cache.get(m);
     if (e && e.sig === sig) return e;
@@ -90,6 +97,7 @@ export class Stage {
     const pieces = all.filter((o) => this.furnName(o.t) && !this.furn[this.furnName(o.t)].flat);
     if (this.furn) {
       for (const layer of ['decoration', 'overlay']) for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const t = byId.get(m.tile(layer, x, y)); if (t && this.furn[t.name] && partOf(t.name) === t.name) pieces.push({ name: t.name, x, y, w: 1, h: 1, t, cells: [] }); }
+      for (let i = pieces.length - 1; i >= 0; i--) if (HEDGE.test(pieces[i].t?.name) && isTreeTile(byId.get(m.tile('decoration', pieces[i].x, pieces[i].y + 1))?.name)) pieces.splice(i, 1); // swallowed by the crown in front
       const done = new Set(); // rugs of any size: one connected patch of the same rug = one rug
       for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const of = (a, b) => { const t = byId.get(m.tile('decoration', a, b)), n = this.furnName(t); return n && this.furn[n].flat && partOf(t.name) !== t.name ? n : ''; }, n = of(x, y); if (!n || done.has(x + ',' + y)) continue;
         let w = 1, h = 1; while (of(x + w, y) === n && !done.has(x + w + ',' + y)) w++; while (of(x, y + h) === n && !done.has(x + ',' + (y + h))) h++;
@@ -99,7 +107,7 @@ export class Stage {
         let w = 1, h = 1; while (is(x + w, y)) w++; while (is(x, y + h)) h++; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add('c' + (x + a) + ',' + (y + b)); pieces.push({ name: 'i_rug_violet', x, y, w, h, cells: [], rug: true }); }
       pieces.push(...rug.values());
     }
-    for (const o of pieces) { const n = placeFurniture(o, this.furn, wall), b = o.rug ? { furn: true, o, s: n.s, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE } : { furn: true, o, s: n.s, X: n.X, Y: n.foot - n.s.h, w: n.s.w, h: n.s.h }; Object.assign(b, { foot: (o.y + o.h) * TILE, at: n.foot }); if (o.cells.length > 1) b.foot = (o.y + o.h) * TILE; objs.push(b); }
+    for (const o of pieces) { const n = placeFurniture(o, this.furn, wall, o.name === 'cave_entrance' ? groundStyle(byId.get(m.tile('ground', o.x + 1, Math.min(m.height - 1, o.y + o.h)))?.name) : ''), b = o.rug ? { furn: true, o, s: n.s, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE } : { furn: true, o, s: n.s, X: n.X, Y: n.foot - n.s.h, w: n.s.w, h: n.s.h }; Object.assign(b, { foot: (o.y + o.h) * TILE, at: n.foot }); if (o.cells.length > 1) b.foot = (o.y + o.h) * TILE; objs.push(b); }
     for (const o of multi) { const rows = roofRows(o) || (TALL_TOP.test(o.name + '_0_0') ? o.h - 1 : 0);
       if (rows) objs.push({ o, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE, foot: (o.y + o.h) * TILE }); }
     for (const b of objs) for (let cy = Math.floor(b.Y / TILE); cy * TILE < b.Y + b.h; cy++) for (let cx = Math.floor(b.X / TILE); cx * TILE < b.X + b.w; cx++) { const k = cx + ',' + cy; let l = at.get(k); if (!l) at.set(k, l = []); l.push(b); }
@@ -150,6 +158,8 @@ export class Stage {
       if (!door) { g.fillStyle = 'rgba(255,240,208,0.42)'; g.fillRect(X, Y - 11, TILE, 2); g.fillStyle = sh(0.22); g.fillRect(X, Y - 9, TILE, 7); g.fillStyle = sh(0.62); g.fillRect(X, Y - 2, TILE, 2); } // skirting board
       for (const [d, h, a] of [[0, 3, 0.4], [3, 4, 0.27], [7, 5, 0.17], [12, 7, 0.09]]) { g.fillStyle = sh(a); g.fillRect(X, Y + d, TILE, h); } // where wall meets floor
     }
+    for (let y = 0; y < m.height; y++) for (let x = 1; x < m.width; x++) if (face(x - 1, y) && !face(x, y) && N('ground', x, y)) // a wall on the left keeps the light off the floor beside it
+      for (const [d, w, a] of [[0, 4, 0.3], [4, 6, 0.18], [10, 8, 0.09]]) { const top = face(x - 1, y - 1) || !m.inBounds(x, y - 1) ? 0 : d; g.fillStyle = sh(a); g.fillRect(x * TILE + d, y * TILE + top, w, TILE - top); }
     const lay = document.createElement('canvas'); lay.width = c.width; lay.height = c.height; const q = lay.getContext('2d'); q.fillStyle = '#000';
     for (const b of e.stand) { const x0 = b.X + b.s.b[0] + 1, x1 = b.X + b.s.b[1], y = b.at; q.beginPath(); q.moveTo(x0, y); q.lineTo(x1, y); q.lineTo(x1 + 11, y + 6); q.lineTo(x1 + 11, y - 12); q.lineTo(x1, y - 22); q.lineTo(x0, y - 22); q.fill(); q.fillRect(x0 + 6, y, x1 - x0, 5); }
     q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgb(18,24,52)'; q.fillRect(0, 0, lay.width, lay.height); g.globalAlpha = 0.27; g.drawImage(lay, 0, 0); g.globalAlpha = 1;
@@ -174,7 +184,7 @@ export class Stage {
   }
   /** Far air: the top of an outdoor view is a touch cooler and paler, the near edge a touch deeper, like a camera tilted at the ground. */
   drawAir(ctx, v) {
-    if (!this.ready || isIndoor(v.map.name)) return;
+    if (!this.ready || isCovered(v.map.name)) return;
     const W = ctx.canvas.width, H = ctx.canvas.height, k = W + 'x' + H;
     if (this._airK !== k) { this._airK = k; const g = (this._air = ctx.createLinearGradient(0, 0, 0, H)); g.addColorStop(0, 'rgba(176,204,236,0.13)'); g.addColorStop(0.3, 'rgba(176,204,236,0)'); g.addColorStop(0.8, 'rgba(24,26,62,0)'); g.addColorStop(1, 'rgba(24,26,62,0.09)'); }
     ctx.fillStyle = this._air; ctx.fillRect(0, 0, W, H);

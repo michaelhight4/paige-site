@@ -18,8 +18,12 @@ export function phaseForHour(h) {
 export const PHASE_HOUR = { dawn: 6, day: 12, dusk: 18, night: 22 };
 
 /** Interiors + caves: the single source of truth for "no outdoor time of day" (maps carry no indoor flag). */
-export const INDOOR_OR_CAVE = /_int$|^(house_|greystone|home_|heal_|lab_|rt_|mart_|station_|hall_|fin_past_wlab_)/; // fin_past_wlab_: WD flashback lab rooms are interiors (Oct 30: were graded by the outdoor clock)
+export const INDOOR_OR_CAVE = /_int$|^(house_|greystone|home_|heal_|lab_|rt_|mart_|station_|hall_|fin_past_wlab_|shop_)|lighthouse_f\d$|_lab1(_now)?_f\d$|_signal_lab$|_station_m$|_rt_annex$|_skylift_upper$/; // fin_past_wlab_: WD flashback lab rooms are interiors (Oct 30: were graded by the outdoor clock)
 export function isIndoor(mapName) { return INDOOR_OR_CAVE.test(mapName || ''); }
+/** V2: has a roof of rock or stone over it, so no clouds, rain, birds, sun or sky haze: every interior plus the natural caves and the
+ * stadium rooms, which keep the outdoor drawing path (thrown shadows, V1 rules) for everything else. */
+const COVERED = /_cave(_[a-z]+)?$|_grotto$|^r9_(echo_cave|heart_cave|icefall)$|^aurelith_arena|^fin_past_enclosure$/;
+export function isCovered(mapName) { return isIndoor(mapName) || COVERED.test(mapName || ''); }
 
 /**
  * Interiors that still follow the OUTDOOR clock grade (Oct 22, 2026; CODER_LIST.md item 5): The Firefly (club_int) is
@@ -36,7 +40,7 @@ export function followsOutdoorClock(mapName) { return FOLLOWS_OUTDOOR_CLOCK.has(
  */
 export function gradeFor(mapName, phase, tint = null) {
   if (tint?.grade && (!Array.isArray(tint.phases) || tint.phases.includes(phase))) return tint.grade;
-  return isIndoor(mapName) && !followsOutdoorClock(mapName) ? 'day' : phase;
+  return isCovered(mapName) && !followsOutdoorClock(mapName) ? 'day' : phase;
 }
 
 /** Advance {day, min} by `gameMin` minutes, rolling the day at midnight. Returns true if a new day started. */

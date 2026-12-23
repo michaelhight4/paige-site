@@ -25,7 +25,8 @@
 // Credits: tone map = Khronos PBR Neutral (Apache-2.0, THIRD_PARTY_LICENSES "RTX look"); techniques (dual-pass gaussian
 // bloom, screen-space radial god rays, height-to-normal Sobel, 2D ray-marched soft shadows) are textbook; code is ours.
 import { TILE, Col, WALKABLE } from './constants.js?v=v0.2.115-alpha';
-import { isIndoor } from './clock.js?v=v0.2.115-alpha';
+import { isTreeTile } from '../look/stage.js?v=v0.2.115-alpha';
+import { isCovered } from './clock.js?v=v0.2.115-alpha';
 import { lampLevel } from './nightfx.js?v=v0.2.115-alpha';
 
 export const RTX_KEY = 'kilumen_rtx.v1';
@@ -58,7 +59,7 @@ export function stepDown(mode, tier) { return mode !== 'auto' ? tier : tier === 
 export function buildMask(map, outdoor) {
   const w = map.width, h = map.height, a = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const c = map.code(x, y), i = (y * w + x) * 4, water = c === Col.WATER || c === Col.DEEP_WATER || (c === Col.BLOCK && /^(x_)?(water|sea)/.test(map._byId?.get(map.tile('ground', x, y))?.name || '')); // reeds stand IN the water
+    const c = map.code(x, y), i = (y * w + x) * 4, water = c === Col.WATER || c === Col.DEEP_WATER || (c === Col.BLOCK && /^(x_)?(water|sea)/.test(map._byId?.get(map.tile('ground', x, y))?.name || '')) && !isTreeTile(map._byId?.get(map.tile('decoration', x, y))?.name); // reeds stand IN the water; a square under a tree crown shows no surf
     a[i] = !water && !WALKABLE.has(c) && c !== Col.LEDGE_S && c !== Col.BIKE_ONLY ? 255 : 0;
     a[i + 1] = water ? 255 : 0;
     a[i + 2] = outdoor && (c === Col.WALK) ? 255 : 0;
@@ -129,7 +130,7 @@ void main(){
   vec3 N = normalize(vec3((h00+2.*h01+h02)-(h20+2.*h21+h22), (h02+2.*h12+h22)-(h00+2.*h10+h20), 0.55)); // y up in uv
   vec3 col = pow(base, vec3(2.2));
   // water reflection: mirror about the shoreline above (up to 4 tiles)
-  if (m.g > .5 && base.b > base.r + .06) { float ty = floor(w.y/T); float edge = -1.;
+  if (m.g > .5 && base.b > base.r + .06 && base.b > base.g - .035) { // water only: a crown or a coat over it is greener or redder float ty = floor(w.y/T); float edge = -1.;
     for (int k=1;k<=4;k++){ if (mask(vec2(w.x, (ty-float(k))*T+1.)).g < .5){ edge = (ty-float(k)+1.)*T; break; } }
     if (edge > 0.) { float d = w.y-edge; vec2 r = vec2(w.x + sin(w.y*.21+uTime*2.4)*1.2, edge-d);
       vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .30*(1.-smoothstep(0., 1.6*T, d));
@@ -140,8 +141,8 @@ void main(){
       float g = vnoise(vec2(q.x*.07+uTime*.5, q.y*.22-uTime*.25))*vnoise(vec2(q.x*.05-uTime*.35, q.y*.3)); col += vec3(.75,.9,1.)*step(.52,g)*.16*(1.-uNight*.6);
       float e = 99.; if (mask(c+vec2(32.,-32.)).g<.5) e=min(e,f.y); if (mask(c+vec2(32.,96.)).g<.5) e=min(e,T-2.-f.y); if (mask(c+vec2(-32.,32.)).g<.5) e=min(e,f.x); if (mask(c+vec2(96.,32.)).g<.5) e=min(e,T-2.-f.x);
       float wob = vnoise(q*.09+vec2(uTime*.25,0.))*7., p = sin(uTime*1.1+(q.x+q.y)*.012)*2.5; // breathing foam: a solid lip and one broken line further out
-      float foam = step(e, 5.+wob*.5+p) + .55*step(abs(e-(15.+wob+p)),1.)*step(.42,vnoise(q*.06+uTime*.12));
-      col = mix(col, vec3(.80,.90,.92)*(1.-uNight*.72), clamp(foam,0.,1.)*.72); } }
+      float foam = step(e, 3.5+wob*.45+p) + .5*step(abs(e-(15.+wob+p)),1.)*step(.42,vnoise(q*.06+uTime*.12));
+      col = mix(col, vec3(.80,.90,.92)*(1.-uNight*.72), clamp(foam,0.,1.)*.62); } }
   // rain puddles (Pokemon style): mirror the cell above about this cell's top edge
   if (uWet > 0. && m.b > .5) { float n = vnoise(w/(T*1.35)) * .75 + vnoise(w/(T*.45)) * .25; float pm = smoothstep(.58,.66,n)*uWet;
     if (pm > 0.) { float top = floor(w.y/T)*T; vec2 r = vec2(w.x, 2.*top - w.y - 2.);
@@ -251,7 +252,7 @@ export class RtxLook {
     if (this._maskFor === map) return;
     const gl = this.gl; this._maskFor = map;
     gl.bindTexture(gl.TEXTURE_2D, this.tMask); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, map.width, map.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, buildMask(map, !isIndoor(map.name)));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, map.width, map.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, buildMask(map, !isCovered(map.name)));
   }
 
   /** Lights near the view (world px), strongest/closest first, capped by the tier. */
@@ -282,7 +283,7 @@ export class RtxLook {
     if (this.tier === 'off') return;
     const T = TIER[this.tier], gl = this.gl, src = this.scene.canvas, W = src.width, H = src.height;
     this._size(W, H, T.bloomDiv); this._mask(v.map);
-    const outdoor = !isIndoor(v.map.name), wet = outdoor && !!this.scene.life?.wet, look = phaseLook(v.phase || this.scene.phase, outdoor, wet);
+    const outdoor = !isCovered(v.map.name), wet = outdoor && !!this.scene.life?.wet, look = phaseLook(v.phase || this.scene.phase, outdoor, wet);
     // upload the finished frame (bottom-left origin)
     gl.bindTexture(gl.TEXTURE_2D, this.tScene); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);

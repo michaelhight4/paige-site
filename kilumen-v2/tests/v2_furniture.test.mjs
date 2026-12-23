@@ -29,6 +29,7 @@ test('every piece is anchored to its squares: never wider than its footprint, ba
     const p = placeFurniture(o, furn, wall);
     assert.ok(p.X >= o.x * TILE && p.X + p.s.w <= (o.x + o.w) * TILE, `${f}: ${o.name} bleeds sideways`);
     assert.ok(p.foot <= (o.y + o.h) * TILE && p.foot > (o.y + o.h - 1) * TILE, `${f}: ${o.name} base line`);
-    for (let x = o.x; x < o.x + o.w; x++) if (m.inBounds(x, o.y + o.h - 1)) assert.ok(!WALKABLE.has(m.code(x, o.y + o.h - 1)), `${f}: ${o.name} at ${x},${o.y + o.h - 1} can be walked through`);
+    const door = (x) => o.name === 'cave_entrance' && x === o.x + 1 && m.warps.some((q) => q.x === x && q.y === o.y + o.h - 1); // the way in
+    for (let x = o.x; x < o.x + o.w; x++) if (m.inBounds(x, o.y + o.h - 1) && !door(x)) assert.ok(!WALKABLE.has(m.code(x, o.y + o.h - 1)), `${f}: ${o.name} at ${x},${o.y + o.h - 1} can be walked through`);
   }
 });
