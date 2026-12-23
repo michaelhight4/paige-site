@@ -84,7 +84,7 @@ export class GameMap {
     if (!this.inBounds(x, y) || !this.layers[layer]) return false;
     const t = typeof tile === 'number' ? this._byId?.get(tile) : this._byName?.get(tile);
     if (tile && !t) throw new Error(`${this.name}: tile "${tile}" not in tileset`);
-    this.layers[layer][y][x] = t ? t.id : 0;
+    this.layers[layer][y][x] = t ? t.id : 0; this._v2rev = (this._v2rev || 0) + 1; // V2 stage: rebuild its cached objects
     return true;
   }
   tileByName(name) { return this._byName?.get(name) || null; }
@@ -117,7 +117,7 @@ export class GameMap {
         if (this.layers.decoration) this.layers.decoration[c.y][c.x] = t ? t.id : 0;
         this.layers.collision[c.y][c.x] = t ? (t.collision_code ?? 0) : 0;
       }
-      this._appliedGates.add(g.id); done.push(g.id);
+      this._appliedGates.add(g.id); done.push(g.id); this._v2rev = (this._v2rev || 0) + 1;
     }
     return done;
   }

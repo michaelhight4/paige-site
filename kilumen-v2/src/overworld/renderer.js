@@ -57,11 +57,15 @@ export class Renderer {
     const x1 = Math.min(m.width - 1, Math.floor((cam.x + W / z - 1) / TILE));
     const y1 = Math.min(m.height - 1, Math.floor((cam.y + H / z - 1) / TILE));
 
-    for (const layer of ['ground', 'decoration'])
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) this.tile(v, m.tile(layer, x, y), x, y, undefined, layer === 'ground');
+    const st = v.stage?.ready ? v.stage : null, outdoor = v.outdoor !== false; // V2 depth stage (src/look/stage.js)
+    for (const layer of ['ground', 'decoration']) {
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const id = m.tile(layer, x, y); if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
+      if (st && layer === 'ground') st.drawShadows(ctx, v); // on the ground, under everything that stands
+    }
+    st?.drawTrees(ctx, v, y0, y1);
     v.r9fx?.decorationFx?.(ctx, v); // decoration_fx: Wellspire lab tank particle overlays (src/region9/tank_overlays.js), before characters; Ondravel (r9fx.draw) above
     v.ixlight?.draw(ctx, v, 'lower'); // Interiors v2: cached plane lighting on redrawn furniture + floor light spill
-    v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
+    if (!st || !outdoor) v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
     v.nightfx?.drawWindows(ctx, v); // Night FX: lit window glass (dusk on, some dark late; under characters)
     // decals "under characters" (footprints: tileset animation type 'fade', frame picked by age)
     for (const d of v.decals || []) if (d.x >= x0 && d.x <= x1 && d.y >= y0 && d.y <= y1) this.tile(v, d.id, d.x, d.y, d.frame);
@@ -69,19 +73,19 @@ export class Renderer {
     v.life?.under(ctx, v); // living world: fish shadows + ripples on water, under characters
     v.r9fx?.under?.(ctx, v); // Wellspire v3 lab (src/region9/lab_fx.js): floors, props, Ondravel's tank, under characters
     for (const a of v.actors) a._swim = onWater(v, a); // Gary (Oct 30 2026): anyone on a water cell (swimmers, the player) is drawn swimming
-    v.depth?.drawActors(ctx, v, v.actors.filter((a) => !a._swim)); // depth pass: contact shadows under every character (before any character); none on water
+    if (st) { for (const a of v.actors) if (!a._swim) st.actorShadow(ctx, v, a); } else v.depth?.drawActors(ctx, v, v.actors.filter((a) => !a._swim)); // depth pass: contact shadows under every character (before any character); none on water
 
     const actors = [...v.actors].sort((a, b) => a.feet - b.feet || (a.order || 0) - (b.order || 0));
     let ai = 0;
     for (let y = y0; y <= y1; y++) {
       const rowKey = (y + 1) * TILE;
-      while (ai < actors.length && actors[ai].feet <= rowKey) this.actor(v, actors[ai++]);
+      while (ai < actors.length && actors[ai].feet <= rowKey) { const a = actors[ai++]; this.actor(v, a); st?.cover(this, v, a); }
       for (let x = x0; x <= x1; x++) { const id = m.tile('overlay', x, y); if (id && v.tileset.byId.get(id)?.ysort) this.tile(v, id, x, y); }
     }
-    while (ai < actors.length) this.actor(v, actors[ai++]);
+    while (ai < actors.length) { const a = actors[ai++]; this.actor(v, a); st?.cover(this, v, a); }
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
       const id = m.tile('overlay', x, y);
-      if (id && !v.tileset.byId.get(id)?.ysort) this.tile(v, id, x, y);
+      const ot = id && v.tileset.byId.get(id); if (ot && !ot.ysort && !st?.owns(ot)) this.tile(v, id, x, y);
     }
     // pet depth (Wellspire fixes, Oct 30 2026): the follower sorts by its feet like the player, so a flat overlay tile in a
     // row above its feet (shelf goods, counter tops, lamp heads) must not cover its head; redraw it over those tiles only
@@ -89,7 +93,7 @@ export class Renderer {
       if (!a.follower || a._swim) continue;
       const fy = Math.round(a.py / TILE), c0 = Math.floor(a.px / TILE), c1 = Math.ceil(a.px / TILE), up = Math.ceil((a.h || TILE) / TILE);
       let hit = false;
-      for (let y = fy - up; y < fy && !hit; y++) for (let x = c0; x <= c1; x++) { const id = m.tile('overlay', x, y); if (id && !v.tileset.byId.get(id)?.ysort) { hit = true; break; } }
+      for (let y = fy - up; y < fy && !hit; y++) for (let x = c0; x <= c1; x++) { const id = m.tile('overlay', x, y); const ot = id && v.tileset.byId.get(id); if (ot && !ot.ysort && !st?.owns(ot)) { hit = true; break; } }
       if (hit) this.actor(v, a);
     }
     v.ixlight?.draw(ctx, v, 'upper'); // Interiors v2: same lighting on overlay-row furniture tops

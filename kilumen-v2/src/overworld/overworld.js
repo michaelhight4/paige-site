@@ -13,6 +13,8 @@ import { syncAllBadges, endingDue, runInterimEnding, normClear, ENDING } from '.
 import { TILE, TICK_MS, DELTA, SHEET_ROW, FADE_OUT_MS, FADE_IN_MS, Col, MoveMode } from './constants.js?v=v0.2.115-alpha';
 import { GameMap, exitSpawn, warpSpawn, isToCome } from './map.js?v=v0.2.115-alpha';
 import { frameFor } from '../look/view_scale.js?v=v0.2.115-alpha'; // V2 desktop framing
+import { Stage } from '../look/stage.js?v=v0.2.115-alpha';
+import { applyBaseCollision } from '../look/base_collision.js?v=v0.2.115-alpha';
 import { Presenter } from '../look/present.js?v=v0.2.115-alpha';
 import { GridMover } from './movement.js?v=v0.2.115-alpha';
 import { DEV } from '../dev/runtime.js?v=v0.2.115-alpha';
@@ -87,6 +89,7 @@ export class Overworld {
     this.canvas = canvas; this.input = input; this.config = config; this.opts = opts;
     this.renderer = new Renderer(canvas);
     this.presenter = new Presenter(canvas); // V2: 1x world frame -> sharp enlargement to the window
+    this.stage = new Stage(); // V2 depth stage: trees, sun shadows, walk-behind
     this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')), lite: this.opts.platform?.id === 'mobile' });
     this.player = new GridMover(opts.start || config.start);
     this.map = null; this.tileset = null; this.zoom = 2;
@@ -156,7 +159,7 @@ export class Overworld {
     const layoutP = loadJson(this.config.worldLayout).then((l) => { this.layout = l; this.knownMaps = new Set(l.maps_built || []); }, () => { this.knownMaps = null; });
     const linesP = Promise.all([loadJson(this.config.textLines).catch(() => null), ...DRAFT_URLS.map((u) => loadJson(u).catch(() => null)), textbotReady.catch(() => null)])
       .then(([l, ...d]) => { d.pop(); this.lines = l || d.some(Boolean) ? withPass2Fallback(withTextbotItemNames(withHealAurelithPh(withDrafts(l || {}, ...d)))) : null; }); // + Text Bot drafts + r9 item renames
-    await Promise.all([layoutP, linesP, this._loadGrades(), this._loadSpriteMap(), this._loadWarmth(), this._loadDepth(), this.nightfx.load(this.config)]);
+    await Promise.all([layoutP, linesP, this._loadGrades(), this._loadSpriteMap(), this._loadWarmth(), this._loadDepth(), this.stage.load(this.config.mapsDir.replace(/maps\/$/, 'v2/')), this.nightfx.load(this.config)]);
     const sv = this.opts.saveData;
     let s = this.opts.start || (sv?.pos && (!this.knownMaps || this.knownMaps.has(sv.pos.map)) ? sv.pos : this.config.start);
     // home start v1: a new game (no ?map=, no saved position) wakes up in the bedroom; ?skipintro=1 starts outside the
@@ -285,7 +288,7 @@ export class Overworld {
         c.npcs = (c.npcs || []).filter((d) => d.kind !== 'spawn'); // house_2f player_start is a spawn, not a person
         const m = new GameMap(c);
         if (!this.tilesetIndex) { const u = resolveUrl(m.tilesetRef, this.mapUrl(name)); prefetchTilesetJson(u); { const zw = this.zoom === 2 || this.zoom === 3 ? this.zoom : 1; if (zw !== 1) prefetchTilesetJson(resolveUrl(tilesetFileForZoom(m.tilesetRef, zw), this.mapUrl(name))); } this.tilesetIndex = indexTileset(await withArenaArt(await withHallArt(await withHallAnim(await withIx2Kit(await loadJson(u), u), u), u), u)); }
-        return m.attachTileset(this.tilesetIndex.byId);
+        m.attachTileset(this.tilesetIndex.byId); applyBaseCollision(m, this.tilesetIndex.byId); return m; // V2: only base squares are solid
       }));
     }
     try { return await this.mapCache.get(key); } catch (e) { this.mapCache.delete(key); throw e; }
@@ -1377,7 +1380,7 @@ export class Overworld {
       decals: this._decalsView(), overlays: this.overlays, tells: this.puzzleTells?.draw, // puzzle tells (progression/puzzle_tells.js)
       zoom: z, cam, ms: this.ms, rustles: this.rustles, actors,
       fade: this.fadeAlpha(), debug: this.debug, drawDebug, player: p, fps: this.fps, lastDoor: this.lastDoor, flags: [...this.flags],
-      ixlight: this.ixlight, phase: this.phase,
+      stage: this.stage, outdoor: !isIndoor(this.map.name), ixlight: this.ixlight, phase: this.phase,
       wind: this.wind, life: this.life, depth: this.depth, nightfx: this.nightfx, mood: this.mood, r9fx: this.r9fx, markers: this._markerDraw(), // mood: cinematic layers (mood.js, set in main.js)
       outside: outsideFillFor(this.opts.platform?.profile?.camera, this.opts.platform?.profile?.display, this.map.name, isIndoor(this.map.name), this.map.json?.outside_fill), edgeShade: this.map.json?.edge_shade ?? (MASTER_HALL.test(this.map.name) ? 'rgba(26,18,38,0.22)' : undefined) ?? this.opts.platform?.profile?.display?.edgeShade, // mobile/centre camera: fill off the map (pc without alwaysCentre: black)
     };
@@ -1398,7 +1401,7 @@ export class Overworld {
     const wet = false; // Cal never swims (Gary, Oct 30 2026): on water he rides the lead Kilu (view() -> renderer rider()); no swim sheet
     const anim = wet ? 'swim' : imgs[f.anim] ? f.anim : 'walk'; // a missing run/bike sheet falls back to the walk sheet
     const col = wet ? Math.min(f.col, 4) : imgs[f.anim] ? f.col : Math.min(f.col, 4);
-    return { ...this._sheet(imgs[anim], imgs1[anim], grade), col, row: SHEET_ROW[p.facing], px, py, lift, feet: py + TILE, anim: wet ? 'swim' : f.anim, swimSheet: !!wet };
+    return { ...this._sheet(imgs[anim], imgs1[anim], grade), col, row: SHEET_ROW[p.facing], px, py, lift, feet: py + TILE, player: true, anim: wet ? 'swim' : f.anim, swimSheet: !!wet };
   }
 
   /** Golden spinning arrows (marker.js): the intro's starter cases + active-quest items not yet picked up. Givers: never. */

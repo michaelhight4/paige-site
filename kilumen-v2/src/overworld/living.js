@@ -411,14 +411,16 @@ export class LivingWorld {
       const lv = cloudLevels(this._noise, this.coverage);
       const c = document.createElement('canvas'); c.width = N; c.height = N;
       const g = c.getContext('2d'), d = g.createImageData(N, N), a = d.data;
-      for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) if (lv[i] >= 2) a[i * 4 + 3] = 255; // binary shapes: no see-through checker rims (QA wd_integ_fix)
+      const srt = Float32Array.from(this._noise.filter((_, i) => i % 5 === 0)).sort(), q = (f) => srt[Math.min(srt.length - 1, Math.max(0, Math.floor((1 - f) * srt.length)))];
+      const lo = q(Math.min(0.98, this.coverage * 1.5)), hi = q(this.coverage * 0.3), soft = this._noise.map((n) => { const t = Math.min(1, Math.max(0, (n - lo) / (hi - lo || 1))); return t * t * (3 - 2 * t); });
+      for (let i = 0; i < soft.length; i++) a[i * 4 + 3] = Math.round(soft[i] * 24) * 6; // V2: wide feathered edge, so clouds read as sky and never as an object's shadow
       g.putImageData(d, 0, 0);
       // non-empty 32x32-cell chunks: per frame we only blit chunks that hold shadow (cheap at low coverage)
       const C = CLOUD_CHUNK, NC = N / C, full = new Uint8Array(NC * NC);
-      for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) if (lv[i]) full[((y / C) | 0) * NC + ((x / C) | 0)] = 1;
+      for (let y = 0, i = 0; y < N; y++) for (let x = 0; x < N; x++, i++) if (lv[i] || soft[i] > 0) full[((y / C) | 0) * NC + ((x / C) | 0)] = 1;
       this._cloud = { coverage: this.coverage, mask: c, coloured: new Map(), full, NC };
     }
-    const [r, gg, b] = grade?.shadowDst || [26, 18, 38], key = `${r},${gg},${b},${alpha}`; // alpha baked in: plain source-over blits
+    const [r, gg, b] = [18, 24, 52], key = `${r},${gg},${b},${alpha}`; // alpha baked in: plain source-over blits
     let img = this._cloud.coloured.get(key);
     if (!img) {
       img = document.createElement('canvas'); img.width = N; img.height = N;
