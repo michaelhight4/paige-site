@@ -17,6 +17,8 @@ const CLIPS = {
   boulder: { at: { map: 'greystone_b1', x: 30, y: 18, facing: 'up' }, run: "(()=>{const s=kilumen.scene;s.log.push({tick:s.tick,type:'boulder',from:[30,17],to:[31,17]})})()", ms: 700, frames: 8 },
   summit: { at: { map: 'fin_lab1_now', x: 12, y: 11 }, run: "(async()=>{const f=kilumen.scene.r9fx;f.active=true;f.grown=false;f.preload();f.cloud=1;f.row=0;await f.pan(f.centre(),300);f.sfx('cloud_part');const s=f.shake(1400,9);await f.tween(2400,(e)=>{f.cloud=1-e;f.light=e});await s;f.row=1;await f.flashOut('200,160,255',140,700,'guardian',()=>{f.grown=true;f.row=2;kilumen.scene.camFocus=f.centre()});await f.shake(500,6)})()", ms: 5200, frames: 16 },
 };
+/** evolve:<species> films any other evolution, so each element's particles can be looked at. */
+const clip = (n) => CLIPS[n] || (/^evolve:\w+$/.test(n) ? { ...CLIPS.evolve, run: `kilumen.ui.fx.evolveFx({from:'${n.slice(7)}',hold:900})`, ms: 5600, frames: 12 } : null);
 const names = argv.length ? argv : ['caught', 'breakout', 'evolve'], sv = await serve(); fs.mkdirSync(OUT, { recursive: true }); let bad = 0;
 /** Contact sheet drawn in the browser: no image library needed. */
 async function sheet(br, file, frames, t0) {
@@ -27,10 +29,10 @@ async function sheet(br, file, frames, t0) {
   fs.writeFileSync(file, Buffer.from(url, 'base64'));
 }
 const jobs = [...names];
-await Promise.all([0, 1, 2].map(async () => { let n; while ((n = jobs.shift())) { const C = CLIPS[n], br = await launch(); try {
+await Promise.all([0, 1, 2].map(async () => { let n; while ((n = jobs.shift())) { const C = clip(n), br = await launch(); try {
   if (!C) throw new Error('unknown clip'); const p = await openGame(br, sv.url, { w: W, h: H, ...C.at }); await p.evaluate('(()=>{kilumen.scene.hooks.onEncounterTile=null})()'); if (C.battle) await battle(p); await sleep(400);
   const all = await p.film(async () => { await p.evaluate(`(()=>{window._t0=performance.timeOrigin+performance.now();window._cues=[];const a=kilumen.audio,o=a.sfx;a.sfx=function(id,...r){_cues.push([id,Math.round(performance.timeOrigin+performance.now()-_t0)]);return o.call(this,id,...r)};void (${C.run})})()`); await sleep(C.ms); });
   const t0 = await p.evaluate('_t0'), pick = []; for (let i = 0; i < C.frames; i++) { const a = C.from || 0, want = t0 + a + ((C.ms - a) * i) / (C.frames - 1); let b = all[0]; for (const f of all) if (f.t <= want + 8) b = f; if (b) pick.push(b); }
-  await sheet(br, path.join(OUT, `film_${n}_${W}x${H}.png`), pick, t0); console.log(n, all.length, 'frames, cues', JSON.stringify(await p.evaluate('_cues')), 'errors', p.errors); bad += p.errors.length;
+  await sheet(br, path.join(OUT, `film_${n.replace(':', '_')}_${W}x${H}.png`), pick, t0); console.log(n, all.length, 'frames, cues', JSON.stringify(await p.evaluate('_cues')), 'errors', p.errors); bad += p.errors.length;
 } catch (e) { bad++; console.log('FAIL', n, e.message); } finally { await br.close(); } } }));
 sv.close(); process.exit(bad ? 1 : 0);
