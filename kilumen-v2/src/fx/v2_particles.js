@@ -11,6 +11,7 @@ export const BITMAPS = {
   star: [['..+..', '..#..', '+#+#+', '..#..', '..+..'], ['.....', '..+..', '.+#+.', '..+..', '.....']],
   spark: [['.+.', '+++', '.+.'], ['...', '.+.', '...']],
   drop: [['.+.', '.#.', '#+#', '-##', '.-.']],
+  puff: [['.++.', '+++#', '+###', '.#-.'], ['.++.', '+#.#', '#..-', '.#-.'], ['.+..', '...#', '#...', '..-.']], // a dust cloud: whole, then hollow, then scraps (used with aged)
   bubble: [['.##.', '#+.#', '#..#', '.##.']],
   shard: [['..+', '.+#', '+#-', '#-.'], ['+..', '#+.', '-#+', '.-#']],
   rock: [['.++.', '+##-', '###-', '.--.'], ['.+#.', '+###', '#-#-', '.--.']],
@@ -64,7 +65,7 @@ export class Particles {
     const pal = (tint ? layer.pal.map(tint) : layer.pal);
     for (let i = 0; i < n; i++) {
       const life = span(layer.life ?? 0.5, r), base = { x: x + (r() - 0.5) * (layer.box?.[0] || 0) * scale, y: y + (r() - 0.5) * (layer.box?.[1] || 0) * scale, life, delay: span(layer.delay ?? 0, r) + (layer.stagger || 0) * i,
-        size: Math.max(1, Math.round(span(layer.size ?? 1, r) * (BITMAPS[layer.shape] ? Math.min(2, scale) : 1))), shape: layer.shape || 'px', pal, g: (layer.g || 0) * scale, drag: layer.drag || 0, sway: (layer.sway || 0) * scale, swayHz: layer.swayHz || 1, spin: layer.spin || 0, frame: Math.floor(r() * 4), outline: !!layer.outline, len: layer.len || 0, flat: layer.flat || 1 };
+        size: Math.max(1, Math.round(span(layer.size ?? 1, r) * (BITMAPS[layer.shape] ? Math.min(2, scale) : 1))), shape: layer.shape || 'px', pal, g: (layer.g || 0) * scale, drag: layer.drag || 0, sway: (layer.sway || 0) * scale, swayHz: layer.swayHz || 1, spin: layer.spin || 0, frame: Math.floor(r() * 4), outline: !!layer.outline, aged: !!layer.aged, len: layer.len || 0, flat: layer.flat || 1 };
       const a0 = layer.ang || [0, 360], even = layer.even ? (i + 0.5) / n : r();
       let a = (lerp(a0[0], a0[1], even) * Math.PI) / 180; if (dir < 0) a = Math.PI - a;
       const sp = span(layer.sp ?? 0, r) * scale;
@@ -107,7 +108,7 @@ export class Particles {
       else if (p.shape === 'streak') { const v = Math.hypot(p.vx, p.vy) || 1, L = Math.max(2, Math.round((p.len || 6) * (1 - k * 0.6))), ux = p.vx / v, uy = p.vy / v; for (let i = 0; i < L; i++) R(x - ux * i * s, y - uy * i * s, s, s, i < L * 0.35 ? lt : i < L * 0.75 ? base : dk); }
       else if (p.shape === 'bolt') { let bx = x, by = y; const v = Math.hypot(p.vx, p.vy) || 1, ux = p.vx / v, uy = p.vy / v; for (let i = 0; i < 5; i++) { const o = i & 1 ? 2 : -2; for (let j = 0; j < 3; j++) R(bx - uy * (o * j) / 2, by + ux * (o * j) / 2, s, s, i < 2 ? lt : base); bx -= ux * 3 * s; by -= uy * 3 * s; } }
       else {
-        const fr = BITMAPS[p.shape] || BITMAPS.spark, b = fr[(p.frame + (p.spin ? Math.floor(p.t * p.spin) : 0)) % fr.length], hw = (b[0].length * s) >> 1, hh = (b.length * s) >> 1;
+        const fr = BITMAPS[p.shape] || BITMAPS.spark, b = p.aged ? fr[Math.min(fr.length - 1, Math.floor(k * fr.length))] : fr[(p.frame + (p.spin ? Math.floor(p.t * p.spin) : 0)) % fr.length], hw = (b[0].length * s) >> 1, hh = (b.length * s) >> 1;
         if (p.outline) { const c = (p.key ||= keyline(p.pal)); if (s === 1) for (const [i, j] of edgeCells(b)) R(x - hw + i, y - hh + j, 1, 1, c);
           else for (let j = 0; j < b.length; j++) for (let i = 0; i < b[j].length; i++) if (b[j][i] !== '.') { const X = x - hw + i * s, Y = y - hh + j * s; R(X - 1, Y, s + 2, s, c); R(X, Y - 1, s, s + 2, c); } } // always one pixel, however big the particle
         for (let j = 0; j < b.length; j++) for (let i = 0; i < b[j].length; i++) { const ch = b[j][i]; if (ch !== '.') R(x - hw + i * s, y - hh + j * s, s, s, ch === '+' ? lt : ch === '-' ? dk : base); }

@@ -8,6 +8,7 @@ import { fxPrefs } from './v2_settings.js?v=v0.2.115-alpha';
 import { spriteGeom } from '../ui/hit_fx.js?v=v0.2.115-alpha';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+export const FLASH_GAP = 340; // ms: never more than 3 flashes a second, however fast a multi-hit lands
 export const BATTLE_CSS = `
 .v2-bfx { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; z-index: 2; }
 .ui-battle.v2fx .b-bars { display: none; } /* the pixel wipe is the intro */
@@ -30,7 +31,7 @@ export class V2BattleFx {
 
   prefs() { return fxPrefs(this.ctx.scene?.()); }
   cue(list) { const a = this.ctx.audio?.(); if (!a) return; for (const [id, o] of list) { a.sfx(id, o); if (DUCK_FOR[id]) this.duck(id, DUCK_FOR[id]); } }
-  duck(id, ms) { const a = this.ctx.audio?.(); try { a?.duck?.('v2_' + id, 0.25, 120, ms + 1500); setTimeout(() => a?.unduck?.('v2_' + id, 600), ms); } catch { /* audio off */ } }
+  duck(id, ms) { const a = this.ctx.audio?.(); try { a?.duck?.('v2_' + id, 0.25, 120, ms + 1500); const T = (this._duckT ||= {}); clearTimeout(T[id]); T[id] = setTimeout(() => a?.unduck?.('v2_' + id, 600), ms); /* a second level-up holds the music down for its own full length */ } catch { /* audio off */ } }
 
   _ensure(root) {
     if (!root?.isConnected) return false;
@@ -66,7 +67,7 @@ export class V2BattleFx {
     if (!(ms > 0)) return; const root = this.root, until = performance.now() + Math.min(250, ms); this._stopUntil = Math.max(this._stopUntil, until); this.P.freeze(ms / 1000); root.classList.add('v2-stop'); await wait(ms);
     if (performance.now() >= this._stopUntil - 4) root.classList.remove('v2-stop');
   }
-  flash(s) { const img = this.root.querySelector(`#${s}-mon`); if (!img || !this.prefs().flash) return; img.classList.add('v2-flash'); setTimeout(() => img.classList.remove('v2-flash'), 34); }
+  flash(s) { const img = this.root.querySelector(`#${s}-mon`); if (!img || !this.prefs().flash) return; const t = performance.now(); if (t - (this._flashAt ?? -1e9) < FLASH_GAP) return; this._flashAt = t; img.classList.add('v2-flash'); setTimeout(() => img.classList.remove('v2-flash'), 34); }
   number(s, n, kind = '') {
     const p = this.at(s); if (!p) return null; const e = document.createElement('div'), txt = (kind === 'heal' ? '+' : '-') + Math.abs(n); e.className = `b-dmg v2-num ${kind}`; e.setAttribute('aria-hidden', 'true');
     e.innerHTML = [...txt].map((c, i) => `<b style="--i:${i}">${c}</b>`).join(''); e.style.left = `${Math.round(p.cx)}px`; e.style.top = `${Math.round(Math.max(44, p.top - 14))}px`; // over the head, never on the face

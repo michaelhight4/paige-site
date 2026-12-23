@@ -124,7 +124,7 @@ export class V2Engine {
     this.voices = this.voices.filter((x) => x.end > now);
     if (L && Math.abs(at - L.at) * 1000 < cat.min) return true; // same sound twice in one moment = one sound
     const same = this.voices.filter((x) => x.id === id); if (same.length >= cat.max) { const s = same[0]; s.g.gain.setTargetAtTime(0, now, 0.012); s.end = 0; }
-    if (this.voices.length >= MAX_VOICES) return false;
+    if (this.voices.length >= MAX_VOICES) { const i = this.voices.findIndex((x) => ['step', 'amb'].includes(CUES[x.id].cat)); if (i < 0 || c.cat === 'step' || c.cat === 'amb') return true; /* full: skip it (false would play the V1 sound on top) */ const [s] = this.voices.splice(i, 1); s.g.gain.setTargetAtTime(0, now, 0.012); } // a hit is worth more than a footstep
     let v = o.v ?? 0; if (o.v == null && c.n > 1) { v = Math.floor(Math.random() * (c.n - 1)); if (L && v >= L.v) v++; v %= c.n; } // never the same variant twice running
     const s = node(ctx, 'createBufferSource', { buffer: this._cue(id, v) }), g = node(ctx, 'createGain', { gain: (o.gain ?? 1) * (c.cat === 'step' ? 0.88 + Math.random() * 0.24 : 1) }), p = node(ctx, 'createStereoPanner', { pan: Math.max(-1, Math.min(1, o.pan || 0)) });
     s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * (o.jitter ?? cat.jitter));

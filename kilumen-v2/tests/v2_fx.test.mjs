@@ -8,6 +8,7 @@ import { STEP_FX, V2WorldFx, ambientFor, footfalls, tintFor } from '../src/fx/v2
 import { wipeAmount } from '../src/fx/v2_wipe.js';
 import { fxPrefs, optionRows, setReduceFlashing, setShakeEnabled } from '../src/fx/v2_settings.js';
 import { hook } from '../src/fx/v2_fx.js';
+import { V2BattleFx, FLASH_GAP } from '../src/fx/v2_battle_fx.js';
 import { CUES } from '../src/audio/v2/sfx_bank.js';
 import { TERRAINS } from '../src/audio/v2/scape.js';
 const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
@@ -57,8 +58,8 @@ test('footsteps: every terrain is mapped, and strides count distance, not time',
   let n = 0; for (let d = 0; d < 640; d += 4) n += footfalls(d, d + 4, 64); assert.equal(n, 10); assert.equal(footfalls(600, 4, 64), 0); assert.equal(footfalls(0, 200, 64), 3);
 });
 test('landing dust clears the character: it spreads past a 64 px body within a few frames', () => {
-  const s = read('src/fx/v2_world_fx.js'), P = new Particles({ seed: 2 }); const m = /ang: a, sp: \[(\d+), (\d+)\], size: \[4, 7\]/.exec(s); assert.ok(m);
-  for (const a of [[165, 200], [-20, 15]]) P.emit(0, 0, { ...STEP_FX.path, n: 8, ang: a, sp: [+m[1], +m[2]], box: [28, 4] }); for (let i = 0; i < 8; i++) P.step(1 / 60); const xs = P.list.map((p) => p.x); assert.ok(Math.min(...xs) < -28 && Math.max(...xs) > 28, `${Math.min(...xs)}..${Math.max(...xs)}`);
+  const map = { name: 'route1', code: () => 0, tile: () => 0, _byId: new Map() }, w = new V2WorldFx({ map }, { audio: () => null }); w.pr = { density: 1 }; w.land(0, 0, 1, 1);
+  for (let i = 0; i < 8; i++) for (const k in w.L) w.L[k].step(1 / 60); const xs = [...w.L.under.list, ...w.L.over.list].map((p) => p.x); assert.ok(Math.min(...xs) < -32 && Math.max(...xs) > 32, `${Math.min(...xs)}..${Math.max(...xs)}`);
 });
 test('landing in water: splash cue and a spreading ring; on land neither', () => {
   const run = (code) => { const cues = [], map = { name: 'route1', code: () => code, tile: () => 0, _byId: new Map() }, w = new V2WorldFx({ map }, { audio: () => ({ sfx: (id) => cues.push(id) }) }); w.pr = { density: 1 }; w.land(100, 100, 1, 1); return { cues, rings: w.L.under.list.filter((p) => p.shape === 'ring').length }; };
@@ -91,4 +92,16 @@ test('hooks keep results, wrap once, and never let an effect error reach the gam
 test('the battle screen sends every beat, and the V1 path stays as a fallback', () => {
   const s = read('src/battle/ui_sd.js'); for (const b of ['sendout', 'cast', 'hit', 'hurt', 'miss', 'fail', 'immune', 'status', 'cant', 'cure', 'boost', 'heal', 'item', 'faint', 'xp', 'levelup', 'retreat', 'win']) assert.match(s, new RegExp(`V\\('${b}'`), b); assert.match(s, /else \{ const fl = document\.createElement\('div'\); fl\.className = 'b-flash'/); assert.match(read('src/main.js'), /fx\/v2_fx\.js\?v=/);
   for (const f of fs.readdirSync(new URL('../src/fx/', import.meta.url))) for (const m of read('src/fx/' + f).matchAll(/from '(\.[^']+)'/g)) assert.match(m[1], /\?v=v0\.2\.115-alpha$/, f);
+});
+test('a fast multi-hit never flashes more than three times a second', () => {
+  assert.ok(FLASH_GAP >= 334); let n = 0; const img = { classList: { add: () => n++, remove() {} } }, B = new V2BattleFx({}); B.root = { querySelector: () => img }; B.prefs = () => ({ flash: true });
+  B.flash('p1'); B.flash('p1'); B.flash('p2'); assert.equal(n, 1); B._flashAt -= FLASH_GAP; B.flash('p2'); assert.equal(n, 2);
+});
+test('a second jingle keeps the music down for its own full length', async () => {
+  let up = 0; const B = new V2BattleFx({ audio: () => ({ duck() {}, unduck: () => up++ }) }); const w = (ms) => new Promise((r) => setTimeout(r, ms));
+  B.duck('levelup', 200); await w(120); B.duck('levelup', 200); await w(120); assert.equal(up, 0); await w(130); assert.equal(up, 1);
+});
+test('dust clouds thin out as they age', () => {
+  const P = new Particles({ seed: 2 }), size = (age) => { P.clear(); P.emit(20, 20, { ...STEP_FX.path, n: 1, sp: 0, life: 1 }); P.list[0].t = age; let c = 0; P.draw({ set fillStyle(v) {}, fillRect: () => c++ }); return c; };
+  assert.ok(size(0.1) > size(0.5) && size(0.5) > size(0.9));
 });
