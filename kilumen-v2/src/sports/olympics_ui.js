@@ -84,7 +84,7 @@ export function attachOlympics(scene, { sys, sstate, isOpen }) {
       if (!ov || st.phase !== 'event') return;
       const t = skip ? plan.end : (now - t0) / 1000; st.animT = t;
       g.setTransform(2, 0, 0, 2, 0, 0); drawOlyFrame(g, plan, t, framesOf, { rm });
-      if (t < plan.end) st.raf = requestAnimationFrame(draw); else { const b = ov?.querySelector('[data-a=r]'); if (b) b.disabled = false; ov?.querySelector('.skip')?.remove(); }
+      globalThis.kilumen?.fx?.games?.show('meet', plan, t); if (t < plan.end) st.raf = requestAnimationFrame(draw); else { const b = ov?.querySelector('[data-a=r]'); if (b) b.disabled = false; ov?.querySelector('.skip')?.remove(); }
     };
     st.raf = requestAnimationFrame(draw); on('[data-a=r]', showBoard);
     st.seek = (t) => { cancelAnimationFrame(st.raf); g.setTransform(2, 0, 0, 2, 0, 0); drawOlyFrame(g, plan, t, framesOf, { rm }); st.animT = t; }; // shots/tests
@@ -104,7 +104,7 @@ export function attachOlympics(scene, { sys, sstate, isOpen }) {
       g.setTransform(1, 0, 0, 1, 0, 0); g.imageSmoothingEnabled = false; g.drawImage(L, 0, 0, cv.width, cv.height);
       g.setTransform(cv.width / PW, 0, 0, cv.height / PH, 0, 0); drawPodiumText(g, plan, t, { rm, hint: t < plan.total ? OS.pod_skip : OS.pod_continue }); st.animT = t; };
     let sang = false; const jingle = () => { if (sang) return; sang = true; [['fan_c', 0], ['fan_e', 140], ['fan_g', 280], ['fan_c2', 430]].forEach(([id, ms]) => setTimeout(() => { if (st.phase === phase) scene.audio?.sfx(id); }, ms)); };
-    const draw = (now) => { if (!ov || st.phase !== phase) return; const t = rm ? plan.total : (now - t0) / 1000; if (t >= plan.win0) jingle(); paint(t); // v2: winner moment + dance loops until tapped
+    const draw = (now) => { if (!ov || st.phase !== phase) return; const t = rm ? plan.total : (now - t0) / 1000; globalThis.kilumen?.fx?.games?.show('podium', plan, t); if (t >= plan.win0) jingle(); paint(t); // v2: winner moment + dance loops until tapped
       if (!rm) st.raf = requestAnimationFrame(draw); };
     st.untap?.(); st.untap = onTap(cv, null, () => { // tap only; hold/drag ignored by tap_guard
       if ((st.animT ?? 0) < plan.total && !skip) { skip = true; t0 = performance.now() - plan.total * 1000; cancelAnimationFrame(st.raf); st.raf = requestAnimationFrame(draw); } else cont(); });

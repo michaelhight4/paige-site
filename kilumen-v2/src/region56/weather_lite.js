@@ -54,7 +54,7 @@ export function mountWeather(parent, { before = null, weather = null, reduceFlas
   function strike() {
     timer = null; if (cur !== 'storm' || paused || noFlash) return;
     const img = flashEl()?.querySelector('img'); if (img) img.src = `${WX_DIR}lightning_bolt_${Math.floor(rnd() * 3)}.webp`;
-    let at = 0;
+    globalThis.kilumen?.fx?.games?.thunder?.(); let at = 0; // V2: the thunder belongs to this bolt
     for (const [ms, a] of FLASH.seq) {
       const go = a === 'fade' ? () => { const f = flashEl(); if (f) { f.style.transition = `opacity ${ms}ms linear`; f.style.opacity = '0'; } } : () => pulse(a);
       seqTimers.push(st(go, at)); at += ms;

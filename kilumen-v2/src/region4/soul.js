@@ -117,6 +117,7 @@ export function attachSoul(scene, { mobile = false } = {}) {
   const au = () => { const a = scene.audio || globalThis.kilumen?.audio; const ctx = globalThis.Howler?.ctx; if (!a?.unlocked || !ctx || a.settings?.muted) return null; return { a, ctx, out: globalThis.Howler.masterGain || ctx.destination, vol: (a.settings?.sfx ?? 1) }; };
   function noiseBuf(ctx, sec) { const b = ctx.createBuffer(1, Math.floor(ctx.sampleRate * sec), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return b; }
   function crunch() {
+    if (scene.fx2) return; // V2 already plays a snow step here (src/fx/v2_world_fx.js): one crunch, not two
     const A = au(); if (!A || A.vol <= 0) return; const { ctx, out } = A, t = ctx.currentTime;
     const s = ctx.createBufferSource(); s.buffer = st.nb ||= noiseBuf(ctx, 0.12);
     const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800 + Math.random() * 900; bp.Q.value = 0.9;
@@ -132,7 +133,7 @@ export function attachSoul(scene, { mobile = false } = {}) {
     }
   }
   function ambience(want) {
-    const A = au();
+    const A = scene.fx2 ? null : au(); // V2 has its own snow wind bed
     if (!want || !A) { if (st.amb) { try { st.amb.g.gain.setTargetAtTime(0, st.amb.ctx.currentTime, 0.4); const s = st.amb.s; setTimeout(() => { try { s.stop(); } catch { /* gone */ } }, 1500); } catch { /* ctx gone */ } st.amb = null; } return; }
     if (!st.amb) {
       const { ctx, out } = A, s = ctx.createBufferSource(); s.buffer = noiseBuf(ctx, 4); s.loop = true;

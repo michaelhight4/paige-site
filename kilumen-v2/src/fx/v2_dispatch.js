@@ -41,7 +41,7 @@ export function battleCues(name, o = {}) {
   }
 }
 /** Jingles that should have the music step back: cue -> hold ms. */
-export const DUCK_FOR = { victory: 3200, defeat: 2600, levelup: 1900, heal: 2600, badge: 3600, evolve_done: 3200, catch: 2000 };
+export const DUCK_FOR = { victory: 3200, defeat: 2600, levelup: 1900, heal: 2600, badge: 3600, evolve_done: 3200, catch: 2000, race_fanfare: 2300, race_record: 900 };
 
 /** World event (scene.log entry) -> cues, for moments that had no sound of their own. */
 export function logCues(e = {}) {

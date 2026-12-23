@@ -8,6 +8,7 @@ import { stepRace, applyStart, applyPush, applySprint, markerQuality, startQuali
 import { pingPong, walkFrame, parallax } from './ported.js?v=v0.2.115-alpha';
 import { rngFor } from './rng.js?v=v0.2.115-alpha';
 import { dashScore } from './dash.js?v=v0.2.115-alpha';
+import { fxPrefs } from '../fx/v2_settings.js?v=v0.2.115-alpha';
 
 export const W = 640, H = 360, PPM = 30, LANE_Y = [164, 222, 280, 338], SPR = 84; // v4: 58px lanes, track starts at y=112 so the 1.3x runners fit without covering the lane above
 export const TIMING = { intro: 1.6, beat: 0.55, oneMin: 0.45, oneMax: 0.8, play: 2.0, hitstop: 0.22, photoGap: 0.2, slowmo: 0.3, stretchAt: 80, afterAll: 1.1, wipe: 0.45, board: 1.6 };
@@ -49,31 +50,14 @@ export const monLine = (place, name) => t(place === 1 ? 'mon_win' : place <= 3 ?
 /** 5-digit trainer ID shown on the champion bar. */
 export const idText = (n) => String(n % 100000).padStart(5, '0');
 
-// ---------------- sound (WebAudio one-shots on the game's effects bus) ----------------
+// ---------------- sound (V2 cues, src/fx/v2_games_fx.js: same names as before, now through the game's own effects volume and mute) ----------------
 export function makeSfx(audio) {
-  const last = {};
-  const out = () => { try { return audio?.sfxOut?.() || null; } catch { return null; } };
-  let noiseBuf = null;
-  const nb = (ctx) => { if (!noiseBuf || noiseBuf.sampleRate !== ctx.sampleRate) { noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } return noiseBuf; };
-  const env = (ctx, o, at, dur, vol, atk = 0.005) => { const gn = ctx.createGain(); gn.gain.setValueAtTime(0.0001, at); gn.gain.linearRampToValueAtTime(vol, at + atk); gn.gain.exponentialRampToValueAtTime(0.0001, at + dur); gn.connect(o); return gn; };
-  const tone = (f, dur, type = 'square', vol = 0.3, to = null, delay = 0) => { const o = out(); if (!o) return; const ctx = o.context, at = ctx.currentTime + delay; const os = ctx.createOscillator(); os.type = type; os.frequency.setValueAtTime(f, at); if (to) os.frequency.exponentialRampToValueAtTime(to, at + dur); os.connect(env(ctx, o, at, dur, vol)); os.start(at); os.stop(at + dur + 0.02); };
-  const noise = (dur, vol, f = 1000, kind = 'bandpass', to = null, delay = 0, atk = 0.005) => { const o = out(); if (!o) return; const ctx = o.context, at = ctx.currentTime + delay; const s = ctx.createBufferSource(); s.buffer = nb(ctx); s.loop = true; const fl = ctx.createBiquadFilter(); fl.type = kind; fl.frequency.setValueAtTime(f, at); if (to) fl.frequency.exponentialRampToValueAtTime(to, at + dur); s.connect(fl); fl.connect(env(ctx, o, at, dur, vol, atk)); s.start(at); s.stop(at + dur + 0.02); };
-  const gate = (id, ms) => { const n = performance.now(); if (last[id] && n - last[id] < ms) return false; last[id] = n; return true; };
+  const last = {}, games = () => globalThis.kilumen?.fx?.games;
+  const cue = (id, ms = 0, o) => { const n = performance.now(); if (ms && last[id] && n - last[id] < ms) return; last[id] = n; try { const g = games(); if (g) g.cue(id, o); else audio?.sfx?.(id, o); } catch { /* no audio */ } };
   return {
-    thud() { tone(130, 0.28, 'sine', 0.9, 38); noise(0.09, 0.35, 380, 'lowpass'); },
-    go() { tone(523, 0.12, 'square', 0.22); tone(784, 0.4, 'square', 0.22, null, 0.07); tone(1046, 0.4, 'square', 0.14, null, 0.07); noise(0.35, 0.3, 1800, 'highpass'); },
-    tick() { if (gate('tick', 45)) tone(1900, 0.022, 'square', 0.1); },
-    slash() { noise(0.32, 0.55, 700, 'bandpass', 6500); tone(220, 0.25, 'sawtooth', 0.12, 880); },
-    stamp() { tone(95, 0.2, 'triangle', 0.85, 48); noise(0.05, 0.3, 2500, 'highpass'); },
-    cheer() { if (gate('cheer', 900)) noise(1.3, 0.22, 1300, 'bandpass', 1700, 0, 0.25); },
-    gasp() { if (gate('gasp', 1200)) noise(0.55, 0.22, 900, 'bandpass', 350, 0, 0.05); },
-    roar() { if (gate('roar', 1500)) { noise(1.8, 0.4, 900, 'bandpass', 1400, 0, 0.12); noise(1.6, 0.15, 3000, 'highpass', null, 0.05, 0.2); } },
-    whoosh() { noise(0.45, 0.3, 300, 'bandpass', 3500); },
-    hop() { if (gate('hop', 120)) tone(660, 0.07, 'square', 0.08, 990); },
-    fanfare() { [523, 659, 784, 1046].forEach((f, i) => tone(f, i === 3 ? 0.5 : 0.13, 'square', 0.2, null, i * 0.11)); [392, 523].forEach((f, i) => tone(f, 0.6, 'triangle', 0.2, null, 0.33 + i * 0.01)); },
-    record() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.12, 'square', 0.16, null, i * 0.07)); },
-    coin() { if (gate('coin', 40)) { tone(1320, 0.04, 'square', 0.09); tone(1760, 0.07, 'square', 0.09, null, 0.035); } },
-    music: (r) => { try { audio?.musicRate?.(r); } catch { /* none */ } },
+    thud: () => cue('race_count'), go: () => cue('race_go'), tick: () => cue('game_tick', 60, { gain: 0.6 }), slash: () => cue('race_tape'), stamp: () => cue('race_stamp'), whoosh: () => cue('race_whoosh'),
+    cheer: () => cue('crowd_cheer', 900), gasp: () => cue('crowd_gasp', 1200), roar: () => cue('crowd_roar', 1500), hop: () => cue('hop', 120, { gain: 0.6 }), fanfare: () => cue('race_fanfare'), record: () => cue('race_record'), coin: () => cue('coin', 90, { gain: 0.6 }),
+    music: (r) => { try { games()?.stretch(r > 1); } catch { /* none */ } }, // the final stretch adds a layer instead of speeding the song up: key and tempo stay
   };
 }
 
@@ -170,8 +154,8 @@ export function runRaceShow(o) {
     let rating = null, ratingT = 0, zoom = 1;
     const say = (s, dur = 1.8) => { ann = s; annT = dur; };
     const crowd = (m, d = 0.9) => { mood = m; moodT = d; if (m === 'gasp') sfx.gasp(); if (m === 'roar') sfx.roar(); if (m === 'cheer') sfx.cheer(); };
-    const shake = (a, d = 0.18) => { if (rm) return; shakeA = Math.max(shakeA, a); shakeT = Math.max(shakeT, d); };
-    const flash = () => { if (!rm) flashT = 0.12; };
+    const shake = (a, d = 0.18) => { if (rm || !fxPrefs().shake) return; shakeA = Math.max(shakeA, a); shakeT = Math.max(shakeT, d); };
+    const flash = () => { if (!rm && fxPrefs().flash) flashT = 0.12; }; // Options: Reduce flashing / Screen shake
     const rate = (q) => (q >= 0.85 ? S.perfect : q >= 0.6 ? S.good : q > 0 ? S.late : S.missed);
     const showRating = (s) => { rating = s; ratingT = 0.9; };
     const names = race.racers.map((r) => t('ann_lane', { lane: r.lane + 1, name: r.name })).join('  ');

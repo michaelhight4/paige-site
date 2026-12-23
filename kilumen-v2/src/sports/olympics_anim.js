@@ -232,7 +232,7 @@ function timeAt(l, pk) { let a = INTRO, b = l.f; for (let k = 0; k < 18; k++) { 
 
 // ---------- archery (Target Toss) ----------
 export const ARROWS = 3;
-function arrowsOf(l) { // per arrow: shot time, land time, hit offset (closer for better score), points
+export function arrowsOf(l) { // per arrow: shot time, land time, hit offset (closer for better score), points
   const span = l.f - INTRO, out = [];
   for (let k = 0; k < ARROWS; k++) { const land = INTRO + span * (k + 1) / ARROWS, shot = land - 0.45, r = (1 - l.q) * 11 + hash(l.seed, k) * 3, a = hash(l.seed + 5, k) * 6.283;
     out.push({ shot, land, dx: Math.cos(a) * r * 0.5, dy: Math.sin(a) * r, pts: Math.max(1, 10 - Math.floor(r / 1.5)) }); }
@@ -297,7 +297,7 @@ const timeAt2 = (l, u) => INTRO + (l.f - INTRO) * u;
 export const DROPS = 10;
 export const caughtOf = (l) => 3 + Math.round(l.q * 6);
 const COLX = [72, 184, 296, 408];
-function dropsOf(plan, l) {
+export function dropsOf(plan, l) {
   const n = caughtOf(l), tot = plan.cfg.dur * 0.9, out = [];
   const miss = new Set(); for (let k = 0; miss.size < DROPS - n; k++) miss.add(Math.floor(hash(l.seed + 31, k) * DROPS)); // which ones it misses (seeded)
   for (let j = 0; j < DROPS; j++) { const born = INTRO - 0.4 + (tot * j) / DROPS + hash(l.seed, j) * 0.15, dx = (hash(l.seed + 1, j) - 0.5) * 70; out.push({ born, land: born + 1.0, dx, got: !miss.has(j) }); }

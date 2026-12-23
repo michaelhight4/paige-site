@@ -149,6 +149,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
       { const sc = ev.team ? st.run.perfects : scoreOf(ev, st.run), bad = badOf(st.run), cr = st.crowd;
         if (sc > st.prevScore) { cr.hype = Math.min(1, cr.hype + 0.22); if (sc % 5 === 0 || cr.hype > 0.9) quip('cheer'); }
         if (bad > st.prevBad) { cr.gasp = 0.8; cr.hype *= 0.5; quip('oops'); }
+        globalThis.kilumen?.fx?.games?.step(ev.id, st.run, { good: sc > st.prevScore, bad: bad > st.prevBad, loud: cr.hype > 0.9 }); // V2 sound
         st.prevScore = sc; st.prevBad = bad; if (st.run.left < 5 && st.run.left + dt >= 5) quip('final');
         drawCrowd(g, cr, dt, now / 1000, rm); if (st.quip) { st.quip.t -= dt; drawQuip(g, st.quip, (st.crowd.bottom || 40) + 16); if (st.quip.t <= 0) st.quip = null; } }
       if (st.run.done) { st.phase = 'result'; setTimeout(() => showResult(), 500); return; }
@@ -169,6 +170,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
     if (st.mode === 'major') return majorAfterRound();
     const ev = st.ev, r = recordRun(sstate(), ev, st.run), c = st.mon, lines = TS['react_' + r.grade];
     try { globalThis.kilumen?.feeds?.onPractice?.(c); } catch (e) { /* feeds off */ } // fruit feeds: practice drains Fullness + speeds grow timers
+    globalThis.kilumen?.fx?.games?.result(r.isBest || r.grade === 'gold');
     const react = tt(lines[Math.floor(Math.random() * lines.length)], { creature: nameOf(c) });
     ov.innerHTML = `<div class="box"><h2>${esc(TS[ev.id].title)}</h2><img src="${imgFor(c.species).src}" class="hopmon" style="width:72px;image-rendering:pixelated;animation:tevj .5s ease ${r.grade === 'none' ? 1 : 3}">
       <div><b>${esc(tt(TS.result, { creature: nameOf(c), score: r.score, unit: ev.unit }))}</b>${r.isBest ? ` · ${esc(TS.new_best)}` : ''}</div>
@@ -191,7 +193,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
         framesBig: big });
       st.tapFn = null; if (!ov) return;
     }
-    st.phase = 'cup_result';
+    st.phase = 'cup_result'; if (res.place !== 1) globalThis.kilumen?.fx?.games?.result(false);
     const lines = TS['cup_react_' + (res.place === 1 ? 'win' : res.place === 2 ? 'close' : 'lose')];
     ov.innerHTML = `<div class="box" id="cup-result"><h2>${esc(tt(TS.cup_title, { event: TS[ev.id].title }))}</h2>
       <table class="rank">${res.field.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(x.me ? nameOf(c) : `${x.trainer}'s ${x.species}`)}</td><td>${x.score} ${esc(ev.unit)}</td></tr>`).join('')}</table>
@@ -223,8 +225,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
       <div>${esc(TS.pick)}</div><div>${pickRows(scene.party, { sel: st.mon, crew: [st.mon] }).map((r) => `<div class="mon${r.sel ? ' sel' : ''}${r.out ? ' out' : ''}" data-p="${r.i}"${r.out ? ' aria-disabled="true"' : ''}><img src="${imgFor(r.c.species).src}"><span>${esc(nameOf(r.c))}</span><span class="tag">${r.out ? 'Out cold' : r.sel ? '\u2713' : ''}</span></div>`).join('')}</div>
       <div class="cupline">${esc(tt(M.rounds_line, { events: stt.ok ? rounds.map((id) => TS[id].title).join(' · ') : M.secret }))}</div>
       <div class="cupline" id="major-status">${esc(stt.msg)}</div><div style="opacity:.8">${esc(tt(M.towns_line, { towns: townsWon(sstate()), need: MAJOR.needTowns }))}</div>
-      <button data-a="enter"${stt.ok ? '' : ' disabled'}>${esc(tt(M.enter, { fee: MAJOR.fee }))}</button>${OLY_TOWNS.includes(ev.town) && !ev.team ? `<button data-a="oly">${esc(OS.menu)}</button>` : ''}<button data-a="back">${esc(TS.back)}</button></div>`;
-    ov.querySelector('[data-a=oly]')?.addEventListener('click', () => { const town = ev.town; close(); oly.open(town); }); // touch-ok: tap
+      <button data-a="enter"${stt.ok ? '' : ' disabled'}>${esc(tt(M.enter, { fee: MAJOR.fee }))}</button><button data-a="back">${esc(TS.back)}</button></div>`;
     ov.querySelectorAll('.mon').forEach((m) => (m.onclick = () => { const c = scene.party[+m.dataset.p]; if (!mons.includes(c)) return; st.mon = c; majorIntro(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     ov.querySelector('[data-a=back]').onclick = () => close(); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     ov.querySelector('[data-a=enter]').onclick = () => { // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
@@ -248,7 +249,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
     mj.scores.push(r.score); const rows = scoreRound(mj.i, r.score, mj.field), table = standings(mj.scores, mj.field), mePlace = rows.findIndex((x) => x.me) + 1;
     const who = (x) => (x.me ? nameOf(c) : `${mj.field[x.idx].trainer}'s ${mj.field[x.idx].species}`);
     const last = mj.i + 1 >= mj.rounds.length;
-    st.phase = 'major_table';
+    st.phase = 'major_table'; globalThis.kilumen?.fx?.games?.result(mePlace === 1);
     const lines = M['react_' + (mePlace === 1 ? 'first' : mePlace === 2 ? 'second' : 'back')];
     ov.innerHTML = `<div class="box" id="major-table"><h2>${esc(tt(M.round_title, { n: mj.i + 1, of: mj.rounds.length }))} · ${esc(TS[ev.id].title)}</h2>
       <table class="rank">${rows.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(who(x))}</td><td>${x.score} ${esc(ev.unit)}</td><td>+${x.pts}</td></tr>`).join('')}</table>
@@ -269,7 +270,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
         scoreLabel: M.pts_label, scoreText: `${pts} ${M.pts}`, name: scene.config?.playerName || 'Cal', id: ss.pid, time: 0, coinsFrom: st.coinsBefore - MAJOR.fee, prize: res.prize, reduced: rm, audio: window.kilumen?.audio, framesBig: big });
       st.tapFn = null; if (!ov) return;
     }
-    st.phase = 'major_final';
+    st.phase = 'major_final'; if (res.place !== 1) globalThis.kilumen?.fx?.games?.result(false);
     const who = (x) => (x.me ? nameOf(c) : `${mj.field[x.idx].trainer}'s ${mj.field[x.idx].species}`), lines = M['final_' + (res.place === 1 ? 'win' : 'lose')];
     ov.innerHTML = `<div class="box" id="major-final"><h2>${esc(M.title)}</h2><table class="rank">${res.table.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(who(x))}</td><td>${x.pts} ${esc(M.pts)}</td></tr>`).join('')}</table>
       <div>${esc(res.place === 1 ? tt(M.won, { prize: res.prize, wins: res.wins }) : tt(M.lost, { place: res.place }))}</div>${res.merit ? `<div class="merit-earned">${esc(gt('merit.earned', { pts: res.merit, points: meritState(sstate()).points }))}</div>` : ''}

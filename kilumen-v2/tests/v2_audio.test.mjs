@@ -31,7 +31,7 @@ test('ambience beds loop without a seam', () => { for (const id of Object.keys(B
 test('approved identity: town F 100, route D 132, battle Am 152; the approved recordings stay the lead', () => {
   assert.deepEqual([BACKING.town.bpm, BACKING.route.bpm, BACKING.battle.bpm], [100, 132, 152]); assert.equal(BACKING.town.ch.split(' ')[0], 'F'); assert.equal(BACKING.route.ch.split(' ')[0], 'D');
   for (const [id, loop] of Object.entries(DRAFT_MUSIC)) assert.equal(v2SourceFor(id, DRAFT_MUSIC).loop, loop);
-  for (const S of Object.values(SONGS)) assert.equal(S.bpm, 100);
+  for (const [id, S] of Object.entries(SONGS)) assert.equal(S.bpm, id === 'games' ? 132 : 100); assert.equal(SONGS.games.ch.split(' ')[0], 'D'); // the Games song belongs to the Trail family
 });
 test('songs are well formed and every track id resolves to a real source', () => {
   for (const [id, S] of Object.entries(SONGS)) { assert.equal(parseLead(S.lead).eighths, S.bars * 8, id); assert.equal(halfBars(S.ch).length, S.bars * 2, id); halfBars(S.ch).forEach(parseChord); }
