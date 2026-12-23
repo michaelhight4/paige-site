@@ -3,7 +3,7 @@
 // one clearly labelled button (>= 44 px touch target, R key), a short flash between modes and a few creature reactions.
 const CSS = `
 .rtb-mode{position:absolute;z-index:45;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);min-width:44px;min-height:44px;
-  padding:6px 14px;border-radius:12px;border:2px solid #fff6;background:linear-gradient(#2b3f6bdd,#182746dd);color:#fff;font:700 15px/1.1 var(--ui-font,"Trebuchet MS",system-ui,sans-serif);
+  padding:6px 14px;border-radius:12px;border:2px solid #fff6;background:linear-gradient(#2b3f6bdd,#182746dd);color:#fff;font:700 15px/1.1 var(--ui-family,"Trebuchet MS",system-ui,sans-serif);
   display:flex;align-items:center;gap:8px;cursor:pointer;pointer-events:auto;box-shadow:0 3px 10px #0007;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .rtb-mode:hover,.rtb-mode:focus-visible{border-color:#ffd65a;outline:none;box-shadow:0 0 0 3px #ffd65a88,0 3px 10px #0007}
 .rtb-mode:active{transform:translateX(-50%) scale(.96)}
@@ -11,10 +11,10 @@ const CSS = `
 @keyframes rtbQ{to{box-shadow:0 0 0 4px #ffd65a99,0 3px 10px #0007}}
 .rtb-mode[disabled]{opacity:.45;cursor:default}
 .rtb-mode .ico{font-size:18px}
-.rtb-mode kbd{font:600 11px/1 system-ui,sans-serif;padding:2px 5px;border-radius:4px;background:#fff2;border:1px solid #fff4}
-.rtb-mode.in-rtb{position:fixed}
+.rtb-mode kbd{font:600 12px/1 system-ui,sans-serif;padding:2px 5px;border-radius:4px;background:#fff2;border:1px solid #fff4}
+.rtb-mode.in-rtb{position:fixed;top:12px}@media (min-height:860px){.rtb-mode.in-rtb{zoom:1.3}}@media (min-height:1000px){.rtb-mode.in-rtb{zoom:1.45}}
 .rtb-flash{position:fixed;inset:0;z-index:9000;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle,#fff 0,#fff0 70%);animation:rtbFlash .55s ease-out forwards}
-.rtb-flash b{font:900 clamp(26px,6vw,54px)/1 var(--ui-font,"Trebuchet MS",system-ui,sans-serif);color:#fff;letter-spacing:.04em;text-shadow:0 0 12px #3af,0 3px 0 #123a;animation:rtbFlashT .55s ease-out forwards}
+.rtb-flash b{font:900 clamp(26px,6vw,54px)/1 var(--ui-family,"Trebuchet MS",system-ui,sans-serif);color:#fff;letter-spacing:.04em;text-shadow:0 0 12px #3af,0 3px 0 #123a;animation:rtbFlashT .55s ease-out forwards}
 .rtb-flash.turn{background:radial-gradient(circle,#fff 0,#fff0 70%)}
 .rtb-flash.turn b{text-shadow:0 0 12px #fc6,0 3px 0 #321a}
 @keyframes rtbFlash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}

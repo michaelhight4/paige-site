@@ -323,7 +323,7 @@ const THOUGHT_SP = { name: null, portrait: null, battle: null, thought: true };
 const cap = (w) => String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1);
 
 // ---- Ondravel identity overlay (DOM) --------------------------------------------------------------------------------
-const CSS = `.open2-id{position:fixed;inset:0;z-index:60;background:#05060c;display:grid;place-items:center;font-family:var(--ui-font,inherit);color:#e8f0ff;touch-action:pan-y}
+const CSS = `.open2-id{position:fixed;inset:0;z-index:60;background:#05060c;display:grid;place-items:center;font-family:var(--ui-family,inherit);color:#e8f0ff;touch-action:pan-y}
 .open2-id .box{display:grid;justify-items:center;gap:14px;max-width:min(92vw,640px);text-align:center}
 .open2-id .ond{width:min(30vh,256px);image-rendering:pixelated;filter:drop-shadow(0 0 18px #4692ce88);animation:open2f 3.2s ease-in-out infinite}
 @keyframes open2f{50%{transform:translateY(-6px)}}

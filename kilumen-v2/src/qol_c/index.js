@@ -60,7 +60,7 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
       chips: () => `<span class="ui-chip dark">${esc(fill(T('storage.box', 'Box {n}'), { n: box + 1 }))} / ${nBox()}</span>`,
       render: () => {
         const r = rows(), nt = party().length;
-        const li = ([w, i, c], k) => `<li class="ui-row" data-i="${k}" style="padding-left:10px"><span class="grow">${esc(displayName(c))}</span><span class="lv">Lv.${c.level}</span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(w === 'team' ? T('storage.drop_off', 'Drop off') : T('storage.pick_up', 'Pick up'))}</span></li>`;
+        const li = ([w, i, c], k) => `<li class="ui-row" data-i="${k}"><span class="grow">${esc(displayName(c))}</span><span class="lv">Lv.${c.level}</span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(w === 'team' ? T('storage.drop_off', 'Drop off') : T('storage.pick_up', 'Pick up'))}</span></li>`;
         return `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="archive" data-pat="checker" data-scroll>
           <div class="plate ui-pad soft" style="font-size:.85em">${esc(T('storage.team', 'Team'))}</div><ul class="ui-list">${r.slice(0, nt).map(li).join('')}</ul>
           <div class="ui-tabs" style="margin-top:8px"><div class="ui-tab" data-act="prevbox">◀</div><div class="ui-tab on" style="flex:4">${esc(fill(T('storage.box', 'Box {n}'), { n: box + 1 }))}</div><div class="ui-tab" data-act="nextbox">▶</div></div>

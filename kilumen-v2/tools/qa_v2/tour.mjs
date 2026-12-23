@@ -10,7 +10,7 @@ const run = async ([w, hh], group) => {
   const g = await h.open(w, hh), want = (n) => !only || only.test(n);
   try {
     if (group === 'maps') for (const [n, m, x, y] of MAPS) if (want(n)) { await g.warp(m, x, y); await sleep(700); for (let i = 0; i < 3; i++) { await g.page.keyboard.press('f'); await sleep(60); } await g.shot(path.join(out, `${n}_${w}.png`)); }
-    if (group === 'ui') for (const n of SCREENS) if (want('ui_' + n)) { await g.ev((id) => { kilumen.ui.closeAll(); kilumen.ui.open(id); }, n); await sleep(600); await g.shot(path.join(out, `ui_${n}_${w}.png`)); }
+    if (group === 'ui') for (const n of SCREENS) if (want('ui_' + n)) { await g.ev((id) => { kilumen.ui.closeAll(); kilumen.ui.open(id); }, n); await sleep(600); await g.shot(path.join(out, `ui_${n}_${w}.png`)); if (n === 'save') { await g.page.keyboard.press('Escape'); await sleep(300); } }
     if (g.errors.length) console.log(w, group, g.errors.slice(0, 6));
   } finally { await g.ctx.close(); }
 };

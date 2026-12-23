@@ -127,7 +127,7 @@
    "pad": "16px",
    "row-h": "48px",
    "hit": "44px",
-   "tile-h": "clamp(120px, 22vh, 300px)",
+   "tile-h": "clamp(110px, calc(27vh - 80px), 300px)",
    "badge": "clamp(64px, 10vh, 128px)",
    "icon": "64px",
    "app-cols": "5",

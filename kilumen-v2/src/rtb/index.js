@@ -87,8 +87,8 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
     });
     if (carry) sim.foes.forEach((f, i) => { const h = carry.foes[i]?.hp; if (Number.isFinite(h)) f.c.hp = Math.max(1, Math.min(f.mhp, Math.round(h))); });
     if (q.get('rtbcatch') === '1') sim.forceCatch = true; if (q.get('rtbcatch') === '0') sim.forceCatch = false; // dev / clips only
-    const keyNames = { skills: SKILL_LABELS.slice(), party: true, swap: 'Tab', crystal: 'G', leave: 'Caps', help: trainer ? 'Move WASD · Skills Q E R F · Switch 1-6 · Z selected · C next · X dodge / hold sprint · Tab team' // trainer fights: no crystal, mode switch or leave
-        : 'Move WASD · Skills Q E R F · Switch 1-6 · Z selected · C next · X dodge / hold sprint · Tab team · G capture · T turn-based · Caps run (wild) · hold Esc leave' };
+    const keyNames = { skills: SKILL_LABELS.slice(), party: true, swap: 'Tab', crystal: 'G', leave: 'Hold Esc', help: trainer ? 'WASD move · QERF skills · X dodge, hold to sprint · 1-6 switch · Tab team' // trainer fights: no crystal, mode switch or leave
+        : 'WASD move · QERF skills · X dodge, hold to sprint · 1-6 switch · Tab team · G capture · hold Esc leave' };
     const view = new RtView({ scene, sim, reduced: reducedMotion(q), keyNames });
     if (trainer) { // the overworld trainer reacts + talks (speech bubbles above their head; PH text keys rtb_trainer.*, Text Bot owns the lines)
       const cat = ui.T?.('system_item_catalogue', {}) || {}, IN = { tonicsmall: 'tonic_small', toniclarge: 'tonic_large' };

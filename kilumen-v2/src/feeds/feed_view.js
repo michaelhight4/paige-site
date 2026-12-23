@@ -169,7 +169,7 @@ function stars(host, n) { burst(host, n, (i) => { const s = document.createEleme
 
 // ---- Style: warm hand-made frame matching Kilumen's dark-plum UI with cream paper and stitched borders ---------------
 export const CSS2 = `
-#feeds-ov{background:radial-gradient(ellipse at center,rgba(40,22,36,.55),rgba(14,8,16,.82));font-family:var(--ui-font,"Trebuchet MS",system-ui,sans-serif)}
+#feeds-ov{background:radial-gradient(ellipse at center,rgba(40,22,36,.55),rgba(14,8,16,.82));font-family:var(--ui-family,"Trebuchet MS",system-ui,sans-serif)}
 #feeds-ov .fd-box{position:relative;width:min(1040px,96vw);background:#3a2433;border:3px solid #1a1226;border-radius:22px;padding:12px;box-shadow:0 0 0 3px #f4ead2 inset,0 14px 40px rgba(0,0,0,.55);color:#2a1d18;overflow:visible}
 #feeds-ov .fd-box::before{content:"";position:absolute;inset:7px;border:2px dashed rgba(244,234,210,.45);border-radius:16px;pointer-events:none}
 #feeds-ov .fd-box>*{position:relative}
