@@ -7,6 +7,7 @@ import { SHAPE_STATS } from './moves.js?v=v0.2.115-alpha';
 import { RT } from './sim.js?v=v0.2.115-alpha';
 import { loadFx } from '../ui/hit_fx.js?v=v0.2.115-alpha';
 import { CT, ct, BAND_COLOR } from './capture.js?v=v0.2.115-alpha';
+import { fxPrefs } from '../fx/v2_settings.js?v=v0.2.115-alpha'; // Options: Screen shake / Reduce flashing
 // crystal icon (inline, no asset): a faceted gem
 export const GEM_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 20 9 12 22 4 9Z" fill="#bff6ff"/><path d="M12 2 16 9 12 22 8 9Z" fill="#7fe3ff"/><path d="M4 9h16L12 22Z" fill="#4fc7ef" opacity=".55"/><path d="M12 2 8 9h8Z" fill="#fff" opacity=".8"/></svg>';
 import { heldIconHtml, wireHeldIcons } from '../ui/held_icons.js?v=v0.2.115-alpha'; // held-item icon per slot (Oct 29 2026)
@@ -198,7 +199,7 @@ export class RtView {
     if (this.reduced) n = Math.ceil(n / 3);
     for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = speed * (0.35 + Math.random() * 0.65); this.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 30, t: 0, life: life * (0.6 + Math.random() * 0.6), color, size }); }
   }
-  kick(amount) { if (!this.reduced) this.shake = Math.max(this.shake, amount); }
+  kick(amount) { if (!this.reduced && fxPrefs(this.scene).shake) this.shake = Math.max(this.shake, amount); }
   async impactArt(el, x, y) {
     const fx = await loadFx(el, 'impact').catch(() => null); if (!fx || !this.cv.isConnected) return;
     const { z, rect, k: css } = this.geom(), m = fx.meta, scale = (TILE * 1.7 * z * css) / m.frame_w;
@@ -211,6 +212,9 @@ export class RtView {
     const sc = this.scene, z = sc.zoom || 1, rect = this.world.getBoundingClientRect();
     return { z, rect, k: rect.width / (this.world.width || 1) };
   }
+
+  /** May the white hit flash show now? Off with Reduce flashing, and never more than three a second in the whole fight. */
+  flashOk() { if (this.reduced || !fxPrefs(this.scene).flash || this.t - (this._flashAt ?? -9) < 0.34) return false; this._flashAt = this.t; return true; }
 
   /** sim events -> juice. Returns the hitstop (s) and time-scale request for the loop. */
   onEvents(evs) {
@@ -228,6 +232,7 @@ export class RtView {
           if (e.shape === 'dash') this.burst(f.x, f.y + 14, '#d9c9a3', 6, 90, 0.35, 3);
           break;
         case 'hit': {
+          f.noFlash = !this.flashOk();
           if (e.by?.side === 'foe' && e.dmg > 0) this.react('cheer');
           const strong = e.mult > 1, weak = e.mult < 1;
           this.num(e.x, e.y - 46, String(e.dmg), strong ? '#ffb13b' : weak ? '#b8c4d6' : '#ffffff', strong || e.crit);
@@ -239,7 +244,7 @@ export class RtView {
           this.impactArt(e.el, e.x, e.y);
           stop = Math.max(stop, e.crit || strong ? 0.11 : 0.065);
           this.kick(f.side === 'ally' ? 7 : e.crit || strong ? 6 : 3);
-          if (f.side === 'ally') { this.$('.rtb-vig').classList.add('hurt'); clearTimeout(this._vt); this._vt = setTimeout(() => this.$('.rtb-vig').classList.remove('hurt'), 260); if (!fx2) this.scene.audio?.sfx('back'); }
+          if (f.side === 'ally') { if (!f.noFlash) this.$('.rtb-vig').classList.add('hurt'); clearTimeout(this._vt); this._vt = setTimeout(() => this.$('.rtb-vig').classList.remove('hurt'), 260); if (!fx2) this.scene.audio?.sfx('back'); }
           if (e.flinch && f.side === 'foe') this.bubbles.push({ who: f, text: '!?', t: 0, life: 0.5, color: '#ffffff' });
           break;
         }
@@ -295,7 +300,7 @@ export class RtView {
     if (cv.width !== this.world.width || cv.height !== this.world.height) { cv.width = this.world.width; cv.height = this.world.height; }
     Object.assign(cv.style, { left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', height: rect.height + 'px' });
     this.shake = Math.max(0, this.shake - dt * 30);
-    const sx = this.shake ? (Math.random() - 0.5) * this.shake : 0, sy = this.shake ? (Math.random() - 0.5) * this.shake : 0;
+    const sx = Math.round((Math.random() - 0.5) * this.shake), sy = Math.round((Math.random() - 0.5) * this.shake); // whole pixels: pixel art must not shimmer
     const tr = this.shake ? `translate(${sx}px,${sy}px)` : '';
     this.world.style.transform = tr; cv.style.transform = tr;
     const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height);
@@ -397,7 +402,8 @@ export class RtView {
     if (f.held) { c.globalAlpha = alpha * 0.85; }
     if (im) {
       c.drawImage(im, colN * cs, row * cs, cs, cs, -32, -62, 64, 64);
-      if (f.flash > 0 && !this.reduced) { const fc = this.flashC.getContext('2d'); fc.clearRect(0, 0, 64, 64); fc.globalCompositeOperation = 'source-over'; fc.drawImage(im, colN * cs, row * cs, cs, cs, 0, 0, 64, 64); fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = '#fff'; fc.fillRect(0, 0, 64, 64); c.drawImage(this.flashC, -32, -62); }
+      if (f.flash > 0.085 && !f.noFlash) { // two frames of white (sim sets 0.12 s)
+        const fc = this.flashC.getContext('2d'); fc.clearRect(0, 0, 64, 64); fc.globalCompositeOperation = 'source-over'; fc.drawImage(im, colN * cs, row * cs, cs, cs, 0, 0, 64, 64); fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = '#fff'; fc.fillRect(0, 0, 64, 64); c.drawImage(this.flashC, -32, -62); }
       if (f.act && f.side === 'foe' && !this.reduced) { const fc = this.flashC.getContext('2d'); fc.clearRect(0, 0, 64, 64); fc.globalCompositeOperation = 'source-over'; fc.drawImage(im, colN * cs, row * cs, cs, cs, 0, 0, 64, 64); fc.globalCompositeOperation = 'source-atop'; fc.fillStyle = 'rgba(255,60,60,0.45)'; fc.fillRect(0, 0, 64, 64); c.drawImage(this.flashC, -32, -62); }
     } else { c.fillStyle = f.side === 'ally' ? '#7dd3ff' : '#ff9a7a'; c.beginPath(); c.arc(0, -22, 20, 0, Math.PI * 2); c.fill(); }
     c.restore();

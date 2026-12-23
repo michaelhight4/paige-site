@@ -9,6 +9,7 @@
 // any-frame-out-of-order rule better, so nothing was vendored.
 import { OS, ot } from './olympics_strings.js?v=v0.2.115-alpha';
 import { OLY_ANIM, venueBackdrop } from './olympics_anim.js?v=v0.2.115-alpha';
+import { fxPrefs } from '../fx/v2_settings.js?v=v0.2.115-alpha';
 
 export const PW = 480, PH = 270, FLOOR = 228;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
@@ -174,7 +175,7 @@ export function drawPodiumPixels(g, plan, t, imgs, opts = {}) {
   // fireworks in the sky (event + final), behind everything on the stage
   if (!rm) { const fw = final ? FW : FW.filter((f) => f[0] < 290); for (const [i, [fx, fy, f0]] of fw.entries()) { const k = t < f0 ? -1 : Math.floor((t - f0) / 2.4); for (let rep = Math.max(0, k - 1); rep <= k; rep++) burst(g, t, f0 + rep * 2.4, fx, fy + 14, final ? 22 : 16, final ? 48 : 38, i % 2 ? GOLD : [CONF[i % 6], '#ffffff', '#ffc928'], 300 + i * 7 + rep); } }
   // fanfare flash when 1st lands
-  const tl = landT(); if (!rm && t >= tl && t < tl + 0.45) { g.globalAlpha = 0.45 * (1 - (t - tl) / 0.45); R(g, '#fff3b0', 0, 0, PW, PH); g.globalAlpha = 1; }
+  const tl = landT(); if (!rm && fxPrefs().flash && t >= tl && t < tl + 0.45) { g.globalAlpha = 0.45 * (1 - (t - tl) / 0.45); R(g, '#fff3b0', 0, 0, PW, PH); g.globalAlpha = 1; }
   // podium tiers
   TIERS.forEach((tr, slot) => { const e = plan.entries[slot]; if (!e) return; const top = tierTop(slot, t), x = tr.x - tr.w / 2;
     if (slot === 3) { R(g, '#1b1f2a', x - 1, FLOOR + 3, tr.w + 2, 22); R(g, '#384260', x, FLOOR + 4, tr.w, 20); R(g, '#5b6a92', x, FLOOR + 4, tr.w, 2); return; }

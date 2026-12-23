@@ -21,6 +21,9 @@ body.rtb-touch .rtb-mode kbd,.rtb-mode.touch kbd{display:none}
 @keyframes rtbFlash{0%{opacity:0}18%{opacity:1}100%{opacity:0}}
 @keyframes rtbFlashT{0%{transform:scale(.6)}25%{transform:scale(1.08)}100%{transform:scale(1)}}
 .rtb-flash.rm,.rtb-flash.rm b{animation-duration:.3s}
+/* V2: a band of ink behind the words instead of a full-screen white flash */
+.rtb-flash{background:linear-gradient(transparent 30%,#14284ae6 42%,#14284ae6 58%,transparent 70%)}
+.rtb-flash.turn{background:linear-gradient(transparent 30%,#3a1a2ee6 42%,#3a1a2ee6 58%,transparent 70%)}
 `;
 let cssDone = false;
 export function ensureModeCss() {
@@ -42,7 +45,7 @@ export function modeFlash(to, { reduced = false } = {}) {
   ensureModeCss();
   const d = document.createElement('div'); d.className = `rtb-flash ${to}${reduced ? ' rm' : ''}`; d.setAttribute('aria-live', 'polite');
   d.innerHTML = `<b>${to === 'rt' ? 'Real-time!' : 'Turn-based'}</b>`;
-  document.body.appendChild(d);
+  document.body.appendChild(d); globalThis.kilumen?.fx?.sfx?.('race_whoosh');
   return new Promise((r) => setTimeout(() => { d.remove(); r(); }, reduced ? 300 : 550));
 }
 // creature reactions when the mode changes (player-facing text: keep clear of the blocked-words list)

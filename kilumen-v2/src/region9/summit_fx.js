@@ -5,6 +5,7 @@
 import { makeLabFx } from './lab_fx.js?v=v0.2.115-alpha';
 import { anim, frameAt, drawFrame } from './anims.js?v=v0.2.115-alpha';
 import { makeTankOverlays } from './tank_overlays.js?v=v0.2.115-alpha';
+import { fxPrefs } from '../fx/v2_settings.js?v=v0.2.115-alpha';
 const T = 64, FW = 256, FH = 256;
 const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 export function makeSummitFx(scene) {
@@ -29,10 +30,10 @@ export function makeSummitFx(scene) {
   fx.breakTank = async () => {
     if (!scene.map?.json?.lab) { // WD lab room 10: tile tank; the glass swaps to wl_bigcrystal_broken_* (flag_swaps on fin_released) at the flash
       if (!meta()) return; breaking = true;
-      try { await fx.shake(500, 4); scene.setFlag?.('fin_released'); await fx.flashOut('190,250,255', 120, 500); await fx.shake(1200, 6); } finally { breaking = false; }
+      try { await fx.shake(500, 4); scene.setFlag?.('fin_released'); await fx.flashOut('190,250,255', 120, 500, 'glass_break'); await fx.shake(1200, 6); } finally { breaking = false; }
       return;
     } breaking = true; lab.broken = false; lab.drain = 0;
-    try { await fx.shake(500, 4); lab.releaseT = typeof performance !== 'undefined' ? performance.now() : Date.now(); lab.broken = true; await fx.flashOut('190,250,255', 120, 500); const sh = fx.shake(1200, 6);
+    try { await fx.shake(500, 4); lab.releaseT = typeof performance !== 'undefined' ? performance.now() : Date.now(); lab.broken = true; await fx.flashOut('190,250,255', 120, 500, 'glass_break'); const sh = fx.shake(1200, 6);
       await tween(1800, (e) => { lab.drain = e; }); await sh; } finally { breaking = false; } };
   fx.rowFor = () => {
     if (fx.row != null) return fx.row;
@@ -41,13 +42,18 @@ export function makeSummitFx(scene) {
     if (n === 'fin_past_enclosure' || n === 'fin_past_wlab_10_ondravel') return f.has('fin_guardian_beaten') ? -1 : f.has('fin_released') || lab.broken ? 2 : 0;
     return -1;
   };
-  fx.centre = () => { const o = meta(); return o && { x: o.x * T + T / 2, y: (o.y + 1) * T - FH / 2 }; };
+  /** The towering form is drawn on the summit once he is awake; inside the reveal only from the flash on (fx.grown), so he never pops in uncovered. */
+  const towers = () => fx.rowFor() >= 1 && scene.map?.name === 'fin_lab1_now' && (!fx.active || fx.grown);
+  fx.preload = () => { anim('ondravel_summit_tower'); };
+  /** Where the camera looks: his middle, or his face when the towering form is taller than the screen (never above the map's edge). */
+  fx.centre = () => { const o = meta(); if (!o) return o; const feet = (o.y + 1) * T, H = towers() ? 9 * T : FH, view = (scene.canvas?.height || 0) / (scene.zoom || 1);
+    return { x: o.x * T + T / 2, y: view && H > view ? Math.round(Math.max(0, feet - H) + view / 2) : feet - H / 2 }; };
   fx.draw = (ctx, v) => {
     const o = meta(), z = v.zoom, W = ctx.canvas.width, H = ctx.canvas.height;
     if (o && img && !o.tank) {
       if (src !== o.sheet) { src = o.sheet; img.src = o.sheet; }
       const row = fx.rowFor();
-      const tower = row >= 1 && scene.map?.name === 'fin_lab1_now' ? anim('ondravel_summit_tower') : null;
+      const tower = towers() ? anim('ondravel_summit_tower') : null;
       if (tower) drawFrame(ctx, tower, frameAt(tower, v.ms || 0), (o.x * T + T / 2 - v.cam.x) * z, ((o.y + 1) * T - v.cam.y) * z, z); // Animator's towering Ondravel (9x9 tiles)
       else if (row >= 0 && img.complete && img.naturalWidth) {
         const col = Math.floor((v.ms || 0) / 160) % 6, sx = (o.x * T + T / 2 - FW / 2 - v.cam.x) * z, sy = ((o.y + 1) * T - FH - v.cam.y) * z;
@@ -88,8 +94,12 @@ export function makeSummitFx(scene) {
   fx.pan = async (to, ms = 1400) => { const p = scene.player?.pixel?.(); const from = scene.camFocus || (p ? { x: p.px + T / 2, y: p.py + T / 2 } : to);
     await tween(ms, (e) => { scene.camFocus = { x: Math.round(from.x + (to.x - from.x) * e), y: Math.round(from.y + (to.y - from.y) * e) }; }); };
   fx.release = async (ms = 900) => { const p = scene.player?.pixel?.(); if (p && scene.camFocus) await fx.pan({ x: p.px + T / 2, y: p.py + T / 2 }, ms); scene.camFocus = null; };
-  fx.shake = async (ms = 900, amp = 7) => { const base = scene.camFocus || fx.centre(); if (!base || scene.reducedMotion) return;
+  fx.sfx = (id, o) => scene.fx2?.sfx(id, o);
+  fx.shake = async (ms = 900, amp = 7) => { const base = scene.camFocus || fx.centre(); if (!base) return;
+    fx.sfx('quake', { gain: Math.min(1, 0.45 + amp * 0.08), rate: ms < 700 ? 1.15 : 1 }); if (!fxPrefs(scene).shake) return; // the ground is still heard when Screen shake is off
     await tween(ms, (e) => { const a = amp * (1 - e); scene.camFocus = { x: Math.round(base.x + (Math.random() * 2 - 1) * a), y: Math.round(base.y + (Math.random() * 2 - 1) * a) }; }); scene.camFocus = base; };
-  fx.flashOut = async (col = '255,255,255', up = 160, down = 900) => { fx.flashCol = col; await tween(up, (e) => { fx.flash = e; }); await tween(down, (e) => { fx.flash = 1 - e; }); };
+  /** Screen fills with a colour and clears. cue: its sound. atPeak: change the scene while it is covered. A fast one (under 0.6 s up) becomes a soft, slow tint when flashing is reduced. */
+  fx.flashOut = async (col = '255,255,255', up = 160, down = 900, cue = null, atPeak = null) => { if (cue) fx.sfx(cue); const soft = up < 600 && !fxPrefs(scene).flash, top = soft ? 0.3 : 1; if (soft) { up = 450; down = Math.max(down, 600); }
+    fx.flashCol = col; await tween(up, (e) => { fx.flash = e * top; }); atPeak?.(); await tween(down, (e) => { fx.flash = (1 - e) * top; }); };
   return fx;
 }
