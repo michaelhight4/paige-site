@@ -54,6 +54,8 @@ export async function launch({ args = [] } = {}) {
       return { errors, size, evaluate, send: s, goto: (u) => s('Page.navigate', { url: u }), init: (src) => s('Page.addScriptToEvaluateOnNewDocument', { source: src }),
         down: (k) => key('keyDown', k), up: (k) => key('keyUp', k), press: async (k, ms = 50) => { await key('keyDown', k); await sleep(ms); await key('keyUp', k); },
         until: async (fn, ms = 20000, ...a) => { const t = Date.now(); for (;;) { if (await evaluate(fn, ...a).catch(() => false)) return true; if (Date.now() - t > ms) return false; await sleep(100); } },
+        /** Record every frame Chrome paints while fn runs -> [{ t (epoch ms), data (jpeg base64) }] */
+        film: async (fn) => { const out = [], sub = (m) => { if (m.sessionId !== sessionId || m.method !== 'Page.screencastFrame') return; out.push({ t: m.params.metadata.timestamp * 1000, data: m.params.data }); s('Page.screencastFrameAck', { sessionId: m.params.sessionId }).catch(() => {}); }; subs.add(sub); await s('Page.startScreencast', { format: 'jpeg', quality: 85, everyNthFrame: 1 }); try { await fn(); } finally { await s('Page.stopScreencast'); subs.delete(sub); } return out; },
         shot: async (f) => { const r = await s('Page.captureScreenshot', { format: 'png' }); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, Buffer.from(r.data, 'base64')); return f; } };
     },
     async close() { try { await send('Browser.close'); } catch { /* gone */ } ws.close(); proc.kill(); await sleep(400); try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); } catch { /* locked profile: temp dir */ } },
