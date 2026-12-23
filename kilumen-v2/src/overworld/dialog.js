@@ -42,6 +42,9 @@ export class Dialog {
     onTap(this.list, 'li[data-i]', (e, li) => { // click (release) = pick, never pointerdown (touch standard)
       if (!this.cur) return; e.stopPropagation(); this._tap = { pick: +li.dataset.i };
     });
+    onTap(this.box, null, (e, _r, d) => { // V2: a click anywhere on the box does what F does (rows and Back handle themselves)
+      if (!this.cur || !this.list.hidden || d?.target?.closest?.('.dlg-back')) return; e.stopPropagation(); this._tap = { a: true };
+    });
     this.list.addEventListener?.('mousemove', (e) => {
       const li = e.target.closest?.('li[data-i]'); if (li) this._hover(+li.dataset.i);
     });
@@ -136,9 +139,20 @@ export class Dialog {
     t.style.bottom = `${Math.max(0, Math.round(Math.min(H - top + gap, H - (T.topMarginPx ?? 4) - th)))}px`;
   }
 
+  /** First press while a page is still typing: show the rest of it. Returns true when it did (the press is used up). */
+  _finishTyping() {
+    const n = this.text.querySelectorAll?.('.rv').length || 0;
+    if (!n || this.box.classList.contains('rv-done')) return false;
+    const ms = parseFloat(globalThis.getComputedStyle?.(this.text).getPropertyValue('--reveal-ms')) || 14;
+    if (performance.now() - this._pageAt >= n * ms) return false; // already all on screen
+    this.box.classList.add('rv-done');
+    return true;
+  }
+
   _render() {
     const c = this.cur;
     if (!c) return;
+    this._pageAt = globalThis.performance?.now?.() || 0; this.box.classList.remove('rv-done');
     this.list.replaceChildren(); this.list.hidden = true;
     if (c.type === 'say' || c.type === 'ask') {
       this.text.textContent = c.pages[c.i] ?? '';
@@ -211,6 +225,7 @@ export class Dialog {
       const n = c.type === 'ask' ? c.choices.length : c.items?.length ?? 0;
       if (tap.pick >= 0 && tap.pick < n) { c.sel = tap.pick; a = true; }
     } else if (tap?.pick != null) a = true;
+    if ((a || bEdge) && this.list.hidden && this._finishTyping()) return;
     const finish = (v) => { const r = c.resolve; this._close(); r(v); };
     if (c.type === 'say') {
       if (a || bEdge) { if (++c.i >= c.pages.length) finish(); else this._render(); }

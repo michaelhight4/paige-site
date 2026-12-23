@@ -127,13 +127,14 @@ export class Input {
         dir = Math.abs(ax) > Math.abs(ay) ? (ax > 0 ? 'right' : 'left') : (ay > 0 ? 'down' : 'up');
       if (dir !== (this.sources.get(id) ?? null)) { if (dir) this._press(id, dir); else this._release(id); }
       const prev = this.padPrev.get(p.index) || {};
-      const a = !!p.buttons[0]?.pressed, sel = !!p.buttons[8]?.pressed, dbg = !!p.buttons[10]?.pressed;
+      const a = !!p.buttons[0]?.pressed, sel = !!p.buttons[8]?.pressed, dbg = !!p.buttons[10]?.pressed, b = !!p.buttons[1]?.pressed;
       if (a && !prev.a) this.aQueued = true;
       if (sel && !prev.sel) this.selQueued = true;
+      if (b && !prev.b) this.bQueued = true; // B = back in dialogue lists, same as the keyboard
       if (dbg && !prev.dbg) this.debugQueued = true;
       this.padB = this.padB || !!p.buttons[1]?.pressed;
       if (dir || a || sel || dbg || p.buttons[1]?.pressed) this.lastDevice = 'controller';
-      this.padPrev.set(p.index, { a, sel, dbg });
+      this.padPrev.set(p.index, { a, b, sel, dbg });
     }
     for (const k of [...this.sources.keys()]) if (k.startsWith('g') && !live.has(k)) this._padGone(Number(k.slice(1))); // pad missing from getGamepads()
   }

@@ -2,7 +2,7 @@
 // Feel targets (mechanics only): tap = turn in place, hold = walk, walking into a wall = bump in place,
 // south into a ledge = hop over it, direction changes while walking happen without the turn pause.
 import {
-  TILE, DELTA, MoveMode, BASE_TICKS_PER_TILE, TURN_TICKS, REPEAT_TICKS, BUMP_TICKS, HOP_TICKS, HOP_HEIGHT, RAMP_HEIGHT, ANIM,
+  TILE, DELTA, MoveMode, BASE_TICKS_PER_TILE, TURN_TICKS, REPEAT_TICKS, CARRY_TICKS, BUMP_TICKS, HOP_TICKS, HOP_HEIGHT, RAMP_HEIGHT, ANIM,
 } from './constants.js?v=v0.2.115-alpha';
 
 /**
@@ -33,12 +33,14 @@ export class GridMover {
     /** When true the mover finishes any step in progress but takes no new input (fades, dialogue, cutscenes). */
     this.locked = false;
     this.parity = 0;
+    this.still = CARRY_TICKS + 1; // ticks since the last step ended
+    this.live = false;            // ticked in the latest sim step (pixel(alpha) draws ahead only then)
   }
 
   place(x, y, facing = this.facing) {
     this.x = x; this.y = y; this.facing = facing;
     this.state = 'idle'; this.t = 0; this.dur = 0; this.tx = x; this.ty = y;
-    this.dist = 0; this.distBase = 0; this.hopKind = null;
+    this.dist = 0; this.distBase = 0; this.hopKind = null; this.still = CARRY_TICKS + 1;
   }
 
   /** Ticks per tile for the current mode and multiplier (may be fractional, e.g. run = 7.5). */
@@ -63,12 +65,14 @@ export class GridMover {
   /** Advance one 60 Hz tick. Returns the list of events that happened (for tests, audio and debug). */
   tick(input, world) {
     const ev = [];
+    this.live = true;
+    if (this.moving) this.still = 0; else this.still++;
     const raw = this.locked ? null : input?.dir || null;
-    if (!raw) { this.holdDir = null; this.holdT = 0; this.holdSteps = 0; }
-    else if (raw !== this.holdDir) { this.holdDir = raw; this.holdT = 0; this.holdSteps = 0; }
+    if (!raw) { this.holdDir = null; this.holdT = 0; this.holdSteps = 0; this.rolling = false; }
+    else if (raw !== this.holdDir) { this.rolling = this.still <= CARRY_TICKS; this.holdDir = raw; this.holdT = 0; this.holdSteps = 0; } // rolling: this hold began on the move
     else this.holdT++;
-    // step repeat gate (REPEAT_TICKS): after this hold's first step, the next one waits until the key has been held ~250 ms
-    const dir = raw && this.holdSteps > 0 && this.holdT < REPEAT_TICKS * this._gateScale() ? null : raw;
+    // step repeat gate (REPEAT_TICKS): after a standing start's first step, the next one waits until the key has been held 150 ms
+    const dir = raw && !this.rolling && this.holdSteps > 0 && this.holdT < REPEAT_TICKS * this._gateScale() ? null : raw;
     switch (this.state) {
       case 'step':
       case 'hop': {
@@ -93,13 +97,14 @@ export class GridMover {
       }
       case 'bump': {
         this.t++;
-        if (this.t < this.dur) return ev;
-        this.state = 'idle'; this.t = 0; this.parity ^= 1;
+        if (!dir) { this.state = 'idle'; this.t = 0; this.parity ^= 1; return ev; } // let go: stand at once
+        if (this.t < this.dur && dir === this.facing) return ev;
+        this.state = 'idle'; this.t = 0; this.parity ^= 1; // bump over, or the player turned away from the wall
         this._decide(dir, true, world, ev);
         return ev;
       }
       default:
-        this._decide(dir, false, world, ev);
+        this._decide(dir, this.still <= CARRY_TICKS, world, ev);
         return ev;
     }
   }
@@ -151,11 +156,13 @@ export class GridMover {
     world.onBump?.(this.x, this.y, dir, this, q);
   }
 
-  /** Native-pixel position of the tile the actor occupies visually (integer). lift = hop arc height. */
-  pixel() {
+  /** Native-pixel position of the tile the actor occupies visually (integer). lift = hop arc height.
+   *  alpha 0..1 = how far the screen frame is into the next tick: draws the step that far ahead, so motion is even on 60, 120
+   *  and 144 Hz screens. Steps always finish, so drawing ahead never has to jump back. */
+  pixel(alpha = 0) {
     let px = this.x * TILE, py = this.y * TILE, lift = 0;
     if (this.moving && this.dur > 0) {
-      const f = this.t / this.dur;
+      const f = Math.min(1, (this.t + (this.live ? alpha : 0)) / this.dur);
       const d = { x: this.tx - this.x, y: this.ty - this.y };
       px += Math.round(d.x * TILE * f);
       py += Math.round(d.y * TILE * f);

@@ -323,7 +323,7 @@ export class StoryRon {
     const mv = n.mover;
     let px = pal.x * TILE, py = pal.y * TILE, col = 0;
     if (pal.stepping && mv.moving && pal.fromX != null) {
-      const pp = mv.pixel(), t = Math.min(1, (Math.abs(pp.px - mv.x * TILE) + Math.abs(pp.py - mv.y * TILE)) / TILE);
+      const pp = mv.pixel(this.lerp ?? this.scene?.lerp ?? 0), t = Math.min(1, (Math.abs(pp.px - mv.x * TILE) + Math.abs(pp.py - mv.y * TILE)) / TILE);
       px = pal.fromX * TILE + (pal.x - pal.fromX) * TILE * t; py = pal.fromY * TILE + (pal.y - pal.fromY) * TILE * t;
       col = mv.frame?.().col || 0;
     }

@@ -19,7 +19,10 @@ body.dlg-toast-lift #toast { z-index: 5; padding: var(--toast-dlg-pad, 14px 22px
   font: 600 clamp(17px, 2.6vh, 34px)/1.45 system-ui, sans-serif; box-shadow: 0 5px 0 #000; }
 .dlg-wrap.has-portrait .dlg-box { padding-left: var(--dlg-pad-left, clamp(150px, 24vh, 330px)); }
 .dlg-name { display: inline-block; margin: -40px 0 8px -6px; padding: 2px 14px; background: #f4ecd8; color: #1a1226; border-radius: 6px; font-size: .8em; }
-.dlg-text { white-space: pre-line; max-width: 40ch; }
+.dlg-text { white-space: pre-line; max-width: 64ch; }
+.dlg-wrap.open .dlg-box { pointer-events: auto; cursor: pointer; }
+.dlg-box.rv-done .dlg-text .rv { opacity: 1; animation: none; }
+.dlg-box.rv-done .dlg-hint { animation: dlg-hint-bob 1.6s ease-in-out infinite; }
 /* home start v1: inner-monologue thought (no speaker name): italic, softer ink, dashed edge */
 .dlg-wrap.thought .dlg-text { font-style: italic; font-weight: 500; color: #d8cdf0; }
 .dlg-wrap.thought .dlg-box { border-style: dashed; }

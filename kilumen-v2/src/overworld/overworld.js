@@ -1235,9 +1235,11 @@ export class Overworld {
     const talking = this.dialog?.active || picking;
     if (picking) this.intro.picker.handle({ a: !!snap.a, bEdge, dirEdge });
     else if (talking) this.dialog.handle({ a: !!snap.a, bEdge, dirEdge });
-    else if (snap.a && !this.fade && !this.player.moving && !this.busy && !this._talkQuiet()) this.interact();
+    else if (snap.a && this.player.moving && !this.fade && !this.busy) this._aBuf = this.ms + 260; // pressed mid-step: act as the step lands
+    else if ((snap.a || this._aBuf >= this.ms) && !this.fade && !this.player.moving && !this.busy && !this._talkQuiet()) { this._aBuf = 0; this.interact(); }
+    if (talking || this.busy || this.fade) this._aBuf = 0;
     if (talking || this.busy) { this._talkQuietUntil = this.ms + 250; this._talkQuietReal = realNow() + 250; } // Oct 30 2026: real ms, not scene ms (dev 200x ran 250 game-ms in one frame: Arena clerk talk loop) // live v0.2.93 bug 4: the F press that closes a dialogue must not reopen it next tick
-    let input = talking || this.busy ? { ...snap, dir: null, b: false } : snap;
+    let input = talking || this.busy || this._aBuf >= this.ms ? { ...snap, dir: null, b: talking || this.busy ? false : snap.b } : snap;
     // Oct 30 2026 tester ("40 ms taps often dropped"): a quick tap that lands while you are mid-step / bumping used to be read
     // by that one busy tick and lost (released before the step ended). Keep it ~300 real ms and play it when you are idle.
     input = this._tapReplay(snap, input, talking);
@@ -1245,6 +1247,7 @@ export class Overworld {
     if (!input.dir) this._lastBumpMsg = null;
     this._updateMode(input);
     const p = this.player;
+    p.live = false; for (const n of this.npcs.list) n.mover.live = false; // set again by the movers that really tick
     const ev = p.tick(input, this.worldApi());
     for (const e of ev) if (e.type !== 'stepStart' && e.type !== 'stepEnd') this.log.push({ tick: this.tick, ...e });
     if (this.follower && !p.moving) this.follower.stepping = false;
@@ -1284,11 +1287,12 @@ export class Overworld {
     }
     if (n === 0 && snap.tap && !this.input.held?.length) this.input.tapQueued ||= snap.tap; // playtest fixes 3: a quick key tap on a frame with no tick is kept for the next one
     this._fpsN++; if (now - this._fpsT >= 500) { this.fps = Math.round((this._fpsN * 1000) / (now - this._fpsT)); this._fpsT = now; this._fpsN = 0; }
+    this.lerp = this.acc / TICK_MS; // in-between position for this screen frame (movement.js pixel)
     this.render();
   }
 
   view() {
-    const p = this.player, { px, py, lift } = p.pixel(), z = this.zoom;
+    const p = this.player, { px, py, lift } = p.pixel(this.lerp), z = this.zoom;
     const prevCam = this._cam?.map === this.map ? this._cam : null; // platform camera rules (deadzone needs the last camera on this map)
     const cf = this.camFocus; // heal machine close-up (src/ui/fx_art.js healFx): a set {x, y} native px focus overrides the player for a moment
     const cam = cameraFor(cf ? cf.x : px + TILE / 2, cf ? cf.y : py + TILE / 2, this.map.width, this.map.height, this.canvas.width / z, this.canvas.height / z, this.opts.platform?.profile?.camera, cf ? null : prevCam, { indoor: isIndoor(this.map.name) });
@@ -1357,7 +1361,7 @@ export class Overworld {
 
   _npcActor(n, grade) {
     if (!n.imgs) return null;
-    const mv = n.mover, { px, py, lift } = mv.pixel(), f = mv.frame();
+    const mv = n.mover, { px, py, lift } = mv.pixel(this.lerp), f = mv.frame();
     const wet = !!n.swimImgs && isWaterCode(this.map?.code?.(Math.round(px / TILE), Math.round(py / TILE))), I = wet ? n.swimImgs : n.imgs;
     return { ...this._sheet(I[this.sheetScale], I[1], grade), col: Math.min(f.col, 4), row: SHEET_ROW[mv.facing], px, py, lift: lift + (n.rtbLift || 0), feet: py + TILE, npc: n.id, swimSheet: wet }; // rtbLift: real-time trainer cheer / slump (src/rtb/view.js)
   }
@@ -1368,7 +1372,7 @@ export class Overworld {
     if (!f?.sheet) return null;
     let px = f.x * TILE, py = f.y * TILE;
     if (f.stepping && p.moving && f.fromX != null) {
-      const pp = p.pixel(), t = Math.min(1, (Math.abs(pp.px - p.x * TILE) + Math.abs(pp.py - p.y * TILE)) / TILE);
+      const pp = p.pixel(this.lerp), t = Math.min(1, (Math.abs(pp.px - p.x * TILE) + Math.abs(pp.py - p.y * TILE)) / TILE);
       px = f.fromX * TILE + (f.x - f.fromX) * TILE * t; py = f.fromY * TILE + (f.y - f.fromY) * TILE * t;
     }
     const lead = this.party[0], tints = this.warmth?.creatures?.[f.species], stage = warmthStage(lead?.warmth || 0);
@@ -1383,7 +1387,7 @@ export class Overworld {
 
   /** Creature motion: breathe while standing, bob + squash while walking (art px; the renderer scales from the feet). */
   _cidle(f, p) {
-    const walking = f.stepping && p.moving, pp = walking ? p.pixel() : null;
+    const walking = f.stepping && p.moving, pp = walking ? p.pixel(this.lerp) : null;
     const t = walking ? Math.min(1, (Math.abs(pp.px - p.x * TILE) + Math.abs(pp.py - p.y * TILE)) / TILE) : 0;
     return { sq: creatureMotion(this.ms, walking, 1 - t) };
   }

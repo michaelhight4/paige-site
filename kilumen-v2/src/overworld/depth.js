@@ -9,7 +9,7 @@
 //    The casters' own opaque pixels are cut out of it, so the shadow only shows on the floor around the object.
 //  - Lights are untouched: no EMISSIVE / LUT work here; indoor/outdoor comes from clock.js INDOOR_OR_CAVE (isIndoor).
 // Pure helpers (exported) run in Node for tests; DepthPass needs a canvas (browser).
-import { TILE } from './constants.js?v=v0.2.115-alpha';
+import { TILE, FOOT_INSET } from './constants.js?v=v0.2.115-alpha';
 import { isIndoor } from './clock.js?v=v0.2.115-alpha';
 
 export const DEPTH_SETTINGS_KEY = 'kilumen_alpha_depth.v1';
@@ -417,7 +417,7 @@ export class DepthPass {
         const creature = (a.h || 96) <= 64;
         const w = even(creature ? A.creature_w : A.w), h = even(creature ? A.creature_h : A.h);
         const img = this._actorSprite(w, h, prof.dither ? rimC : 0, rgb, A.alpha);
-        const X = Math.round(a.px + TILE / 2 - w / 2 + A.offset[0]), Y = Math.round(a.py + TILE - A.feet - h / 2 + A.offset[1]);
+        const X = Math.round(a.px + TILE / 2 - w / 2 + A.offset[0]), Y = Math.round(a.py + TILE - FOOT_INSET - A.feet - h / 2 + A.offset[1]);
         ctx.drawImage(img, 0, 0, w, h, (X - v.cam.x) * z, (Y - v.cam.y) * z, w * z, h * z);
       }
     }
