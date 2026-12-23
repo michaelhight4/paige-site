@@ -789,8 +789,8 @@ export function mileageYearCsv(trips, homeAddress) {
 }
 
 export const DEFAULT_ADMIN_ACCOUNTS = [
-  { id: 'gary', display_name: 'Gary', role: 'owner', email: 'Waterworksgulfcoast@gmail.com', phone: '228-383-7645', color: '#fde047', active: true },
-  { id: 'kevin', display_name: 'Kevin', role: 'tech', email: '', phone: '', color: '#38bdf8', active: true },
+  { id: 'gary', display_name: 'Gary', role: 'owner', email: 'Waterworksgulfcoast@gmail.com', phone: '228-383-7645', color: '#fde047', active: true, is_1099_contractor: false, payout_split_pct: 100, w9_on_file: false },
+  { id: 'kevin', display_name: 'Kevin', role: 'tech', email: '', phone: '', color: '#38bdf8', active: true, is_1099_contractor: true, payout_split_pct: 70, w9_on_file: false }, // [BOT-DECIDED] Kevin 70% default split
 ];
 
 export function isCustomerReturning(job, allJobs) {
@@ -1041,4 +1041,137 @@ export function techJobBreakdown({ job, tech, jobPoint, lines, revenue, settings
     margin_pct: margin,
     tone: profit < 0 || margin < 25 ? 'bad' : (margin < 40 ? 'warn' : 'good'),
   };
+}
+
+// ==================== 1099 CONTRACTOR PAYOUT TRACKER ====================
+// [BOT-DECIDED] Question: which date puts a paid job into a tax year? Options: completed_at, scheduled/visit date, created_at.
+// Choice: completed_at (when the job was finished/paid), falling back to scheduled_date, preferred_date, then created_at; year is in Central Time.
+// [BOT-DECIDED] Question: what counts as a "paid job" for 1099 purposes? Options: only status 'paid', or any job with money collected.
+// Choice: any job assigned to the contractor with money collected (amount_paid_cents > 0, net of refunds), excluding cancelled / declined jobs.
+// [BOT-DECIDED] Question: is the split applied to gross collected or net of Stripe fees? Options: gross, net.
+// Choice: gross amount collected on the job x payout split %, unless the job has a contractor_payout_cents override.
+// [BOT-DECIDED] IRS 1099-NEC thresholds: $600 for 2025 and earlier, $2,000 for 2026, $2,100 for 2027 (indexed; later years show $2,100 until the IRS updates it).
+
+export const DEFAULT_CONTRACTOR_SPLIT_PCT = 70; // [BOT-DECIDED] Kevin's editable default split
+
+export function nec1099Threshold(year) {
+  const y = Number(year);
+  if (y >= 2027) return 2100;
+  if (y === 2026) return 2000;
+  return 600;
+}
+
+const truthyFlag = (v) => v === true || v === 'true' || v === 't' || v === 1 || v === '1';
+
+export function is1099Contractor(acct) {
+  if (!acct) return false;
+  if (acct.is_1099_contractor == null) return acct.id === 'kevin'; // demo/local rows saved before this feature
+  return truthyFlag(acct.is_1099_contractor);
+}
+
+export function contractorSplitPct(acct) {
+  const v = acct?.payout_split_pct;
+  if (v == null || v === '' || !Number.isFinite(Number(v))) {
+    return acct?.id === 'kevin' || is1099Contractor(acct) ? DEFAULT_CONTRACTOR_SPLIT_PCT : 100;
+  }
+  return Math.min(100, Math.max(0, Math.round(Number(v) * 100) / 100));
+}
+
+export function w9OnFile(acct) {
+  return truthyFlag(acct?.w9_on_file);
+}
+
+export function jobPayoutOverrideCents(job) {
+  const v = job?.contractor_payout_cents;
+  if (v == null || v === '') return null;
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+export function contractorJobPayoutCents(job, acct) {
+  const override = jobPayoutOverrideCents(job);
+  if (override != null) return override;
+  return Math.round(jobPaidCents(job) * contractorSplitPct(acct) / 100);
+}
+
+export function jobTaxYear(job) {
+  return chicagoYear(job?.completed_at || job?.scheduled_date || job?.preferred_date || job?.created_at);
+}
+
+export function jobTaxDate(job) {
+  return job?.completed_at || job?.scheduled_date || job?.preferred_date || job?.created_at || '';
+}
+
+export function jobCountsFor1099(job) {
+  if (!job) return false;
+  if (['cancelled', 'services_declined'].includes(job.status)) return false;
+  return jobPaidCents(job) > 0;
+}
+
+export function contractor1099Summary(acct, jobs, year) {
+  const y = Number(year);
+  const threshold = nec1099Threshold(y);
+  const rows = (jobs || [])
+    .filter((j) => j && j.assigned_admin_id === acct?.id && jobCountsFor1099(j) && jobTaxYear(j) === y)
+    .map((j) => ({
+      job: j,
+      date: jobTaxDate(j),
+      collected_cents: jobPaidCents(j),
+      payout_cents: contractorJobPayoutCents(j, acct),
+      override: jobPayoutOverrideCents(j) != null,
+    }))
+    .sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  const gross = rows.reduce((s, r) => s + r.collected_cents, 0);
+  const payout = rows.reduce((s, r) => s + r.payout_cents, 0);
+  return {
+    id: acct?.id,
+    display_name: acct?.display_name || acct?.id || '',
+    split_pct: contractorSplitPct(acct),
+    w9_on_file: w9OnFile(acct),
+    w9_label: w9OnFile(acct) ? 'W-9 on file' : 'W-9 needed',
+    paid_jobs_count: rows.length,
+    gross_collected_cents: gross,
+    ytd_payout_cents: payout,
+    threshold_dollars: threshold,
+    required: payout >= threshold * 100,
+    status_label: payout >= threshold * 100 ? '1099-NEC Required' : `Under $${threshold.toLocaleString('en-US')}`,
+    remaining_cents: Math.max(0, threshold * 100 - payout),
+    jobs: rows,
+  };
+}
+
+export function contractor1099Csv(acct, jobs, year) {
+  const s = contractor1099Summary(acct, jobs, year);
+  const d = (c) => (c / 100).toFixed(2);
+  const rows = [
+    ['Water Works Wash and Cleaning Service - 1099 Contractor Payout Report'],
+    ['Tax Year', String(year)],
+    ['Contractor', s.display_name],
+    ['W-9 Status', s.w9_label],
+    ['Default Payout Split %', String(s.split_pct)],
+    ['Paid Jobs', String(s.paid_jobs_count)],
+    ['Gross Collected', d(s.gross_collected_cents)],
+    ['YTD 1099 Payout', d(s.ytd_payout_cents)],
+    ['1099-NEC Threshold', s.threshold_dollars.toFixed(2)],
+    ['1099-NEC Status', s.status_label],
+    [],
+    ['Job Date', 'Customer', 'Service Address', 'Job Status', 'Payment Method', 'Gross Collected', 'Split %', 'Payout Override', 'Contractor Payout'],
+  ];
+  for (const r of s.jobs) {
+    const j = r.job;
+    rows.push([
+      String(r.date).slice(0, 10),
+      j.req_name || '',
+      j.req_address || '',
+      j.status || '',
+      j.payment_method || (j.pay_in_cash ? 'cash' : ''),
+      d(r.collected_cents),
+      String(s.split_pct),
+      r.override ? 'Yes' : '',
+      d(r.payout_cents),
+    ]);
+  }
+  rows.push([]);
+  rows.push(['Totals', '', '', '', '', d(s.gross_collected_cents), '', '', d(s.ytd_payout_cents)]);
+  return rows.map((r) => r.map(csvEscape).join(',')).join('\n');
 }

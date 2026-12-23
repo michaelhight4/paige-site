@@ -6,8 +6,10 @@ import {
   expensesYearCsv, mileageYearCsv, MONTH_LABELS, chicagoYear, IRS_MILEAGE_RATE,
   DEFAULT_ADMIN_ACCOUNTS, isCustomerReturning, overviewRollup,
   routeTechFor, techJobBreakdown, normalizeStops,
-} from '../quote-math.js?v=16';
-import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=16';
+  nec1099Threshold, is1099Contractor, contractorSplitPct, w9OnFile, contractorJobPayoutCents, jobPayoutOverrideCents,
+  contractor1099Summary, contractor1099Csv,
+} from '../quote-math.js?v=17';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=17';
 import { buildManifest, regionOf } from '../route-math.js';
 import {
   lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
@@ -296,6 +298,129 @@ export async function mountAdmin(root, opts) {
   }
 
   // ==================== 1. GENERAL OVERVIEW TAB ====================
+  // ==================== YTD 1099 CONTRACTOR PAYOUTS (Overview) ====================
+  let tax1099Year = Number(todayCT().slice(0, 4));
+
+  function contractors1099() {
+    return accounts().filter((a) => is1099Contractor(a));
+  }
+
+  function tax1099YearChoices() {
+    const years = new Set([Number(todayCT().slice(0, 4)), tax1099Year]);
+    for (const j of api.jobs()) {
+      const y = chicagoYear(j.completed_at || j.scheduled_date || j.preferred_date || j.created_at);
+      if (y) years.add(y);
+    }
+    return [...years].sort((a, b) => b - a);
+  }
+
+  function contractor1099CardHtml() {
+    const list = contractors1099();
+    const threshold = nec1099Threshold(tax1099Year);
+    const thresholdLabel = '$' + threshold.toLocaleString('en-US');
+    const rows = list.map((a) => {
+      const s = contractor1099Summary(a, api.jobs(), tax1099Year);
+      const pct = Math.min(100, Math.round((s.ytd_payout_cents / (threshold * 100)) * 100));
+      return `<article class="c1099-row" data-c1099-row="${esc(a.id)}">
+        <div class="person-head">
+          <div class="person-id">
+            <span class="avatar-dot" style="background:${esc(a.color || '#38bdf8')}">${esc((a.display_name || '?').charAt(0).toUpperCase())}</span>
+            <div>
+              <h3>${esc(a.display_name)}</h3>
+              <span class="person-role">1099 Contractor · ${esc(String(s.split_pct))}% split${a.id === 'kevin' && Number(s.split_pct) === 70 ? ' <span class="bot-decided">[BOT-DECIDED] 70% default</span>' : ''}</span>
+            </div>
+          </div>
+          <span class="badge ${s.w9_on_file ? 'c1099-ok' : 'c1099-warn'}" data-c1099-w9>${esc(s.w9_label)}</span>
+        </div>
+        <div class="c1099-stats">
+          <div><b data-c1099-jobs>${s.paid_jobs_count}</b><span>Paid Jobs</span></div>
+          <div><b data-c1099-gross>${moneyFmt(s.gross_collected_cents / 100)}</b><span>Gross Collected</span></div>
+          <div><b>${esc(String(s.split_pct))}%</b><span>Payout Split</span></div>
+          <div class="is-payout"><b data-c1099-payout>${moneyFmt(s.ytd_payout_cents / 100)}</b><span>YTD 1099 Payout</span></div>
+        </div>
+        <div class="c1099-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="${esc(a.display_name)} progress toward the ${esc(thresholdLabel)} 1099-NEC threshold">
+          <span style="width:${pct}%" class="${s.required ? 'is-required' : ''}"></span>
+        </div>
+        <div class="c1099-foot">
+          <span class="badge ${s.required ? 'c1099-required' : 'c1099-under'}" data-c1099-status>${esc(s.status_label)}</span>
+          <span class="hint">${s.required ? `At or above the ${esc(thresholdLabel)} ${esc(String(tax1099Year))} threshold.` : `${moneyFmt(s.remaining_cents / 100)} more until the ${esc(thresholdLabel)} threshold.`}</span>
+          <button class="btn sm" type="button" data-c1099-csv="${esc(a.id)}">Export 1099 CSV</button>
+        </div>
+      </article>`;
+    }).join('');
+    return `<section class="box c1099-card" id="c1099-card" aria-labelledby="c1099-h">
+      <div class="sec-head">
+        <div>
+          <h2 id="c1099-h">Year-to-Date 1099 Contractor Payouts</h2>
+          <p class="sec-sub">Tracks what each 1099 contractor was paid on jobs assigned to them. Payout = amount collected × their split %, unless a job has a custom payout override in Jobs &amp; Ledger.</p>
+        </div>
+        <div class="f c1099-year"><label for="c1099-year">Tax Year</label>
+          <select id="c1099-year">${tax1099YearChoices().map((y) => `<option value="${y}" ${y === tax1099Year ? 'selected' : ''}>${y}</option>`).join('')}</select>
+        </div>
+      </div>
+      <p class="hint" data-c1099-threshold>IRS Form 1099-NEC filing threshold for ${esc(String(tax1099Year))}: <b>${esc(thresholdLabel)}</b>${tax1099Year >= 2027 ? ' (2027 and later; indexed for inflation)' : tax1099Year === 2026 ? ' (raised from $600 starting with 2026 payments)' : ''}. Forms are due to contractors and the IRS by January 31 of the following year (moved to the next business day when that falls on a weekend).</p>
+      ${list.length ? `<div class="c1099-list">${rows}</div>` : `<div class="empty-state"><h3>No 1099 contractors yet</h3><p>Open the Team tab, edit a team member, and turn on <b>1099 Contractor</b>.</p><button class="btn sm" type="button" id="c1099-go-team">Open Team</button></div>`}
+    </section>`;
+  }
+
+  function bind1099Card() {
+    panel.querySelector('#c1099-year')?.addEventListener('change', (ev) => {
+      tax1099Year = Number(ev.target.value) || tax1099Year;
+      overview();
+    });
+    panel.querySelector('#c1099-go-team')?.addEventListener('click', () => show('team'));
+    panel.querySelectorAll('[data-c1099-csv]').forEach((b) => {
+      b.onclick = () => {
+        const a = accountById(b.dataset.c1099Csv);
+        if (!a) return;
+        const slug = String(a.display_name || a.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'contractor';
+        downloadCsv(`water-works-1099-${slug}-${tax1099Year}.csv`, contractor1099Csv(a, api.jobs(), tax1099Year));
+        toast(`Exported ${tax1099Year} 1099 CSV for ${a.display_name}.`);
+      };
+    });
+  }
+
+  // ==================== 1099 PAYOUT ON JOBS & LEDGER ====================
+  function contractorPayoutHtml(j) {
+    const acct = j.assigned_admin_id ? accountById(j.assigned_admin_id) : null;
+    if (!acct || !is1099Contractor(acct)) return '';
+    const override = jobPayoutOverrideCents(j);
+    const payout = contractorJobPayoutCents(j, acct);
+    const split = contractorSplitPct(acct);
+    const collected = jobPaidCents(j);
+    return `<div class="c1099-job" data-c1099-job="${esc(j.id)}">
+      <div class="rowline"><span>1099 payout to ${esc(acct.display_name)}</span><b data-c1099-job-payout>${moneyFmt(payout / 100)}</b></div>
+      <p class="hint">${override != null
+        ? `Custom payout override for this job (split would be ${esc(String(split))}% of ${moneyFmt(collected / 100)} collected).`
+        : `${esc(String(split))}% of ${moneyFmt(collected / 100)} collected${collected ? '' : ' (nothing collected yet)'}.`}</p>
+      <div class="c1099-override">
+        <div class="f"><label for="c1099-ov-${esc(j.id)}">Custom payout for this job ($, optional)</label>
+          <input id="c1099-ov-${esc(j.id)}" data-c1099-ov="${esc(j.id)}" type="number" inputmode="decimal" min="0" step="0.01" value="${override != null ? esc((override / 100).toFixed(2)) : ''}" placeholder="${esc((Math.round(collected * split / 100) / 100).toFixed(2))}"></div>
+        <button class="btn ghost sm" type="button" data-c1099-ov-save="${esc(j.id)}">Save Payout</button>
+      </div>
+    </div>`;
+  }
+
+  function bindContractorPayouts() {
+    panel.querySelectorAll('[data-c1099-ov-save]').forEach((b) => {
+      b.onclick = async () => {
+        const id = b.dataset.c1099OvSave;
+        const j = api.job(id);
+        if (!j) return;
+        const raw = panel.querySelector(`[data-c1099-ov="${id}"]`).value.trim();
+        if (raw !== '' && (!(Number(raw) >= 0))) { toast('Custom payout must be $0 or more, or blank to use the split %.', true); return; }
+        j.contractor_payout_cents = raw === '' ? null : Math.round(Number(raw) * 100);
+        try {
+          await api.saveJob(j);
+          toast(raw === '' ? `Payout for ${j.req_name} reset to the split %.` : `Saved custom payout of ${moneyFmt(Number(raw))} for ${j.req_name}.`);
+        } catch (e) {
+          toast(e.message || 'Could not save custom payout.', true);
+        }
+        jobs();
+      };
+    });
+  }
+
   function overview() {
     const data = db();
     const rollup = overviewRollup({
@@ -403,8 +528,11 @@ export async function mountAdmin(root, opts) {
           </button>`;
         }).join('')}
       </div>
+
+      ${contractor1099CardHtml()}
     `;
 
+    bind1099Card();
     panel.querySelector('#ov-my-queue').onclick = () => { queueFilter = 'mine'; show('jobs'); };
     panel.querySelector('#ov-manage-team').onclick = () => show('team');
     panel.querySelector('#ov-jump-today').onclick = () => { jobsStatusFilter = 'today'; show('jobs'); };
@@ -1263,6 +1391,7 @@ export async function mountAdmin(root, opts) {
     bindAssignments();
     bindLookups();
     bindOnsiteReviews();
+    bindContractorPayouts();
   }
 
   async function saveInspection(id) {
@@ -1292,6 +1421,7 @@ export async function mountAdmin(root, opts) {
       ${customerBadgesHtml(j)}
       ${jobInfoHtml(j)}
       ${techBreakdownHtml(j)}
+      ${contractorPayoutHtml(j)}
       <p class="hint">${j.tos_signature_name ? `Waiver signed by ${esc(j.tos_signature_name)} · ${esc(ct(j.tos_accepted_at))} · ${esc(j.tos_version || '')}` : 'Waiver not signed yet'}${base ? ` · Frozen baseline: ${moneyFmt(base.total)}` : ''}</p>
       ${jobIntelBlock(j)}
       ${onsiteReviewHtml(j)}
@@ -1534,6 +1664,7 @@ export async function mountAdmin(root, opts) {
             <p class="meta">${esc(a.email || 'No email set')} · ${esc(a.phone || 'No phone set')}</p>
             ${(() => { const st = normalizeStops(a.pre_service_stops); return `<p class="meta team-route-meta">Home: ${a.home_address ? esc(a.home_address) + (a.home_lat == null ? ' (not mapped yet)' : '') : '<span class="muted">Not set (uses company Home Base)</span>'}<br>
               MPG: ${a.truck_mpg ? esc(String(a.truck_mpg)) + ' (personal)' : esc(String(db().settings.truck_mpg || 8)) + ' (default)'} · Pre-service stops: ${st.length ? esc(st.map((x, i) => `${i + 1}. ${x.label || x.address}${x.return_stop ? ' (also on return)' : ''}`).join(' · ')) : 'None'}</p>`; })()}
+            ${is1099Contractor(a) ? `<p class="meta team-1099-meta"><span class="badge c1099-tag">1099 Contractor</span> <span class="badge ${w9OnFile(a) ? 'c1099-ok' : 'c1099-warn'}">${w9OnFile(a) ? 'W-9 on file' : 'W-9 needed'}</span> · Payout split: <b>${esc(String(contractorSplitPct(a)))}%</b>${a.id === 'kevin' && contractorSplitPct(a) === 70 ? ' <span class="bot-decided">[BOT-DECIDED] 70% default, editable</span>' : ''}</p>` : ''}
             <div class="actions">
               ${a.active !== false && !isMe ? `<button class="btn sm" type="button" data-use-acct="${esc(a.id)}">Use Account</button>` : ''}
               <button class="btn ghost sm" type="button" data-edit-acct="${esc(a.id)}">Edit</button>
@@ -1570,6 +1701,14 @@ export async function mountAdmin(root, opts) {
           <p class="hint">Example: "Gary's House (Equipment Pickup)". Check "Also stop here on return?" if equipment has to be dropped back off on the way home.</p>
           <div id="ta-stops" class="team-stops"></div>
           <div class="actions"><button class="btn ghost sm" type="button" id="ta-add-stop">+ Add Stop</button></div>
+        </fieldset>
+        <fieldset class="step-box team-1099-fields"><legend>1099 Contractor &amp; Payouts</legend>
+          <p class="hint">Turn on for independent contractors paid per job (for example Kevin). Their paid jobs roll up in the Year-to-Date 1099 Contractor Payouts card on Overview.</p>
+          <label class="check"><input type="checkbox" id="ta-1099" ${editing && is1099Contractor(editing) ? 'checked' : ''}> <b>1099 Contractor</b></label>
+          <label class="check"><input type="checkbox" id="ta-w9" ${editing && w9OnFile(editing) ? 'checked' : ''}> <b>W-9 on file</b></label>
+          <div class="f"><label for="ta-split">Default Payout Split (%)</label>
+            <input id="ta-split" type="number" inputmode="decimal" min="0" max="100" step="0.5" value="${esc(String(editing ? contractorSplitPct(editing) : 100))}">
+            <span class="hint">Share of the amount collected on each job paid to this contractor. ${editing?.id === 'kevin' ? '<span class="bot-decided">[BOT-DECIDED]</span> Kevin starts at 70%. Change it here anytime.' : 'Owner default is 100%.'}</span></div>
         </fieldset>
         <div class="f"><label>Badge Color</label>
           <input type="hidden" id="ta-color" value="${esc(chosenColor)}">
@@ -1681,6 +1820,9 @@ export async function mountAdmin(root, opts) {
         }
         const mpgRaw = panel.querySelector('#ta-mpg').value.trim();
         const mpg = mpgRaw === '' ? null : Number(mpgRaw);
+        const splitRaw = panel.querySelector('#ta-split').value.trim();
+        const splitPct = splitRaw === '' ? (editing ? contractorSplitPct(editing) : 100) : Number(splitRaw);
+        if (!Number.isFinite(splitPct) || splitPct < 0 || splitPct > 100) { err.textContent = 'Default Payout Split must be between 0 and 100%.'; if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = editing ? 'Save Changes' : 'Add Team Member'; } return; }
         if (mpg != null && (!(mpg > 0) || mpg > 200)) { err.textContent = 'Vehicle MPG must be between 1 and 200, or blank for the default.'; if (submitBtn) { submitBtn.disabled = false; } return; }
         const savedAcct = await api.saveAdminAccount({
           id: panel.querySelector('#ta-id').value || undefined,
@@ -1695,6 +1837,9 @@ export async function mountAdmin(root, opts) {
           home_lng: homePt?.lng ?? null,
           pre_service_stops: stops,
           truck_mpg: mpg,
+          is_1099_contractor: panel.querySelector('#ta-1099').checked,
+          w9_on_file: panel.querySelector('#ta-w9').checked,
+          payout_split_pct: splitPct,
         });
         editingAccountId = null;
         teamStopsDraft = null;

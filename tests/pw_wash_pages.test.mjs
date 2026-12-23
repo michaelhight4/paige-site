@@ -180,7 +180,7 @@ assert.match(portalJs, /property_intel/);
 assert.match(portalJs, /Public record footprint/);
 assert.match(admin, /Quick Phone Quote/);
 assert.match(admin, /Look Up &amp; Quote/);
-assert.match(admin, /wash\.css\?v=1[56]/);
+assert.match(admin, /wash\.css\?v=1[567]/);
 assert.match(admin, /Pressure washing for dummies/);
 assert.match(admin, /data-tab="dummies"/);
 assert.match(admin, /data-tab="expenses"/);

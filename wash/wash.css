@@ -559,3 +559,32 @@ body.admin-wash input[type=checkbox],body.admin-wash input[type=radio]{border-ra
 .team-stop-num{font-weight:700}
 .team-route-meta{line-height:1.45}
 @media (min-width:720px){.team-stop-row{grid-template-columns:auto 1fr 1.4fr auto auto;align-items:end}}
+
+/* ===== YTD 1099 Contractor Payouts ===== */
+.c1099-card{margin-top:18px}
+.c1099-year{min-width:120px}
+.c1099-year select{min-width:110px}
+.c1099-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:10px}
+.c1099-row{padding:14px;border-radius:14px;border:1.5px solid rgba(253,224,71,.38);background:rgba(9,22,52,.9);min-width:0}
+.c1099-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.c1099-stats>div{display:flex;flex-direction:column;gap:2px;padding:8px;border-radius:10px;background:rgba(255,255,255,.05);min-width:0}
+.c1099-stats b{font-size:1.05rem;overflow-wrap:anywhere}
+.c1099-stats span{font-size:.72rem;opacity:.8}
+.c1099-stats .is-payout{background:rgba(74,222,128,.14);border:1px solid rgba(74,222,128,.4)}
+.c1099-progress{height:8px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin:6px 0 10px}
+.c1099-progress>span{display:block;height:100%;background:#38bdf8;border-radius:999px}
+.c1099-progress>span.is-required{background:#fbbf24}
+.c1099-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.c1099-foot .btn{margin-left:auto}
+.badge.c1099-ok{background:#064e3b;color:#a7f3d0;border-color:#34d399}
+.badge.c1099-warn{background:#4a2c05;color:#fde68a;border-color:#f59e0b}
+.badge.c1099-under{background:#0c2a4a;color:#bae6fd;border-color:#38bdf8}
+.badge.c1099-required{background:#4a3205;color:#fde047;border-color:#facc15}
+.badge.c1099-tag{background:#2e1065;color:#ddd6fe;border-color:#a78bfa}
+.bot-decided{display:inline-block;font-size:.7rem;padding:1px 6px;border-radius:6px;border:1px dashed rgba(253,224,71,.7);color:#fde047;white-space:nowrap}
+.team-1099-meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.team-1099-fields .check{display:flex;margin:6px 0}
+.c1099-job{margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid rgba(167,139,250,.45);background:rgba(46,16,101,.25)}
+.c1099-override{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px}
+.c1099-override .f{flex:1 1 180px;min-width:0}
+@media (max-width:520px){.c1099-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.c1099-foot .btn{margin-left:0;width:100%}}

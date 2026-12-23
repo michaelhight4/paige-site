@@ -589,6 +589,7 @@ export function demoApi() {
       return id;
     },
     saveJob(job) {
+      normalizePayoutOverride(job);
       const d = loadDemo();
       const i = d.jobs.findIndex((j) => j.id === job.id);
       job.updated_at = new Date().toISOString();
@@ -689,6 +690,7 @@ export function demoApi() {
         color: String(input.color || '#38bdf8').trim() || '#38bdf8',
         active: input.active !== false,
         ...routeFields(input),
+        ...taxFields(input),
       };
       if (idx >= 0) d.admin_accounts[idx] = { ...d.admin_accounts[idx], ...row };
       else d.admin_accounts.push(row);
@@ -739,6 +741,26 @@ function routeFields(input) {
   if ('pre_service_stops' in input) out.pre_service_stops = Array.isArray(input.pre_service_stops) ? input.pre_service_stops : [];
   if ('truck_mpg' in input) out.truck_mpg = input.truck_mpg == null || input.truck_mpg === '' || !(Number(input.truck_mpg) > 0) ? null : Math.round(Number(input.truck_mpg) * 100) / 100;
   return out;
+}
+
+// 1099 tracker fields: only included when the caller sends them, so other saves never reset them.
+const asBool = (v) => v === true || v === 'true' || v === 't' || v === 1 || v === '1';
+function taxFields(input) {
+  const out = {};
+  if ('is_1099_contractor' in input) out.is_1099_contractor = asBool(input.is_1099_contractor);
+  if ('w9_on_file' in input) out.w9_on_file = asBool(input.w9_on_file);
+  if ('payout_split_pct' in input) {
+    const n = Number(input.payout_split_pct);
+    if (input.payout_split_pct !== '' && input.payout_split_pct != null && Number.isFinite(n) && n >= 0 && n <= 100) out.payout_split_pct = Math.round(n * 100) / 100;
+  }
+  return out;
+}
+
+function normalizePayoutOverride(job) {
+  if (!job || !('contractor_payout_cents' in job)) return job;
+  const v = job.contractor_payout_cents;
+  job.contractor_payout_cents = v == null || v === '' || !Number.isFinite(Number(v)) || Number(v) < 0 ? null : Math.round(Number(v));
+  return job;
 }
 
 export function jobCost(job, client, db) {
@@ -824,6 +846,7 @@ export async function createLiveApi(opts) {
       return rpc('pw_admin_next_service_id');
     },
     async saveJob(job) {
+      normalizePayoutOverride(job);
       if (job?.id && ('assigned_admin_id' in job || 'assigned_admin_name' in job)) {
         const localAssign = readLocal(LOCAL_ASSIGN_KEY, {});
         localAssign[job.id] = { assigned_admin_id: job.assigned_admin_id || null, assigned_admin_name: job.assigned_admin_name || null };
@@ -913,6 +936,7 @@ export async function createLiveApi(opts) {
         color: String(input.color || '#38bdf8').trim() || '#38bdf8',
         active: input.active !== false,
         ...routeFields(input),
+        ...taxFields(input),
       };
       try {
         const saved = await rpc('pw_admin_save_account', { p: payload });
