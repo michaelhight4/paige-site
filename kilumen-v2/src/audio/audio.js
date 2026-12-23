@@ -368,6 +368,7 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
       const tick = () => { try {
         // DRAFT battle loop while any battle screen is up (sd engine or old shell both render .ui-battle); off = old behaviour
         if (DRAFT_AUDIO.music && DRAFT_MUSIC.battle && doc.querySelector?.('.ui-battle, .rtb-hud')) { scape(scene, true); return api.music('battle'); }
+        if (st.v2 && doc.querySelector?.('.cr-wrap')) { scape(scene, true); return api.music('credits'); } // the credits keep their own song, wherever they roll
         const hype = scene.fx2?.games?.level?.(); if (hype != null) { scape(scene, false, hype); return api.music(st.v2 ? 'games' : st.track); } // a {town} Games screen is open
         scape(scene, false);
         if (st.v2 && globalThis.kilumen?.ui?.top?.scr === 'title') return api.music('brookhollow.day'); // V2: the title screen has music (V1 was silent)

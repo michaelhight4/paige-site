@@ -51,6 +51,11 @@ SONGS.games = { bpm: 132, bars: 16, voice: 'pulse', groove: 'march', arp: 0.45, 
   lead: 'D5:1 F#5:1 A5:2 F#5:1 A5:1 D6:2 C#6:2 A5:2 E5:4 D5:1 F#5:1 B5:2 A5:1 F#5:1 D5:2 G5:2 B5:2 A5:1 G5:1 F#5:2 D5:1 F#5:1 A5:2 F#5:1 A5:1 D6:2 E6:2 C#6:2 A5:4 B5:2 A5:1 G5:1 D5:2 G5:2 A5:3 G5:1 E5:4 '
     + 'F#5:3 D5:1 B4:2 D5:2 C#5:3 F#5:1 A5:4 B5:2 A5:1 G5:1 D5:2 G5:2 F#5:3 E5:1 D5:4 E5:1 G5:1 B5:2 G5:1 B5:1 E6:2 C#6:2 A5:2 E5:2 A5:2 B5:2 G5:2 C#6:2 A5:2 D6:6 -:2' };
 
+// the credits: the town's key and tempo, slower notes and a flute, so the ending feels like coming home
+SONGS.credits = { bpm: 100, bars: 16, voice: 'flute', groove: 'soft', arp: 0.5, ch: 'F C Dm Bb F C Bb C Dm Am Bb F Gm C Bb,C F',
+  lead: 'A4:3 C5:1 F5:4 E5:3 D5:1 C5:4 D5:3 F5:1 A5:4 G5:2 F5:2 D5:4 C5:3 F5:1 A5:4 G5:3 A5:1 G5:2 E5:2 F5:2 D5:2 Bb4:2 D5:2 E5:2 G5:2 C5:4 '
+    + 'A5:3 G5:1 F5:2 A5:2 C6:4 A5:2 E5:2 D6:3 C6:1 Bb5:2 F5:2 A5:4 C5:4 Bb5:3 A5:1 G5:2 D5:2 G5:2 E5:2 C5:2 E5:2 F5:2 D5:2 E5:2 G5:2 F5:6 -:2' };
+
 /** Scene track id (audio.js trackFor) -> { loop: approved recording, backing } or { song }. */
 const ZONE_SONG = { frostspire: 'far_frost', mirefen: 'far_marsh', tidewater_coast: 'far_shore', gullhaven: 'far_shore', cindervale: 'far_ember', wellspire: 'far_frost' };
 export function v2SourceFor(id, draftMusic = {}) {
@@ -60,7 +65,7 @@ export function v2SourceFor(id, draftMusic = {}) {
   if (id === 'heal_centre') return { song: 'carer' };
   if (id === 'cave') return { song: 'hollow' };
   if (id === 'hall') return { song: 'trial' };
-  if (id === 'games') return { song: 'games' };
+  if (id === 'games' || id === 'credits') return { song: id };
   if (id === 'interior') return { song: 'parlour' };
   const [zone, tod] = id.split('.');
   if (zone === 'greystone_caverns') return { song: 'hollow' };

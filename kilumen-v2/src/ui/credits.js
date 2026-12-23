@@ -119,7 +119,7 @@ export function runCredits(scene, record, opts = {}) {
   const hint = doc.createElement('div'); hint.className = 'cr-hint'; hint.textContent = hintTxt; wrap.appendChild(hint);
   doc.body.appendChild(wrap);
   const raf = opts.raf || globalThis.requestAnimationFrame?.bind(globalThis) || ((f) => setTimeout(() => f(Date.now()), 16));
-  scene?.audio?.music?.('title');
+  scene?.audio?.music?.(scene.audio.v2 ? 'credits' : 'title'); // audio.js follow() holds it while .cr-wrap is up
   return new Promise((resolve) => {
     let y = 0, last = 0, fast = false, done = false, prevB = false;
     const vh = () => globalThis.innerHeight || 800;
@@ -134,7 +134,8 @@ export function runCredits(scene, record, opts = {}) {
     const t0 = Date.now(); let armed = 0;
     const trySkip = () => {
       if (Date.now() - t0 < 1200) return;
-      if (armed && Date.now() - armed < 2500) return finish(true);
+      if (armed && Date.now() - armed < 2500) { scene?.audio?.sfx?.('back'); return finish(true); }
+      scene?.audio?.sfx?.('cursor');
       armed = Date.now(); hint.textContent = 'Press again to skip'; hint.classList.add('arm');
       setTimeout(() => { if (Date.now() - armed >= 2400) { armed = 0; hint.textContent = hintTxt; hint.classList.remove('arm'); } }, 2500);
     };
@@ -145,7 +146,7 @@ export function runCredits(scene, record, opts = {}) {
     };
     const onKeyUp = (e) => { if (['Space', 'KeyZ', 'ArrowDown'].includes(e.code)) fast = false; };
     addEventListener('keydown', onKey, true); addEventListener('keyup', onKeyUp, true);
-    skip.addEventListener('click', (e) => { e.stopPropagation(); finish(true); }); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
+    skip.addEventListener('click', (e) => { e.stopPropagation(); if (!done) scene?.audio?.sfx?.('back'); finish(true); }); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     wrap.addEventListener('pointerdown', (e) => { if (e.target !== skip) fast = true; }); // touch-ok: hold to fast-forward the credits; no activation
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) wrap.addEventListener(ev, () => { fast = false; }); // touch-ok: release / cancel bookkeeping or game control, never opens a menu item
     raf(() => wrap.classList.add('on'));
