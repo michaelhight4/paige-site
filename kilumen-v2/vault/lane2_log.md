@@ -41,6 +41,30 @@ Music: approved recordings stay the lead; synced pad / percussion stems sit unde
 - Lane 3 (gameplay, also in V1): a trainer only spots you if you stop on a watched square; holding a direction walks straight past (`src/overnight/sight.js` tick returns while moving). Not changed.
 - Lane 1: `src/overworld/clock.js` INDOOR_OR_CAVE misses the same 26 rooms, so they likely get night colouring indoors. `placeOf(map).indoor` can be reused.
 
+## QA + polish pass 2 (Dec 23, 2026, third session)
+
+The lane list was already complete, so this was a QA pass on the items the last entry listed as not checked.
+
+**Fixed**
+- Landing and step dust were flat cream blocks: now small shaded clouds that hollow out and break up (path, sand, snow, hard floors).
+- Hit shapes that bunched up now burst evenly (normal, light, dark, devil, mystic, spirit, rain, legendary, crits). Demon claws are three clean slashes instead of three random ones, one of them beside the creature.
+- Creature flash is limited to 3 a second, as the vault asks; before, nothing stopped a fast multi-hit going over.
+- Two level-ups in a row: the music came back up in the middle of the second jingle.
+- With all 28 voices busy, a new sound fell back to the V1 sound on top of the V2 mix. Now hits, jingles and menu sounds replace a footstep or bird, and footsteps / birds are skipped.
+
+**Added:** `node tools/v2_audio_fx/listen.mjs` prints the address of a soundboard with every cue, song and ambience bed, for a person to listen to. `node tools/v2_audio_fx/deep_check.mjs` (fish catch, gamepad, soak; about a minute). `shots.mjs` takes window sizes.
+
+**Checks:** 922 tests, 897 pass, 25 fail: the same 25 as before. Run once with a temporary loader (not in the repo) that fixes Windows import paths, 12 of those 25 passed; the other 13 are missing python3 / playwright / `ngraph.graph`, Windows paths, or files checked out with Windows line endings (`visitor_pc`), not this lane's code. That loader run was before this session's changes.
+Live: `live_check` 27 of 27; full fish catch into battle; a wild battle won with gamepad A only; 50 s soak at 1920x1080 (11 map changes, 6 battles) at 124-144 fps with no pile-up; no console errors. Loudness spread 1.7 LU. New sizes captured: 1280x720 (144 fps) and 2560x1440 (97 fps world, 144 battle).
+
+**Still not checked:** nobody has listened to it. The gamepad was simulated, not a real one. The soak is 50 seconds of random input, not a 10-minute playtest. The badge jingle is still triggered directly, not by beating a Master.
+
+**For Lane 3:** Start on a gamepad never opens the main menu. `src/ui/ui.js` `_input` reads Start only while a menu is already open, and `_wrapStep` calls it only then. Same code on the Lane 3 branch. Not changed here (Lane 3's file); `deep_check` prints it as KNOWN.
+
+- [BOT-DECIDED] Sounds when all voices are busy - drop the new one / steal the oldest / steal by importance - by importance: a hit matters more than a footstep.
+- [BOT-DECIDED] Flash limit - per creature / whole battle - whole battle, because the 3 Hz rule is about what the eye sees.
+- [BOT-DECIDED] Gamepad Start bug - fix here / hand over - handed to Lane 3 (their file, open changes on their branch).
+
 ## Decisions
 
 - [BOT-DECIDED] How to upgrade the approved music? - rewrite the tunes / re-record / keep the recordings and add synced stems - kept the recordings as lead + stems (identity, keys and tempos cannot drift).
