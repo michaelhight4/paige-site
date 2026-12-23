@@ -17,7 +17,7 @@ const BASE = { tree_base: 'leaf', gh_tree_base: 'leaf', gh_tree_base_inner: 'lea
 const TOPS = /^(tree_top|treed_top|snowpine_top|gh_tree_top)$/, PINE2 = /^x_pine_snow(_small)?_(\d)_(\d)$/;
 export const isTreeTile = (n = '') => n in BASE || TOPS.test(n) || PINE2.test(n) || /^lm_big_tree_/.test(n);
 /** Solid decoration that lies flat or is part of the terrain: no thrown shadow. */
-const FLAT = /(ledge|cliff|track|bridge|boardwalk|rail|reeds_water|_mat|^mat_|barrier|tall_|fern|^gate_|plate_|stairs|crystal_grass|thicket|dock|pool|crop|garden_patch|cave_entrance|net$)/;
+const FLAT = /(ledge|cliff|track|bridge|boardwalk|rail|reeds_water|_mat|^mat_|barrier|tall_|fern|^gate_|plate_|stairs|crystal_grass|thicket|dock|pool|crop|garden_patch|cave_entrance|net$|ar_cloud|lava)/;
 export const SUN = Object.freeze({ dx: 0.5, dy: 0.26, core: 0.2, rim: 0.12, ao: 0.3 }); // shadow offset per px of height, alphas
 
 const LIGHT = { day: '255,238,196', morning: '255,226,190', dawn: '255,214,190', evening: '255,188,130', dusk: '255,188,130', night: '150,186,240' };
@@ -161,6 +161,22 @@ export class Stage {
     lay.width = lay.height = 0; return c;
   }
 
+  /** Light on a building, cut to its own outline: warm top of the roof, cool band under the eave, cooler right side, grounded base. */
+  _facade(v, o) {
+    const ts = v.tileset1x || v.tileset, S = ts.size, w = o.w * TILE, h = o.h * TILE, c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    for (const q of o.cells) { const t = ts.byId.get(q.id), im = t && ts.images.get(t.sheet); if (im) g.drawImage(im, (t.index % ts.columns) * S, Math.floor(t.index / ts.columns) * S, S, S, (q.x - o.x) * TILE, (q.y - o.y) * TILE, TILE, TILE); }
+    const l = document.createElement('canvas'); l.width = w; l.height = h; const k = l.getContext('2d'), cool = (a) => `rgba(18,24,52,${a})`, eave = /^x_city_|office|hq|tower|lighthouse/.test(o.name) ? 0 : (roofRows(o) || 0) * TILE; // flat roofs have no eave
+    const fill = (x0, y0, x1, y1, stops, X, Y, W, H) => { const G = k.createLinearGradient(x0, y0, x1, y1); stops.forEach(([p, s]) => G.addColorStop(p, s)); k.fillStyle = G; k.fillRect(X, Y, W, H); };
+    if (eave) { fill(0, 0, 0, eave, [[0, 'rgba(255,232,180,0.2)'], [0.45, 'rgba(255,232,180,0.05)'], [0.55, cool(0)], [1, cool(0.12)]], 0, 0, w, eave); fill(0, eave, 0, eave + 34, [[0, cool(0.3)], [0.35, cool(0.16)], [1, cool(0)]], 0, eave, w, 34); }
+    fill(0, h - 40, 0, h, [[0, cool(0)], [0.75, cool(0.13)], [1, cool(0.3)]], 0, h - 40, w, 40); fill(w * 0.62, 0, w, 0, [[0, cool(0)], [1, cool(0.13)]], 0, eave, w, h - eave);
+    k.globalCompositeOperation = 'destination-in'; k.drawImage(c, 0, 0); c.width = c.height = 0; return l;
+  }
+  drawFacades(ctx, v) {
+    if (!this.ready || isIndoor(v.map.name)) return;
+    const W = ctx.canvas.width, H = ctx.canvas.height;
+    for (const o of this.scene(v).multi) { if (o.t.category !== 'building' || o.w < 3 || o.h < 3) continue; const x = o.x * TILE - v.cam.x, y = o.y * TILE - v.cam.y; if (x > W || y > H || x + o.w * TILE < 0 || y + o.h * TILE < 0) continue; ctx.drawImage(o._lit ||= this._facade(v, o), x, y); }
+  }
+
   sheet(v) { return v.grade && !v.grade.identity ? gradeImage(this.trees, v.grade, 'map') : this.trees; }
 
   drawTree(ctx, v, b, cam, img) {
@@ -191,7 +207,7 @@ export class Stage {
     for (const b of [...hit].sort((p, q) => p.foot - q.foot)) {
       if (b.tree) { this.drawTree(g, v, b, cam, img); continue; }
       if (b.furn) { this._furn(g, b, cam, this.fsheet(v), v); continue; }
-      r.ctx = g; try { for (const c of b.o.cells) if (Math.abs(c.x * TILE - x0) < TILE + w && c.y * TILE < y0 + h && (c.y + 1) * TILE > y0) r.tile({ ...v, cam, zoom: 1 }, v.map.tile(c.layer, c.x, c.y), c.x, c.y); } finally { r.ctx = keep; }
+      r.ctx = g; try { for (const c of b.o.cells) if (Math.abs(c.x * TILE - x0) < TILE + w && c.y * TILE < y0 + h && (c.y + 1) * TILE > y0) r.tile({ ...v, cam, zoom: 1 }, v.map.tile(c.layer, c.x, c.y), c.x, c.y); if (b.o._lit) g.drawImage(b.o._lit, b.X - x0, b.Y - y0); } finally { r.ctx = keep; }
     }
     const z = v.zoom, X = (x0 - v.cam.x) * z, Y = (y0 - v.cam.y) * z;
     keep.drawImage(t, 0, 0, w, h, X, Y, w * z, h * z);

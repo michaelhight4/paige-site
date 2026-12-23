@@ -5,8 +5,8 @@ Usage: python tools/v2_look/strip_baked_shadows.py [--write]"""
 import glob, os, sys
 import numpy as np
 from PIL import Image
-D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art/world/overworld/tiles_1x')
-for p in sorted(glob.glob(D + '/*.png')):
+D = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'art/world/overworld')
+for p in sorted(glob.glob(D + '/tiles_1x/*.png') + glob.glob(D + '/tiles_extra/1x/*.png')):
     if os.path.basename(p) in ('sports.png',): continue  # court lines
     im = Image.open(p)
     if im.mode != 'RGBA': continue

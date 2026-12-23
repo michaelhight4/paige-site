@@ -92,10 +92,49 @@ def cave():
             if m >> s & 1: edge(s, lit)
         P[f'cave_rim_{m}'] = q
     return P
+def cloud():  # sea of clouds: rows of puffs, cream on top, lilac below; open sides (N1 E2 S4 W8) end in whole puffs
+    P = {}; C = [hx(c) for c in ('a9acd6', 'c3c6e6', 'dcdff2', 'eef0f8', 'fdf9f0')]; yy, xx = np.mgrid[0:64, 0:64]
+    def puffs(gx, gy):
+        r = np.random.default_rng(70 + gx % 4 * 5 + gy % 2 * 23); return [(11 + i * 21 + r.uniform(-4, 4) + (8 if j % 2 else 0), 12 + j * 21 + r.uniform(-3, 3), r.uniform(13, 18)) for j in range(3) for i in range(3)]
+    for gx in range(4):
+        for gy in range(2):
+            for m in range(16):
+                q = np.zeros((64, 64, 4)); T = []
+                if not m: q[...] = [*C[1], 255]
+                for dy in (-1, 0, 1):
+                    for dx in (-1, 0, 1):
+                        if dy < 0 and m & 1 or dx > 0 and m & 2 or dy > 0 and m & 4 or dx < 0 and m & 8: continue
+                        for x, y, R in puffs(gx + dx, gy + dy):
+                            if m & 1 and y < 16 or m & 4 and y > 48 or m & 8 and x < 16 or m & 2 and x > 48: continue
+                            T.append((y + dy * 64, x + dx * 64, R))
+                for y, x, R in sorted(T):
+                    d = np.hypot(xx - x, (yy - y) * 1.15) / R; k = d < 1; t = (yy - y) / R * .8 + (xx - x) / R * .35 + d * .25; lv = np.select([t < -.35, t < .05, t < .45, t < .8], [4, 3, 2, 1], 0)
+                    for c in range(3): q[..., c][k] = np.array([v[c] for v in C])[lv][k]
+                    q[..., 3][k] = 255
+                P[f'cloud_{m}_{gx}{gy}'] = q
+    return P
+def lava():
+    P = {}; r = rock(256, 256, '808080', 64, 32, 77, .99, True).mean(-1); lv = np.searchsorted(np.unique(r), r); n = lv.max(); pal = np.array([hx(c) for c in ('f6b04e', 'e8853a', 'b04a34', 'a04234', '963c34', '8c3834')])
+    im = pal[np.clip(lv * 5 // max(1, n), 0, 5)]
+    for g in range(16): x, y = g % 4 * 64, g // 4 * 64; P[f'lava_{g % 4}{g // 4}'] = np.dstack([im[y:y + 64, x:x + 64], np.full((64, 64), 255.)])
+    for m in range(1, 16):
+        q = np.zeros((64, 64, 4))
+        for s in range(4):
+            if not m >> s & 1: continue
+            for i in range(64):
+                w = int((13 if s == 0 else 6) + 1.8 * math.sin(i * math.pi / 16 + s) + (1 if i // 8 % 3 == s % 3 else 0))
+                for d in range(w + 2): y, x = ((d, i), (i, 63 - d), (63 - d, i), (i, d))[s]; q[y, x] = [*(hx('5c5268') if d < w - 3 else hx('3a2c48') if d < w else hx('ffd27a')), 255]
+        P[f'lava_rim_{m}'] = q
+    for v in (0, 1):  # mine rail: sleepers on gravel, one bright crystal rail between two steel ones
+        q = np.zeros((64, 64, 4))
+        for a in range(0, 64, 16): q[14:52, a + 3:a + 13] = [*hx('7a5a48'), 255]; q[14:17, a + 3:a + 13, :3] = hx('a07c5e'); q[49:52, a + 3:a + 13, :3] = hx('4a3648'); q[14:52, a + 3, :3] = hx('94705a')
+        for y, c in ((20, ('d0cede', '8b8aa4', '3e3c5c')), (41, ('d0cede', '8b8aa4', '3e3c5c')), (31, ('dcc8f4', '9a70d0', '4a3478'))): q[y] = [*hx(c[0]), 255]; q[y + 1:y + 3] = [*hx(c[1]), 255]; q[y + 3] = [*hx(c[2]), 255]
+        P['rail_' + 'hv'[v]] = q.transpose(1, 0, 2) if v else q
+    return P
 def main():
     P = {}
     with ProcessPoolExecutor(5) as ex:
-        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(cave)]
+        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava)]
         for f in jobs: P.update(f.result())
     js, uniq, W = {}, {}, 1024; items = []
     for n, im in P.items():

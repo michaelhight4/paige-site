@@ -63,7 +63,7 @@ export class Renderer {
       for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
       if (st && layer === 'ground') { st.drawScatter(ctx, v); st.drawShadows(ctx, v); } // on the ground, under everything that stands
     }
-    st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
+    st?.drawFacades(ctx, v); st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
     v.r9fx?.decorationFx?.(ctx, v); // decoration_fx: Wellspire lab tank particle overlays (src/region9/tank_overlays.js), before characters; Ondravel (r9fx.draw) above
     if (!st) v.ixlight?.draw(ctx, v, 'lower'); // Interiors v2: cached plane lighting on redrawn furniture + floor light spill
     if (!st) v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
