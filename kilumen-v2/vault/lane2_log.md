@@ -153,6 +153,37 @@ The lane list was already complete. This pass worked through what pass 4 listed 
 - [BOT-DECIDED] Milestone pop - new jingle / the Games record jingle - reuse the record jingle.
 - [BOT-DECIDED] Commit messages - tool default AI co-author line / Ruleset 9 forbids it - followed the ruleset.
 
+## QA + polish pass 6: creature cries, menus, feeding, big screens (Dec 23, 2026, seventh session)
+
+**Fixed:**
+- Creatures were silent in battle. They now call out when sent out, when they faint (lower and duller) and in their new form after evolving, in turn-based and real-time battles.
+- The trainer in the capture scene was half size at 2560x1440 (a 300 px cap). He now stays at about 40% of the screen height, in whole art pixels.
+- Feeding sounds went around the game's mixer, so mute and the volume sliders did not reach them. They do now.
+- Skipping the train or Skylift ride left its sound running. It stops now.
+**Added:** 11 sounds: train ride, give / take a held item, Storage drop off / pick up, new skill, phone ping, munching, and three feeding reactions (likes it, fine, dislikes it). Shut Hall gates and milestone claims use existing sounds.
+**How cries work:** `src/audio/v2/cry.js` plays Gary's approved `kilu_cry` recording, with its two chirps re-ordered and pitched per family. Grown and heavy forms are lower. The bedroom companion still plays his file unchanged.
+
+**Checks:**
+- 946 tests, 921 pass, 25 fail: the same 25 by name as before this session. The 6 new tests are in `tests/v2_cry.test.mjs`.
+- In the real game: `live_check` 43 of 43, new `menu_check` 46 of 46 (about 35 s), `games_check` 50 of 50, `story_check` 59 of 59, `deep_check` all ok (soak 126-144 fps, nothing piles up).
+- Run `live_check` and `menu_check` on their own. Beside each other or a film recording they fail now and then, on different items each time (seven different ones seen). Alone they pass. The likely reason is that they press keys on fixed timings, but that was not proven. Retries and longer waits added to three `live_check` items did not cure it.
+- Skylift, daily bonus, merit points, milestone, tide current, tasks and errand answers were heard by the engine live for the first time (open since pass 5).
+- Capture films viewed at 1280x800, 1920x1080 and 2560x1440, evolution films for six elements. Evidence: `shots/v2_audio_fx/film_caught_*`, `film_breakout_*`, `film_evolve_*`, `evolve_elements_1280x800.png`.
+
+**Still not checked:** nobody has listened to any of it; `tools/v2_audio_fx/soundboard.html` now has a creature-cries group for that. No real gamepad, no person playing for 10 minutes. The contact ping, the shut-gate sound and the podium's reduced flash are covered by unit tests only.
+
+**For Lane 3:** `.b-trainer-fig` in `ui.css` has a similar size cap (340 / 250 px), so battle trainers probably look small on large screens too. Start on a gamepad still does not open the menu.
+
+**Merging:** `sw.js` still has to be rebuilt after the merge (now also for `src/audio/v2/cry.js`). Dry run with `git merge-tree` against both lanes as committed today, nothing merged. Two conflicts, the old `ui_tools2.js` one is gone:
+- `src/battle/ui_sd.js` (Lane 1): keep both sides, this lane's `fx?.opened?.(root)` and Lane 1's `attachBattleShadows(root)`; write `root = layer.firstElementChild;` once.
+- `src/sports/town_ui.js` (Lane 3): as described under pass 5.
+
+- [BOT-DECIDED] Creature cries - one sound for all (Gary, Nov 1 2026: "just one sound for all of them for now") / one per family (vault) - his one recording, voiced per family. To undo: use the first `CALLS` entry at rate 1 for every species.
+- [BOT-DECIDED] Feeding sounds - own audio context / game mixer - game mixer, so mute and volume work.
+- [BOT-DECIDED] Capture trainer size - fixed cap / share of the screen - 40% of the height, rounded to whole multiples of his 96 px art.
+- [BOT-DECIDED] Skipped rides - let the sound finish / stop it - stop it.
+- [BOT-DECIDED] Commit messages - AI co-author line / Ruleset 9 forbids it - followed the ruleset.
+
 ## Decisions
 
 - [BOT-DECIDED] How to upgrade the approved music? - rewrite the tunes / re-record / keep the recordings and add synced stems - kept the recordings as lead + stems (identity, keys and tempos cannot drift).
