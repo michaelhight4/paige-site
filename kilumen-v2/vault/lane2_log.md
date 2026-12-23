@@ -120,6 +120,39 @@ The lane list was already complete. This pass looked for places in the game that
 - [BOT-DECIDED] Town murmur - words / wordless - wordless, so it never competes with dialog.
 - [BOT-DECIDED] Commit messages - tool default AI co-author line / Ruleset 9 forbids it - followed the ruleset.
 
+## QA + polish pass 5: story climax, puzzles, options everywhere (Dec 23, 2026, sixth session)
+
+The lane list was already complete. This pass worked through what pass 4 listed as not checked, then looked for scenes that had no sound or ignored the options.
+
+**Fixed**
+- The Wellspire story climax was silent. Now heard: the quake, the clouds parting, the Guardian, the crystal tank breaking, the slip through time, the memory fading.
+- On the summit the towering Guardian's head was cut off the top of the screen, and he changed size in plain view. The camera now frames his face, and he grows while the flash covers the screen.
+- "Reduce flashing" and "Screen shake" were ignored by real-time battles, the story scenes and the Games podium. All follow them now. A reduced story flash becomes a soft tint; quakes are still heard with shake off.
+- Real-time battles: white hit flashes had no limit (now 3 a second at most, two frames each) and the shake moved by part pixels (now whole pixels).
+- Switching between turn-based and real-time was a full-screen white flash, which the vault forbids. Now a dark band behind the words, with a sound.
+**Added:** 16 sounds (the bank now has 176): boulders (with dust), floor plates, gates opening and shutting, prisms, tide currents, Frostspire lamps, new / finished task, Skylift ride, and the story sounds above. Daily bonus, merit points, milestones and the town errands' right / wrong answers use existing sounds.
+
+**Checks:** 940 tests, 915 pass, 25 fail: the same 25 by name as before this session. New `node tools/v2_audio_fx/story_check.mjs [name]` (59 of 59, about 45 s) plays in the real game, no console errors. It covers these items from the old "not checked" list for the first time:
+- a Master beaten in a real battle (level 70 test creature): badge jingle, coin, music steps back;
+- garden planting, watering and harvest;
+- both options in a race, in real-time battles and on the summit;
+- a full Aurelith Games day, three rounds to the champion screen (the test sets the scores and shortens each round).
+`live_check` 43 of 43, `games_check` 50 of 50, `deep_check` 14 of 14. `deep_check.mjs long`: four different 100 s soaks at 1920x1080, mostly 144 fps (lowest sample 67), memory does not climb. Fixed a race in the test browser that could leave a finished check hanging. Evidence: `shots/v2_audio_fx/film_summit_{1280x800,1920x1080}.png`.
+
+**Still not checked:** nobody has listened to it, including everything new here. No real gamepad and no person playing for 10 minutes (the soaks are random input). The Skylift, daily bonus, merit, milestone, tide current, task and errand-answer sounds are wired but were not triggered live. The Games podium's reduced flash was not looked at live.
+
+**Merging:** `sw.js` still has to be rebuilt after the merge. Dry run with `git merge-tree` against both lanes as committed today, nothing merged. Three conflicts:
+- `src/battle/ui_sd.js` (Lane 1) and `src/ui/ui_tools2.js` (Lane 3): as described under pass 3.
+- `src/sports/town_ui.js` (Lane 3), new, from newer Lane 3 work: in `majorFinale` take this lane's `st.phase = 'major_final'; if (res.place !== 1) ...result(false);` line and Lane 3's `who` line with `speciesName(...)`.
+- The words on the battle mode switch are tiny on this branch; Lane 3 already fixed that font.
+
+- [BOT-DECIDED] Guardian too tall for the screen - zoom out / shrink him / move the camera to his face - move the camera: pixels stay whole and he still towers.
+- [BOT-DECIDED] Reduced story flash - none / soft tint - soft tint (30%, slower), so the story beat is still visible.
+- [BOT-DECIDED] Slow story fades under Reduce flashing - tint / keep - keep: 1.4 s is a fade, not a flash.
+- [BOT-DECIDED] Brush-cutting, cracked rocks and the older reed-lamp puzzle - add sounds / leave - left alone: no map has those tiles and every hall uses the newer puzzle code, so nobody would hear them.
+- [BOT-DECIDED] Milestone pop - new jingle / the Games record jingle - reuse the record jingle.
+- [BOT-DECIDED] Commit messages - tool default AI co-author line / Ruleset 9 forbids it - followed the ruleset.
+
 ## Decisions
 
 - [BOT-DECIDED] How to upgrade the approved music? - rewrite the tunes / re-record / keep the recordings and add synced stems - kept the recordings as lead + stems (identity, keys and tempos cannot drift).
