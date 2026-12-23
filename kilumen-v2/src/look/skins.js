@@ -6,8 +6,8 @@ const HALL = /^(iwall_(top|(face|upper)_hall)|x_icehall_iwall_(top|face|upper))$
 const HALLS = [[/^fernwick_hall/, 'moss'], [/^saltmere_hall/, 'blue'], [/^revival_hall/, 'violet'], [/^mirefen_hall/, 'teal'], [/^cindervale_hall/, 'ember'], [/^tidewater_hall/, 'sea'], [/^frostspire_hall/, 'ice'], [/_hall_int$|lighthouse|_lab1_/, 'slate']];
 /** Stone of a masters' hall (pure): one of the HALLS kinds in build_skins.py, or null for every other map. */
 export const hallStone = (name = '') => HALLS.find(([re]) => re.test(name))?.[1] || null;
-const PIER = /^(bridge_dock|x_boardwalk_[hv])$/, SEA = /^(x_)?(water|sea)(_\d+)?$|^(x_|xs_)?water>|^x_bog|^cave_water/;
-const MORE = /^(ar_cloud|i_lava|i_rail_[hv]|bridge_dock|x_boardwalk_[hv])$/, CAVE = /^cavewall_(top|side|face)/, mod = (n, k) => ((n % k) + k) % k;
+const PIER = /^(bridge_dock|bridge_h|x_boardwalk_[hv])$/, SEA = /^(x_)?(water|sea)(_\d+)?$|^(x_|xs_)?water>|^x_bog|^cave_water/;
+const MORE = /^(ar_cloud|i_lava|i_rail_[hv]|bridge_dock|bridge_h|x_boardwalk_[hv])$/, CAVE = /^cavewall_(top|side|face)/, mod = (n, k) => ((n % k) + k) % k;
 
 /** Skin pictures of one square (pure): [name, ...] drawn in order, or null when the tile keeps its own art. */
 export function skinNames(m, byId, name, x, y) {
@@ -24,7 +24,7 @@ export function skinNames(m, byId, name, x, y) {
   const at = (a, b) => (m.inBounds(a, b) ? byId.get(m.tile('ground', a, b))?.name || '' : null), sides = (f) => (f(x, y - 1) ? 1 : 0) | (f(x + 1, y) ? 2 : 0) | (f(x, y + 1) ? 4 : 0) | (f(x - 1, y) ? 8 : 0);
   if (PIER.test(name)) { // neighbouring deck squares join; a side over open water gets its edge
     const wet = (a, b) => { const n = at(a, b), d = m.inBounds(a, b) ? byId.get(m.tile('decoration', a, b))?.name || '' : ''; return !!n && SEA.test(n) && !/bridge|boardwalk/.test(d); }, k = sides(wet);
-    return [`pier_${mod(x, 4)}${mod(y, 2)}`, ...(k ? [`pier_edge_${k}`] : [])];
+    return [`pier_${mod(x, 4)}${mod(y, 2)}`, ...(k ? [`pier_edge_${/^x_bog/.test(at(x, y + 1) || '') ? 'bog_' : ''}${k}`] : [])];
   }
   if (HALL.test(name)) {
     const st = hallStone(m.name); if (!st) return null; const open = (a, b) => { const n = at(a, b); return n !== null && n !== '' && !HALL.test(n); };

@@ -5,40 +5,54 @@
 import { TILE, DELTA } from '../overworld/constants.js?v=v0.2.115-alpha';
 import { rampColour } from './ramps.js?v=v0.2.115-alpha';
 import { rampTile, tileClass } from './tiles.js?v=v0.2.115-alpha';
-import { variantTile, DEEP } from '../overworld/water_depth.js?v=v0.2.115-alpha';
+import { variantTile, familyOf, DEEP } from '../overworld/water_depth.js?v=v0.2.115-alpha';
 
 const FRAMES = 8, FRAME_MS = 260, SEA = /^(x_)?(water|sea)(_\d+)?$/, SHORE = /^(x_|xs_)?water>/, mod = (n, k) => ((n % k) + k) % k;
-export const PIER = /^(bridge_dock|x_boardwalk_[hv])$/;
+export const PIER = /^(bridge_dock|bridge_h|x_boardwalk_[hv])$/;
 /** 'open' (all water), 'shore' (land with a water edge) or '' (pure). */
 export const seaKind = (name = '') => (SEA.test(name) ? 'open' : SHORE.test(name) ? 'shore' : '');
-const BLUE = new Set([0x2c64a8, 0x30488c, 0x1e4078, 0x4a70ba, 0x7ac2e8]), SPECK = 0xccc6c2; // colours of a shore tile's water after the deep remap; the speck is a glint unless land touches it
+/** Ponds that are not the sea (pure): [kind, colour class] of cave pools, the bog and the plaza pool; null for everything else. */
+export function pondKind(name = '') {
+  if (/^cave_water/.test(name)) return [name.includes('>') ? 'shore' : 'open', 'cavesea'];
+  if (/^x_bog/.test(name)) return [name.includes('>') ? 'shore' : 'open', 'bogsea'];
+  return /^fp_pool_/.test(name) ? [name === 'fp_pool_c' ? 'open' : 'shore', 'water'] : null;
+}
+const BLUE = new Set([0x2c64a8, 0x30488c, 0x1e4078, 0x4a70ba, 0x7ac2e8]), SPECK = 0xccc6c2; // colours of a shore tile's water after the deep remap
+const MURK = new Set([0x18382c, 0x1a1226, 0x3e3a48, 0x29252b]), DIM = new Set([...BLUE, 0x1a1226]); // the same for the bog and for cave pools
 
 /** Cut the water out of a shore tile, keeping `lip` px of foam along the land (pure, RGBA in place). */
-export function cutWater(a, S, lip = 4) {
+export function cutWater(a, S, lip = 4, water = BLUE) {
   const key = (i) => (a[i] << 16) | (a[i + 1] << 8) | a[i + 2], land = new Uint8Array(S * S), near = new Uint8Array(S * S);
-  for (let p = 0; p < S * S; p++) { const k = key(p * 4); land[p] = a[p * 4 + 3] && !BLUE.has(k) && k !== SPECK ? 1 : 0; }
+  for (let p = 0; p < S * S; p++) { const k = key(p * 4); land[p] = a[p * 4 + 3] && !water.has(k) && k !== SPECK ? 1 : 0; }
+  const seen = new Uint8Array(S * S); // glints and weed painted on the old water are small islands: they go with it (bog banks always have brown earth, weed never)
+  for (let p = 0; p < S * S; p++) { if (!land[p] || seen[p]) continue; const q = [p]; seen[p] = 1; let rim = false;
+    for (let i = 0; i < q.length; i++) { const x = q[i] % S, y = (q[i] - x) / S; if (!x || !y || x === S - 1 || y === S - 1) rim = true;
+      for (const [u, v] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) { const n = v * S + u; if (u >= 0 && v >= 0 && u < S && v < S && land[n] && !seen[n]) { seen[n] = 1; q.push(n); } } }
+    if (q.length < (rim ? 60 : 90) || (water === MURK && !q.some((n) => a[n * 4] > a[n * 4 + 1] + 14))) for (const n of q) land[n] = 0; }
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) if (land[y * S + x]) for (let v = Math.max(0, y - lip); v <= Math.min(S - 1, y + lip); v++) for (let u = Math.max(0, x - lip); u <= Math.min(S - 1, x + lip); u++) near[v * S + u] = 1;
   for (let p = 0; p < S * S; p++) if (!near[p]) a[p * 4 + 3] = 0;
   return a;
 }
 const cuts = new WeakMap(); // sheet -> Map(cell -> canvas)
-function cutTile(img, sx, sy) {
+function cutTile(img, sx, sy, fam) {
   let m = cuts.get(img); if (!m) cuts.set(img, m = new Map()); const k = sx + ',' + sy; let c = m.get(k); if (c) return c;
-  const s = variantTile(img, sx, sy, TILE, 'sea', DEEP, 0); if (!s) return null;
-  c = document.createElement('canvas'); c.width = c.height = TILE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const d = g.getImageData(0, 0, TILE, TILE); cutWater(d.data, TILE); g.putImageData(d, 0, 0); m.set(k, c); return c;
+  const s = variantTile(img, sx, sy, TILE, fam, DEEP, 0); if (!s) return null;
+  c = document.createElement('canvas'); c.width = c.height = TILE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const d = g.getImageData(0, 0, TILE, TILE); cutWater(d.data, TILE, fam === 'sea' ? 4 : 3, fam === 'bog' ? MURK : fam === 'cave' ? DIM : BLUE); g.putImageData(d, 0, 0); m.set(k, c); return c;
 }
 const nameAt = (m, byId, l, x, y) => (m.inBounds(x, y) ? byId.get(m.tile(l, x, y))?.name || '' : '');
 /** Draw one ground square of sea. false = not a sea square, the caller draws it. */
 export function drawSea(ctx, v, t, idx, x, y) {
-  const img = v.stage?.wimg, kind = img && (t._v2sea ??= seaKind(t.name)); if (!kind) return false;
+  const img = v.stage?.wimg, [kind, cls] = (img && (t._v2sea ??= pondKind(t.name) || [seaKind(t.name), 'water'])) || []; if (!kind) return false;
   const z = v.zoom, X = (x * TILE - v.cam.x) * z, Y = (y * TILE - v.cam.y) * z, D = TILE * z, f = Math.floor((v.ms || 0) / FRAME_MS) % FRAMES;
   const put = (c) => ctx.drawImage(c, 0, 0, TILE, TILE, X, Y, D, D);
-  put(rampTile(img, f * 256 + mod(x, 4) * TILE, mod(y, 4) * TILE, 'water', v.grade));
-  if (kind === 'shore') { const ts = v.tileset1x || v.tileset, c = cutTile(ts.images.get(t.sheet), (idx % ts.columns) * TILE, Math.floor(idx / ts.columns) * TILE); if (c) put(rampTile(c, 0, 0, tileClass(t), v.grade)); }
+  put(rampTile(img, f * 256 + mod(x, 4) * TILE, mod(y, 4) * TILE, cls, v.grade));
+  if (kind === 'shore') { const ts = v.tileset1x || v.tileset, c = cutTile(ts.images.get(t.sheet), (idx % ts.columns) * TILE, Math.floor(idx / ts.columns) * TILE, familyOf(t.name)); if (c) put(rampTile(c, 0, 0, tileClass(t), v.grade)); }
+  const bog = cls === 'bogsea', h = bog && kind === 'open' ? ((x * 73856093) ^ (y * 19349663)) >>> 3 : 4, wd = h % 5 < 2 && v.stage.skins?.[`weed_${h % 7 % 4}`]; // still rafts of duckweed
+  if (wd) ctx.drawImage(v.grade && !v.grade.identity && v.gradeImage ? v.gradeImage(v.stage.simg, v.grade, 'map') : v.stage.simg, wd[0], wd[1], TILE, TILE, X, Y, D, D);
   const m = v.map, byId = v.tileset.byId; // a pier to the north keeps the sun off the water at its feet
   if (m._v2pierRev !== (m._v2rev || 0)) { m._v2pierRev = m._v2rev || 0; m._v2pier = new Map(); }
   const k = y * 4096 + x; let p = m._v2pier.get(k); if (p === undefined) { const is = (a, b) => PIER.test(nameAt(m, byId, 'ground', a, b)) || PIER.test(nameAt(m, byId, 'decoration', a, b)); m._v2pier.set(k, p = is(x, y) ? 0 : (is(x, y - 1) ? 1 : 0) | (is(x - 1, y) ? 2 : 0) | (is(x - 1, y - 1) ? 4 : 0)); }
-  if (p) { const q = (a, i, j, w, h) => { ctx.fillStyle = `rgba(14,24,62,${a})`; ctx.fillRect(X + i * z, Y + j * z, w * z, h * z); };
+  if (p) { const q = (a, i, j, w, h) => { ctx.fillStyle = `rgba(${bog ? '10,24,30' : '14,24,62'},${a})`; ctx.fillRect(X + i * z, Y + j * z, w * z, h * z); };
     if (p & 1) { const i = p & 6 ? 0 : 10; q(0.4, i, 0, TILE - i, 12); q(0.24, i + (i ? 4 : 0), 12, TILE - i - (i ? 4 : 0), 6); } // under the deck
     if (p & 2) { const j = p & 1 ? 18 : p & 4 ? 0 : 12; q(0.26, 0, j, 12, TILE - j); q(0.14, 12, j, 5, TILE - j); } // beside it
     else if ((p & 4) && !(p & 1)) q(0.26, 0, 0, 12, 12); }

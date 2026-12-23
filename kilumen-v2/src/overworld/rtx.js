@@ -134,16 +134,17 @@ void main(){
     float ty = floor(w.y/T); float edge = -1.;
     for (int k=1;k<=4;k++){ if (mask(vec2(w.x, (ty-float(k))*T+1.)).g < .5){ edge = (ty-float(k)+1.)*T; break; } }
     if (edge > 0.) { float d = w.y-edge; vec2 r = vec2(w.x + sin(w.y*.21+uTime*2.4)*1.2, edge-d);
-      vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .30*(1.-smoothstep(0., 1.6*T, d));
+      vec3 rc = pow(texture(uS, toUv(r)).rgb, vec3(2.2)); float f = .22*(1.-smoothstep(0., 1.4*T, d));
       col = mix(col, rc*vec3(.78,.9,1.05), f); }
     if (uOutdoor > .5) { vec2 q = floor(w/2.)*2.; vec2 c = floor(q/T)*T; vec2 f = q-c; // 2 px grid: stays pixel art
+      float sea = .3+.7*smoothstep(.02,.12,base.b-base.g); // a murky bog mirrors little sky
       float n = vnoise(vec2(q.x*.018+uTime*.10, q.y*.05-uTime*.05)); // broad sky sheen, stretched sideways like reflected cloud
-      col = mix(col, vec3(.42,.66,.86)*(1.-uNight*.85), smoothstep(.40,.95,n)*.13);
-      float g = vnoise(vec2(q.x*.07+uTime*.5, q.y*.22-uTime*.25))*vnoise(vec2(q.x*.05-uTime*.35, q.y*.3)); col += vec3(.75,.9,1.)*step(.52,g)*.16*(1.-uNight*.6);
+      col = mix(col, vec3(.42,.66,.86)*(1.-uNight*.85), smoothstep(.40,.95,n)*.13*sea);
+      float g = vnoise(vec2(q.x*.07+uTime*.5, q.y*.22-uTime*.25))*vnoise(vec2(q.x*.05-uTime*.35, q.y*.3)); col += vec3(.75,.9,1.)*step(.52,g)*.07*sea*(1.-uNight*.6);
       float e = 99.; if (mask(c+vec2(32.,-32.)).g<.5) e=min(e,f.y); if (mask(c+vec2(32.,96.)).g<.5) e=min(e,T-2.-f.y); if (mask(c+vec2(-32.,32.)).g<.5) e=min(e,f.x); if (mask(c+vec2(96.,32.)).g<.5) e=min(e,T-2.-f.x);
-      float wob = vnoise(q*.09+vec2(uTime*.25,0.))*7., p = sin(uTime*1.1+(q.x+q.y)*.012)*2.5; // breathing foam: a solid lip and one broken line further out
-      float foam = step(e, 3.5+wob*.45+p) + .5*step(abs(e-(15.+wob+p)),1.)*step(.42,vnoise(q*.06+uTime*.12));
-      col = mix(col, vec3(.80,.90,.92)*(1.-uNight*.72), clamp(foam,0.,1.)*.62); } }
+      float wob = vnoise(q*.09+vec2(uTime*.25,0.))*7., p = sin(uTime*1.1+(q.x+q.y)*.012)*2.5; // breathing foam: one broken line off the painted lip
+      float foam = step(abs(e-(15.+wob+p)),1.)*step(.56,vnoise(q*.06+uTime*.12));
+      col = mix(col, vec3(.80,.90,.92)*(1.-uNight*.85), foam*.3*sea*sea); } }
   // rain puddles (Pokemon style): mirror the cell above about this cell's top edge
   if (uWet > 0. && m.b > .5) { float n = vnoise(w/(T*1.35)) * .75 + vnoise(w/(T*.45)) * .25; float pm = smoothstep(.58,.66,n)*uWet;
     if (pm > 0.) { float top = floor(w.y/T)*T; vec2 r = vec2(w.x, 2.*top - w.y - 2.);

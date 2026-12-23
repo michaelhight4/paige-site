@@ -225,12 +225,22 @@ def pier():  # quay and jetty: calm cross boards; towards open water a lit rim, 
             for x in (6, 46): put(46, 64, x, x + 12, w[0]); put(47, 63, x + 1, x + 11, w[2]); put(47, 63, x + 1, x + 4, w[3]); put(47, 49, x + 1, x + 11, w[4]); put(58, 63, x + 1, x + 11, w[1])
             if k & 8: put(42, 64, 0, 1, w[0])
             if k & 2: put(42, 64, 63, 64, w[0])
-        P[f'pier_edge_{k}'] = q
+        P[f'pier_edge_{k}'] = q; b = q.copy(); b[(q[..., :3] == hx('1d2f5c')).all(-1)] = [*hx('1b2d30'), 255]; P[f'pier_edge_bog_{k}'] = b  # murky shade below a boardwalk in the bog
+    return P
+def weed():  # duckweed rafts for the bog, each inside its own square
+    P = {}; r = np.random.default_rng(31)
+    for i in range(4):
+        q = np.zeros((64, 64, 4))
+        for cx, cy, n, s in [(r.integers(20, 44), r.integers(20, 44), 26, 8.5), (r.integers(14, 50), r.integers(14, 50), 9, 4)]:
+            for _ in range(n):
+                x, y = (int(np.clip(v, 4, 57)) // 2 * 2 for v in (cx + r.normal(0, s), cy + r.normal(0, s * .55))); c = hx(['47705a', '517d58', '5d8a5c'][r.integers(3)])
+                q[y + 2:y + 4, x:x + 4] = [*hx('24393a'), 255]; q[y:y + 2, x:x + 4] = [*c, 255]
+        P[f'weed_{i}'] = q
     return P
 def main():
     P = {}
     with ProcessPoolExecutor(5) as ex:
-        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice, pier)] + [ex.submit(hall, k) for k in HALLS]
+        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice, pier, weed)] + [ex.submit(hall, k) for k in HALLS]
         for f in jobs: P.update(f.result())
     js, uniq, W = {}, {}, 1024; items = []
     for n, im in P.items():

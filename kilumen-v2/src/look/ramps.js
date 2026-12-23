@@ -21,6 +21,9 @@ const WATER = { '2c64a8': '3f83b3', '30488c': '3a7bad', '1e4078': '3573a6', '4a7
 
 export const CLASSES = {
   water: { day: M({ ...WATER, 'ccc6c2': '83bbd4' }), base: hx('2c64a8'), k: 0.36, mute: 0.3 },
+  // still water under a roof, and the bog: the same slow picture in their own colours (`own` = graded from these, not from the blue)
+  cavesea: { own: true, day: M({ '2c64a8': '345c8c', '30488c': '305685', '1e4078': '2b4f7d', '4a70ba': '3f6997', '7ac2e8': '5580a8' }), base: hx('2c64a8'), k: 1 },
+  bogsea: { own: true, day: M({ '2c64a8': '2f4c48', '30488c': '2b4644', '1e4078': '27403f', '4a70ba': '385751', '7ac2e8': '4b6c60' }), base: hx('2c64a8'), k: 1 },
   grass: { day: M({ ...WATER, ...GRASS }), base: hx('52983a'), k: 0.5 },
   darkgrass: { day: M({ ...WATER, ...DARKG }), base: hx('367634'), k: 0.55 },
   path: { day: M({ ...WATER, ...GRASS, ...PATH }), base: hx('ccaa6e'), k: 0.55, mix: true },
@@ -28,7 +31,7 @@ export const CLASSES = {
   trail: { day: M({ ...WATER, ...GRASS, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
   darktrail: { day: M({ ...WATER, ...DARKG, ...TRAIL }), base: hx('ba8856'), k: 0.55, mix: true },
   sand: { day: M({ ...WATER, ...GRASS, ...SAND }), base: hx('e8ce92'), k: 0.6, mix: true },
-  mud: { day: M({ ...WATER, ...DARKG, ...MUD }), base: hx('6a442e'), k: 0.6, mix: true },
+  mud: { day: M({ ...WATER, ...DARKG, ...MUD }), base: hx('6a442e'), k: 0.6, mix: true, mute: 0.45 },
   snow: { day: M({ ...WATER, ...GRASS, ...SNOW }), base: hx('ecdec4'), k: 1, mix: true },
   cave: { day: M(CAVE), base: hx('5e5866'), k: 0.7 },
   tall: { day: M(TALL), base: hx('367634'), k: 0.75 },
@@ -53,6 +56,7 @@ export function rampClass(name = '') {
   if (/^(mud|moss)(>|_)/.test(n)) return 'mud';
   if (/^(snow|snowline)(>|_)/.test(n)) return 'snow';
   if (/^(water|x_water|x_sea)(_\d+)?$/.test(name)) return 'water';
+  if (/^water>snow/.test(n)) return 'snow';
   if (/^water>path/.test(n)) return 'path';
   if (/^water>trail/.test(n)) return 'trail';
   if (/^water>sand/.test(n)) return 'sand';
@@ -102,12 +106,12 @@ export function poolPixels(a, cls, grade, lut) {
 export function rampPixels(a, cls, grade, lut = null) {
   if (POOL[cls]) return poolPixels(a, cls, grade, lut);
   if (CALM[cls] !== undefined) return calmPixels(a, CALM[cls], grade, lut);
-  const memo = new Map(), graded = grade && !grade.identity;
+  const memo = new Map(), graded = grade && !grade.identity, C = CLASSES[cls]; // no class = the tile's own colours, only graded
   for (let i = 0; i < a.length; i += 4) {
     if (!a[i + 3]) continue;
     const k = (a[i] << 16) | (a[i + 1] << 8) | a[i + 2];
     let o = memo.get(k);
-    if (o === undefined) { o = graded && !grade.map.has(k) && lut ? lut(CLASSES[cls].day.get(k) ?? k) : rampColour(cls, k, grade); memo.set(k, o); }
+    if (o === undefined) { o = graded && lut && (!C || C.own || !grade.map.has(k)) ? lut(C?.day.get(k) ?? k) : rampColour(cls, k, grade); memo.set(k, o); }
     a[i] = o >> 16; a[i + 1] = (o >> 8) & 255; a[i + 2] = o & 255;
   }
   return a;

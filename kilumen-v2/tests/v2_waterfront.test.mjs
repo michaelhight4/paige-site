@@ -5,7 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 process.chdir(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
-const { seaKind, cutWater, tideLanes, laneWidth, drawLane } = await import('../src/look/sea.js');
+const { seaKind, pondKind, cutWater, tideLanes, laneWidth, drawLane } = await import('../src/look/sea.js');
+const { rampPixels, rampClass } = await import('../src/look/ramps.js');
 const { hasBeyond, groundBeyond, MARGIN } = await import('../src/look/beyond.js');
 const { skinNames } = await import('../src/look/skins.js');
 const { placeTrees } = await import('../src/look/stage.js');
@@ -52,4 +53,12 @@ test('nothing visible hides behind a tree: a low shrub grows in front of chests,
   const T = J('v2/trees.json').sprites; for (const n of ['leaf_low0', 'dark_low0', 'snow_low0']) assert.ok(T[n].h <= 56 && T[n].w <= 64, n);
   for (const f of fs.readdirSync(DIR + 'maps').filter((q) => q.endsWith('.json'))) { const m = load(f.slice(0, -5)), low = new Map(placeTrees(m, byId).filter((t) => !t.out).map((t) => [t.x + ',' + t.y, t]));
     for (const o of [...(m.json.items || []), ...(m.json.npcs || []), ...(m.json.signs || [])]) { if (o.hidden || o.kind === 'hint') continue; const t = low.get(o.x + ',' + (o.y + 1)); if (t && t.kind !== 'grand') assert.ok(t.low, `${m.name} ${o.id} ${o.x},${o.y}`); } }
+});
+test('ponds share the calm water in their own colours; specks and weed painted on the old water go, land stays', () => {
+  assert.deepEqual(pondKind('cave_water_2'), ['open', 'cavesea']); assert.deepEqual(pondKind('x_bog>mud_0001_0011'), ['shore', 'bogsea']); assert.deepEqual(pondKind('fp_pool_c'), ['open', 'water']); assert.equal(pondKind('water_1'), null);
+  const S = 32, a = new Uint8ClampedArray(S * S * 4); for (let p = 0; p < S * S; p++) { const x = p % S, y = (p - x) / S; a.set(x < 6 ? [224, 203, 154, 255] : x > 18 && x < 23 && y > 12 && y < 17 ? [250, 252, 255, 255] : [0x2c, 0x64, 0xa8, 255], p * 4); }
+  cutWater(a, S, 4); assert.equal(a[(14 * S + 20) * 4 + 3], 0); assert.equal(a[(14 * S + 3) * 4 + 3], 255);
+});
+test('every water tile has a colour for every hour: a grade never meets a missing class', () => {
+  const grade = { identity: false, map: new Map(), lut: 1 }, lut = (k) => k; for (const t of byId.values()) { if (!seaKind(t.name) && !pondKind(t.name)) continue; const px = new Uint8ClampedArray([44, 100, 168, 255, 250, 252, 255, 255]); assert.doesNotThrow(() => rampPixels(px, rampClass(t.name), grade, lut), t.name); }
 });
