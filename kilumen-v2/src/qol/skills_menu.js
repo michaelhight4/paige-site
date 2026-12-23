@@ -42,8 +42,8 @@ async function learnWithSlot(ui, c, skill, doLearn) {
   const k = await ui.ask('team', [`${displayName(c)} knows four skills. Replace which one with ${skillName(skill)}?`] /* PH */, [...c.skills.map(skillName), 'Keep all four' /* PH */], { pat: 'dots' });
   return k >= 0 && k < 4 ? doLearn(k) : { result: 'kept' };
 }
-const say = (ui, c, skill, r) => ui.note(r.result === 'learned' ? `${displayName(c)} learned ${skillName(skill)}.` : r.result === 'swapped' ? `${displayName(c)} forgot ${skillName(r.old)} and learned ${skillName(skill)}.`
-  : r.result === 'known' ? `${displayName(c)} already knows it.` : r.result === 'unfit' ? `${displayName(c)} can't learn that one.` : 'Nothing changed.', 2200) /* PH */;
+const say = (ui, c, skill, r) => (r.result !== 'kept' && ui.scene?.fx2?.menu('skill', r), ui.note(r.result === 'learned' ? `${displayName(c)} learned ${skillName(skill)}.` : r.result === 'swapped' ? `${displayName(c)} forgot ${skillName(r.old)} and learned ${skillName(skill)}.`
+  : r.result === 'known' ? `${displayName(c)} already knows it.` : r.result === 'unfit' ? `${displayName(c)} can't learn that one.` : 'Nothing changed.', 2200)) /* PH */;
 
 /** Install on the systems UI. Adds ui.qolTeamOpts(c) (extra Team menu rows) and ui.qolTeach(id) (Pack use). */
 export function installQolSkills(ui, sys, flags = qolFlags(ui.q || undefined)) {

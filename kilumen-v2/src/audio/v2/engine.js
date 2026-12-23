@@ -9,7 +9,7 @@
 import { CATS, CUES } from './sfx_bank.js?v=v0.2.115-alpha';
 import { BACKING, SONGS } from './songs.js?v=v0.2.115-alpha';
 import { renderJob } from './render.js?v=v0.2.115-alpha';
-import { rng } from './synth.js?v=v0.2.115-alpha';
+import { burstRms, db, rng } from './synth.js?v=v0.2.115-alpha';
 
 const RATE = 44100, STEM_RATE = 32000, MAX_VOICES = 28;
 const PREWARM = ['cursor', 'select', 'back', 'blip', 'open', 'close', 'step_grass', 'step_path', 'step_wood', 'step_stone', 'grass', 'door', 'bump', 'hop', 'land', 'encounter', 'encounter_trainer', 'sendout', 'lunge', 'hit_normal', 'crit', 'hit_strong', 'hit_weak'];
@@ -93,6 +93,7 @@ export class V2Engine {
     this.applyVolumes();
     try { this.worker = new Worker(new URL('./worker.js?v=v0.2.115-alpha', import.meta.url), { type: 'module' }); this.worker.onmessage = ({ data }) => { const j = this.jobs.get(data.n); this.jobs.delete(data.n); if (data.error) console.warn('v2 audio render:', data.error); j?.(data.stems); };
       this.worker.onerror = (e) => { e.preventDefault?.(); this.worker = null; for (const [n, r] of this.jobs) { this.jobs.delete(n); r(undefined); } }; } catch { this.worker = null; }
+    this._loadCry(); // 4 KB: ready before the first battle, so the first creature is never silent
     for (const id of [...PREWARM, ...Object.keys(CUES).filter((k) => !PREWARM.includes(k))]) for (let v = 0; v < CUES[id].n; v++) this._warm(id, v);
   }
   applyVolumes() { const s = this.settings, t = this.ctx.currentTime; this.sfx.gain.setTargetAtTime(s.sfx, t, 0.02); this.amb.gain.setTargetAtTime(s.sfx * (s.ambience ?? 0.7) * 1.8, t, 0.05); }
@@ -124,7 +125,7 @@ export class V2Engine {
     this.voices = this.voices.filter((x) => x.end > now);
     if (L && Math.abs(at - L.at) * 1000 < cat.min) return true; // same sound twice in one moment = one sound
     const same = this.voices.filter((x) => x.id === id); if (same.length >= cat.max) { const s = same[0]; s.g.gain.setTargetAtTime(0, now, 0.012); s.end = 0; }
-    if (this.voices.length >= MAX_VOICES) { const i = this.voices.findIndex((x) => ['step', 'amb'].includes(CUES[x.id].cat)); if (i < 0 || c.cat === 'step' || c.cat === 'amb') return true; /* full: skip it (false would play the V1 sound on top) */ const [s] = this.voices.splice(i, 1); s.g.gain.setTargetAtTime(0, now, 0.012); } // a hit is worth more than a footstep
+    if (this.voices.length >= MAX_VOICES) { const i = this.voices.findIndex((x) => ['step', 'amb'].includes(CUES[x.id]?.cat)); if (i < 0 || c.cat === 'step' || c.cat === 'amb') return true; /* full: skip it (false would play the V1 sound on top) */ const [s] = this.voices.splice(i, 1); s.g.gain.setTargetAtTime(0, now, 0.012); } // a hit is worth more than a footstep
     let v = o.v ?? 0; if (o.v == null && c.n > 1) { v = Math.floor(Math.random() * (c.n - 1)); if (L && v >= L.v) v++; v %= c.n; } // never the same variant twice running
     const s = node(ctx, 'createBufferSource', { buffer: this._cue(id, v) }), g = node(ctx, 'createGain', { gain: (o.gain ?? 1) * (c.cat === 'step' ? 0.88 + Math.random() * 0.24 : 1) }), p = node(ctx, 'createStereoPanner', { pan: Math.max(-1, Math.min(1, o.pan || 0)) });
     s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() * 2 - 1) * (o.jitter ?? cat.jitter));
@@ -132,6 +133,26 @@ export class V2Engine {
     s.start(at); s.onended = () => { p.disconnect(); g.disconnect(); };
     this.voices.push({ id, g, end: at + s.buffer.duration / s.playbackRate.value }); this.last[id] = { at, v }; this.played[id] = (this.played[id] || 0) + 1;
     return true;
+  }
+  /** Fade out every voice of a cue (a skipped ride takes its sound with it). */
+  stop(id, s = 0.06) { const t = this.ctx.currentTime; for (const x of this.voices) if (x.id === id && x.end > t) { x.g.gain.setTargetAtTime(0, t, s); x.end = t; } }
+  _loadCry() {
+    this._cry ||= (async () => { let err; for (const u of this.srcOf('sfx/kilu_cry')) try { const r = await fetch(u); if (!r.ok) throw new Error(r.status + ' ' + u); const b = await this.ctx.decodeAudioData(await r.arrayBuffer()), d = b.getChannelData(0); return { b, k: db(-22) / Math.max(1e-4, burstRms(d, d, b.sampleRate)) }; } catch (e) { err = e; } throw err; })().catch((e) => { this._cry = null; console.warn('v2 cry:', e?.message || e); }); return this._cry;
+  }
+  /** A creature cry: chirps of the shared recording as laid out by cry.js. o: { gain, pan, delay }. -> true when it sounds (or will). */
+  cry(plan, o = {}) {
+    if (!(this.settings.sfx > 0) || !plan?.notes?.length) return false; const ctx = this.ctx, asked = ctx.currentTime;
+    this._loadCry();
+    this._cry.then((c) => {
+      const now = ctx.currentTime; if (!c || now - asked > 0.6) return; // first load was slow: a late cry is worse than none
+      this.voices = this.voices.filter((x) => x.end > now); if (this.voices.length >= MAX_VOICES || this.voices.filter((x) => x.id === 'kilu_cry').length >= 3) return;
+      const t0 = Math.max(now + 0.005, asked + (o.delay || 0)), g = node(ctx, 'createGain', { gain: c.k * (o.gain ?? 1) }), f = node(ctx, 'createBiquadFilter', { type: 'lowpass', frequency: plan.lp || 6500, Q: 0.5 }), p = node(ctx, 'createStereoPanner', { pan: Math.max(-1, Math.min(1, o.pan || 0)) });
+      f.connect(g).connect(p); p.connect(this.sfx); p.connect(this.send); let last;
+      for (const n of plan.notes) { const s = node(ctx, 'createBufferSource', { buffer: c.b }), e = node(ctx, 'createGain', { gain: 0 }), at = t0 + n.at, len = n.dur / n.rate; s.playbackRate.value = n.rate; s.connect(e).connect(f);
+        e.gain.setValueAtTime(0, at); e.gain.linearRampToValueAtTime(1, at + 0.006); e.gain.setValueAtTime(1, at + len - 0.012); e.gain.linearRampToValueAtTime(0, at + len); s.start(at, n.off, n.dur); last = s; }
+      last.onended = () => { p.disconnect(); g.disconnect(); f.disconnect(); };
+      this.voices.push({ id: 'kilu_cry', g, end: t0 + plan.len }); this.played.kilu_cry = (this.played.kilu_cry || 0) + 1;
+    }); return true;
   }
   setSpace(name) { const S = SPACES[name]; if (!S || this.space === name) return; this.space = name; this._ir ||= {}; this.verb.buffer = this._ir[name] ||= impulse(this.ctx, S); this.wet.gain.setTargetAtTime(S.wet, this.ctx.currentTime, 0.05); }
 

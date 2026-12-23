@@ -331,6 +331,10 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
       const src = ctx.createBufferSource(); src.buffer = buf; src.connect(out); src.start();
       return true;
     },
+    /** V2 creature cry (src/audio/v2/cry.js plan): the shared recording, voiced for a family. */
+    cry(plan, o) { return !!(st.v2 && st.unlocked && !settings.muted && st.v2.cry(plan, o)); },
+    /** Fade out a V2 cue that is still playing. */
+    hush(id) { st.v2?.stop(id); },
     blip(text) {
       clearInterval(st.blipTimer);
       if (!cfg.blip) return 0;

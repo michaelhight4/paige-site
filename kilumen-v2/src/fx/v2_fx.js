@@ -5,7 +5,9 @@ import { V2BattleFx } from './v2_battle_fx.js?v=v0.2.115-alpha';
 import { V2EvoFx } from './v2_evo_fx.js?v=v0.2.115-alpha';
 import { V2GamesFx } from './v2_games_fx.js?v=v0.2.115-alpha';
 import { Wipe } from './v2_wipe.js?v=v0.2.115-alpha';
-import { rtbCues, logCues, passageCue, isShopName, DUCK_FOR } from './v2_dispatch.js?v=v0.2.115-alpha';
+import { rtbCues, logCues, menuCues, passageCue, isShopName, panOf, CRY_ON, DUCK_FOR, FEED_CUES } from './v2_dispatch.js?v=v0.2.115-alpha';
+import { cryFor } from '../audio/v2/cry.js?v=v0.2.115-alpha';
+import { SPECIES, speciesById } from '../ui/data.js?v=v0.2.115-alpha';
 import { isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
 import { fxPrefs, optionRows } from './v2_settings.js?v=v0.2.115-alpha';
 
@@ -19,18 +21,23 @@ const QUIET = new Set(['title', 'battle']);
 
 export function attachV2Fx(scene) {
   const audio = () => scene.audio, sfx = (id, o) => scene.audio?.sfx?.(id, o), wipe = new Wipe();
-  const world = new V2WorldFx(scene, { audio }).attach(), battle = new V2BattleFx({ audio, scene: () => scene });
+  const world = new V2WorldFx(scene, { audio }).attach(), battle = new V2BattleFx({ audio, scene: () => scene, cry: (sp, o) => cry(sp, o) });
+  /** A creature calls out. sp: species id or name. */
+  const cry = (sp, { mood, ...o } = {}) => { const s = speciesById(String(sp).toLowerCase()); return !!s && !!scene.audio?.cry?.(cryFor(s, { mood, byId: speciesById, pos: s.line == null || s.stage != null ? 0 : SPECIES.filter((x) => x.line === s.line).indexOf(s) }), o); };
+  const menu = (what, r) => { for (const [id, o] of menuCues(what, r)) sfx(id, o); };
   const jingle = (id) => { sfx(id); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); };
   const evo = new V2EvoFx({ audio, scene: () => scene, jingle }), reduced = () => fxPrefs(scene).reduced, games = new V2GamesFx({ audio, jingle }).listen();
   const fx = {
-    world, battle, evo, games, wipe, optionRows, sfx, jingle,
+    world, battle, evo, games, wipe, optionRows, sfx, jingle, cry, menu,
+    /** Feeding screen: its sound ids through the game's own mixer. */
+    feed: (id) => { if (FEED_CUES[id]) sfx(FEED_CUES[id]); return !!FEED_CUES[id]; },
     /** Sound of the warp under the player (overworld.js startWarp): 'door' | 'stairs' | 'warp'. */
     passage(spawn) { const m = scene.map, { x, y } = scene.player, nm = (l) => m._byId?.get(m.tile(l, x, y))?.name || ''; try { return passageCue({ tile: nm('decoration') + '|' + nm('ground'), warpKind: m.warpAt(x, y)?.kind, toCave: isCaveName(spawn?.map) }); } catch { return 'door'; } },
     /** Encounter sting + cover; resolves when the screen is covered (battle may open). kind: 'wild' | 'trainer'. */
     async encounter(kind = 'wild', { cover = true } = {}) { sfx(kind === 'trainer' ? 'encounter_trainer' : 'encounter'); if (cover) await wipe.cover(kind, { reduced: reduced() }); },
     opened(root) { battle._ensure(root); wipe.reveal({ reduced: reduced() }); },
     async leave() { scene.audio?.tension?.(0); await wipe.cover('exit', { ms: 280, reduced: reduced() }); setTimeout(() => wipe.reveal({ reduced: reduced() }), 60); },
-    rtb(evs) { for (const e of evs || []) for (const [id, o] of rtbCues(e)) { sfx(id, o); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); } },
+    rtb(evs) { for (const e of evs || []) for (const [id, o] of rtbCues(e)) { sfx(id, o); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); } for (const e of evs || []) { const c = CRY_ON[e.type === 'sendOut' || e.type === 'swap' ? 'sendout' : e.type], sp = e.who?.c?.species; if (c && sp) cry(sp, { ...c, pan: panOf(e.who.side === 'foe' ? 'p2' : 'p1') }); } },
     state: () => ({ world: world.state(), battle: battle.state(), wipe: wipe.active, prefs: fxPrefs(scene) }),
   };
   // warps: shop doors chime too; map edges, rail and skylift are not doors (startWarp plays fx.passage() for walk-in warps)
@@ -41,12 +48,15 @@ export function attachV2Fx(scene) {
   // found items, prize money: every module reports them through scene.log
   hook(scene.log, 'push', { after: (r, es) => { for (const e of es) { for (const [id, o] of logCues(e)) sfx(id, o); if (e?.type === 'boulder') world.scrape(...e.to); } } });
   const withUi = (ui) => {
+    const sys = scene.systems; // Team, Pack and Storage: what you just did, or why it did not work
+    hook(sys?.bag, 'use', { after: (r, [, , o]) => { if (!o?.dry) menu('use', r); } }); hook(sys?.party, 'setLead', { after: () => menu('lead') }); hook(sys?.party, 'depositAt', { after: (r) => menu('store', r) }); hook(sys?.party, 'withdraw', { after: (r) => menu('fetch', r) });
+    hook(sys?.party, 'setOrder', { before: () => sys.party.list[0], after: (r, a, was) => { if (sys.party.list[0] !== was) menu('lead'); } });
     hook(ui, '_make', { after: (scr, [id]) => { if (!scr || id === 'options') return; const tab = { after: () => sfx('tab') }; hook(scr, 'onTab', tab); hook(scr, 'onLR', tab); } }); // Options uses left / right for its sliders
     hook(scene.systems, 'makeShop', { after: (shop) => { for (const k of ['buy', 'sell']) hook(shop, k, { after: (r) => sfx(r?.ok ? 'coin' : 'error') }); hook(shop, 'maxBuy', { after: (r) => { if (r < 1) sfx('error'); } }); } }); // maxBuy is asked once, when you pick something to buy
     hook(ui, 'open', { before: () => ui.active, after: (r, [id], was) => { if (!was && !QUIET.has(id)) sfx('open'); } });
     hook(ui, '_closeRoot', { before: () => ui.root?.dataset.scr, after: (r, a, scr) => { scene.audio?.tension?.(0); if (scr && !QUIET.has(scr)) sfx('close'); } });
     hook(ui.fx, 'healFx', { before: () => jingle('heal') });
-    hook(ui.fx, 'evolveFx', { before: () => { evo.begin(); sfx('evolve_start'); }, after: (r) => { Promise.resolve(r).then((x) => { if (x && !x.skipped && !x.cancelled && !evo.jingled) jingle('evolve_done'); }).catch(() => {}).then(() => evo.end()); } });
+    hook(ui.fx, 'evolveFx', { before: () => { evo.begin(); sfx('evolve_start'); }, after: (r, [o]) => { Promise.resolve(r).then((x) => { if (x && !x.skipped && !x.cancelled) { if (!evo.jingled) jingle('evolve_done'); if (o?.to) cry(o.to, { delay: 0.15 }); } }).catch(() => {}).then(() => evo.end()); } });
   };
   const ui = globalThis.kilumen?.ui; if (ui) withUi(ui); else globalThis.addEventListener?.('kilumen:ui-ready', () => withUi(globalThis.kilumen.ui), { once: true });
   scene.fx2 = fx; return fx;

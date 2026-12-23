@@ -158,10 +158,10 @@ export function attachRail(scene, { systems } = {}) {
     const wrap = document.createElement('div'); wrap.id = 'rail-ride'; const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; wrap.appendChild(cv); document.body.appendChild(wrap);
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     const train = sheet('lumen_train'), steam = sheet('station_steam'), night = (scene.clock?.hour ?? 12) >= 19 || (scene.clock?.hour ?? 12) < 6;
-    scene.audio?.sfx?.('door');
+    scene.audio?.sfx?.('door'); scene.fx2?.sfx('train_ride', { delay: 0.1 });
     return new Promise((resolve) => {
       const t0 = performance.now(); let end = false;
-      const stop = () => { if (end) return; end = true; wrap.remove(); st.riding = false; resolve(); };
+      const stop = () => { if (end) return; end = true; scene.audio?.hush?.('train_ride'); wrap.remove(); st.riding = false; resolve(); };
       wrap.addEventListener('pointerdown', stop); const kh = (e) => { if (['Enter', ' ', 'Escape', 'z', 'x'].includes(e.key)) { e.stopPropagation(); stop(); } }; // touch-ok: skip the rail ride animation (full-screen, not scrollable)
       window.addEventListener('keydown', kh, true);
       const frame = (now) => {

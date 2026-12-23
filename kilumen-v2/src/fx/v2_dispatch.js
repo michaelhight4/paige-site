@@ -49,12 +49,27 @@ export function logCues(e = {}) {
   if (e.type === 'prize' && e.amount > 0) return [['coin', {}]];
   if (e.type === 'dailyBonus' && e.amount > 0) return [['coin', {}]];
   if (e.type === 'merit' && e.n > 0) return [['game_good', {}]];
+  if (e.type === 'quest' && (e.step === 'start' || e.step === 'told')) return [['task_new', {}]]; // the promotion and rail errands bypass the quest book
+  if (e.type === 'hall_gate_hint') return [['bump', {}], ['error', { delay: 0.07, gain: 0.6 }]]; // a shut gate you tried
+  if (e.type === 'contactAdded' || e.type === 'contactPing') return [['phone_ping', {}]];
   if (e.type === 'boulder') return [['boulder', {}]];
   if (e.type === 'current_sweep') return [['current', {}]];
   if (e.type === 'puzzle') return e.solved ? [['plate', {}], ['gate', { delay: 0.18 }]] : [['plate', {}]]; // a field switch; the last one opens the way
   if (e.type === 'hall_gate_news' && !e.opened) return [['gate_shut', {}]];
   return [];
 }
+/** Team / Pack / Storage result -> cues. what: 'use' | 'store' | 'fetch' | 'lead' | 'hold' | 'take' | 'skill'. */
+export function menuCues(what, r) {
+  if (what === 'lead') return [['hold', {}]];
+  if (r && r.ok === false) return [['error', {}]];
+  if (what === 'use') return r?.cured ? [['cure', {}]] : [['heal_mon', {}]];
+  if (what === 'skill') return r?.result === 'learned' || r?.result === 'swapped' ? [['skill_new', {}]] : [['error', { gain: 0.7 }]];
+  return { store: [['store', {}]], fetch: [['fetch', {}]], hold: [['hold', {}]], take: [['unhold', {}]] }[what] || [];
+}
+/** Feeding screen sounds (src/feeds/feed_view.js ids) -> cue. */
+export const FEED_CUES = { hover: 'cursor', pick: 'select', whoosh: 'lunge', munch: 'munch', yay: 'feed_like', meh: 'feed_plain', grump: 'feed_dislike', nope: 'error', pop: 'game_good', fanfare: 'race_record' };
+/** Creatures that call out in a battle beat: name -> { mood, delay, gain }. Sent out: once it has landed. */
+export const CRY_ON = { sendout: { mood: 'call', delay: 0.36, gain: 1 }, faint: { mood: 'faint', delay: 0, gain: 0.8 } };
 /** Shops and other interiors with a door chime. */
 export const isShopName = (n = '') => /^(shop|mart)_/.test(n);
 

@@ -365,7 +365,7 @@ export function makeSdBattle(ui, opts, h) {
             : P1('foe_sends', 'Trainer sends out {creature}!', { creature: who }) /* PH */);
           else if (first && carryFoes) await say(reactionLines('turn', who, '').ally);
           else await say(P1('go', 'Go, {creature}!', { creature: who }) /* PH */);
-          V('sendout', { s }); if (s === 'p1') hpBeat();
+          V('sendout', { s, sp }); if (s === 'p1') hpBeat();
           await anim(img, 'enter', 600);
           break;
         }
@@ -422,7 +422,7 @@ export function makeSdBattle(ui, opts, h) {
         // held items (design/HELD_ITEMS.md P1, Oct 29 2026): a held item used up in battle (Remedy Pouch, Mint Sprig, Last Stand Ribbon)
         case '-enditem': popHeld(s, true); V('item', { s }); await say(P1('held_used', '{creature} used its {item}.', { creature: who, item: itemName(String(b).toLowerCase().replace(/[^a-z0-9]+/g, '')) }) /* PH: Text Bot */, 650); break;
         case 'faint': {
-          V('faint', { s });
+          V('faint', { s, sp: mon[s]?.species });
           await anim($(`#${s}-mon`), 'faint', 700); $(`#${s}-mon`).style.opacity = '0';
           await say(P1('fainted', '{creature} is out cold!', { creature: who }) /* PH (old shell line) */, 700);
           break;

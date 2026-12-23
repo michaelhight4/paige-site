@@ -3,7 +3,7 @@
 // ui_sd.js calls on(beat, info) from its protocol playback; nothing here touches rules, layout or timers of the battle itself.
 import { BITMAPS, Particles } from './v2_particles.js?v=v0.2.115-alpha';
 import { fxFor, COMMON_FX } from './v2_elements.js?v=v0.2.115-alpha';
-import { battleCues, hitFeel, DUCK_FOR } from './v2_dispatch.js?v=v0.2.115-alpha';
+import { battleCues, hitFeel, CRY_ON, DUCK_FOR, panOf } from './v2_dispatch.js?v=v0.2.115-alpha';
 import { fxPrefs } from './v2_settings.js?v=v0.2.115-alpha';
 import { spriteGeom } from '../ui/hit_fx.js?v=v0.2.115-alpha';
 
@@ -80,7 +80,8 @@ export class V2BattleFx {
       this.log.push(name); if (this.log.length > 80) this.log.shift();
       if (o.root && !this._ensure(o.root)) return undefined;
       if (name === 'hp') return this.hp(o);
-      this.cue(battleCues(name, o)); if (!this.root?.isConnected) return undefined;
+      this.cue(battleCues(name, o)); if (o.sp && CRY_ON[name]) { const c = CRY_ON[name]; this.ctx.cry?.(o.sp, { ...c, pan: panOf(o.s) }); }
+      if (!this.root?.isConnected) return undefined;
       this.root.classList.toggle('v2-still', this.prefs().reduced);
       const C = COMMON_FX, s = o.s;
       switch (name) {

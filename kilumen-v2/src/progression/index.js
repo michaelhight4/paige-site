@@ -486,14 +486,14 @@ function installQuestLog(ui, scene, sys, qb, mb, save, pg, hud) {
     };
     const claim = (id) => {
       const rw = mb.claim(id, pg.milestoneData()); if (!rw) return;
-      give(rw); save(); scene.audio?.sfx?.('select');
+      give(rw); save(); scene.audio?.sfx?.(scene.fx2 ? 'coin' : 'select');
       scene.toast?.(T('milestones.claimed', 'Claimed: {reward}', { reward: rewardText(ui, rw) }));
       ui.rerender?.();
     };
     const claimAll = () => {
       const all = mb.claimAll(pg.milestoneData()); if (!all.length) return;
       for (const rw of all) give(rw);
-      save(); scene.audio?.sfx?.('select');
+      save(); scene.audio?.sfx?.(scene.fx2 ? 'coin' : 'select');
       scene.toast?.(T('milestones.claimed_all', 'Claimed {n} rewards', { n: all.length }));
       ui.rerender?.();
     };
