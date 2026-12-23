@@ -89,6 +89,37 @@ The lane list was already complete. Earlier passes checked that capture and evol
 - [BOT-DECIDED] Where capture bursts come from - the battle screen / the capture player - the capture player (`src/ui/fx_art.js`), which knows the frame and the hand position.
 - [BOT-DECIDED] `01 Ruleset.md` is only in `vault/setup_starter/` - read that one; its "no AI signatures in commits" rule was followed.
 
+## QA + polish pass 4: Games, derby, garden, storms, town crowds (Dec 23, 2026, fifth session)
+
+The lane list was already complete. This pass looked for places in the game that were silent or broken.
+
+**Fixed**
+- The Aurelith Games screen could not open at all: `majorIntro()` in `src/sports/town_ui.js` used a variable that does not exist there. The stray "Town Games" button line that caused it was removed.
+- Every {town} Games race was silent: its sounds went through two audio functions that never existed.
+- Games menu beeps ignored mute and the volume sliders (they used their own audio context).
+- A battle in a storm showed rain and lightning but sounded like fair weather. Now there is rain, and thunder follows each strike.
+- Snow played two crunches per step (the V1 one under the V2 one).
+- Races ignored the "Reduce flashing" and "Screen shake" options.
+
+**Added**
+- An original Games song (D major, 132 BPM) with an extra layer for the final stretch, and a crowd in the stands.
+- Sounds for the race, the six town events, the Fernwick meet and podium, the Gullhaven derby, and garden digging, watering and harvest.
+- A quiet, wordless murmur where several townspeople stand together.
+- `node tools/v2_audio_fx/games_check.mjs [name]`: checks all of the above in the real game (about 40 s). `src/fx/v2_games_fx.js` holds the event-to-sound rules, tested in `tests/v2_games.test.mjs`.
+
+**Checks:** 936 tests, 911 pass, 25 fail: the same 25 by name as before this session. `games_check` 50 of 50, no console errors. `live_check` 43 of 43 and `deep_check` (soak 116-144 fps, no pile-up) passed just before the last two small edits (button sound after a drag, race flash options); after those, the full test suite and `games_check` were run again. Loudness spread 1.7 LU, Games song -17.6 LUFS. Screenshots: `shots/v2_audio_fx/aurelith_games_{1280x800,1920x1080}.png`.
+
+**Still not checked:** nobody has listened to it, including everything new here. The two options in races are not checked live. The garden sounds are wired but were not triggered in a live check. The Aurelith Games screen opens, but a full Games day was not played. No real gamepad, no 10-minute playtest, no Master beaten for the badge jingle.
+
+**Merging (dry run, nothing merged):** no new conflicts; still only `src/battle/ui_sd.js` (Lane 1) and `src/ui/ui_tools2.js` (Lane 3), both described under pass 3. `town_ui.js` merges cleanly with Lane 3 and keeps the crash fix. `sw.js` must be rebuilt after the merge so it includes `src/fx/v2_games_fx.js`.
+
+- [BOT-DECIDED] Aurelith Games crash - hand to Lane 3 / fix here - fixed here: the screen could not open, and its sound could not be checked without it.
+- [BOT-DECIDED] Final stretch - speed the song up / add a layer - a layer, so key and tempo stay fixed.
+- [BOT-DECIDED] Games song - reuse the battle song / new song - new original song.
+- [BOT-DECIDED] Derby and garden - own set of sounds / share the Games cues - derby shares them and adds a scale; garden has its own dig and pour.
+- [BOT-DECIDED] Town murmur - words / wordless - wordless, so it never competes with dialog.
+- [BOT-DECIDED] Commit messages - tool default AI co-author line / Ruleset 9 forbids it - followed the ruleset.
+
 ## Decisions
 
 - [BOT-DECIDED] How to upgrade the approved music? - rewrite the tunes / re-record / keep the recordings and add synced stems - kept the recordings as lead + stems (identity, keys and tempos cannot drift).
