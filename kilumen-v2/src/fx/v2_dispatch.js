@@ -1,0 +1,72 @@
+// Kilumen V2 event -> sound + feel rules (lane 2). Pure data in, pure data out, so tests can cover every battle beat.
+import { hitCue, castCue } from '../audio/v2/sfx_bank.js?v=v0.2.115-alpha';
+const FRAME = 1000 / 60;
+
+/** Strength of a hit: share of max HP it took + how it landed. -> { tier, stop (ms), shake: {px, ms}, mult } */
+export function hitFeel({ lost = 0, max = 1, crit = false, eff = 0 } = {}, prefs = { shake: true, reduced: false }) {
+  const share = Math.max(0, Math.min(1, lost / (max || 1)));
+  const tier = crit ? 'crit' : eff < 0 ? 'light' : eff > 0 || share >= 0.34 ? 'heavy' : 'light';
+  const frames = { light: 3 + Math.round(share * 2), heavy: 6 + Math.round(share * 2), crit: 10 + Math.round(share * 4) }[tier];
+  const stop = Math.min(250, Math.round(Math.min(frames, tier === 'light' ? 4 : tier === 'heavy' ? 8 : 14) * FRAME));
+  const px = tier === 'crit' ? 6 : tier === 'heavy' ? 4 : eff < 0 ? 1 : 2, ms = tier === 'light' ? 130 : tier === 'heavy' ? 270 : 340;
+  return { tier, share, stop: prefs.reduced ? Math.min(stop, 50) : stop, shake: prefs.shake ? { px, ms } : { px: 0, ms: 0 }, mult: tier === 'crit' ? 1.6 : tier === 'heavy' ? 1.3 : eff < 0 ? 0.6 : 1 };
+}
+/** Stereo place of a side: your creature is on the left, the foe on the right. */
+export const panOf = (s) => (s === 'p2' ? 0.35 : s === 'p1' ? -0.35 : 0);
+
+/** Battle beat -> [[cue, opts], ...]. Names match V2BattleFx.on(). */
+export function battleCues(name, o = {}) {
+  const pan = panOf(o.s), one = (id, x) => [[id, { pan, ...x }]];
+  switch (name) {
+    case 'sendout': return one('sendout');
+    case 'recall': return one('recall');
+    case 'cast': return [['lunge', { pan, gain: 0.7 }], [castCue(o.el), { pan }]];
+    case 'hit': return [[hitCue(o.el), { pan, gain: o.eff < 0 ? 0.6 : 1 }], ...(o.crit ? [['crit', { pan }]] : []), ...(o.eff > 0 ? [['hit_strong', { pan }]] : o.eff < 0 ? [['hit_weak', { pan }]] : [])];
+    case 'hurt': return one(o.status === 'scorched' ? 'scorched' : 'hit_weak');
+    case 'miss': case 'fail': return one('miss');
+    case 'immune': return one('immune');
+    case 'status': return one(o.status === 'drowsy' ? 'drowsy' : 'scorched');
+    case 'cant': return one('drowsy', { gain: 0.7 });
+    case 'cure': return one('cure');
+    case 'boost': return one(o.up ? 'stat_up' : 'stat_down');
+    case 'heal': return one('heal_mon');
+    case 'item': return one('item');
+    case 'faint': return one('faint');
+    case 'xp': return one('xp');
+    case 'levelup': return [['levelup', {}]];
+    case 'retreat': return [[o.ok ? 'retreat' : 'error', {}]];
+    case 'win': return [[o.won ? 'victory' : 'defeat', {}]];
+    case 'lowhp': return one('lowhp');
+    default: return [];
+  }
+}
+/** Jingles that should have the music step back: cue -> hold ms. */
+export const DUCK_FOR = { victory: 3200, defeat: 2600, levelup: 1900, heal: 2600, badge: 3600, evolve_done: 3200, catch: 2000 };
+
+/** Real-time battle (src/rtb/view.js) event -> cues. */
+export function rtbCues(e = {}) {
+  const pan = panOf(e.who?.side === 'foe' ? 'p2' : e.who?.side === 'ally' ? 'p1' : ''), one = (id, x) => [[id, { pan, ...x }]];
+  switch (e.type) {
+    case 'cast': return one(castCue(e.el), { gain: e.who?.side === 'ally' ? 0.9 : 0.6 });
+    case 'hit': return e.mult === 0 ? one('immune') : battleCues('hit', { s: e.who?.side === 'foe' ? 'p2' : 'p1', el: e.el, crit: e.crit, eff: e.mult > 1 ? 1 : e.mult < 1 ? -1 : 0 });
+    case 'dodge': return one('miss', { gain: 0.6 });
+    case 'fizzle': case 'crystalMiss': return one('miss', { gain: 0.5 });
+    case 'splash': return one(hitCue(e.el), { gain: 0.6 });
+    case 'heal': return one('heal_mon');
+    case 'boost': return one('stat_up');
+    case 'status': return one(e.status === 'drowsy' ? 'drowsy' : 'scorched');
+    case 'overuse': return one('error');
+    case 'faint': return one('faint');
+    case 'sendOut': case 'swap': return one('sendout');
+    case 'recall': return one('recall');
+    case 'foeItem': return one('item');
+    case 'xp': return one('xp');
+    case 'levelup': return [['levelup', {}]];
+    case 'crystalCast': return one('cap_beam');
+    case 'crystalHit': return one('cap_absorb');
+    case 'pulse': return one('cap_pulse' + Math.max(1, Math.min(4, e.n || 1)));
+    case 'caught': return [['catch', {}]];
+    case 'breakFree': return one('cap_break');
+    default: return [];
+  }
+}

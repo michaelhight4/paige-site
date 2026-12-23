@@ -75,7 +75,7 @@ export async function attachProgression(scene, ui, { query = null, platform = nu
         pg.lastAward = r;
         const said = scene._entryFor?.(who.map, { id: who.id })?._coinLine; // Text Bot coin_handover already said it
         if (f.hall.zone !== 'fernwick' && !said) scene.toast?.(`${r.coin} received! (placeholder coin name)`); // Fernwick keeps its live text
-        if (coinArtOn()) showCoinAward(f.hall.zone, r.coin); // v2 badges: in-place coin spin + shine card (no full-screen zoom)
+        scene.fx2?.jingle?.('badge'); if (coinArtOn()) showCoinAward(f.hall.zone, r.coin); // v2 badges: in-place coin spin + shine card (no full-screen zoom)
       }
       return won;
     };

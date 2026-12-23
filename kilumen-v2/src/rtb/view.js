@@ -214,7 +214,7 @@ export class RtView {
 
   /** sim events -> juice. Returns the hitstop (s) and time-scale request for the loop. */
   onEvents(evs) {
-    let stop = 0, slow = null;
+    let stop = 0, slow = null; const fx2 = globalThis.kilumen?.fx; fx2?.rtb?.(evs); // V2: every event has its own layered sound (src/fx/v2_dispatch.js)
     const name = (f) => displayName(f.c);
     for (const e of evs) {
       const f = e.who;
@@ -222,7 +222,7 @@ export class RtView {
         case 'alert': this.bubbles.push({ who: f, text: '!', t: 0, life: 0.8, color: '#ffdf4a' }); break;
         case 'telegraph': f.tele = { total: e.time, aim: e.aim, shape: e.shape, el: e.el }; break;
         case 'windup': this.burst(f.x, f.y - 10, col(e.el), 4, 60, 0.25, 2); break;
-        case 'cast': f.tele = null; f.castT = 0.12; this.scene.audio?.sfx(f.side === 'ally' ? 'select' : 'cursor');
+        case 'cast': f.tele = null; f.castT = 0.12; if (!fx2) this.scene.audio?.sfx(f.side === 'ally' ? 'select' : 'cursor');
           if (e.shape === 'slam') this.rings.push({ x: f.x, y: f.y + 8, r0: 10, r1: SHAPE_STATS.slam.range, t: 0, life: 0.3, color: col(e.el) });
           if (e.shape === 'melee' || e.shape === 'cone') this.rings.push({ x: f.x, y: f.y - 8, arc: true, dir: e.dir, r0: 12, r1: SHAPE_STATS[e.shape].range, span: SHAPE_STATS[e.shape].arc, t: 0, life: 0.18, color: col(e.el) });
           if (e.shape === 'dash') this.burst(f.x, f.y + 14, '#d9c9a3', 6, 90, 0.35, 3);
@@ -239,7 +239,7 @@ export class RtView {
           this.impactArt(e.el, e.x, e.y);
           stop = Math.max(stop, e.crit || strong ? 0.11 : 0.065);
           this.kick(f.side === 'ally' ? 7 : e.crit || strong ? 6 : 3);
-          if (f.side === 'ally') { this.$('.rtb-vig').classList.add('hurt'); clearTimeout(this._vt); this._vt = setTimeout(() => this.$('.rtb-vig').classList.remove('hurt'), 260); this.scene.audio?.sfx('back'); }
+          if (f.side === 'ally') { this.$('.rtb-vig').classList.add('hurt'); clearTimeout(this._vt); this._vt = setTimeout(() => this.$('.rtb-vig').classList.remove('hurt'), 260); if (!fx2) this.scene.audio?.sfx('back'); }
           if (e.flinch && f.side === 'foe') this.bubbles.push({ who: f, text: '!?', t: 0, life: 0.5, color: '#ffffff' });
           break;
         }
@@ -265,17 +265,17 @@ export class RtView {
         case 'xp': this.num(f.x, f.y - 74, `+${e.n} XP`, '#6cc8ff'); break;
         case 'levelup': this.banner(`${name(f)} grew to Lv ${e.level}!`, '', 1500); this.rings.push({ x: f.x, y: f.y, column: true, t: 0, life: 0.9, color: '#ffe27a' }); this.burst(f.x, f.y - 20, '#ffe27a', 24, 140, 0.9, 3); break;
         case 'swap': this.banner(`Go, ${name(e.to)}!`, '', 900); this.burst(e.to.x, e.to.y - 10, '#ffffff', 16, 150, 0.5, 3); this.gone.delete(e.to); break;
-        case 'crystalCast': this.num(f.x, f.y - 60, CT.launch, '#bff6ff'); this.burst(f.x, f.y - 14, '#e9fdff', 8, 110, 0.35, 2); this.scene.audio?.sfx('select'); break;
+        case 'crystalCast': this.num(f.x, f.y - 60, CT.launch, '#bff6ff'); this.burst(f.x, f.y - 14, '#e9fdff', 8, 110, 0.35, 2); if (!fx2) this.scene.audio?.sfx('select'); break;
         case 'crystalMiss': this.burst(e.x, e.y, '#bff6ff', 8, 90, 0.4, 2); this.num(e.x, e.y - 20, CT.missed, '#bff6ff'); break;
         case 'crystalHit': this.rings.push({ x: f.x, y: f.y - 10, r0: 60, r1: 24, t: 0, life: 0.35, color: '#bff6ff' }); stop = Math.max(stop, 0.08);
           this.cap = { foe: f, x: f.x, y: f.y + 6, t: 0, wob: 0, dir: 1, n: 0, end: null }; this.burst(f.x, f.y - 10, '#ffffff', 12, 160, 0.4, 3); break;
         case 'pulse': if (this.cap) { this.cap.wob = 1; this.cap.dir = e.n % 2 ? 1 : -1; this.cap.n = e.n; }
-          this.rings.push({ x: f.x, y: f.y - 4, r0: 14, r1: 40, t: 0, life: 0.35, color: '#bff6ff' }); this.kick(2); this.num(f.x, f.y - 50, '.'.repeat(e.n), '#bff6ff'); this.scene.audio?.sfx('cursor'); break;
-        case 'caught': this.gone.set(f, { t: 0, caught: true }); this.sparkle(f.x, f.y - 4); this.scene.audio?.sfx('catch');
+          this.rings.push({ x: f.x, y: f.y - 4, r0: 14, r1: 40, t: 0, life: 0.35, color: '#bff6ff' }); this.kick(2); this.num(f.x, f.y - 50, '.'.repeat(e.n), '#bff6ff'); if (!fx2) this.scene.audio?.sfx('cursor'); break;
+        case 'caught': this.gone.set(f, { t: 0, caught: true }); this.sparkle(f.x, f.y - 4); if (!fx2) this.scene.audio?.sfx('catch');
           if (this.cap) this.cap.end = { ok: true, t: 0 }; this.banner(CT.caught, ct(CT.caught_sub, { name: name(f) }), 1700); stop = 0.15; break;
         case 'breakFree': { if (this.cap) this.cap.end = { ok: false, t: 0 }; this.shards(this.cap?.x ?? f.x, (this.cap?.y ?? f.y) - 8); f.popT = 0.35;
           this.banner(ct(CT.broke, { name: name(f) }), CT.broke_sub, 1100);
-          this.bubbles.push({ who: f, text: CT.react[Math.floor(Math.random() * CT.react.length)], t: 0, life: 1.1, color: '#ff6b6b' }); this.kick(6); stop = Math.max(stop, 0.07); this.scene.audio?.sfx('back'); break; }
+          this.bubbles.push({ who: f, text: CT.react[Math.floor(Math.random() * CT.react.length)], t: 0, life: 1.1, color: '#ff6b6b' }); this.kick(6); stop = Math.max(stop, 0.07); if (!fx2) this.scene.audio?.sfx('back'); break; }
         case 'select': { const s = this.hud.querySelectorAll('.rtb-s')[e.slot]; s?.classList.remove('pop'); void s?.offsetWidth; s?.classList.add('pop'); this.scene.audio?.sfx('cursor'); break; }
         case 'end':
           if (e.outcome === 'win') this.banner('Fight won!', this.sim.xpGained ? `+${this.sim.xpGained} XP` : '', 1500);

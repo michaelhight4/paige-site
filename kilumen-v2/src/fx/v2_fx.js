@@ -1,0 +1,44 @@
+// Kilumen V2 FX + sound hooks (lane 2). window.kilumen.fx: { world, battle, wipe, ... }. Mounted by main.js after the world is ready;
+// every wrap is additive and guarded, so if this file fails the game simply plays with the V1 effects.
+import { V2WorldFx } from './v2_world_fx.js?v=v0.2.115-alpha';
+import { V2BattleFx } from './v2_battle_fx.js?v=v0.2.115-alpha';
+import { Wipe } from './v2_wipe.js?v=v0.2.115-alpha';
+import { rtbCues, DUCK_FOR } from './v2_dispatch.js?v=v0.2.115-alpha';
+import { fxPrefs, optionRows } from './v2_settings.js?v=v0.2.115-alpha';
+
+/** Call `after` (or `before`) around obj[key] without changing its result. */
+export function hook(obj, key, { before, after } = {}) {
+  const o = obj?.[key]; if (typeof o !== 'function' || o._v2) return false;
+  const f = function (...a) { let ctx; try { ctx = before?.apply(this, a); } catch (e) { console.warn('[v2 fx]', key, e); } const r = o.apply(this, a); try { after?.call(this, r, a, ctx); } catch (e) { console.warn('[v2 fx]', key, e); } return r; };
+  f._v2 = true; obj[key] = f; return true;
+}
+const QUIET = new Set(['title', 'battle']);
+
+export function attachV2Fx(scene) {
+  const audio = () => scene.audio, sfx = (id, o) => scene.audio?.sfx?.(id, o), wipe = new Wipe();
+  const world = new V2WorldFx(scene, { audio }).attach(), battle = new V2BattleFx({ audio, scene: () => scene });
+  const jingle = (id) => { sfx(id); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); };
+  const reduced = () => fxPrefs(scene).reduced;
+  const fx = {
+    world, battle, wipe, optionRows, sfx, jingle,
+    /** Encounter sting + cover; resolves when the screen is covered (battle may open). kind: 'wild' | 'trainer'. */
+    async encounter(kind = 'wild', { cover = true } = {}) { sfx(kind === 'trainer' ? 'encounter_trainer' : 'encounter'); if (cover) await wipe.cover(kind, { reduced: reduced() }); },
+    opened(root) { battle._ensure(root); wipe.reveal({ reduced: reduced() }); },
+    async leave() { scene.audio?.tension?.(0); await wipe.cover('exit', { ms: 280, reduced: reduced() }); setTimeout(() => wipe.reveal({ reduced: reduced() }), 60); },
+    rtb(evs) { for (const e of evs || []) for (const [id, o] of rtbCues(e)) { sfx(id, o); if (DUCK_FOR[id]) battle.duck(id, DUCK_FOR[id]); } },
+    state: () => ({ world: world.state(), battle: battle.state(), wipe: wipe.active, prefs: fxPrefs(scene) }),
+  };
+  // warps that are not doors (startWarp plays 'door' itself)
+  hook(scene, 'startWarp', { before: () => !!scene.fade, after: (r, [, kind], busy) => { if (busy || kind === 'door' || kind === 'dev') return; sfx(kind === 'edge' ? 'warp' : kind === 'rail' || kind === 'skylift' ? 'warp' : 'stairs', { gain: kind === 'edge' ? 0.5 : 1 }); } });
+  // dialogue lists: the cursor and the choice are audible
+  hook(scene.dialog, 'handle', { before: () => { const c = scene.dialog.cur; return { c, sel: c?.sel, open: c?.open }; }, after: (r, a, b) => { const c = scene.dialog.cur; if (b.c?.type !== 'ask' && b.c?.type !== 'inbox') return; if (c === b.c) { if (c.sel !== b.sel) sfx('cursor'); else if (c.open !== b.open) sfx(c.open == null ? 'back' : 'select'); } else if (a[0]?.a) sfx('select'); } });
+  hook(scene, 'toggleBike', { before: () => scene.player?.mode, after: (r, a, was) => { if (scene.player?.mode === 'bike' && was !== 'bike') sfx('bike_bell'); } });
+  const withUi = (ui) => {
+    hook(ui, 'open', { before: () => ui.active, after: (r, [id], was) => { if (!was && !QUIET.has(id)) sfx('open'); } });
+    hook(ui, '_closeRoot', { before: () => ui.root?.dataset.scr, after: (r, a, scr) => { scene.audio?.tension?.(0); if (scr && !QUIET.has(scr)) sfx('close'); } });
+    hook(ui.fx, 'healFx', { before: () => jingle('heal') });
+    hook(ui.fx, 'evolveFx', { before: () => sfx('evolve_start'), after: (r) => { Promise.resolve(r).then((x) => { if (x && !x.skipped && !x.cancelled) jingle('evolve_done'); }).catch(() => {}); } });
+  };
+  const ui = globalThis.kilumen?.ui; if (ui) withUi(ui); else globalThis.addEventListener?.('kilumen:ui-ready', () => withUi(globalThis.kilumen.ui), { once: true });
+  scene.fx2 = fx; return fx;
+}

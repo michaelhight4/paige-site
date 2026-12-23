@@ -812,6 +812,7 @@ export class GameUI {
       ...(s.rtx ? [['RTX look', s.rtx.label(), () => s.rtx.cycle(), (d) => s.rtx.setMode(['off', 'auto', 'full', 'lite'][Math.max(0, Math.min(3, ['off', 'auto', 'full', 'lite'].indexOf(s.rtx.mode) + d))])]] : []), // RTX look (src/overworld/rtx.js): Off / Auto / Full / Lite (default Auto on PC/Steam, Off on phones, rtx.js defaultMode); ?rtx= overrides
       ['Depth shadows', s.depth?.state?.(s.map ? s.view() : null)?.enabled ? 'On' : 'Off', () => s.depth.toggle()],
       ['Menu motion', this.body.classList.contains('ui-reduce') ? 'Reduced' : 'Full', () => { const r = this.body.classList.toggle('ui-reduce'); try { localStorage.setItem('kilumen_alpha_ui.motion', r ? 'reduce' : 'full'); } catch { /* */ } }],
+      ...(window.kilumen?.fx?.optionRows?.() || []), // V2: Screen shake / Reduce flashing (src/fx/v2_settings.js)
       ...audioRows(),
       ...(this.qol?.rows() || []), // [qol hook] src/qol/qol.js (?qol=0 kill switch)
       ...(rtbKilled(this.q) ? [] : [['Battles', rtbMode(s, this.q) === 'rt' ? 'Real-time' : 'Turn-based', () => setRtbMode(s, rtbMode(s, this.q) === 'rt' ? 'turn' : 'rt')]]), // real-time option (Oct 29 2026; also on the wild battle screen)
@@ -830,6 +831,7 @@ export class GameUI {
         ['Volume', pct(a.settings.master), () => cycle('master'), (d) => nudge('master', d)],
         ['Music volume', pct(a.settings.music), () => cycle('music'), (d) => nudge('music', d)],
         ['Effects volume', pct(a.settings.sfx), () => cycle('sfx'), (d) => nudge('sfx', d)],
+        ['Ambience volume', pct(a.settings.ambience), () => cycle('ambience'), (d) => nudge('ambience', d)], // V2: wind, water, birds (src/audio/v2/)
       ];
     }
     const scr = { scr: 'options', pat: 'waves', title: this.T('system_phone.menu.labels.options', 'Options'), glyph: 'options', sel: 0, cols: 1, count: () => rows().length,
@@ -1185,7 +1187,8 @@ export class GameUI {
 function wireWild(ui, scene, q) {
   if (q.get('enc') === '0' || !scene?.hooks) return;
   const rate = q.has('encrate') ? Number(q.get('encrate')) : undefined;
-  const openBattle = (foe, carry = null) => (ui.sdReady || Promise.resolve()).then(() => new Promise((res) => {
+  const v2Cover = (kind) => Promise.resolve(globalThis.kilumen?.fx?.encounter?.(kind)).catch(() => {}); // V2: sting + pixel wipe before the battle opens (src/fx/)
+  const openBattle = (foe, carry = null) => (ui.sdReady || Promise.resolve()).then(() => (carry ? null : v2Cover('wild'))).then(() => new Promise((res) => {
     if (!carry && catchNet(scene)) ui.toastFn?.(ui.P('system.catch_net_topup', NET_TEXT)[0]); // first catch never soft-locks (src/systems/catch_net.js)
     ui.closeAll(); ui.open('battle', { foe: foe.species, foeLevel: foe.level, biome: foe.biome, intro: foe.intro, carry, rtSwitch: !rtbKilled(q) && !!ui.sdMod });
     const scr = ui.top; let out = null;
@@ -1249,7 +1252,7 @@ export function mountUI(opts) {
       const out = await m.openRtBattle(ui, scene, null, { q, trainer: { foes, name, npc, items, who } });
       return out?.outcome === 'win';
     };
-    scene.hooks.onBattle = (who) => (trainerBattleMode(scene, q, who) === 'rt' && !rtbKilled(q) && scene.party?.some((c) => c.hp == null || c.hp > 0) ? rtTrainer(who) : load.then(() => new Promise((res) => {
+    scene.hooks.onBattle = (who) => (trainerBattleMode(scene, q, who) === 'rt' && !rtbKilled(q) && scene.party?.some((c) => c.hp == null || c.hp > 0) ? rtTrainer(who) : load.then(() => Promise.resolve(globalThis.kilumen?.fx?.encounter?.('trainer')).catch(() => {})).then(() => new Promise((res) => {
       ui.open('battle', { trainer: true, who, biome: biomeFor('', who?.map || scene.map?.name) }); const scr = ui.top; let out = null;
       scr.onDone = (r) => { out = r; }; ui._onClose = () => res(out ? out.outcome === 'win' : false);
     })));

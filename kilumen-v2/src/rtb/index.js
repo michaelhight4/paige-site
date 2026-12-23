@@ -196,7 +196,7 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
       sim.foes.forEach((f) => view.bubbles.push({ who: f, text: SHOUT.foe[Math.floor(rng() * 3) % 3], t: 0, life: 1.1, color: '#ffdf4a' }));
     } else if (trainer) { view.banner(view.trainer.text('rtb_trainer.start_banner', '{trainer} wants to fight!', { trainer: view.trainer.name }), '', 1300); setTimeout(() => { if (!finished) view.say('send_out', { creature: nameOf(sim.foes[0]) }); }, 250); }
     else view.banner(foes.length > 1 ? 'Two wild creatures jump out!' : `${nameOf(sim.foes[0])} jumps out!`, 'Fight it, catch it, or slip away', 1400);
-    scene.audio?.sfx('grass');
+    if (globalThis.kilumen?.fx?.encounter) { if (!carry) globalThis.kilumen.fx.encounter(trainer ? 'trainer' : 'wild', { cover: false }); } else scene.audio?.sfx('grass');
     RTB_STATE.active = { sim, view, inp }; if (window.kilumen) window.kilumen.rtb = RTB_STATE;
     const loop = (now) => {
       if (finished) return;

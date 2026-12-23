@@ -1,0 +1,67 @@
+// Kilumen V2 FX (lane 2): dispatch rules, element recipes, particle engine, settings, transition and hooks. Pure modules, no browser.
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { ELEMENTS } from '../src/battle/data/elements.js';
+import { ELEMENT_FX, COMMON_FX, fxFor } from '../src/fx/v2_elements.js';
+import { BITMAPS, Particles } from '../src/fx/v2_particles.js';
+import { battleCues, rtbCues, hitFeel, panOf, DUCK_FOR } from '../src/fx/v2_dispatch.js';
+import { STEP_FX, ambientFor, footfalls, tintFor } from '../src/fx/v2_world_fx.js';
+import { wipeAmount } from '../src/fx/v2_wipe.js';
+import { fxPrefs, optionRows, setReduceFlashing, setShakeEnabled } from '../src/fx/v2_settings.js';
+import { hook } from '../src/fx/v2_fx.js';
+import { CUES } from '../src/audio/v2/sfx_bank.js';
+import { TERRAINS } from '../src/audio/v2/scape.js';
+const read = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const BEATS = ['sendout', 'recall', 'cast', 'hit', 'hurt', 'miss', 'fail', 'immune', 'status', 'cant', 'cure', 'boost', 'heal', 'item', 'faint', 'xp', 'levelup', 'retreat', 'win', 'lowhp'];
+
+test('every element has its own hit + cast recipe, distinct from every other, drawn from known shapes', () => {
+  const seen = new Set();
+  for (const el of ELEMENTS) { const f = ELEMENT_FX[el]; assert.ok(f?.hit.length && f.cast.length, el); const sig = JSON.stringify(f.hit); assert.ok(!seen.has(sig), el); seen.add(sig); }
+  for (const l of [...Object.values(ELEMENT_FX).flatMap((f) => [...f.hit, ...f.cast]), ...Object.values(COMMON_FX).flat(), ...Object.values(STEP_FX).filter(Boolean)]) { assert.ok(BITMAPS[l.shape] || ['px', 'ring', 'streak', 'bolt'].includes(l.shape), l.shape); assert.equal(l.pal.length, 3); l.pal.forEach((c) => assert.match(c, /^#[0-9a-f]{6}$/i)); }
+  assert.equal(fxFor('nope'), ELEMENT_FX.normal);
+});
+test('every battle beat plays cues that exist, panned to its side', () => {
+  for (const b of BEATS) for (const o of [{ s: 'p1', el: 'fire', ok: true, won: true, up: true, status: 'drowsy' }, { s: 'p2', el: 'sea', crit: true, eff: 1, status: 'scorched' }, { s: 'p2', eff: -1 }]) { const c = battleCues(b, o); assert.ok(c.length, b); for (const [id] of c) assert.ok(CUES[id], `${b} -> ${id}`); }
+  for (const el of ELEMENTS) assert.equal(battleCues('hit', { s: 'p2', el })[0][0], 'hit_' + el);
+  assert.deepEqual(battleCues('hit', { el: 'fire', crit: true, eff: 1 }).map((c) => c[0]), ['hit_fire', 'crit', 'hit_strong']);
+  assert.ok(panOf('p1') < 0 && panOf('p2') > 0); assert.deepEqual(battleCues('unknown'), []); for (const id of Object.keys(DUCK_FOR)) assert.ok(CUES[id], id);
+});
+test('real-time battles: cues exist for every event type that makes a sound', () => {
+  for (const type of ['cast', 'hit', 'dodge', 'fizzle', 'splash', 'heal', 'boost', 'status', 'overuse', 'faint', 'sendOut', 'swap', 'recall', 'foeItem', 'xp', 'levelup', 'crystalCast', 'crystalHit', 'crystalMiss', 'pulse', 'caught', 'breakFree']) { const c = rtbCues({ type, el: 'wind', n: 3, mult: 1, who: { side: 'foe' } }); assert.ok(c.length, type); for (const [id] of c) assert.ok(CUES[id], id); }
+  assert.equal(rtbCues({ type: 'hit', mult: 0 })[0][0], 'immune'); assert.deepEqual(rtbCues({ type: 'telegraph' }), []);
+});
+test('hit feel: hit-stop and shake follow the timing table and scale with strength', () => {
+  const F = 1000 / 60, a = hitFeel({ lost: 3, max: 40 }), b = hitFeel({ lost: 20, max: 40 }), c = hitFeel({ lost: 20, max: 40, crit: true }), w = hitFeel({ lost: 3, max: 40, eff: -1 });
+  assert.ok(a.stop >= 3 * F - 1 && a.stop <= 4 * F + 1); assert.ok(b.stop >= 6 * F - 1 && b.stop <= 8 * F + 1); assert.ok(c.stop >= 10 * F - 1 && c.stop <= 250);
+  assert.ok(w.shake.px < a.shake.px && a.shake.px < b.shake.px && b.shake.px < c.shake.px); assert.ok(a.shake.ms >= 100 && a.shake.ms <= 150 && c.shake.ms <= 350); for (const f of [a, b, c, w]) assert.ok(Number.isInteger(f.shake.px));
+  const r = hitFeel({ lost: 20, max: 40, crit: true }, { shake: false, reduced: true }); assert.equal(r.shake.px, 0); assert.ok(r.stop <= 50); assert.ok(Number.isFinite(hitFeel({}).stop));
+});
+test('particles: capped, deterministic, finite, freeze holds them, and they all end', () => {
+  const run = () => { const P = new Particles({ max: 300, seed: 4 }); for (const el of ELEMENTS) for (const l of ELEMENT_FX[el].hit) P.emit(100, 100, l); assert.ok(P.count <= 300); for (let i = 0; i < 12; i++) P.step(1 / 60); return P; };
+  const a = run(), b = run(); assert.deepEqual(a.list.map((p) => [p.x, p.y]), b.list.map((p) => [p.x, p.y])); assert.ok(a.list.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)));
+  const x = a.list.map((p) => p.x); a.freeze(0.1); a.freeze(0.05); a.step(0.05); assert.deepEqual(a.list.map((p) => p.x), x); a.step(0.06); assert.notDeepEqual(a.list.map((p) => p.x), x); for (let i = 0; i < 200; i++) a.step(1 / 60); assert.equal(a.count, 0);
+});
+test('particles draw in whole pixels only', () => {
+  const P = new Particles(); for (const f of Object.values(ELEMENT_FX)) for (const l of f.hit) P.emit(50.3, 40.7, l); P.step(0.1); let n = 0;
+  P.draw({ set fillStyle(v) {}, set globalAlpha(v) {}, fillRect: (...a) => { n++; assert.ok(a.every(Number.isInteger), a.join()); } }, { z: 3 }); assert.ok(n > 100);
+});
+test('footsteps: every terrain is mapped, and strides count distance, not time', () => {
+  for (const t of TERRAINS) { assert.ok(t in STEP_FX, t); assert.ok(CUES['step_' + t], t); }
+  let n = 0; for (let d = 0; d < 640; d += 4) n += footfalls(d, d + 4, 64); assert.equal(n, 10); assert.equal(footfalls(600, 4, 64), 0); assert.equal(footfalls(0, 200, 64), 3);
+});
+test('ambience particles match the place and thin out under reduced motion', () => {
+  const K = (o) => ambientFor(o).map((a) => a.kind); assert.deepEqual(K({ map: 'route1', flowers: 3 }), ['petal', 'leaf']); assert.deepEqual(K({ map: 'route1', phase: 'night' }), ['firefly']); assert.deepEqual(K({ map: 'frostspire' }), ['flake']); assert.deepEqual(K({ map: 'cindervale_caldera' }), ['ember']); assert.deepEqual(K({ map: 'house_1f' }), ['mote']); assert.deepEqual(K({ map: 'greystone_b1' }), ['glint']); assert.deepEqual(K({ map: 'route1', wet: true }), []);
+  assert.ok(ambientFor({ map: 'frostspire', reduced: true })[0].want < ambientFor({ map: 'frostspire' })[0].want / 2); assert.equal(tintFor('day'), null); assert.match(tintFor('night')('#ffffff'), /^rgb\(/);
+});
+test('settings: reduced motion, reduce flashing and screen shake each switch off their effect', () => {
+  const m = new Map(); globalThis.localStorage = { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)) };
+  try { assert.deepEqual(fxPrefs({}), { reduced: false, flash: true, shake: true, density: 1 }); setReduceFlashing(true); assert.equal(m.get('kilumen.reduceFlashing'), '1'); assert.equal(fxPrefs({}).flash, false); assert.equal(fxPrefs({}).shake, true); setShakeEnabled(false); assert.equal(fxPrefs({}).shake, false); setShakeEnabled(true); setReduceFlashing(false);
+    const r = fxPrefs({ life: { reducedMotion: true } }); assert.ok(r.reduced && !r.flash && !r.shake && r.density < 1); const rows = optionRows(); assert.deepEqual(rows.map((x) => x[0]), ['Screen shake', 'Reduce flashing']); rows[0][2](); assert.equal(optionRows()[0][1], 'Off'); } finally { delete globalThis.localStorage; }
+});
+test('transition: starts empty, ends fully covered, no holes', () => { for (let p = 0; p <= 1; p += 0.05) { assert.equal(wipeAmount(p, 0), 0); assert.ok(wipeAmount(p, 1) >= 1); } });
+test('hooks keep results, wrap once, and never let an effect error reach the game', () => {
+  const o = { f(a) { return a + 1; } }; let seen = 0; const w = console.warn; console.warn = () => {}; try { assert.ok(hook(o, 'f', { after: () => { seen++; throw new Error('x'); } })); assert.equal(o.f(1), 2); assert.equal(seen, 1); assert.equal(hook(o, 'f', {}), false); assert.equal(hook(o, 'g', {}), false); } finally { console.warn = w; }
+});
+test('the battle screen sends every beat, and the V1 path stays as a fallback', () => {
+  const s = read('src/battle/ui_sd.js'); for (const b of ['sendout', 'cast', 'hit', 'hurt', 'miss', 'fail', 'immune', 'status', 'cant', 'cure', 'boost', 'heal', 'item', 'faint', 'xp', 'levelup', 'retreat', 'win']) assert.match(s, new RegExp(`V\\('${b}'`), b); assert.match(s, /else \{ const fl = document\.createElement\('div'\); fl\.className = 'b-flash'/); assert.match(read('src/main.js'), /fx\/v2_fx\.js\?v=/);
+  for (const f of fs.readdirSync(new URL('../src/fx/', import.meta.url))) for (const m of read('src/fx/' + f).matchAll(/from '(\.[^']+)'/g)) assert.match(m[1], /\?v=v0\.2\.115-alpha$/, f);
+});

@@ -154,7 +154,7 @@ export function makeSdBattle(ui, opts, h) {
         ${plateHtml('p2')}${plateHtml('p1')}${trainer ? '<div class="b-intro-row foe" id="intro-p2" aria-hidden="true"></div><div class="b-intro-row ally" id="intro-p1" aria-hidden="true"></div>' : ''}</div>
       <div class="b-bottom"><div class="plate b-msg" id="b-msg" data-act="msg"></div><div class="ui-panel b-cmds" id="b-cmds" data-scr="battle" data-pat="waves" data-scroll hidden></div></div>
       <div class="b-bars"></div></div>`;
-    root = layer.firstElementChild;
+    root = layer.firstElementChild; globalThis.kilumen?.fx?.opened?.(root);
     if (ui.scene?.region56 || ui.q?.get('wx')) import('../region56/weather_lite.js?v=v0.2.115-alpha').then((m) => { if (root.isConnected) scr.wx = m.attachBattleWeather(root, { scene: ui.scene, query: ui.q }); }).catch((e) => console.error('weather lite:', e)); // [r56 weather lite] .wx between .bg and .b-field
     // HUD layout (Oct 30 2026, Gary: "why is the health bar covering the sprite"): cards and the message/command row keep their
     // classic places; hud_layout.js moves the creatures (painted backdrops: zooms/shifts the backdrop so the painted pads land in
@@ -326,6 +326,9 @@ export function makeSdBattle(ui, opts, h) {
     const e = document.createElement('div'); e.className = 'b-dmg'; e.textContent = `-${n}`; e.style.cssText = `left:${r.left - lr.left + r.width / 2}px;top:${r.top - lr.top + 10}px`;
     host().appendChild(e); setTimeout(() => e.remove(), 600);
   };
+  // Kilumen V2 juice (src/fx/v2_battle_fx.js): one beat per protocol line; absent -> the V1 effects below still run
+  const V = (n, o = {}) => globalThis.kilumen?.fx?.battle?.on(n, { root: host(), ...o });
+  const hpBeat = () => { if (mon.p1) V('hp', { s: 'p1', hp: mon.p1.hp, max: mon.p1.maxhp }); };
   let lastMove = null;
   // Broken battle sprite fix (Oct 30 2026): vaultpede / pricklon / geodurchin ship no battle/ art yet, so the <img> showed a broken
   // icon. Try idle GIF -> still PNG for the species, then the same for each prevo (up to 4 back); the first file that loads wins.
@@ -342,7 +345,12 @@ export function makeSdBattle(ui, opts, h) {
 
   // ---- protocol playback ------------------------------------------------------------------------------------
   const play = async (lines) => {
-    for (const [cmd, a = '', b = '', c = '', d = ''] of lines) {
+    let land = { crit: false, eff: 0 }; const pend = []; // V2: 'clean hit' / 'weak spot' lines are read after the hit they describe lands
+    const flush = async () => { while (pend.length) await say(...pend.shift()); };
+    const HIT_NOTE = ['-crit', '-weakspot', '-resisted'], all = [...lines];
+    const note = async (i, t, ms) => { const nx = all.slice(i + 1).find((l) => !HIT_NOTE.includes(l[0])); if (nx?.[0] === '-damage' && nx[1] === all[i][1]) pend.push([t, ms]); else await say(t, ms); };
+    for (const [li, [cmd, a = '', b = '', c = '', d = '']] of all.entries()) {
+      if (pend.length && cmd !== '-damage' && !HIT_NOTE.includes(cmd)) await flush();
       const s = a && /^p\d/.test(a) ? sideOf(a) : null, who = s ? nameOf(a) : '';
       switch (cmd) {
         case 'switch': case 'drag': {
@@ -357,46 +365,51 @@ export function makeSdBattle(ui, opts, h) {
             : P1('foe_sends', 'Trainer sends out {creature}!', { creature: who }) /* PH */);
           else if (first && carryFoes) await say(reactionLines('turn', who, '').ally);
           else await say(P1('go', 'Go, {creature}!', { creature: who }) /* PH */);
+          V('sendout', { s }); if (s === 'p1') hpBeat();
           await anim(img, 'enter', 600);
           break;
         }
         case 'move': {
           lastMove = { s, move: b };
           await say(P1('used', '{creature} used {skill}!', { creature: who, skill: b }) /* PH */, 450);
+          land = { crit: false, eff: 0 }; V('cast', { s, el: (kb.battle.dex.moves.get(b)?.type || 'normal').toLowerCase() });
           await anim($(`#${s}-mon`), s === 'p1' ? 'lunge-r' : 'lunge-l', 380);
           break;
         }
         case '-damage': {
           const { hp } = hpOf(b), m = mon[s]; const lost = m.hp - hp; m.hp = hp;
-          if (c === '[from] overuse') await say(P1('overuse_hurt', '{creature} pushed too hard and got hurt.', { creature: who }) /* PH */, 500);
-          else if (/scorched/i.test(c)) await say(P1('scorched_hurt', '{creature} smarts from its scorch.', { creature: who }) /* PH */, 500);
+          if (c === '[from] overuse') V('hurt', { s, lost }), await say(P1('overuse_hurt', '{creature} pushed too hard and got hurt.', { creature: who }) /* PH */, 500);
+          else if (/scorched/i.test(c)) V('hurt', { s, lost, status: 'scorched' }), await say(P1('scorched_hurt', '{creature} smarts from its scorch.', { creature: who }) /* PH */, 500);
           else if (lastMove) {
             const mv = kb.battle.dex.moves.get(lastMove.move);
             // frame 0 of the impact is the hit: shake + damage number start with it (effect off -> resolves at once)
             const f = await fxAt(s, SKILL_FX[mv.id] || (mv.type || 'Normal').toLowerCase(), lastMove.s, isRanged({ category: mv.category }));
-            if (f && lost > 0) dmgNum(s, lost);
+            const vs = V('hit', { s, el: (mv.type || 'normal').toLowerCase(), lost, max: m.maxhp, ...land }); land = { crit: false, eff: 0 };
+            if (vs) { await vs; drawPlate(s); } // hit-stop, then recoil + HP drain together
+            else if (f && lost > 0) dmgNum(s, lost);
             await Promise.all([anim($(`#${s}-mon`), 'hit', 420), f?.done]);
-            if (!f && lost > 0) dmgNum(s, lost); // no effect shown: same order as before the FX prep
+            if (!vs && !f && lost > 0) dmgNum(s, lost); // no effect shown: same order as before the FX prep
           } else if (lost > 0) dmgNum(s, lost);
-          drawPlate(s); await wait(250);
+          drawPlate(s); if (s === 'p1') hpBeat(); await wait(250);
           break;
         }
         case '-heal': {
-          mon[s].hp = hpOf(b).hp; drawPlate(s);
+          const was = mon[s].hp; mon[s].hp = hpOf(b).hp; drawPlate(s); V('heal', { s, n: mon[s].hp - was }); if (s === 'p1') hpBeat();
           const fromItem = /^\[from\] item: (.+)$/.exec(c); // held items (Moss Wrap, Sap Vial): chip pops, line names the item
           if (fromItem) { popHeld(s, false); await say(P1('held_heal', "{creature}'s {item} patched it up a little.", { creature: who, item: fromItem[1] }) /* PH: Text Bot */, 600); break; }
           await say(P1('healed', '{creature} feels better.', { creature: who }) /* PH */, 550); break;
         }
-        case '-weakspot': await say(P1('strong', 'That hit its weak spot!') /* PH */, 550); break;
-        case '-resisted': await say(P1('weak', 'It shrugged most of that off.') /* PH */, 550); break;
-        case '-immune': await say(P1('immune', "It didn't touch {creature}.", { creature: who }) /* PH */, 550); break;
-        case '-crit': await say(P1('crit', 'A clean hit!') /* PH */, 500); break;
-        case '-miss': await say(P1('miss', '{creature} missed.', { creature: who }) /* PH */, 550); break;
-        case '-fail': await say(P1('fail', 'Nothing happened.') /* PH */, 550); break;
-        case '-status': await say(P1(`status_${b}`, b === 'drowsy' ? '{creature} got drowsy.' : '{creature} got scorched.', { creature: who }) /* PH */, 650); break;
-        case '-curestatus': await say(P1(`cure_${b}`, '{creature} shook it off.', { creature: who }) /* PH */, 600); break;
-        case 'cant': await say(P1(`cant_${b}`, '{creature} is too drowsy to move.', { creature: who }) /* PH */, 650); break;
+        case '-weakspot': land.eff = 1; await note(li, P1('strong', 'That hit its weak spot!') /* PH */, 550); break;
+        case '-resisted': land.eff = -1; await note(li, P1('weak', 'It shrugged most of that off.') /* PH */, 550); break;
+        case '-immune': V('immune', { s }); await say(P1('immune', "It didn't touch {creature}.", { creature: who }) /* PH */, 550); break;
+        case '-crit': land.crit = true; await note(li, P1('crit', 'A clean hit!') /* PH */, 500); break;
+        case '-miss': V('miss', { s }); await say(P1('miss', '{creature} missed.', { creature: who }) /* PH */, 550); break;
+        case '-fail': V('fail', { s }); await say(P1('fail', 'Nothing happened.') /* PH */, 550); break;
+        case '-status': V('status', { s, status: b }); await say(P1(`status_${b}`, b === 'drowsy' ? '{creature} got drowsy.' : '{creature} got scorched.', { creature: who }) /* PH */, 650); break;
+        case '-curestatus': V('cure', { s }); await say(P1(`cure_${b}`, '{creature} shook it off.', { creature: who }) /* PH */, 600); break;
+        case 'cant': V('cant', { s }); await say(P1(`cant_${b}`, '{creature} is too drowsy to move.', { creature: who }) /* PH */, 650); break;
         case '-boost': case '-unboost': {
+          V('boost', { s, up: cmd === '-boost' });
           const stat = STAT_NAMES[b] || (b === 'evasion' ? 'Evasion' : b);
           await say(P1(cmd === '-boost' ? 'stat_up' : 'stat_down', cmd === '-boost' ? "{creature}'s {stat} went up." : "{creature}'s {stat} went down.", { creature: who, stat }) /* PH */, 600);
           break;
@@ -407,17 +420,18 @@ export function makeSdBattle(ui, opts, h) {
           else if (/^item: /.test(b)) popHeld(s, false), await say(P1('held_activate', "{creature}'s {item} kicked in!", { creature: who, item: b.slice(6) }) /* PH: Text Bot */, 650);
           break;
         // held items (design/HELD_ITEMS.md P1, Oct 29 2026): a held item used up in battle (Remedy Pouch, Mint Sprig, Last Stand Ribbon)
-        case '-enditem': popHeld(s, true); await say(P1('held_used', '{creature} used its {item}.', { creature: who, item: itemName(String(b).toLowerCase().replace(/[^a-z0-9]+/g, '')) }) /* PH: Text Bot */, 650); break;
+        case '-enditem': popHeld(s, true); V('item', { s }); await say(P1('held_used', '{creature} used its {item}.', { creature: who, item: itemName(String(b).toLowerCase().replace(/[^a-z0-9]+/g, '')) }) /* PH: Text Bot */, 650); break;
         case 'faint': {
+          V('faint', { s });
           await anim($(`#${s}-mon`), 'faint', 700); $(`#${s}-mon`).style.opacity = '0';
           await say(P1('fainted', '{creature} is out cold!', { creature: who }) /* PH (old shell line) */, 700);
           break;
         }
-        case '-kxp': await say(P1('xp', '{creature} gained {n} XP.', { creature: who, n: b }) /* PH */, 700); drawPlate('p1'); sharedSaid = false; break;
+        case '-kxp': V('xp', { s: 'p1' }); await say(P1('xp', '{creature} gained {n} XP.', { creature: who, n: b }) /* PH */, 700); drawPlate('p1'); sharedSaid = false; break;
         case '-kxpshare': if (d === 'band') { await say(P1('link_band_xp', '{creature} watched and learned: +{n} XP from the Team Link Band.', { creature: who, n: b }), 600); break; } if (!sharedSaid) { sharedSaid = true; await say(P1('xp_share', 'The rest of the team gained {n} XP.', { n: b }) /* PH: QoL #4, Text Bot request */, 600); } break;
         case '-kbenchlevel': await say(P1('bench_levelup', '{creature} grew to Lv.{level}!', { creature: who, level: b }) /* PH: QoL #4, Text Bot request */, 600); break;
         case '-klevelup': {
-          mon.p1.level = +b; const st = c.split(',').map(Number);
+          V('levelup', { s: 'p1' }); mon.p1.level = +b; const st = c.split(',').map(Number);
           const box = document.createElement('div'); box.className = 'plate b-lvup ui-pad';
           box.innerHTML = `<b>${esc(P1('levelup', '{creature} grew to Lv.{level}!', { creature: who, level: b }))}</b><dl class="ui-kv">${['hp', 'atk', 'def', 'spa', 'spd', 'spe'].map((k, i) => `<dt>${esc(STAT_NAMES[k])}</dt><dd>${st[i]}</dd>`).join('')}</dl>`;
           host().appendChild(box); drawPlate('p1');
@@ -426,10 +440,11 @@ export function makeSdBattle(ui, opts, h) {
           break;
         }
         case '-kretreat':
+          V('retreat', { s: 'p1', ok: b === 'success' });
           await say(b === 'success' ? ui.P('system_wild.retreated', ['You slipped away.'])[0]
             : ui.P('system_wild.cant_retreat', ["{creature} won't let you leave!"], { creature: mon.p2?.name || '' })[0], 800);
           break;
-        case '-kitem': if (s === 'p2') { await foeItemFx(who, b); break; } await say(P1('item_used', 'You used a {item} on {creature}.', { item: itemName(b), creature: who }) /* PH */, 700); break;
+        case '-kitem': if (s === 'p2') { V('item', { s }); await foeItemFx(who, b); break; } V('item', { s }); await say(P1('item_used', 'You used a {item} on {creature}.', { item: itemName(b), creature: who }) /* PH */, 700); break;
         case '-kcrystal': {
           await say(P1('crystal_throw', 'You held up a {item}.', { item: itemName(b) }) /* PH */, 600);
           const img = $('#p2-mon');
@@ -438,14 +453,16 @@ export function makeSdBattle(ui, opts, h) {
           const ok = d === 'caught';
           await ui.fx?.catchFx(host(), { foe: img, ally: $('#p1-mon'), name: who, pulses: +c, caught: ok, el: $('#plate-p2')?.dataset.el });
           restoreAlly($('#p1-mon'));
+          V(ok ? 'caught' : 'breakout', { s: 'p2' });
           if (ok) { img.style.opacity = '0'; const mi = await caughtMon(mon.p2?.species); const said = say(P1('caught', '{creature} is with you now!', { creature: who }) /* PH */, 0); showCaughtMon($('#b-msg'), mi); await said; }
           else { restoreFoe(img); await say(P1('crystal_escape', '{creature} broke free!', { creature: who }) /* PH */, 700); }
           break;
         }
-        case 'win': if (a !== kb.p1.name) await say(P1('lost', 'Your team is out of strength...') /* PH */, 0); break;
+        case 'win': V('win', { won: a === kb.p1.name }); if (a !== kb.p1.name) await say(P1('lost', 'Your team is out of strength...') /* PH */, 0); break;
         default: break;
       }
     }
+    await flush();
   };
 
   // ---- commands ---------------------------------------------------------------------------------------------
@@ -552,7 +569,9 @@ export function makeSdBattle(ui, opts, h) {
     // [systems-gd hook] systems attached: party hp/energy/status/xp (by uid) + bag go back into the save; 'blackout' = team wiped
     if (sys) res.systems = sys.applyBattleResult(res);
     else if (ui.bag) for (const [k, n] of Object.entries(res.bag)) ui.bag[k] = n; // demo bag, in memory only
-    await wait(250); const fl = document.createElement('div'); fl.className = 'b-flash'; host().appendChild(fl); await wait(300);
+    await wait(250);
+    const v2 = globalThis.kilumen?.fx; // V2: the pixel wipe replaces the full-screen white flash
+    if (v2?.leave) await v2.leave(); else { const fl = document.createElement('div'); fl.className = 'b-flash'; host().appendChild(fl); await wait(300); }
     // [systems-gd hook] hand the result over BEFORE closing: ui.js resolves onBattle in _onClose (run by closeAll) from what
     // onDone stored, so the old close-then-onDone order made every ?battle=sd trainer battle count as lost
     if (closed()) return; // force-closed during the flash: a later UI may be open, never close it
@@ -601,8 +620,8 @@ export function makeSdBattle(ui, opts, h) {
   scr.handle = ({ dir, a, b }) => {
     if (mode === 'msg') { if ((a || b) && msgResolve) { const r = msgResolve; msgResolve = null; r(); } return; }
     if (busy) return;
-    if (dir) { const dd = { up: -2, down: 2, left: -1, right: 1 }[dir]; const n = scr.count(); const i = scr.sel + dd; if (i >= 0 && i < n) { scr.sel = i; ui._markSel(); } }
-    if (a) scr.onA(scr.sel); else if (b && !['cmd', 'forced'].includes(mode)) showCmds();
+    if (dir) { const dd = { up: -2, down: 2, left: -1, right: 1 }[dir]; const n = scr.count(); const i = scr.sel + dd; if (i >= 0 && i < n) { scr.sel = i; ui._markSel(); ui.scene?.audio?.sfx?.('cursor'); } }
+    if (a) { ui.scene?.audio?.sfx?.(list[scr.sel]?.off ? 'error' : 'select'); scr.onA(scr.sel); } else if (b && !['cmd', 'forced'].includes(mode)) { ui.scene?.audio?.sfx?.('back'); showCmds(); }
   };
   scr.onA = (i) => {
     if (mode === 'msg') { if (msgResolve) { const r = msgResolve; msgResolve = null; r(); } return; }
