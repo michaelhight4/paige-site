@@ -56,10 +56,12 @@ export const CAPTURE_STEPS = {
     await c.tw(p.hold, { translateX: [0, -c.g.tw * 1.4], opacity: [1, 0], duration: ms.lower, ease: 'inCubic' }); p.hold.remove(); },
 };
 
+/** Trainer height for a battle box: 40% of it, in whole art pixels (the pose frames are 96 px tall). V2: no upper cap, or the trainer shrinks beside the creatures on large screens. */
+export const trainerHeight = (h) => 96 * Math.max(1, Math.round((h * 0.4) / 96));
 // Build the placeholder parts in host (the battle box). Geometry comes from the live sprites, so it works for both engines.
 export function buildCapture(host, { foe, ally, name, banner, hold: holdPt }) { // hold: [x, y] pilot px (fx_art.js FX_CFG.hold) -> trainer stands under it
   const r0 = host.getBoundingClientRect(), rel = (el, fx, fy) => { const r = el?.getClientRects?.().length ? el.getBoundingClientRect() : null; return r && { x: r.left - r0.left + r.width * fx, y: r.top - r0.top + r.height * fy, r }; };
-  const th = Math.max(110, Math.min(300, r0.height * 0.4)), tw = th * TRAINER_ART.aspect;
+  const th = trainerHeight(r0.height), tw = th * TRAINER_ART.aspect;
   const a = rel(ally, 0.5, 1) || { x: r0.width * 0.25, y: r0.height * 0.92 }, f = rel(foe, 0.5, 0.55) || { x: r0.width * 0.72, y: r0.height * 0.35 };
   const msg = host.querySelector('#b-msg')?.getBoundingClientRect(), floor = msg?.height ? msg.top - r0.top - 10 : r0.height - 4; // feet stay above the message box
   const hs = r0.height / 240, H0 = holdPt && { x: holdPt[0] * hs, y: holdPt[1] * hs }; // art path: the pilot HOLD point scaled to the box
