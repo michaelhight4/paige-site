@@ -89,7 +89,7 @@ export class Overworld {
     this.canvas = canvas; this.input = input; this.config = config; this.opts = opts;
     this.renderer = new Renderer(canvas);
     this.presenter = new Presenter(canvas); // V2: 1x world frame -> sharp enlargement to the window
-    this.stage = new Stage(); // V2 depth stage: trees, sun shadows, walk-behind
+    this.gridfx = { on: false }; this.stage = new Stage(); // V2 depth stage: trees, sun shadows, walk-behind
     this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')), lite: this.opts.platform?.id === 'mobile' });
     this.player = new GridMover(opts.start || config.start);
     this.map = null; this.tileset = null; this.zoom = 2;
@@ -1380,7 +1380,7 @@ export class Overworld {
       decals: this._decalsView(), overlays: this.overlays, tells: this.puzzleTells?.draw, // puzzle tells (progression/puzzle_tells.js)
       zoom: z, cam, ms: this.ms, rustles: this.rustles, actors,
       fade: this.fadeAlpha(), debug: this.debug, drawDebug, player: p, fps: this.fps, lastDoor: this.lastDoor, flags: [...this.flags],
-      stage: this.stage, outdoor: !isIndoor(this.map.name), ixlight: this.ixlight, phase: this.phase,
+      stage: this.stage, grid: this.gridfx.on, outdoor: !isIndoor(this.map.name), ixlight: this.ixlight, phase: this.phase,
       wind: this.wind, life: this.life, depth: this.depth, nightfx: this.nightfx, mood: this.mood, r9fx: this.r9fx, markers: this._markerDraw(), // mood: cinematic layers (mood.js, set in main.js)
       outside: outsideFillFor(this.opts.platform?.profile?.camera, this.opts.platform?.profile?.display, this.map.name, isIndoor(this.map.name), this.map.json?.outside_fill), edgeShade: this.map.json?.edge_shade ?? (MASTER_HALL.test(this.map.name) ? 'rgba(26,18,38,0.22)' : undefined) ?? this.opts.platform?.profile?.display?.edgeShade, // mobile/centre camera: fill off the map (pc without alwaysCentre: black)
     };

@@ -18,6 +18,9 @@ export const isTreeTile = (n = '') => n in BASE || TOPS.test(n) || PINE2.test(n)
 const FLAT = /(ledge|cliff|track|bridge|boardwalk|rail|reeds_water|_mat|^mat_|barrier|tall_|fern|^gate_|plate_|stairs|crystal_grass|thicket|dock|pool|crop|garden_patch|cave_entrance|net$)/;
 export const SUN = Object.freeze({ dx: 0.5, dy: 0.26, core: 0.2, rim: 0.12, ao: 0.3 }); // shadow offset per px of height, alphas
 
+const LIGHT = { day: '255,238,196', morning: '255,226,190', dawn: '255,214,190', evening: '255,188,130', dusk: '255,188,130', night: '150,186,240' };
+const windowsOf = (m, N) => { const out = []; for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (/^window_.*_t$/.test(N('decoration', x, y)) || /wall_upper_win/.test(N('ground', x, y))) out.push([x, y]); return out; };
+const floorBelow = (m, face, x, y) => { for (let k = y; k < Math.min(m.height, y + 4); k++) if (!face(x, k)) return k; return 0; };
 const hash = (x, y, s = 0) => { let h = (Math.imul(x + 101, 374761393) ^ Math.imul(y + 57, 668265263) ^ Math.imul(s + 7, 1274126177)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 const lerp = (a, b, t) => a + (b - a) * t;
 /** Smooth value noise: neighbouring trees share a hue, so a forest reads as groves. */
@@ -39,34 +42,108 @@ export function placeTrees(map, byId) {
   return out;
 }
 
+/** Plain floor of a room that has a carpet patch in it (0 = the whole room is carpeted). */
+const carpetFloor = (m, id) => { if (m._v2floor === undefined) { const n = new Map(); for (let y = 3; y < m.height; y++) for (let x = 0; x < m.width; x++) { const i = m.tile('ground', x, y); n.set(i, (n.get(i) || 0) + 1); } const c = n.get(id) || 0; n.delete(id); const top = [...n].sort((a, b) => b[1] - a[1])[0]; m._v2floor = top && top[1] > c * 0.8 ? top[0] : 0; } return m._v2floor; };
+const WALLISH = /wall/, partOf = (n) => { const m = /^(.*)_(\d+)_(\d+)$/.exec(n || ''); return m ? m[1] : n; };
+/** Where one piece of furniture stands (pure): sprite name, left edge and base line in native px. */
+export function placeFurniture(o, furn, isWall) {
+  let name = o.name; const f = furn[name], low = furn[name + '~low'];
+  if (f.wall && low && !isWall(o.x, o.y + o.h - 2)) name += '~low'; // a kitchen block away from the wall has no hanging cupboard
+  const s = furn[name]; return { name, s, X: o.x * TILE + (o.w * TILE - s.w) / 2, foot: (o.y + o.h) * TILE - (s.flat || s.hang ? Math.max(0, (o.h * TILE - s.h) / 2) : 5) };
+}
+
 export class Stage {
   constructor() { this.enabled = true; this.trees = null; this.meta = null; this.cache = new Map(); this._sil = new WeakMap(); this._tmp = null; }
   async load(dir) {
     try { const [img, meta] = await Promise.all([loadImage(dir + 'trees.png'), loadJson(dir + 'trees.json')]);
       this.meta = {}; for (const s of Object.values(meta.sprites)) (this.meta[s.kind] ||= []).push(s); this.trees = img;
     } catch (e) { console.warn('V2 stage: tree art missing, using map tiles', e.message); }
+    try { const [img, meta] = await Promise.all([loadImage(dir + 'furniture.png'), loadJson(dir + 'furniture.json')]); this.furn = meta; this.fimg = img; } catch (e) { console.warn('V2 stage: furniture art missing, using map tiles', e.message); }
     return this;
   }
+  furnName(t) { return !this.furn || !t ? null : (t._v2furn ??= this.furn[t.name] ? t.name : this.furn[partOf(t.name)] ? partOf(t.name) : ''); }
   get ready() { return this.enabled && !!this.trees; }
   /** Does the stage draw this tile itself? */
-  owns(t) { return this.ready && !!t && (t._v2tree ??= isTreeTile(t.name)); }
+  owns(t) { return this.ready && !!t && ((t._v2tree ??= isTreeTile(t.name)) || !!this.furnName(t)); }
+  /** Ground tile to draw instead (the woven rug that V1 baked into the floor is a real rug here). */
+  floorId(t, map) {
+    if (this.furn && t.name === 'floor_carpet') return carpetFloor(map, t.id) || t.id;
+    return this.furn && /^kit_rug_worn_purple_on_floor(\d+)/.test(t.name) ? +/floor(\d+)/.exec(t.name)[1] : t.id; }
 
   scene(v) {
-    const m = v.map, sig = (m._v2rev || 0) + '|' + (v.tileset1x || v.tileset).url; let e = this.cache.get(m);
+    const m = v.map, sig = (m._v2rev || 0) + '|' + (isIndoor(m.name) ? v.phase : '') + '|' + (v.tileset1x || v.tileset).url; let e = this.cache.get(m);
     if (e && e.sig === sig) return e;
     const byId = v.tileset.byId, objs = [], at = new Map();
     for (const t of placeTrees(m, byId)) {
       const set = this.meta[t.kind + (t.big ? '_l' : '_s')] || this.meta[t.kind + '_s'], s = set[Math.floor(t.pick * set.length)];
       objs.push({ tree: true, t, s, X: t.x * TILE + (t.cols * TILE - s.w) / 2 + t.dx, Y: t.foot - s.h - 3 + t.dy, w: s.w, h: s.h, foot: t.foot });
     }
-    const multi = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name));
+    const all = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name)), multi = all.filter((o) => !this.furnName(o.t)), wall = (x, y) => WALLISH.test(byId.get(m.tile('ground', x, y))?.name || '');
+    const pieces = all.filter((o) => this.furnName(o.t) && !this.furn[this.furnName(o.t)].flat);
+    if (this.furn) {
+      for (const layer of ['decoration', 'overlay']) for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const t = byId.get(m.tile(layer, x, y)); if (t && this.furn[t.name] && partOf(t.name) === t.name) pieces.push({ name: t.name, x, y, w: 1, h: 1, t, cells: [] }); }
+      const done = new Set(); // rugs of any size: one connected patch of the same rug = one rug
+      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const of = (a, b) => { const t = byId.get(m.tile('decoration', a, b)), n = this.furnName(t); return n && this.furn[n].flat && partOf(t.name) !== t.name ? n : ''; }, n = of(x, y); if (!n || done.has(x + ',' + y)) continue;
+        let w = 1, h = 1; while (of(x + w, y) === n && !done.has(x + w + ',' + y)) w++; while (of(x, y + h) === n && !done.has(x + ',' + (y + h))) h++;
+        for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add(x + a + ',' + (y + b)); pieces.push({ name: n, x, y, w, h, cells: [], rug: true }); }
+      const rug = new Map(); for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const n = byId.get(m.tile('ground', x, y))?.name; if (n?.startsWith('kit_rug_worn_purple')) { const k = /_(\d)_(\d)$/.exec(n); rug.set((x - +k[2]) + ',' + (y - +k[1]), { name: 'kit_rug_worn_purple', x: x - +k[2], y: y - +k[1], w: 3, h: 3, cells: [], rug: true }); } }
+      for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const id = m.tile('ground', x, y), is = (a, b) => m.inBounds(a, b) && byId.get(m.tile('ground', a, b))?.name === 'floor_carpet' && !done.has('c' + a + ',' + b); if (!is(x, y) || !carpetFloor(m, id)) continue; // V1's flat carpet squares: one woven rug
+        let w = 1, h = 1; while (is(x + w, y)) w++; while (is(x, y + h)) h++; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add('c' + (x + a) + ',' + (y + b)); pieces.push({ name: 'i_rug_violet', x, y, w, h, cells: [], rug: true }); }
+      pieces.push(...rug.values());
+    }
+    for (const o of pieces) { const n = placeFurniture(o, this.furn, wall), b = o.rug ? { furn: true, o, s: n.s, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE } : { furn: true, o, s: n.s, X: n.X, Y: n.foot - n.s.h, w: n.s.w, h: n.s.h }; Object.assign(b, { foot: (o.y + o.h) * TILE, at: n.foot }); if (o.cells.length > 1) b.foot = (o.y + o.h) * TILE; objs.push(b); }
     for (const o of multi) { const rows = roofRows(o) || (TALL_TOP.test(o.name + '_0_0') ? o.h - 1 : 0);
       if (rows) objs.push({ o, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE, foot: (o.y + o.h) * TILE }); }
     for (const b of objs) for (let cy = Math.floor(b.Y / TILE); cy * TILE < b.Y + b.h; cy++) for (let cx = Math.floor(b.X / TILE); cx * TILE < b.X + b.w; cx++) { const k = cx + ',' + cy; let l = at.get(k); if (!l) at.set(k, l = []); l.push(b); }
+    const furn = objs.filter((b) => b.furn), flats = furn.filter((b) => b.s.flat), hang = furn.filter((b) => b.s.hang), stand = furn.filter((b) => !b.s.flat && !b.s.hang).sort((p, q) => p.foot - q.foot);
+    for (const b of flats) for (const l of at.values()) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } // rugs never cover anyone
     const rows = new Map(); for (const b of objs) if (b.tree) { const r = b.t.y; if (!rows.has(r)) rows.set(r, []); rows.get(r).push(b); }
-    e = { sig, objs, at, rows, multi, shadow: null, tint: null };
+    e = { sig, objs, at, rows, multi, flats, hang, stand, shadow: null, tint: null };
     this.cache.set(m, e); if (this.cache.size > 3) { const [k, o] = this.cache.entries().next().value; if (o.shadow) o.shadow.width = o.shadow.height = 0; this.cache.delete(k); }
     return e;
+  }
+
+  fsheet(v) { return v.grade && !v.grade.identity ? gradeImage(this.fimg, v.grade, 'map') : this.fimg; }
+  /** A rug sheet picture is 3x3 squares: corners and borders are kept, the plain field repeats, the medallion sits in the middle. */
+  _rug(ctx, b, cam, img) {
+    const { s } = b, X = b.X - cam.x, Y = b.Y - cam.y, W = b.w, H = b.h, C = Math.min(40, W / 2, H / 2), d = (sx, sy, sw, sh, x, y, w, h) => ctx.drawImage(img, s.x + sx, s.y + sy, sw, sh, X + x, Y + y, w, h);
+    const span = (n) => { const o = []; for (let i = C; i < n - C; i += 20) o.push([i, Math.min(20, n - C - i)]); return o; }, xs = span(W), ys = span(H);
+    for (const [y, h] of ys) for (const [x, w] of xs) d(C, C, w, h, x, y, w, h);
+    for (const [x, w] of xs) { d(C, 0, w, C, x, 0, w, C); d(C, 192 - C, w, C, x, H - C, w, C); }
+    for (const [y, h] of ys) { d(0, C, C, h, 0, y, C, h); d(192 - C, C, C, h, W - C, y, C, h); }
+    d(0, 0, C, C, 0, 0, C, C); d(192 - C, 0, C, C, W - C, 0, C, C); d(0, 192 - C, C, C, 0, H - C, C, C); d(192 - C, 192 - C, C, C, W - C, H - C, C, C);
+    if (Math.min(W, H) >= 128) d(60, 60, 72, 72, W / 2 - 36, H / 2 - 36, 72, 72);
+  }
+  _furn(ctx, b, cam, img) { if (b.o.rug) { this._rug(ctx, b, cam, img); return; } ctx.drawImage(img, b.s.x, b.s.y, b.s.w, b.s.h, b.X - cam.x, b.Y - cam.y, b.s.w, b.s.h); }
+  /** Furniture in view: rugs, then the room's contact shadows, then standing pieces back to front. */
+  drawFurniture(ctx, v) {
+    if (!this.ready || !this.furn) return;
+    const e = this.scene(v), img = this.fsheet(v), W = ctx.canvas.width, H = ctx.canvas.height, vis = (b) => b.X + b.w > v.cam.x && b.X < v.cam.x + W && b.Y + b.h > v.cam.y && b.Y < v.cam.y + H;
+    for (const b of e.flats) if (vis(b)) this._furn(ctx, b, v.cam, img);
+    if (isIndoor(v.map.name)) { e.room ||= this._room(v, e); ctx.drawImage(e.room, -v.cam.x, -v.cam.y); }
+    for (const b of e.hang) if (vis(b)) { ctx.fillStyle = 'rgba(18,24,52,0.24)'; ctx.fillRect(b.X - v.cam.x + b.s.b[0] + 3, b.Y - v.cam.y + 5, b.s.b[1] - b.s.b[0], b.h - 2); this._furn(ctx, b, v.cam, img); } // thin wall shadow
+    for (const b of e.stand) if (vis(b)) this._furn(ctx, b, v.cam, img);
+  }
+  /** Indoor planes: skirting board on every wall face, a soft dark strip where wall meets floor, contact + cast shadow per piece, window light. */
+  _room(v, e) {
+    const m = v.map, byId = v.tileset.byId, c = document.createElement('canvas'); c.width = m.width * TILE; c.height = m.height * TILE; const g = c.getContext('2d'), N = (l, x, y) => byId.get(m.tile(l, x, y))?.name || '';
+    const face = (x, y) => WALLISH.test(N('ground', x, y)) && !/cavewall/.test(N('ground', x, y)), sh = (a) => `rgba(18,24,52,${a})`;
+    for (let y = 0; y < m.height - 1; y++) for (let x = 0; x < m.width; x++) {
+      if (!face(x, y) || face(x, y + 1) || !N('ground', x, y + 1)) continue;
+      const X = x * TILE, Y = (y + 1) * TILE, door = /door|lift|stairs/.test(N('decoration', x, y));
+      if (!door) { g.fillStyle = 'rgba(255,240,208,0.42)'; g.fillRect(X, Y - 11, TILE, 2); g.fillStyle = sh(0.22); g.fillRect(X, Y - 9, TILE, 7); g.fillStyle = sh(0.62); g.fillRect(X, Y - 2, TILE, 2); } // skirting board
+      for (const [d, h, a] of [[0, 3, 0.4], [3, 4, 0.27], [7, 5, 0.17], [12, 7, 0.09]]) { g.fillStyle = sh(a); g.fillRect(X, Y + d, TILE, h); } // where wall meets floor
+    }
+    const lay = document.createElement('canvas'); lay.width = c.width; lay.height = c.height; const q = lay.getContext('2d'); q.fillStyle = '#000';
+    for (const b of e.stand) { const x0 = b.X + b.s.b[0] + 1, x1 = b.X + b.s.b[1], y = b.at; q.beginPath(); q.moveTo(x0, y); q.lineTo(x1, y); q.lineTo(x1 + 11, y + 6); q.lineTo(x1 + 11, y - 12); q.lineTo(x1, y - 22); q.lineTo(x0, y - 22); q.fill(); q.fillRect(x0 + 6, y, x1 - x0, 5); }
+    q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgb(18,24,52)'; q.fillRect(0, 0, lay.width, lay.height); g.globalAlpha = 0.27; g.drawImage(lay, 0, 0); g.globalAlpha = 1;
+    for (const b of e.stand) { g.fillStyle = sh(0.42); g.fillRect(b.X + b.s.b[0] + 1, b.at - 1, b.s.b[1] - b.s.b[0] - 1, 3); } // tight contact line
+    for (const [x, y] of windowsOf(m, N)) { // daylight falls in a slanted pane on the floor and a faint shaft down the wall
+      const X = x * TILE + 12, F = floorBelow(m, face, x, y) * TILE; if (!F) continue; const col = LIGHT[v.phase] || LIGHT.day;
+      for (const [i, a] of [[0, 1], [6, 0.7]]) { g.fillStyle = `rgba(${col},${0.13 * a})`; g.beginPath(); g.moveTo(X + 16 - i, F + 6); g.lineTo(X + 56 + i, F + 6); g.lineTo(X + 88 + i, F + 74 + i); g.lineTo(X + 40 - i, F + 74 + i); g.fill(); }
+      g.fillStyle = `rgba(${col},0.07)`; g.beginPath(); g.moveTo(X, F - 60); g.lineTo(X + 40, F - 60); g.lineTo(X + 56, F + 6); g.lineTo(X + 16, F + 6); g.fill();
+    }
+    lay.width = lay.height = 0; return c;
   }
 
   sheet(v) { return v.grade && !v.grade.identity ? gradeImage(this.trees, v.grade, 'map') : this.trees; }
@@ -98,6 +175,7 @@ export class Stage {
     const cam = { x: x0, y: y0 }, img = this.sheet(v), keep = r.ctx;
     for (const b of [...hit].sort((p, q) => p.foot - q.foot)) {
       if (b.tree) { this.drawTree(g, v, b, cam, img); continue; }
+      if (b.furn) { this._furn(g, b, cam, this.fsheet(v)); continue; }
       r.ctx = g; try { for (const c of b.o.cells) if (Math.abs(c.x * TILE - x0) < TILE + w && c.y * TILE < y0 + h && (c.y + 1) * TILE > y0) r.tile({ ...v, cam, zoom: 1 }, v.map.tile(c.layer, c.x, c.y), c.x, c.y); } finally { r.ctx = keep; }
     }
     const z = v.zoom, X = (x0 - v.cam.x) * z, Y = (y0 - v.cam.y) * z;
@@ -168,5 +246,17 @@ export class Stage {
     ctx.drawImage(S, a.col * w * k, a.row * h * k, w * k, h * k, 0, 0, w * z, h * z); ctx.restore();
     ctx.fillStyle = 'rgba(18,24,52,0.36)'; const r = Math.round((h <= 64 ? 12 : 14) - up * 0.3);
     for (const [i, q] of [[-2, 0.7], [-1, 0.95], [0, 1], [1, 0.95], [2, 0.7]]) ctx.fillRect(X + (TILE / 2 + 1 - Math.round(r * q)) * z, foot + i * z * 1 + z, Math.round(r * q) * 2 * z, z);
+  }
+
+  /** Design aid (scene.gridfx.on = true; tools/v2_look/shots.mjs --grid): tile squares, solid squares tinted, each character's square and foot point. */
+  drawGrid(ctx, v) {
+    const z = v.zoom, D = TILE * z, W = ctx.canvas.width, H = ctx.canvas.height, m = v.map; ctx.save();
+    for (let y = Math.floor(v.cam.y / TILE); y * TILE < v.cam.y + H / z; y++) for (let x = Math.floor(v.cam.x / TILE); x * TILE < v.cam.x + W / z; x++) {
+      if (!m.inBounds(x, y)) continue; const X = (x * TILE - v.cam.x) * z, Y = (y * TILE - v.cam.y) * z, c = m.code(x, y);
+      if (c) { ctx.fillStyle = c === 1 ? 'rgba(220,60,80,0.22)' : c === 3 || c === 11 ? 'rgba(60,140,240,0.18)' : 'rgba(250,200,60,0.24)'; ctx.fillRect(X + 1, Y + 1, D - 1, D - 1); }
+      ctx.fillStyle = 'rgba(255,255,255,0.34)'; ctx.fillRect(X, Y, D, 1); ctx.fillRect(X, Y, 1, D);
+    }
+    for (const a of v.actors) { const X = (a.px - v.cam.x) * z, Y = (a.py - v.cam.y) * z; ctx.strokeStyle = a.player ? '#7ff0b0' : '#ffe08a'; ctx.lineWidth = 2; ctx.strokeRect(X + 2, Y + 2, D - 4, D - 4); ctx.fillStyle = ctx.strokeStyle; ctx.fillRect(X + D / 2 - 3, Y + D * 0.92 - 3, 6, 6); }
+    ctx.restore();
   }
 }

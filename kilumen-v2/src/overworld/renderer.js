@@ -59,13 +59,13 @@ export class Renderer {
 
     const st = v.stage?.ready ? v.stage : null, outdoor = v.outdoor !== false; // V2 depth stage (src/look/stage.js)
     for (const layer of ['ground', 'decoration']) {
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const id = m.tile(layer, x, y); if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
       if (st && layer === 'ground') st.drawShadows(ctx, v); // on the ground, under everything that stands
     }
-    st?.drawTrees(ctx, v, y0, y1);
+    st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, y0, y1);
     v.r9fx?.decorationFx?.(ctx, v); // decoration_fx: Wellspire lab tank particle overlays (src/region9/tank_overlays.js), before characters; Ondravel (r9fx.draw) above
-    v.ixlight?.draw(ctx, v, 'lower'); // Interiors v2: cached plane lighting on redrawn furniture + floor light spill
-    if (!st || !outdoor) v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
+    if (!st) v.ixlight?.draw(ctx, v, 'lower'); // Interiors v2: cached plane lighting on redrawn furniture + floor light spill
+    if (!st) v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
     v.nightfx?.drawWindows(ctx, v); // Night FX: lit window glass (dusk on, some dark late; under characters)
     // decals "under characters" (footprints: tileset animation type 'fade', frame picked by age)
     for (const d of v.decals || []) if (d.x >= x0 && d.x <= x1 && d.y >= y0 && d.y <= y1) this.tile(v, d.id, d.x, d.y, d.frame);
@@ -96,7 +96,7 @@ export class Renderer {
       for (let y = fy - up; y < fy && !hit; y++) for (let x = c0; x <= c1; x++) { const id = m.tile('overlay', x, y); const ot = id && v.tileset.byId.get(id); if (ot && !ot.ysort && !st?.owns(ot)) { hit = true; break; } }
       if (hit) this.actor(v, a);
     }
-    v.ixlight?.draw(ctx, v, 'upper'); // Interiors v2: same lighting on overlay-row furniture tops
+    if (!st) v.ixlight?.draw(ctx, v, 'upper'); // Interiors v2: same lighting on overlay-row furniture tops
     for (const o of v.overlays || []) this.tile(v, o.id, o.x, o.y); // engine overlays on occupied cells (bin flies)
     v.tells?.(ctx, v); // puzzle tells (progression/puzzle_tells.js): static arrows / pairs / channel colours / pillars, shimmer, ripple
     v.life?.over(ctx, v); // living world: smoke, butterflies, motes, bird shadows, then cloud shadows (shade sprites too)
@@ -117,6 +117,7 @@ export class Renderer {
     const { x0, y0, x1, y1 } = rng;
     v.markers?.(ctx, v); // golden spinning arrows: starter cases, quest items (marker.js; above the world, under the fade)
 
+    if (v.grid && v.stage?.ready) v.stage.drawGrid(ctx, v); // V2 design aid: squares, solid squares, foot points
     if (v.debug && v.drawDebug) v.drawDebug(ctx, v, { x0, y0, x1, y1 });
     if (v.fade > 0) {
       ctx.globalAlpha = Math.min(1, v.fade);
