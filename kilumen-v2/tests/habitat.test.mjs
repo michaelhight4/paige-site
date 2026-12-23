@@ -1,4 +1,5 @@
 // Habitat rules (Gary, Oct 29 2026): surf = water-type species only; caves = only Kilumen you could find in a cave.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,8 +7,8 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const E = await import(path.join(root, 'src/battle/encounters.js'));
-const D = await import(path.join(root, 'src/ui/data.js'));
+const E = await import(pathToFileURL(path.join(root, 'src/battle/encounters.js')).href);
+const D = await import(pathToFileURL(path.join(root, 'src/ui/data.js')).href);
 const el = (id) => D.speciesById(id).el, found = (id) => D.speciesById(id).found;
 const FILES = ['data/encounters_wired.json', 'art/world/overworld/encounters/encounters.json'];
 const tables = FILES.map((f) => [f, JSON.parse(fs.readFileSync(path.join(root, f), 'utf8'))]);

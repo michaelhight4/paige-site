@@ -12,7 +12,7 @@ const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8');
 test('boot screen is static HTML before the module scripts and exposes done/fail', () => {
   const at = html.indexOf('id="kboot"');
   assert.ok(at > 0 && at < html.indexOf('src/main.js'), 'boot screen comes before main.js');
-  const js = /<script>\s*([\s\S]*?)<\/script>/.exec(html)[1];
+  const js = [...html.matchAll(/<script>\s*([\s\S]*?)<\/script>/g)].map((m) => m[1]).find((t) => t.includes('__kboot')); // V2: the save-isolation shim is the first inline script
   const els = {}; const mk = (id) => (els[id] = { id, style: {}, hidden: true, isConnected: true, textContent: '', remove() { this.isConnected = false; } });
   ['kboot', 'kboot-bar', 'kboot-msg', 'kboot-reload'].forEach(mk);
   const win = {}; const ctx = { window: win, document: { getElementById: (i) => els[i] }, location: { reload() {} }, setTimeout: (f) => f(), PerformanceObserver: undefined };

@@ -1,9 +1,10 @@
 // Wild level bands (Gary Oct 30 2026 bug: L36 Kilu in Route 1 grass north of Brookhollow). The r58 level rebalance
 // classified tables by zone id; legacy id sunmeadow_grass serves route1, so Route 1 got the Sunmeadow L36 band.
 // tools/encounter_levels/check.py classifies by the maps a table serves and flags any slot outside its region band.
+import { fileURLToPath } from 'node:url';
 import test from 'node:test'; import assert from 'node:assert'; import fs from 'node:fs'; import { execFileSync } from 'node:child_process';
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const J = (p) => JSON.parse(fs.readFileSync(root + p, 'utf8'));
 test('check.py: every wild table within its region band', () => {
   const out = execFileSync('python3', ['tools/encounter_levels/check.py', '--json'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });

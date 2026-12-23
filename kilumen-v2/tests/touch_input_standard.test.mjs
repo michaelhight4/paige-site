@@ -51,13 +51,12 @@ test('4. no raw click / pointerup / mouseup / touchend activation outside the gu
   assert.deepEqual(bad, [], 'a drag must never activate: use onTap() (tap_guard.js); raw click/pointerup handlers only for game controls or keyboard, marked `// touch-ok: <reason>`');
 });
 
-test('4b. ui.js installs the document drag guard; fullscreen chip uses onTap', () => {
+test('4b. ui.js installs the document drag guard', () => {
   assert.match(readFileSync(join(ROOT, 'src/ui/ui.js'), 'utf8'), /installDragGuard\(/);
-  assert.match(readFileSync(join(ROOT, 'src/fullscreen.js'), 'utf8'), /onTap\(b, null/);
 });
 
 test('1b. menus, dialog rows, starter picker and HUD buttons use the shared guard', () => {
-  for (const [f, n] of [['src/ui/ui.js', 3], ['src/overworld/dialog.js', 3], ['src/overworld/starter_pick.js', 3], ['src/systems/company_voice.js', 1]]) {
+  for (const [f, n] of [['src/ui/ui.js', 3], ['src/overworld/dialog.js', 2], ['src/overworld/starter_pick.js', 3], ['src/systems/company_voice.js', 1]]) {
     const s = readFileSync(join(ROOT, f), 'utf8');
     assert.match(s, /import \{ onTap[ ,\w]*\} from '\.\.\/shared\/tap_guard\.js/, f);
     assert.ok((s.match(/onTap\(/g) || []).length >= n, `${f} wires taps through onTap()`);

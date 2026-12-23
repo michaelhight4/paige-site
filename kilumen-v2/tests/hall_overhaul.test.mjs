@@ -2,6 +2,7 @@
 // puzzle gate on the Master (playtest: Mirefen dais reachable up the bridge), sight battles per hall, quiet after the
 // Master (old saves too), the Master rematch (x1.3^wins, 300 gold up front, level cap), forced moves under a save lock,
 // hint-only NPCs not counting, NPCs off gate / beam / animated cells, the hall anim flag, and banned words.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,12 +10,12 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
-const { HallV2, hallV2FromMap } = await import(path.join(root, 'src/progression/puzzles.js'));
-const HV = await import(path.join(root, 'src/progression/hall_v2.js'));
-const { hallAnimOn, applyHallAnim } = await import(path.join(root, 'src/progression/hall_anim.js'));
-const { GameMap } = await import(path.join(root, 'src/overworld/map.js'));
-const { findSpotter } = await import(path.join(root, 'src/overnight/sight.js'));
-const { KILUMEN_RULES } = await import(path.join(root, 'src/battle/data/rules.js'));
+const { HallV2, hallV2FromMap } = await import(pathToFileURL(path.join(root, 'src/progression/puzzles.js')).href);
+const HV = await import(pathToFileURL(path.join(root, 'src/progression/hall_v2.js')).href);
+const { hallAnimOn, applyHallAnim } = await import(pathToFileURL(path.join(root, 'src/progression/hall_anim.js')).href);
+const { GameMap } = await import(pathToFileURL(path.join(root, 'src/overworld/map.js')).href);
+const { findSpotter } = await import(pathToFileURL(path.join(root, 'src/overnight/sight.js')).href);
+const { KILUMEN_RULES } = await import(pathToFileURL(path.join(root, 'src/battle/data/rules.js')).href);
 
 const HALLS = ['fernwick', 'mirefen', 'saltmere', 'tidewater', 'frostspire', 'revival', 'cindervale']; // lanternport: the lighthouse block below
 const ALL_HALLS = [...HALLS, 'lanternport'];
@@ -323,7 +324,7 @@ test('lighthouse: after the Master (4F record) trainers on every floor go quiet:
   }
 });
 test('lighthouse: every placed trainer has its Text Bot lines, sprite and GD team on its floor map', async () => {
-  const { teamFor } = await import(path.join(root, 'src/progression/masters.js'));
+  const { teamFor } = await import(pathToFileURL(path.join(root, 'src/progression/masters.js')).href);
   const M = J('data/masters.json'), smap = J('art/characters/pixel/npcs/npc_sprite_map.json').map;
   for (const n of LH.slice(0, 3)) for (const t of trainers(lhMap(n))) {
     assert.ok(lines.maps[n]?.[t.id]?.name, `${n}.${t.id} text`); assert.ok(smap[`${n}.${t.id}`]?.sprite_id, `${n}.${t.id} sprite`);
@@ -336,7 +337,7 @@ test('lighthouse: every placed trainer has its Text Bot lines, sprite and GD tea
 // that are really placed and beatable (on the hall map or its floor maps): NPC present, trainer_hooded, not hint-only, a
 // battle_lost line and a hall team in masters.json.
 test('every hall: need_wins <= beatable placed members (any floor), and needWins clamps to the beatable count', async () => {
-  const { teamFor } = await import(path.join(root, 'src/progression/masters.js'));
+  const { teamFor } = await import(pathToFileURL(path.join(root, 'src/progression/masters.js')).href);
   const MD = J('data/masters.json');
   const dir = path.join(root, 'art/world/overworld/maps');
   const maps = Object.fromEntries(fs.readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => [f.slice(0, -5), J(`art/world/overworld/maps/${f}`)]));

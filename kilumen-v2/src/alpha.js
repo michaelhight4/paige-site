@@ -1,4 +1,4 @@
-// Kilumen ALPHA build (paigegames.net/kilumen/). Loaded before everything else (imported first by landscape.js and
+// Kilumen ALPHA build (paigegames.net/kilumen/). Loaded before everything else (imported first by
 // main.js). Public build: every dev / experimental URL flag is ignored. Only ?reset=1 (the title screen's
 // "New game" uses it), ?battle=shell, ?enc=0, ?encrate=, ?contacts=0 and ?cv=0 are kept (plus the =0 kill switches listed below: fishing, feeds, rtbcap, badges, ...), and the query is removed from the address bar at once so a later reload never wipes a save.
 export const ALPHA_VERSION = 'v0.2.115-alpha (Oct 2026)';

@@ -115,7 +115,7 @@ export function runCredits(scene, record, opts = {}) {
   }
   const roll = doc.createElement('div'); roll.className = 'cr-roll'; roll.innerHTML = creditsHtml(creditText(scene, opts.variant || null), record); wrap.appendChild(roll);
   const skip = doc.createElement('button'); skip.className = 'cr-skip'; skip.textContent = 'Skip ›'; wrap.appendChild(skip);
-  const hintTxt = globalThis.matchMedia?.('(pointer: coarse)').matches ? 'Touch and hold to speed up' : HINT;
+  const hintTxt = HINT;
   const hint = doc.createElement('div'); hint.className = 'cr-hint'; hint.textContent = hintTxt; wrap.appendChild(hint);
   doc.body.appendChild(wrap);
   const raf = opts.raf || globalThis.requestAnimationFrame?.bind(globalThis) || ((f) => setTimeout(() => f(Date.now()), 16));

@@ -1,14 +1,15 @@
 // Tasks screen (Oct 29 2026): quest log + milestones wired to real state; save round trip; banned player words.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { QuestBook, QFLAG } = await import(path.join(root, 'src/progression/quests.js'));
-const { MilestoneBook, MILESTONES, deriveValues, TOTALS, CHARMS } = await import(path.join(root, 'src/progression/milestones.js'));
-const P = await import(path.join(root, 'src/progression/index.js'));
-const { PROGRESSION_DEFAULTS } = await import(path.join(root, 'src/progression/flags.js'));
+const { QuestBook, QFLAG } = await import(pathToFileURL(path.join(root, 'src/progression/quests.js')).href);
+const { MilestoneBook, MILESTONES, deriveValues, TOTALS, CHARMS } = await import(pathToFileURL(path.join(root, 'src/progression/milestones.js')).href);
+const P = await import(pathToFileURL(path.join(root, 'src/progression/index.js')).href);
+const { PROGRESSION_DEFAULTS } = await import(pathToFileURL(path.join(root, 'src/progression/flags.js')).href);
 const quests = JSON.parse(fs.readFileSync(path.join(root, 'data/quests.json'), 'utf8'));
 const masters = JSON.parse(fs.readFileSync(path.join(root, 'data/masters.json'), 'utf8'));
 const BANNED = /\b(PP|shiny|super effective|Pok[eé]dex|Pok[eé] Ball|Gotcha!|nurse|weed|routes?|throw\w*|berr(y|ies))\b|berr(y|ies)/i;
@@ -37,8 +38,8 @@ test('mid region 1: pinned story goal on top, active tasks with step + place, co
 });
 
 test('milestones (approved design): Bronze-Platinum, % targets, gifts + retro credit, claim / claim all, round trip', async () => {
-  const { ITEMS } = await import(path.join(root, 'src/systems/items.js'));
-  const { sellPriceOf } = await import(path.join(root, 'src/systems/shop.js'));
+  const { ITEMS } = await import(pathToFileURL(path.join(root, 'src/systems/items.js')).href);
+  const { sellPriceOf } = await import(pathToFileURL(path.join(root, 'src/systems/shop.js')).href);
   const mb = new MilestoneBook(), byId = (id) => mb.byId.get(id);
   assert.deepEqual([0, 1, 2, 3].map((t) => mb.target(byId('catch_total'), t)), [10, 50, 150, 400]);
   assert.deepEqual([0, 1, 2, 3].map((t) => mb.target(byId('dex_global'), t)), [10, Math.ceil(TOTALS.dex * 0.25), Math.ceil(TOTALS.dex * 0.6), TOTALS.dex]);
@@ -72,8 +73,8 @@ test('player text: no banned words in tasks data, milestones or place names', ()
 });
 
 // Board points (Gary, Oct 29 2026): Gold + Platinum tiers pay RT Employee Benefits board points (company.pointsFree).
-const MS = await import(path.join(root, 'src/progression/milestones.js'));
-const { RtBenefits } = await import(path.join(root, 'src/systems/rt_benefits.js'));
+const MS = await import(pathToFileURL(path.join(root, 'src/progression/milestones.js')).href);
+const { RtBenefits } = await import(pathToFileURL(path.join(root, 'src/systems/rt_benefits.js')).href);
 const rtStub = () => new RtBenefits({ log: [], flags: new Set() }, {}, null, { region: 1 });
 
 test('board points: one config table, Gold and Platinum only, shown on the reward', () => {

@@ -640,7 +640,7 @@ export class HomeStart {
     if (!s.seen[OPEN.introSeen]) await this.starterIntro();
     const doc = globalThis.document;
     if (!this.picker && doc?.body && !s.opts?.noPicker) {
-      try { this.picker = new StarterPicker(doc, { mobile: !!s.opts?.platform?.profile?.touch || doc.body.classList.contains('touch') || !!doc.getElementById('touchpad')?.offsetParent }); } catch (e) { console.warn('starter picker off:', e.message); }
+      try { this.picker = new StarterPicker(doc); } catch (e) { console.warn('starter picker off:', e.message); }
     }
     if (!this.picker) return this.chooseStarter(cradles[cradleId]); // node tests / no DOM: the plain confirm
     const ids = cradleSpots(s.map, cradles).sort((a, b) => a.x - b.x || a.y - b.y).map((sp) => sp.id);

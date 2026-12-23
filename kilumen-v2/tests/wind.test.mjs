@@ -1,10 +1,11 @@
 // World wind (src/overworld/wind.js): whole-pixel offsets in range, base rows fixed, foliage kinds, kill switch.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const W = await import(path.join(root, 'src/overworld/wind.js'));
+const W = await import(pathToFileURL(path.join(root, 'src/overworld/wind.js')).href);
 
 test('offsets are whole pixels within the small amplitude, and calm with k=0', () => {
   for (let s = 0; s < 20; s += 0.37) for (let x = 0; x < 30; x += 3) for (let y = 0; y < 30; y += 5) {

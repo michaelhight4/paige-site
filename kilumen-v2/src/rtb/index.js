@@ -60,14 +60,8 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
     const pp = scene.player.pixel(), fd = DIRV[scene.player.facing] || [0, 1];
     const pcx = pp.px + TILE / 2, pcy = pp.py + TILE / 2;
     // arena: what is on screen (minus a margin), inside the map, at most 13 x 8 tiles around the player
-    const touch = !document.getElementById('touchpad')?.hidden;
-    // phone: the skill bar (bottom) and the X / Y column (right) sit outside the arena, so they never cover the fight
-    const cssW = (cv.width / (innerWidth || cv.width)) / z, tr = (q) => document.querySelector(q)?.getBoundingClientRect?.();
-    const dpR = touch ? tr('#touchpad .dpad')?.right || 0 : 0, bL = touch ? tr('#touchpad [data-btn="b"]')?.left || innerWidth : innerWidth;
-    let padL = touch ? (dpR + 4) * cssW : 0, padR = touch ? (innerWidth - bL + 4) * cssW : 0; const padB = touch ? 48 * cssW : 0;
-    if (cv.width / z - padL - padR < 6 * TILE) padL = padR = 0; // tiny screens: keep a usable arena
-    const vw = cv.width / z - padR, vh = cv.height / z - padB;
-    const arena = { x0: Math.max(0, cam.x + 24 + padL, pcx - 6.5 * TILE), y0: Math.max(0, cam.y + 40, pcy - 4 * TILE),
+    const vw = cv.width / z, vh = cv.height / z;
+    const arena = { x0: Math.max(0, cam.x + 24, pcx - 6.5 * TILE), y0: Math.max(0, cam.y + 40, pcy - 4 * TILE),
       x1: Math.min(map.width * TILE, cam.x + vw - 24, pcx + 6.5 * TILE), y1: Math.min(map.height * TILE, cam.y + vh - 24, pcy + 4 * TILE) };
     // trainer fights: the trainer NPC stays standing on its tile (Gary Oct 29: "leave their trainer standing where they are just like ours")
     const tn = trainer?.npc || null, tTile = tn ? { x: tn.x, y: tn.y } : null;
@@ -93,10 +87,9 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
     });
     if (carry) sim.foes.forEach((f, i) => { const h = carry.foes[i]?.hp; if (Number.isFinite(h)) f.c.hp = Math.max(1, Math.min(f.mhp, Math.round(h))); });
     if (q.get('rtbcatch') === '1') sim.forceCatch = true; if (q.get('rtbcatch') === '0') sim.forceCatch = false; // dev / clips only
-    const keyNames = touch ? { skills: ['', '', '', ''], swap: '', crystal: '', leave: 'hold', help: '' }
-      : { skills: SKILL_LABELS.slice(), party: true, swap: 'Tab', crystal: 'G', leave: 'Caps', help: trainer ? 'Move WASD · Skills Q E R F · Switch 1-6 · Z selected · C next · X dodge / hold sprint · Tab team' // trainer fights: no crystal, mode switch or leave
+    const keyNames = { skills: SKILL_LABELS.slice(), party: true, swap: 'Tab', crystal: 'G', leave: 'Caps', help: trainer ? 'Move WASD · Skills Q E R F · Switch 1-6 · Z selected · C next · X dodge / hold sprint · Tab team' // trainer fights: no crystal, mode switch or leave
         : 'Move WASD · Skills Q E R F · Switch 1-6 · Z selected · C next · X dodge / hold sprint · Tab team · G capture · T turn-based · Caps run (wild) · hold Esc leave' };
-    const view = new RtView({ scene, sim, touch, reduced: reducedMotion(q), keyNames });
+    const view = new RtView({ scene, sim, reduced: reducedMotion(q), keyNames });
     if (trainer) { // the overworld trainer reacts + talks (speech bubbles above their head; PH text keys rtb_trainer.*, Text Bot owns the lines)
       const cat = ui.T?.('system_item_catalogue', {}) || {}, IN = { tonicsmall: 'tonic_small', toniclarge: 'tonic_large' };
       view.trainer = { npc: tn, name: trainer.name || 'Trainer', at: tFeet ? { x: tFeet.x, y: tTile.y * TILE + TILE - 120 } : { x: sim.foes[0].x, y: sim.foes[0].y - 120 },
@@ -149,14 +142,10 @@ export function openRtBattle(ui, scene, foe, { q = new URLSearchParams(location.
     const mCaps = (e) => capsCheck(e); window.addEventListener('mousedown', mCaps, true); window.addEventListener('mousemove', mCaps, true); window.addEventListener('focus', mCaps);
     const offs = []; let faceDown = null;
     const on = (el, ev, fn) => { if (!el) return; el.addEventListener(ev, fn, true); offs.push(() => el.removeEventListener(ev, fn, true)); };
-    const pad = document.getElementById('touchpad');
-    on(pad?.querySelector('[data-btn="a"]'), 'pointerdown', (e) => { e.stopPropagation(); faceHit('a'); }); // touch-ok: real-time battle controls: a press must register instantly
-    on(pad?.querySelector('[data-btn="select"]'), 'pointerdown', (e) => { e.stopPropagation(); inp.select = true; }); // touch-ok: real-time battle controls: a press must register instantly
-    on(pad?.querySelector('[data-btn="b"]'), 'pointerdown', (e) => { e.stopPropagation(); faceHit('b'); }); // touch-ok: real-time battle controls: a press must register instantly
     const db = view.$('[data-rtb="dodge"]'); on(db, 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); bPress(); db.classList.add('down'); }); // touch-ok: real-time battle controls: a press must register instantly
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) on(db, ev, () => { bRelease(); db?.classList.remove('down'); }); // touch-ok: release / cancel bookkeeping or game control, never opens a menu item
     const hud = view.hud;
-    const modeBtn = modeButton('turn', { touch, key: 'T' }); modeBtn.classList.add('in-rtb'); if (!trainer) hud.appendChild(modeBtn); else hud.querySelectorAll('[data-rtb="crystal"],[data-rtb="leave"]').forEach((b) => { b.hidden = true; b.style.display = 'none'; });
+    const modeBtn = modeButton('turn', { key: 'T' }); modeBtn.classList.add('in-rtb'); if (!trainer) hud.appendChild(modeBtn); else hud.querySelectorAll('[data-rtb="crystal"],[data-rtb="leave"]').forEach((b) => { b.hidden = true; b.style.display = 'none'; });
     on(modeBtn, 'pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); inp.mode = true; }); // touch-ok: real-time battle controls: a press must register instantly
     on(modeBtn, 'click', (e) => { e.preventDefault(); e.stopPropagation(); if (e.detail === 0) inp.mode = true; }); // keyboard Enter / Space on the focused button // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     on(hud, 'pointerdown', (e) => { // touch-ok: real-time battle controls: a press must register instantly

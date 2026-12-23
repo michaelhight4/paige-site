@@ -1,7 +1,4 @@
-/* Kilumen UI components (UI pass, Oct 22, 2026). Colours / patterns / motion tokens: src/ui/theme.css. Platform sizes: the
-   "ui" block of src/platform/pc.json / mobile.json, applied by src/ui/ui.js as --ui-* vars on body. Everything here is scoped
-   to .ui-* elements, or to body.ui-skin for the restyle of the existing toast / dialogue / touch controls (visual only:
-   no size, position, opacity or visibility changes there, so dialog.js layout and the touch e2e checks stay as they were). */
+
 
 .ui-root { position: fixed; inset: 0; z-index: 6; font: 700 var(--ui-font, 18px)/1.3 var(--ui-family, ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif);
   color: var(--ink); pointer-events: none; -webkit-font-smoothing: antialiased; }
@@ -284,49 +281,23 @@ body.ui-skin .dlg-wrap.open .dlg-portrait { animation: ui-portrait-in 360ms var(
 .dlg-text .rv { opacity: 0; animation: ui-reveal 1ms linear forwards; animation-delay: calc(var(--i) * var(--reveal-ms)); }
 @keyframes ui-reveal { to { opacity: 1; } }
 
-/* touch controls: colour + pattern + shine; press = glow, inset squash and a ripple (::before). No size/position/opacity/
-   visibility/transition changes: the dialogue hide rules in style.css and tests/touch_e2e.mjs keep working. */
-body.ui-skin #touchpad button { border: 3px solid var(--rim); color: var(--fg); text-shadow: 0 2px 0 var(--rim); font-weight: 900;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .45) 45%, transparent 60%) 200% 0 / 300% 100% no-repeat,
-              radial-gradient(circle at 30% 30%, var(--c2) 0 2px, transparent 3px) 0 0 / 10px 10px,
-              linear-gradient(180deg, var(--c2), var(--c1));
-  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, .25), inset 0 4px 0 rgba(255, 255, 255, .35), 0 3px 0 rgba(0, 0, 0, .45); animation: ui-shine 5s ease-in-out infinite; }
-body.ui-skin #touchpad [data-btn=a] { --c1: var(--tp-a); --c2: var(--tp-a-2); --fg: var(--tp-a-ink); --rim: var(--tp-a-rim); }
-body.ui-skin #touchpad [data-btn=b] { --c1: var(--tp-b); --c2: var(--tp-b-2); --fg: var(--tp-b-ink); --rim: var(--tp-b-rim); animation-delay: -1.2s;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .45) 45%, transparent 60%) 200% 0 / 300% 100% no-repeat,
-              repeating-linear-gradient(135deg, var(--c2) 0 4px, transparent 4px 9px), linear-gradient(180deg, var(--c2), var(--c1)); }
-body.ui-skin #touchpad .dpad button { --c1: var(--tp-pad); --c2: var(--tp-pad-2); --fg: var(--tp-pad-ink); --rim: var(--tp-pad-rim); animation-delay: -2.4s;
-  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, .4) 45%, transparent 60%) 200% 0 / 300% 100% no-repeat,
-              linear-gradient(45deg, transparent 44%, var(--c2) 44% 56%, transparent 56%) 0 0 / 12px 12px, linear-gradient(180deg, var(--c2), var(--c1)); }
-body.ui-skin #touchpad .small { --c1: var(--tp-small); --c2: var(--tp-small-2); --fg: var(--tp-small-ink); --rim: var(--tp-small-rim); text-shadow: none; }
 @keyframes ui-shine { 0%, 70% { background-position: 200% 0, 0 0, 0 0; } 100% { background-position: -100% 0, 0 0, 0 0; } }
-body.ui-skin #touchpad button.ui-down { filter: brightness(1.15) saturate(1.2); box-shadow: inset 0 5px 0 rgba(0, 0, 0, .3), 0 0 0 3px #fff, 0 0 18px var(--c2); }
-body.ui-skin #touchpad button::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; }
-body.ui-skin #touchpad button.ui-ripple::before { animation: ui-ripple 420ms ease-out; }
+
 @keyframes ui-ripple { from { opacity: 1; box-shadow: inset 0 0 0 40px rgba(255, 255, 255, .55); } to { opacity: 1; box-shadow: inset 0 0 0 0 rgba(255, 255, 255, 0), 0 0 0 10px rgba(255, 255, 255, 0); } }
 
 /* reduced motion: idle motion off, state changes stay readable */
 @media (prefers-reduced-motion: reduce) {
-  .ui-root *, .ui-hud *, body.ui-skin #touchpad button, body.ui-skin #toast, body.ui-skin .dlg-box, body.ui-skin .dlg-more, body.ui-skin .dlg-portrait, body.ui-skin .dlg-list li.sel { animation: none !important; }
+  .ui-root *, .ui-hud *, body.ui-skin #toast, body.ui-skin .dlg-box, body.ui-skin .dlg-more, body.ui-skin .dlg-portrait, body.ui-skin .dlg-list li.sel { animation: none !important; }
   .dlg-text .rv { opacity: 1; animation: none; } .ui-stage.in, .ui-stage.back { animation: none; } .hud-banner { transition: none; } .bar > i { transition: none; }
 }
-body.ui-reduce .ui-root *, body.ui-reduce .ui-hud *, body.ui-reduce #touchpad button, body.ui-reduce #toast, body.ui-reduce .dlg-box, body.ui-reduce .dlg-more, body.ui-reduce .dlg-portrait,
+body.ui-reduce .ui-root *, body.ui-reduce .ui-hud *, body.ui-reduce #toast, body.ui-reduce .dlg-box, body.ui-reduce .dlg-more, body.ui-reduce .dlg-portrait,
 body.ui-reduce .dlg-list li.sel { animation: none !important; }
 body.ui-reduce .dlg-text .rv { opacity: 1; } body.ui-reduce .ui-stage { animation: none !important; } body.ui-reduce .hud-banner { transition: none; } body.ui-reduce .bar > i { transition: none; }
 
-/* Keep the touch A/B (and any un-hidden touch buttons) above open menus so they stay visible and tappable (UI pass Oct 22, 2026).
-   Container z-index only; button size/position/opacity are untouched. */
-body.ui-open #touchpad { z-index: 7; }
 /* Skill menu: the profile can fold the message box away so four skills get the full row (mobile: "b-msg-skills": "none"). */
 .b-bottom:has(.b-cmds.skills:not([hidden])) .b-msg { display: var(--ui-b-msg-skills, flex); }
 .b-cmd .t { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .b-cmd .s { white-space: nowrap; }
-
-/* Battle / UI screens on phones: the touchpad's transparent .dpad / .btns wrappers sat on top of the battle command grid and
-   swallowed taps on Pack / Retreat / the left column (found by tests/battle_touch_e2e.mjs, Oct 22 2026). While a UI screen is
-   open only the visible buttons take touches. */
-body.ui-open #touchpad .dpad, body.ui-open #touchpad .btns { pointer-events: none; }
-body.ui-open #touchpad .btns button { pointer-events: auto; }
 
 /* ---- UI tools pass (Oct 22, 2026): focus ring, drag-to-reorder, Kenney placeholders. Additive; tokens stay in theme.css. ----
    Focus ring: two-tone (white inside, --outline outside) so one of the two always clears 3:1 against any pattern or plate
@@ -379,28 +350,10 @@ body.ui-open #touchpad .btns button { pointer-events: auto; }
 body.ui-reduce .ui-battle[data-engine="sd"] .b-mon.idle { animation: none; }
 .ui-battle[data-engine="sd"] .b-foe { top: auto; right: 9%; bottom: 32.5%; }
 .ui-battle[data-engine="sd"] .b-ally { left: 6%; bottom: 13.5%; }
-body.platform-mobile .ui-battle[data-engine="sd"] { --b-plat-px: 1.5px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-foe { right: 1%; bottom: 36%; }
+
 /* raised so the whole near platform clears the message/menu panel with ~14px of meadow under it (Oct 22 2026, review) */
-body.platform-mobile .ui-battle[data-engine="sd"] .b-ally { left: 3%; bottom: 38px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate { width: min(var(--ui-b-plate-w, 250px), 200px); padding: 2px 5px 3px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate .plate { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 6px; row-gap: 1px; padding: 1px 8px 3px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate .top { grid-column: 1 / -1; margin: 0; line-height: 1.15; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate .bar-row { grid-column: 1 / -1; gap: 6px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate .bar { height: 9px; border-width: 2px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate.ally .bar-row:nth-child(2) { grid-column: 1; grid-row: 2; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate.ally .hpnum { grid-column: 2; grid-row: 2; margin: 0; font-size: .75em; line-height: 1; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate.ally .bar.xp { height: 6px !important; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate.foe { left: calc(3% + 142px); top: 0; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-plate.ally { right: auto; left: calc(3% + 142px); bottom: 0; }
+
 /* the level-up box sits in the free column above the A/B buttons instead of over the field */
-body.platform-mobile .ui-battle[data-engine="sd"] .b-lvup { right: calc(10px + var(--safe-right, 0px)); top: var(--ui-inset-top, 6px); bottom: auto; max-width: calc(var(--ui-inset-right, 200px) - 16px); padding: 6px 10px; font-size: .9em; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-cmds { gap: 6px; padding: 6px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-cmds:not(.skills) { flex: 1.15; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-cmd { padding: 3px 6px 3px 24px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-cmd.sel::before { left: 6px; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-cmd .t { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; padding: 0 6px; font-size: 13px; line-height: 1.15; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-cmd .s { margin-top: 2px; font-size: 10px; }
 
 /* ---- Battle layout zones (Oct 22, 2026, layout pass; before: /tmp/kil_layout_backup/ui.css.orig) ----
    Structure from the classic monster-battle screens (structure only): foe on its platform top-right with its info card in the
@@ -430,28 +383,8 @@ body.platform-mobile .ui-battle[data-engine="sd"] .b-cmd .s { margin-top: 2px; f
 .ui-battle[data-scr="battle"] .b-plate.ally .plate > * { grid-column: 1 / -1; }
 .ui-battle[data-scr="battle"] .b-plate.ally .plate > .bar-row:nth-child(4) { grid-column: 1; grid-row: 4; }
 .ui-battle[data-scr="battle"] .b-plate.ally .plate > .b-party { grid-column: 2; grid-row: 4; margin: 0; }
-/* phones (landscape) */
-body.platform-mobile .ui-battle[data-scr="battle"] { --b-plat-px: 1.5px; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-foe { right: 1%; bottom: 38%; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-ally { left: 3%; bottom: 32px; } /* clears the one-row foe card above it; platform stays >= 6px above the panel */
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate { padding: 2px 5px 3px; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate .plate { display: grid; align-items: center; column-gap: 8px; row-gap: 2px; padding: 1px 8px 3px; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate .plate > * { grid-column: auto; grid-row: 1; margin: 0; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate .top { line-height: 1.15; min-width: 0; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate .bar-row { gap: 6px; min-width: 0; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate .bar { height: 9px; border-width: 2px; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-party { gap: 2px; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-party i { width: 12px; height: 7px; border-width: 1.5px; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.foe { left: 0; top: 0; right: auto; bottom: auto; width: min(300px, 56%); }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.foe .plate { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) auto; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally { left: auto; right: 0; top: auto; bottom: 0; width: min(330px, calc(100% - 180px)); }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .plate { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .plate > .top { grid-column: 1; grid-row: 1; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .plate > .bar-row:nth-child(2) { grid-column: 2; grid-row: 1; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .plate > .hpnum { grid-column: 3; grid-row: 1; font-size: .75em; line-height: 1; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .plate > .bar-row:nth-child(4) { grid-column: 1 / 3; grid-row: 2; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .plate > .b-party { grid-column: 3; grid-row: 2; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .bar.xp { height: 6px !important; }
+
+ /* clears the one-row foe card above it; platform stays >= 6px above the panel */
 
 /* ---- Region map cleanup (Oct 23, 2026; src/ui/ui.js scr_map). The map box keeps the art's 4:3 inside the panel (container
    units), so normalised world_layout map_pos lands on the same painted spot on PC and phone. Each dot's bottom tip sits on
@@ -486,15 +419,14 @@ body.platform-mobile .ui-battle[data-scr="battle"] .b-plate.ally .bar.xp { heigh
 .ui-battle[data-scr="battle"] .b-trbar .b-party { position: static; }
 .ui-battle[data-scr="battle"] .b-trname { font-size: .72em; line-height: 1.2; padding: 3px 8px; background: var(--night, #2a2238); color: var(--on-night, #fff); border: 2px solid var(--outline); border-radius: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .ui-battle[data-scr="battle"] .b-trname:empty { display: none; }
-.ui-battle[data-scr="battle"] .b-party i, body.platform-mobile .ui-battle[data-scr="battle"] .b-party i { width: 11px; height: 15px; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%); background: var(--outline); position: relative; }
+.ui-battle[data-scr="battle"] .b-party i{ width: 11px; height: 15px; border: 0; border-radius: 0; box-shadow: none; clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%); background: var(--outline); position: relative; }
 .ui-battle[data-scr="battle"] .b-party i::after, .b-intro-row i::after { content: ''; position: absolute; inset: 2px; clip-path: polygon(50% 0, 100% 38%, 50% 100%, 0 38%); background: linear-gradient(160deg, #e9ddff 0 22%, #a77cf2 23% 60%, #6a45c4 61%); }
 .ui-battle[data-scr="battle"] .b-party i[data-lvl=warn]::after { background: linear-gradient(160deg, #fff3c4 0 22%, var(--warn) 23%); }
 .ui-battle[data-scr="battle"] .b-party i[data-lvl=bad]::after { background: linear-gradient(160deg, #ffd1c9 0 22%, var(--bad) 23%); }
 .ui-battle[data-scr="battle"] .b-party i[data-lvl=out] { opacity: .5; }
 .ui-battle[data-scr="battle"] .b-party i[data-lvl=out]::after, .b-intro-row i[data-st=out]::after { background: #4a4058; }
 .ui-battle[data-scr="battle"] .b-party i.on { filter: drop-shadow(0 0 2px var(--sun)); outline: none; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-party i { width: 9px; height: 12px; }
-body.platform-mobile .ui-battle[data-scr="battle"] .b-trname { font-size: .62em; padding: 1px 6px; }
+
 .b-trainer-fig { position: absolute; bottom: calc(var(--b-fig-feet, 14%)); left: 50%; translate: -50% 0; height: min(30vh, 250px); width: auto; image-rendering: pixelated; z-index: 0;
   transition: translate .45s ease-out, opacity .45s ease-out, height .45s ease-out; }
 .b-trainer-fig.foe { --b-fig-feet: 9%; }
@@ -510,11 +442,7 @@ body.platform-mobile .ui-battle[data-scr="battle"] .b-trname { font-size: .62em;
 .b-intro-row i[data-st=out] { opacity: .55; }
 .b-intro-row i[data-st=empty]::after { background: rgba(255, 255, 255, .18); }
 .ui-battle:not(.b-intro) .b-intro-row { opacity: 0; }
-body.platform-mobile .b-intro-row { gap: 6px; padding: 4px 14px 6px; }
-body.platform-mobile .b-intro-row i { width: 17px; height: 24px; }
-body.platform-mobile .b-trainer-fig.foe { height: min(34vh, 150px); }
-body.platform-mobile .b-trainer-fig.ally { height: min(46vh, 190px); }
-body.platform-mobile .b-trainer-fig.foe.aside { height: min(24vh, 100px); translate: 130% 0; }
+
 body.ui-reduce .b-trainer-fig, body.ui-reduce .b-intro-row { transition: none; animation: none; }
 @media (prefers-reduced-motion: reduce) { .b-trainer-fig, .b-intro-row { transition: none; animation: none; } }
 
@@ -523,8 +451,6 @@ body.ui-reduce .b-trainer-fig, body.ui-reduce .b-intro-row { transition: none; a
 .ui-battle[data-engine="sd"] .b-tr-spot { position: absolute; left: calc(100% + 18px); bottom: 0; width: calc(var(--plat-w-tr, 70) * var(--b-plat-px, 2) * var(--ui-sprite-scale, 2) * .8); height: 0; z-index: 0; }
 .ui-battle[data-engine="sd"] .b-tr-spot .b-tr-plat { width: 100%; }
 .ui-battle[data-engine="sd"] .b-tr-spot .b-trainer-fig.foe.aside { bottom: 0; left: 50%; translate: -50% 0; height: min(24vh, 190px); opacity: 1; z-index: 1; transition: none; }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-tr-spot { left: calc(100% + 10px); }
-body.platform-mobile .ui-battle[data-engine="sd"] .b-tr-spot .b-trainer-fig.foe.aside { height: min(30vh, 112px); }
 
 .hud-stuck{pointer-events:auto;position:absolute;top:calc(100% + 6px);right:0;border:3px solid var(--outline);border-radius:var(--r-chip);padding:4px 10px;font:inherit;font-size:.8em;font-weight:800;background:#fff;color:#111;cursor:pointer}
 
@@ -578,7 +504,7 @@ body.platform-mobile .ui-battle[data-engine="sd"] .b-tr-spot .b-trainer-fig.foe.
 .cm-n.ea circle { stroke-dasharray: 4 3; }
 .cm-n text { font: 700 20px/1 system-ui, sans-serif; fill: #222; paint-order: stroke; stroke: #f3ead2; stroke-width: 5px; }
 .cm-n.k-cave text { font-size: 15px; }
-@media (max-width: 640px) and (orientation: portrait) { .cm-wrap > .ui-body { flex-direction: column; } .cm-wrap > .ui-body > .plate { flex: 0 0 auto !important; max-height: 30%; } }
+
 .cm-n.k-road text { font-size: 16px; font-weight: 600; font-style: italic; }
 .cm-n.ea text { fill: #555; }
 .cm-n.here circle:not(.cm-ring) { fill: var(--bad, #e34b4b); }
@@ -592,12 +518,9 @@ body.platform-mobile .ui-battle[data-engine="sd"] .b-tr-spot .b-trainer-fig.foe.
 /* water biome, painted backdrop (Oct 29 2026): ui_sd.js sets left/top of .b-ally/.b-foe to the painted pier / ripple spot
    (index.json near 0.261,0.65 / far 0.727,0.458 of the cover-fitted frame); the container's bottom edge is the feet line. */
 body .ui-battle[data-biome-art][data-scr="battle"][data-engine] :is(.b-foe, .b-ally) { right: auto; bottom: auto; transform: translate(-50%, -100%); }
-/* phones (844x390-ish): the frame is bottom-aligned so the pier deck (frame y <= 0.694) stays above the 30% message box,
-   and creatures show at 1x so the foe on the far ripple fits under the top edge without reaching the top-left foe card. */
-body.platform-mobile .ui-battle[data-biome-art] .bg { background-position: center bottom; }
+
 .ui-battle .bg .b-life { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center; pointer-events: none; }
-body.platform-mobile .ui-battle[data-biome-art] .bg .b-life { object-position: center bottom; }
-body.platform-mobile .ui-battle[data-biome-art][data-scr="battle"] .b-field { --ui-sprite-scale: 1; }
+
 /* held items P2-P5 (Oct 29 2026): bag chip on the battle plate; pops when the item triggers, fades when used up */
 .b-plate .b-held { display: inline-grid; place-items: center; width: 18px; height: 18px; flex: none; border-radius: 5px; background: var(--sun, #f6c453); color: var(--outline, #2a2238); }
 .b-plate .b-held[hidden] { display: none; }

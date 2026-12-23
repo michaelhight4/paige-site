@@ -51,7 +51,6 @@ const CSS = `
 .rtb-pi .pk{position:absolute;right:1px;bottom:0;font:700 11px/1 system-ui,sans-serif;text-shadow:0 1px 0 #000,0 0 3px #000;z-index:2}
 .rtb-pi .held-ic{position:absolute;left:1px;top:1px;z-index:3;width:16px;height:16px;border-width:0}.rtb-pi .held-ic.empty{opacity:.35;border-color:rgba(255,255,255,.7)}
 .rtb-pi .ph{position:absolute;left:2px;right:2px;bottom:2px;height:3px;background:#5be37a;border-radius:2px}
-body.rtb-touch .rtb-pi{width:34px;height:34px}body.rtb-touch .rtb-pi .pk{display:none}
 .rtb-s.sel{border-color:#ffd25a;background:rgba(255,210,90,.16)}
 .rtb-s.empty .e{color:#ff8a8a}
 .rtb-s.pop{animation:rtbPop .22s}
@@ -72,11 +71,6 @@ body.rtb-touch .rtb-pi{width:34px;height:34px}body.rtb-touch .rtb-pi .pk{display
 .rtb-vig.hurt{box-shadow:inset 0 0 120px rgba(255,0,0,.45)}
 .rtb-help{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;opacity:.75;text-shadow:0 1px 0 #000;white-space:nowrap}
 .rtb-fx{position:fixed;pointer-events:none;z-index:39;image-rendering:pixelated}
-body.rtb-touch .rtb-plate{min-width:170px;padding:4px 8px}
-body.rtb-touch .rtb-nm{font-size:13px}
-body.rtb-touch .rtb-s{font-size:12px}
-body.rtb-touch .rtb-help{display:none}
-body.rtb-touch .rtb-banner{font-size:22px;top:30%}
 /* phone: skills in a slim bar at the bottom between the D-pad and SEL / B; X / Y face buttons above B / A; creature card top left */
 .rtb-skbar{position:absolute;bottom:4px;left:200px;width:380px;display:flex;gap:4px;align-items:stretch;pointer-events:auto;background:rgba(14,18,30,.86);border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:3px}
 .rtb-skbar .rtb-sk{display:flex;gap:4px;margin:0;flex:1;min-width:0}
@@ -109,9 +103,6 @@ body.rtb-touch .rtb-banner{font-size:22px;top:30%}
 .rtb-face.ready{animation:rtbReady .45s ease-out}
 .rtb-face.empty{filter:grayscale(.7) brightness(.8)}.rtb-face.empty .sn{color:#ff8a8a}
 .rtb-face.no{animation:rtbNo .3s}
-body.rtb-touch .rtb-me{left:8px;right:auto;bottom:auto;top:60px;transform:none;width:184px;padding:4px 6px}
-body.rtb-touch .rtb-me .rtb-nm{font-size:12px}
-body.rtb-touch .rtb-me .rtb-party{margin-top:4px;gap:3px}body.rtb-touch .rtb-me .rtb-pi{width:28px;height:28px}body.rtb-touch .rtb-me .rtb-pi canvas{width:24px;height:24px}
 @media (prefers-reduced-motion:reduce){.rtb-face{transition:none}.rtb-face.fire:after{animation:none;display:none}}
 .rtb-cap{display:flex;align-items:center;gap:7px;min-width:118px;border-color:#7fe3ff;background:linear-gradient(#1d4a66e6,#0f2a40e6);box-shadow:0 0 0 0 rgba(127,227,255,.6);animation:rtbCapGlow 1.8s ease-in-out infinite}
 .rtb-cap .ci{width:22px;height:22px;display:inline-block;animation:rtbGem 1.8s ease-in-out infinite}.rtb-cap .ci svg{width:100%;height:100%}
@@ -123,9 +114,6 @@ body.rtb-touch .rtb-me .rtb-party{margin-top:4px;gap:3px}body.rtb-touch .rtb-me 
 .rtb-cap[hidden]{display:none}
 @keyframes rtbCapGlow{50%{box-shadow:0 0 14px 2px rgba(127,227,255,.55)}}
 @keyframes rtbGem{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}
-body.rtb-touch .rtb-cap{position:fixed;right:max(14px,env(safe-area-inset-right));top:42%;width:82px;height:82px;min-width:0;border-radius:50%;flex-direction:column;justify-content:center;gap:2px;padding:4px;border-width:3px}
-body.rtb-touch .rtb-cap .ci{width:34px;height:34px}body.rtb-touch .rtb-cap kbd{display:none}body.rtb-touch .rtb-cap .cl{font-size:13px}
-body.rtb-touch .rtb-cap .cn{position:absolute;right:-4px;top:-4px;background:#0f2a40;border:2px solid #7fe3ff;border-radius:10px;padding:1px 5px;opacity:1;margin:0}
 .rtb-captab{position:absolute;left:50%;bottom:150px;transform:translateX(-50%) scale(.85);opacity:0;width:330px;background:rgba(12,22,36,.93);border:2px solid #7fe3ff;border-radius:14px;padding:9px 10px 7px;pointer-events:auto;transition:opacity .14s,transform .2s cubic-bezier(.2,1.5,.4,1);box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 22px rgba(127,227,255,.25)}
 .rtb-captab.on{opacity:1;transform:translateX(-50%) scale(1)}
 .rtb-captab h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:6px}.rtb-captab h3 svg{width:18px;height:18px}
@@ -140,9 +128,6 @@ body.rtb-touch .rtb-cap .cn{position:absolute;right:-4px;top:-4px;background:#0f
 .rtb-cr .od{min-width:70px;text-align:right;font-size:12px;font-weight:800}.rtb-cr .od i{display:block;height:5px;margin-top:3px;border-radius:3px;background:rgba(0,0,0,.5);overflow:hidden}.rtb-cr .od i b{display:block;height:100%;border-radius:3px}
 .rtb-ch{font-size:11px;opacity:.7;text-align:center;margin-top:6px}
 .rtb-cnone{font-size:13px;opacity:.85;padding:6px 2px}
-body.rtb-touch .rtb-cr .k{visibility:hidden}
-body.rtb-touch .rtb-captab{bottom:auto;top:50%;transform:translate(-50%,-50%) scale(.85);width:min(360px,60vw)}
-body.rtb-touch .rtb-captab.on{transform:translate(-50%,-50%) scale(1)}
 .rtb-hud.cap-open .rtb-vig{box-shadow:inset 0 0 160px rgba(60,170,255,.35)}
 `;
 
@@ -154,14 +139,13 @@ const hpCls = (f) => (f < 0.25 ? 'low' : f < 0.5 ? 'mid' : '');
 
 const FACE_I = { a: 0, b: 1, x: 2, y: 3 };
 export class RtView {
-  constructor({ scene, sim, touch, reduced, keyNames }) {
-    this.scene = scene; this.sim = sim; this.touch = touch; this.reduced = reduced; this.keyNames = keyNames;
+  constructor({ scene, sim, reduced, keyNames }) {
+    this.scene = scene; this.sim = sim; this.reduced = reduced; this.keyNames = keyNames;
     this.world = scene.canvas || document.getElementById('world');
     this.cv = document.createElement('canvas'); this.cv.className = 'rtb-canvas';
     Object.assign(this.cv.style, { position: 'fixed', pointerEvents: 'none', zIndex: 38, imageRendering: 'pixelated' });
     document.body.appendChild(this.cv); this.ctx = this.cv.getContext('2d');
     if (!document.getElementById('rtb-css')) { const s = document.createElement('style'); s.id = 'rtb-css'; s.textContent = CSS; document.head.appendChild(s); }
-    document.body.classList.toggle('rtb-touch', !!touch);
     this.hud = document.createElement('div'); this.hud.className = 'rtb-hud'; this.hud.dataset.rtb = 'hud';
     this.hud.innerHTML = `<div class="rtb-bars"></div><div class="rtb-vig"></div><div class="rtb-plates"></div>
       <div class="rtb-act"><button class="rtb-b" data-rtb="swap">Team<small>${keyNames.swap}</small></button><button class="rtb-b rtb-cap" data-rtb="crystal" aria-label="${CT.button} (${keyNames.crystal || 'tap'})"><span class="ci">${GEM_SVG}</span><span class="cl">${CT.button}</span>${keyNames.crystal ? `<kbd>${keyNames.crystal}</kbd>` : ''}<em class="cn"></em></button><button class="rtb-b" data-rtb="leave">Leave<small>${keyNames.leave}</small></button></div>
@@ -171,14 +155,6 @@ export class RtView {
     document.body.appendChild(this.hud);
     this.$ = (s) => this.hud.querySelector(s);
     this.xy = [0, 1]; this.xyOf = null; // index.js sets xyOf(c) -> [xSlot, ySlot]
-    if (touch) { // phone layout: skills leave the creature card for a bottom bar; X / Y face buttons
-      const bar = document.createElement('div'); bar.className = 'rtb-skbar'; bar.dataset.rtb = 'skbar';
-      bar.innerHTML = '<button class="rtb-dodge" data-rtb="dodge" aria-label="Dodge, hold to sprint">Dodge<small>hold: run</small></button><button class="rtb-xyset" data-rtb="xyset" aria-label="Choose the skills on A, B, X and Y">A B<br>X Y<br>set</button>';
-      bar.appendChild(this.$('.rtb-sk')); this.hud.appendChild(bar);
-      this.faces = ['a', 'b', 'x', 'y'].map((k) => { const b = document.createElement('button'); b.className = 'rtb-face'; b.dataset.face = k; b.setAttribute('aria-label', `${k.toUpperCase()} skill`);
-        b.innerHTML = `<span class="cd"></span><span class="lt">${k.toUpperCase()}</span><span class="sn"></span>`; this.hud.appendChild(b); return b; });
-      this.layoutTouch(); this._rs = () => this.layoutTouch(); window.addEventListener('resize', this._rs); setTimeout(this._rs, 250);
-    }
     this.parts = []; this.nums = []; this.rings = []; this.trails = new WeakMap(); this.gone = new Map(); this.shake = 0; this.shakeX = 0; this.shakeY = 0;
     this.sheets = new Map(); this.flashC = document.createElement('canvas'); this.flashC.width = this.flashC.height = 64;
     this.bannerT = 0; this.bubbles = []; this.speech = []; this.t = 0; this.allyKey = null;
@@ -417,25 +393,6 @@ export class RtView {
     c.fillStyle = gr; c.beginPath(); c.arc(s.x, y, s.r * 1.8, 0, Math.PI * 2); c.fill();
     if (s.crystal) { c.save(); c.translate(s.x, y); c.rotate(s.age * 14); c.fillStyle = '#e9fdff'; c.beginPath(); c.moveTo(0, -11); c.lineTo(7, 0); c.lineTo(0, 11); c.lineTo(-7, 0); c.closePath(); c.fill(); c.restore(); }
   }
-  /** phone: bar between the D-pad and SEL / B, faces above B / A (measured from the live touchpad; fallbacks for no pad) */
-  layoutTouch() {
-    if (!this.faces) return;
-    const W = innerWidth, H = innerHeight, r = (q) => { const e = document.querySelector(q); const b = e && !e.hidden ? e.getBoundingClientRect() : null; return b && b.width ? b : null; };
-    const dp = r('#touchpad .dpad'), se = r('#touchpad [data-btn="select"]'), bb = r('#touchpad [data-btn="b"]'), ab = r('#touchpad [data-btn="a"]');
-    const left = (dp ? dp.right : 190) + 8, right = (se || bb) ? Math.min(...[se, bb].filter(Boolean).map((b) => b.left)) - 8 : W - 260;
-    const bar = this.$('.rtb-skbar'); bar.style.left = left + 'px'; bar.style.width = Math.max(220, right - left) + 'px';
-    const sz = Math.round(Math.max(48, Math.min(66, (bb?.width || 80) * 0.78)));
-    const top = Math.min(bb?.top ?? H - 100, ab?.top ?? H - 100) - sz - 22;
-    const cx = [bb ? bb.left + bb.width / 2 : W - 150, ab ? ab.left + ab.width / 2 : W - 55];
-    // A / B sit right over the touchpad's own A / B (same size), X above B, Y above A
-    const ov = (f, b, fx, fy) => Object.assign(f.style, b ? { width: b.width + 'px', height: b.height + 'px', left: b.left + 'px', top: b.top + 'px', fontSize: Math.round(b.width * 0.36) + 'px' }
-      : { width: sz + 'px', height: sz + 'px', left: Math.round(fx - sz / 2) + 'px', top: Math.round(fy) + 'px', fontSize: Math.round(sz * 0.4) + 'px' });
-    ov(this.faces[0], ab, cx[1], H - sz - 14); ov(this.faces[1], bb, cx[0], H - sz - 14);
-    [2, 3].forEach((i) => Object.assign(this.faces[i].style, { width: sz + 'px', height: sz + 'px', left: Math.round(cx[i - 2] - sz / 2) + 'px', top: Math.round(top) + 'px', fontSize: Math.round(sz * 0.4) + 'px' }));
-    // Capture button (rtb-capture): sits above the X / Y row on the right edge so the two never overlap
-    const capB = this.$('[data-rtb="crystal"]'); if (capB) { const cs = Math.max(58, Math.min(76, Math.round(top - 20 - 58))); Object.assign(capB.style, { width: cs + 'px', height: cs + 'px', top: Math.max(44, Math.round(top - 24 - cs)) + 'px' }); }
-    this.touchBox = { barTop: bar.getBoundingClientRect().top || H - 46, faceLeft: Math.min(cx[0] - sz / 2, bb?.left ?? W) };
-  }
   /** press feedback on a face button: squash while held, ring burst on fire */
   facePress(k, down) {
     const f = this.faces?.[FACE_I[k]]; if (!f) return;
@@ -551,7 +508,7 @@ export class RtView {
     if (this.trainer?.npc) { this.trainer.npc.rtbLift = 0; this.scene._dirty = true; }
     this.$('.rtb-bars')?.classList.remove('on');
     if (this._rs) window.removeEventListener('resize', this._rs);
-    this.world.style.transform = ''; this.cv.remove(); this.hud.remove(); document.body.classList.remove('rtb-touch');
+    this.world.style.transform = ''; this.cv.remove(); this.hud.remove();
     document.querySelectorAll('.rtb-fx').forEach((e) => e.remove());
   }
 }

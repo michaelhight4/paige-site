@@ -1,49 +1,43 @@
 {
  "id": "pc",
  "zoom": {
-  "zoom1440p": 3,
+  "_note": "Kilumen V2: about 20 x 11-12 tiles on every desktop size. Whole or half steps of screen px per native px; half steps are drawn at the next whole zoom and scaled once by the browser (platform.js viewPlan). Heights are canvas device px (window height x DPR).",
   "breakpoints": [
    {
     "minHeight": 0,
     "zoom": 1
    },
    {
-    "minHeight": 600,
+    "minHeight": 930,
+    "zoom": 1.5
+   },
+   {
+    "minHeight": 1260,
     "zoom": 2
    },
    {
-    "minHeight": 1440,
-    "zoom": "zoom1440p"
+    "minHeight": 1620,
+    "zoom": 2.5
    },
    {
-    "minHeight": 1920,
+    "minHeight": 1980,
+    "zoom": 3
+   },
+   {
+    "minHeight": 2700,
     "zoom": 4
    },
    {
-    "minHeight": 2400,
+    "minHeight": 3400,
     "zoom": 5
    },
    {
-    "minHeight": 2880,
+    "minHeight": 4000,
     "zoom": 6
-   },
-   {
-    "minHeight": 3360,
-    "zoom": 7
-   },
-   {
-    "minHeight": 3840,
-    "zoom": 8
-   },
-   {
-    "minHeight": 4320,
-    "zoom": 9
    }
   ]
  },
  "camera": {
-  "alwaysCentre": true,
-  "centreSmallMaps": true,
   "follow": "player_tile_centre",
   "deadzonePx": {
    "x": 0,
@@ -67,8 +61,6 @@
   }
  },
  "controls": {
-  "touch": false,
-  "orientation": "any",
   "inputs": [
    "keyboard",
    "mouse",
@@ -173,7 +165,6 @@
   ],
   "menuPadButton": 9,
   "menuButton": "chip",
-  "hideTouchDuringUI": [],
   "titleOnBoot": true,
   "locationBanner": true,
   "bannerMs": 2600,
@@ -183,8 +174,7 @@
    "npc": "Talk",
    "sign": "Read",
    "object": "Check"
-  },
-  "haptics": false
+  }
  },
  "audio": {
   "master": 0.8,
@@ -197,8 +187,7 @@
   "unlockOn": [
    "pointerup",
    "mousedown",
-   "keydown",
-   "touchend"
+   "keydown"
   ],
   "pauseWhenHidden": true
  },

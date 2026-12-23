@@ -12,7 +12,6 @@ const CSS = `
 .rtb-mode[disabled]{opacity:.45;cursor:default}
 .rtb-mode .ico{font-size:18px}
 .rtb-mode kbd{font:600 11px/1 system-ui,sans-serif;padding:2px 5px;border-radius:4px;background:#fff2;border:1px solid #fff4}
-body.rtb-touch .rtb-mode kbd,.rtb-mode.touch kbd{display:none}
 .rtb-mode.in-rtb{position:fixed}
 .rtb-flash{position:fixed;inset:0;z-index:9000;pointer-events:none;display:grid;place-items:center;background:radial-gradient(circle,#fff 0,#fff0 70%);animation:rtbFlash .55s ease-out forwards}
 .rtb-flash b{font:900 clamp(26px,6vw,54px)/1 var(--ui-font,"Trebuchet MS",system-ui,sans-serif);color:#fff;letter-spacing:.04em;text-shadow:0 0 12px #3af,0 3px 0 #123a;animation:rtbFlashT .55s ease-out forwards}
@@ -29,9 +28,9 @@ export function ensureModeCss() {
 }
 export const MODE_LABEL = { rt: 'Real-time', turn: 'Turn-based' };
 /** a <button> that switches TO `to` ('rt' | 'turn') */
-export function modeButton(to, { touch = false, key = 'R' } = {}) {
+export function modeButton(to, { key = 'R' } = {}) {
   ensureModeCss();
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'rtb-mode' + (touch ? ' touch' : ''); b.dataset.rtbMode = to;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'rtb-mode'; b.dataset.rtbMode = to;
   b.setAttribute('aria-label', `Switch to ${MODE_LABEL[to].toLowerCase()} battle (${key})`);
   b.title = `Switch to ${MODE_LABEL[to].toLowerCase()} battle (${key})`;
   b.innerHTML = `<span class="ico" aria-hidden="true">${to === 'rt' ? '⚡' : '⏸'}</span><span>${MODE_LABEL[to]}</span><kbd>${key}</kbd>`;

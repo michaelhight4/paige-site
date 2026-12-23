@@ -236,7 +236,7 @@ export function attachRegion4(scene, { systems, data } = {}) {
   }
   seedRita(); hookRt();
   const iv = typeof setInterval !== 'undefined' && typeof window !== 'undefined' ? setInterval(() => { try { seedRita(); tick(); } catch (e) { console.error('region4 tick:', e); } }, 1000) : null;
-  const soul = typeof scene.view === 'function' && typeof setInterval === 'function' && typeof document !== 'undefined' ? attachSoul(scene, { mobile: scene.opts?.platform?.id === 'mobile' }) : null; // v6 item 7
+  const soul = typeof scene.view === 'function' && typeof setInterval === 'function' && typeof document !== 'undefined' ? attachSoul(scene, { mobile: false }) : null; // v6 item 7
   const api = { state: st, tick, talk, ceremony, clamp, hookRt, liftFx, soul, stop: () => { if (iv) clearInterval(iv); soul?.stop(); }, data: D };
   scene.region4 = api;
   return api;

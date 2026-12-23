@@ -3,36 +3,9 @@
 //   const i = await dlg.ask(pages, choices, speaker)   up/down + A; B picks the last choice (No)
 //   await dlg.inbox(emails, isRead, markRead)          up/down + A opens; B goes back / closes
 // speaker = {name, portrait (url, one frame), battle (url of the 64x128 trainer sprite), zoom, thought (inner monologue style)}
-// Input comes from the scene each tick (handle(snap)), so it shares the game's keyboard / pad / touch mapping.
+// Input comes from the scene each tick (handle(snap)), so it shares the game's keyboard / pad mapping.
 
-/**
- * Which touch controls are hidden for a dialogue state (profile controls.hideDuringDialog / showDpadForLists).
- * @returns {{hide: string[], listDpad: boolean}} hide = control names ('dpad' | 'sel' | 'dbg' | ...); listDpad = show d-pad up/down again
- */
 import { onTap } from '../shared/tap_guard.js?v=v0.2.115-alpha'; // touch input standard
-export function touchControlsFor(controls, { open = false, list = false } = {}) {
-  const names = (open && controls?.hideDuringDialog) || [];
-  const extra = (open && list && controls?.hideDuringLists) || []; // phone menu fix (Oct 23, 2026): rows are tapped, so A/B fade too
-  return { hide: [...names, ...extra.filter((n) => !names.includes(n))], listDpad: !!(open && list && controls?.showDpadForLists && names.includes('dpad')) };
-}
-
-/**
- * Full-size phone dialogue box (profile hud.dialogFull). Rects in CSS px; `left` / `right` = the visible touch controls on each side.
- * Candidate 'beside': from the left edge (or just right of a visible left control) to just left of the right controls, at the bottom.
- * Candidate 'above': full width, just above every visible control. 'beside' wins unless it is narrower than minWidthPx
- * (listMinWidthPx while a list is open); then 'above' (the caller falls back to 'beside' if 'above' does not fit vertically).
- */
-export function dialogBoxCandidates(F, { W, H, safe = {}, left = [], right = [], list = false }) {
-  const m = F.marginPx ?? 8, g = F.gapPx ?? 8, maxW = F.maxWidthPx ?? Infinity;
-  const sL = safe.left || 0, sR = safe.right || 0, sB = safe.bottom || 0;
-  const fit = (l, r, bottom, kind) => { const w = Math.min(maxW, r - l); return { kind, left: l + (r - l - w) / 2, width: w, bottom }; };
-  const lEdge = Math.max(sL + m, ...left.map((b) => b.right + g)), rEdge = Math.min(W - sR - m, ...right.map((b) => b.left - g));
-  const beside = fit(lEdge, rEdge, sB + m, 'beside');
-  const all = [...left, ...right];
-  const above = fit(sL + m, W - sR - m, all.length ? H - Math.min(...all.map((b) => b.top)) + g : sB + m, 'above');
-  const minW = list ? (F.listMinWidthPx ?? F.minWidthPx ?? 0) : (F.minWidthPx ?? 0);
-  return { beside, above, prefer: beside.width >= minW ? 'beside' : 'above' };
-}
 
 export class Dialog {
   /**
@@ -40,8 +13,7 @@ export class Dialog {
    *   maxScale} sizes the trainer image in whole device px per art px and sits it above the box (unset = the old 64*zoom CSS px);
    *   hud.toastDuringDialog {gapPx, topMarginPx} lifts a toast shown while the box is open above it (unset = toast unchanged).
    * @param {HTMLElement} [toastEl] the #toast element (needed for toastDuringDialog).
-   * @param {object} [controls] the platform profile's controls (optional): hideDuringDialog / showDpadForLists toggle body
-   *   classes that fade the touch controls; tapDialog makes the box (and list rows) tappable. Unset (pc) = nothing changes.
+   * @param {object} [controls] the platform profile's controls (prompt words).
    */
   constructor(root = document.body, layout = null, toastEl = null, controls = null) {
     this.layout = layout || {}; this.toastEl = toastEl; this.controls = controls || {}; this._tap = null;
@@ -55,9 +27,8 @@ export class Dialog {
     this.list = el('ul', 'dlg-list', this.box);
     this.more = el('div', 'dlg-more', this.box); this.more.textContent = '\u25BC';
     // Advance hint (Gary 2:10 PM CT Oct 23, 2026: "press f by the bottom right corner of speech bubbles"): F is an A key on PC;
-    // touch profiles have no F key, so the box (tapDialog) is tapped. Shown by _hint(); style.css .dlg-hint. Visual only (aria-hidden).
     this.hint = el('div', 'dlg-hint', this.box); this.hint.hidden = true; this.hint.setAttribute('aria-hidden', 'true');
-    this.hint.textContent = this.controls.touch || this.controls.tapDialog ? 'Tap' : 'Press F';
+    this.hint.textContent = 'Press F';
     // v0.2.12 back arrow (Gary: stuck in the company inbox): top-right of the box on inbox / choice lists; same as B.
     this.back = el('button', 'dlg-back', this.box); this.back.type = 'button'; this.back.hidden = true; this.back.textContent = '\u2190'; this.back.setAttribute('aria-label', 'Back');
     const goBack = (e) => { e.preventDefault(); e.stopPropagation(); if (this.cur) this._tap = { b: true }; };
@@ -66,25 +37,14 @@ export class Dialog {
     this.shown = []; // every page shown (tests)
     root.ownerDocument?.defaultView?.addEventListener?.('resize', () => this._place());
     for (const img of [this.portrait, this.battle]) img.addEventListener?.('load', () => this._place()); // sizes known once loaded
-    if (this.controls.tapDialog) {
-      root.ownerDocument?.body?.classList.add('dlg-tap');
-      // tap the box = A; tap a list row = pick that row. Queued here, applied on the next handle() tick like a button press.
-      // touch standard: on a tap RELEASE (src/shared/tap_guard.js), so a drag that scrolls an inbox list never picks / advances.
-      onTap(this.box, null, (e, _b, d) => {
-        if (!this.cur || this.back.contains?.(d.target)) return;
-        const li = d.target.closest?.('li[data-i]');
-        this._tap = li ? { pick: +li.dataset.i } : { a: true };
-      });
-    } else {
-      // gd bug 3 (Heal Centre menu had no mouse): on pc the choice / inbox rows take a click (= pick) and hover (= select),
-      // like the ui.js menus (mousemove [data-i] -> select, pointerdown -> activate). The box itself still needs F / A.
-      onTap(this.list, 'li[data-i]', (e, li) => { // click (release) = pick, never pointerdown (touch standard)
-        if (!this.cur) return; e.stopPropagation(); this._tap = { pick: +li.dataset.i };
-      });
-      this.list.addEventListener?.('mousemove', (e) => {
-        const li = e.target.closest?.('li[data-i]'); if (li) this._hover(+li.dataset.i);
-      });
-    }
+    // gd bug 3 (Heal Centre menu had no mouse): on pc the choice / inbox rows take a click (= pick) and hover (= select),
+    // like the ui.js menus (mousemove [data-i] -> select, pointerdown -> activate). The box itself still needs F / A.
+    onTap(this.list, 'li[data-i]', (e, li) => { // click (release) = pick, never pointerdown (touch standard)
+      if (!this.cur) return; e.stopPropagation(); this._tap = { pick: +li.dataset.i };
+    });
+    this.list.addEventListener?.('mousemove', (e) => {
+      const li = e.target.closest?.('li[data-i]'); if (li) this._hover(+li.dataset.i);
+    });
   }
 
   get active() { return !!this.cur; }
@@ -113,9 +73,9 @@ export class Dialog {
   }
 
   _show() { this.wrap.hidden = false; requestAnimationFrame(() => this.wrap.classList.add('open')); }
-  _close() { this.wrap.classList.remove('open'); this.wrap.hidden = true; this.cur = null; this._tap = null; if (this.back) this.back.hidden = true; this._hint(); this._controlsState(); this.placeToast(); }
+  _close() { this.wrap.classList.remove('open'); this.wrap.hidden = true; this.cur = null; this._tap = null; if (this.back) this.back.hidden = true; this._hint(); this.placeToast(); }
 
-  /** Press F / Tap hint: on while the page can be advanced, off while a choice / inbox list is open. While ui.js types the page
+  /** Press F hint: on while the page can be advanced, off while a choice / inbox list is open. While ui.js types the page
    *  out (.dlg-text .rv spans), style.css holds it back for --dlg-chars x --reveal-ms; each new page restarts that wait. */
   _hint() {
     const on = !!this.cur && this.list.hidden;
@@ -123,69 +83,9 @@ export class Dialog {
     this.hint.hidden = !on; this.box.classList.toggle('hint-on', on);
   }
 
-  /** Profile controls.hideDuringDialog / showDpadForLists -> body classes tp-hide-<name> and tp-list-dpad (style.css fades them). */
-  _controlsState() {
-    const C = this.controls, body = this.wrap.ownerDocument?.body;
-    if (!C.hideDuringDialog || !body) return;
-    const st = touchControlsFor(C, { open: !!this.cur && !this.wrap.hidden, list: !!this.cur && !this.list.hidden });
-    // Phone menu fix (Oct 23, 2026; Gary: the d-pad covered the title menu): _place() runs on every resize (iOS Safari fires
-    // them as its bars slide), so never un-hide a control an open UI screen still owns (ui.js sets ui-hid-<name>).
-    for (const n of new Set([...C.hideDuringDialog, ...(C.hideDuringLists || [])])) body.classList.toggle(`tp-hide-${n}`, st.hide.includes(n) || body.classList.contains(`ui-hid-${n}`));
-    body.classList.toggle('tp-list-dpad', st.listDpad);
-  }
-
-  /** Touch buttons that stay visible in the current dialogue state, split into left / right of the screen centre. */
-  _visibleControls(win) {
-    const tp = this.wrap.ownerDocument.getElementById('touchpad');
-    const out = { left: [], right: [] };
-    if (!tp || tp.hidden) return out;
-    const st = touchControlsFor(this.controls, { open: true, list: !this.list.hidden });
-    const SEL = { dpad: '[data-dir]', sel: '[data-btn=select]', dbg: '[data-btn=debug]', a: '[data-btn=a]', b: '[data-btn=b]' };
-    for (const b of tp.querySelectorAll('button')) {
-      let hidden = st.hide.some((n) => SEL[n] && b.matches(SEL[n]));
-      if (hidden && st.listDpad && b.matches('[data-dir=up],[data-dir=down]')) hidden = false;
-      if (hidden) continue;
-      const r = b.getBoundingClientRect();
-      if (!r.width) continue;
-      ((r.left + r.right) / 2 < win.innerWidth / 2 ? out.left : out.right).push(r);
-    }
-    return out;
-  }
-
-  _safe(win) {
-    if (!this._probe) {
-      const p = this._probe = this.wrap.ownerDocument.createElement('div');
-      p.style.cssText = 'position:fixed;left:var(--safe-left,0px);right:var(--safe-right,0px);bottom:var(--safe-bottom,0px);height:0;visibility:hidden;pointer-events:none';
-      this.wrap.ownerDocument.body.appendChild(p);
-    }
-    const cs = win.getComputedStyle(this._probe);
-    return { left: parseFloat(cs.left) || 0, right: parseFloat(cs.right) || 0, bottom: parseFloat(cs.bottom) || 0 };
-  }
-
-  /** hud.dialogFull: box (and portrait) at full size at the bottom, clear of the visible touch controls. */
-  _layoutBox(win) {
-    const F = this.layout.dialogFull;
-    if (!F || !this.cur || this.wrap.hidden) return;
-    const H = win.innerHeight, W = win.innerWidth, vis = this._visibleControls(win), list = !this.list.hidden;
-    const cand = dialogBoxCandidates(F, { W, H, safe: this._safe(win), ...vis, list });
-    const bs = this.box.style, ps = this.portrait.style;
-    const apply = (c) => {
-      bs.transform = 'none'; bs.maxWidth = 'none';
-      bs.left = `${Math.round(c.left)}px`; bs.width = `${Math.round(c.width)}px`; bs.bottom = `${Math.round(c.bottom)}px`;
-      ps.left = `${Math.round(c.left)}px`; ps.bottom = `${Math.round(c.bottom)}px`;
-      ps.maxHeight = `${Math.max(0, Math.floor(H - c.bottom - (F.topMarginPx ?? 4)))}px`;
-    };
-    let pick = cand[cand.prefer];
-    apply(pick);
-    if (pick.kind === 'above' && this.box.getBoundingClientRect().top < (F.topMarginPx ?? 4)) { pick = cand.beside; apply(pick); }
-    this.box.dataset.layout = pick.kind;
-  }
-
   /** Profile layout after each render / resize: battle image fit (hud.battleImage) and the toast lift (hud.toastDuringDialog). */
   _place() {
     const bi = this.layout.battleImage, win = this.wrap.ownerDocument?.defaultView;
-    this._controlsState();
-    if (win) this._layoutBox(win);
     // playtest fixes 3: the portrait art is wider than the fixed padding on some sizes and covered the first letters of each line;
     // pad the box past the portrait's real right edge (measured once the image has its size).
     if (this.cur && !this.wrap.hidden && !this.portrait.hidden && this.portrait.complete && this.portrait.naturalWidth) {

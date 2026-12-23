@@ -83,10 +83,3 @@ body.ui-reduce .rtb-node { transition: none; }
   .rtb-id > span:last-child { justify-content: flex-start; }
 }
 
-/* v2: portrait phone, mobile profile — the 200px right inset is reserved for landscape pad buttons; in portrait give the
-   RT board (and Tasks) the full width so the tree stays readable. Scoped to these screens; landscape/desktop untouched. */
-@media (max-width: 600px) and (min-height: 481px) and (orientation: portrait) {
-  .ui-stage:has(.rtb-split), .ui-stage:has([data-scr="tasks"]) { right: var(--ui-inset-left, 10px); }
-  .rtb-info { max-height: 26vh; }
-  .rtb-id .rtb-chips, .rtb-id > * { min-width: 0; overflow-wrap: anywhere; }
-}

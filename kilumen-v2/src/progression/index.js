@@ -382,12 +382,10 @@ function celebrate(ui, { m, tier }, done) {
 
 // ---- quest HUD tracker (DOM; per platform position, PC and phone tuned separately here) -----------------------------
 function questHud(scene, ui, qb, platform) {
-  const mobile = platform?.id === 'mobile';
   const el = document.createElement('div'); el.id = 'pg-quest-hud';
   // Oct 29 2026 (WD r78 review): moved off the top-left (it hid signs / doors there) to a slim strip at the top centre,
   // smaller on both platforms; phone sits under the notch and clear of the d-pad (bottom-left) and menu (top-right).
-  const pos = mobile ? 'top:calc(6px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:44vw;font-size:11px;padding:3px 8px'
-    : 'top:10px;left:50%;transform:translateX(-50%);max-width:min(340px,28vw);font-size:clamp(12px,1.25vh,17px);padding:4px 10px';
+  const pos = 'top:10px;left:50%;transform:translateX(-50%);max-width:min(340px,28vw);font-size:clamp(12px,1.25vh,17px);padding:4px 10px';
   el.style.cssText = `position:fixed;${pos};z-index:2;pointer-events:none;background:rgba(28,22,34,.82);color:#f4ead2;border:2px solid #f4ead2;border-radius:10px;line-height:1.2;opacity:.9;text-align:center;font-family:ui-rounded,"Nunito","Trebuchet MS",system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)`;
   document.body.appendChild(el);
   const update = () => {
@@ -546,9 +544,8 @@ function openPuzzleOverlay(scene, ui, def, store, platform) {
   const pad = document.createElement('div'); pad.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center';
   wrap.append(head, cv, pad); document.body.appendChild(wrap);
   let face = 'U', anim = null, raf = 0;
-  const mobile = platform?.id === 'mobile';
   const draw = () => {
-    const g = rt.g, ts = Math.floor(Math.min((innerWidth * (mobile ? 0.62 : 0.9)) / g.w, (innerHeight * (mobile ? 0.78 : 0.72)) / g.h, 64));
+    const g = rt.g, ts = Math.floor(Math.min((innerWidth * 0.9) / g.w, (innerHeight * 0.72) / g.h, 64));
     cv.width = g.w * ts; cv.height = g.h * ts; const c = cv.getContext('2d');
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold ${Math.floor(ts * 0.55)}px sans-serif`;
     if (def.kind === 'gust') { // v6 item 6: Frostspire ice + wind theme, animated (see src/region4/gust_draw.js)

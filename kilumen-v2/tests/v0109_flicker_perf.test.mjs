@@ -13,7 +13,7 @@ test('garden view delegates over/top to the real life object', () => {
   assert.match(s, /v\.life\.over = \(c, vv\) => life\.over\(c, vv\)/);
   assert.match(s, /v\.life\.top = \(c, vv\) => life\.top\(c, vv\)/);
 });
-test('mobile fit check is throttled', () => {
+test('PC only: no phone fit check left in the frame loop', () => {
   const s = fs.readFileSync(new URL('../src/overworld/overworld.js', import.meta.url), 'utf8');
-  assert.match(s, /_fitCheck\(\) \{\s*\/\/[^\n]*\n\s*const now = performance\.now\(\); if \(now - \(this\._fitT/);
+  assert.ok(!/_fitCheck|nativeRenderDiv/.test(s));
 });

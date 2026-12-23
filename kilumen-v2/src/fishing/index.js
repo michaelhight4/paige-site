@@ -3,7 +3,7 @@
 // Wraps (does not edit) scene.interact / scene.step / scene.view and systems.onTalk, so shared files stay untouched:
 //  - interact facing any water cell (generic rule: lakes, rivers, the sea, a pier's end) with a rod in the bag -> cast
 //  - the whole cast runs inside one scene.script (busy = save lock 'script'; the battle adds its own lock): no saves
-//  - A during the wait is eaten here (keyboard Z/Space/Enter, pad A, the touch A button: all arrive as snap.a)
+//  - A during the wait is eaten here (keyboard Z/Space/Enter, pad A: all arrive as snap.a)
 //  - a hook opens the normal wild battle (ui.wild.openBattle, same path as grass) with a water intro line
 // Gear v1 (design/FISHING_GEAR.md): Driftline / Lanternreach rod gifts (Saltmere fisher, Lanternport keeper), earned baits
 // (Lantern Moth, Hollowstar Roe), a bait picker before each cast (only when the bag holds bait), one bait used per landed cast.
@@ -25,7 +25,7 @@ export function installFishing(scene, { ui = () => globalThis.window?.kilumen?.u
   const lines = (key) => { const v = sys?.text?.(key, null); return (Array.isArray(v) ? v : v?.pages) || TEXT[key]; }; // placeholder keys: Text Bot fills them
   const T = (key, vars) => (scene.fill ? scene.fill(lines(key), vars) : lines(key));
   const pick = (key, vars) => { const a = T(key, vars); return [a[Math.floor(rng() * a.length)]]; };
-  const touch = () => scene.opts?.platform?.id === 'mobile' || !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const touch = () => false; // Kilumen V2: PC only
 
   // bite prompt words: the profile's keyboard confirm key (controls.prompts, e.g. "the F key" -> F), else Space
   const promptFor = (fx) => {

@@ -22,7 +22,7 @@ export function srcRect(meta, frame, slice, art) {
   return [(frame % meta.cols) * fw, Math.floor(frame / meta.cols) * fh, fw, fh];
 }
 export function makeTankOverlays({ phone } = {}) {
-  const isPhone = phone ?? (typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches);
+  const isPhone = phone ?? false; // Kilumen V2: PC only
   const cache = new Map();
   const get = (name) => {
     let e = cache.get(name); if (e) return e;

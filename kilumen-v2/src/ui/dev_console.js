@@ -42,8 +42,6 @@ const CSS = `
 #dv-root .dv-msg { position: absolute; left: 10px; right: 10px; bottom: 8px; padding: 8px 10px; border-radius: 10px; background: #14391f; border: 2px solid #8be0b0; z-index: 2; display: none; padding-right: 150px; }
 #dv-root .dv-msg.bad { background: #451520; border-color: #f0a0b0; }
 #dv-root .dv-msg.on { display: block; }
-body.dv-open #touchpad { z-index: 51; }
-body.dv-open #touchpad .dpad, body.dv-open #touchpad [data-btn=a], body.dv-open #touchpad .small { display: none !important; }
 `;
 
 const h = (tag, attrs = {}, ...kids) => {
@@ -290,7 +288,6 @@ export function mountDevConsole({ scene, ui, role = 'admin' }) {
     S.release = scene.lockSave('dev_console'); // no save while the console is open
     document.body.classList.add('dv-open');
     root.classList.add('on'); btn.style.display = 'none';
-    document.querySelector('#touchpad [data-btn=b]')?.addEventListener('pointerdown', bTap); // touch-ok: dev-only: watches the game pad B button (game control)
     S.pad = true; raf = requestAnimationFrame(padLoop);
     showTab(S.tab);
   }
@@ -298,7 +295,6 @@ export function mountDevConsole({ scene, ui, role = 'admin' }) {
     if (!S.open) return;
     S.open = false; cancelAnimationFrame(raf);
     root.classList.remove('on'); document.body.classList.remove('dv-open'); msgEl.classList.remove('on');
-    document.querySelector('#touchpad [data-btn=b]')?.removeEventListener('pointerdown', bTap); // touch-ok: dev-only: watches the game pad B button (game control)
     if (S.touched) { scene.devTouched = true; scene.onPartyChange?.(false); }
     S.release?.(); S.release = null; // the step loop writes a normal save once nothing else is locked (devTouched rides in it)
     sync();

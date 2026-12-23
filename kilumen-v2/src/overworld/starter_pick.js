@@ -57,7 +57,7 @@ const CSS = `
 `;
 
 export class StarterPicker {
-  /** @param {Document} doc  @param {object} [opt] {mobile: bool (touch hint text)} */
+  /** @param {Document} doc */
   constructor(doc = globalThis.document, opt = {}) {
     this.doc = doc; this.opt = opt; this.cur = null; this._tap = null;
     if (!doc.getElementById('sp-style')) { const st = doc.createElement('style'); st.id = 'sp-style'; st.textContent = CSS; doc.head.appendChild(st); }
@@ -97,7 +97,7 @@ export class StarterPicker {
       const cards = species.map(starterCard);
       this.cur = { cards, sel: Math.max(0, Math.min(cards.length - 1, sel | 0)), resolve, reduced: !!o.reduced };
       this.title.textContent = o.title || 'Choose your partner';
-      this.hint.textContent = o.hint || (this.opt.mobile ? 'Tap a name to look. Tap it again or Confirm to choose.' : '\u25C0 \u25B6 to look \u00B7 A / Enter to choose \u00B7 B / Esc to back out');
+      this.hint.textContent = o.hint || ('\u25C0 \u25B6 to look \u00B7 A / Enter to choose \u00B7 B / Esc to back out');
       this.tabs.replaceChildren(...cards.map((c, i) => {
         const b = this.doc.createElement('button'); b.type = 'button'; b.className = 'sp-tab'; b.dataset.i = String(i); b.setAttribute('role', 'radio');
         b.dataset.el = c.el[0];
@@ -126,22 +126,9 @@ export class StarterPicker {
     this.ok.setAttribute('aria-label', `Choose ${k.name}`);
   }
 
-  /** Visible touch buttons (left / right of centre), like Dialog._visibleControls. */
-  _controls(win) {
-    const tp = this.doc.getElementById('touchpad'), out = { left: [], right: [] };
-    if (!tp || tp.hidden) return out;
-    for (const b of tp.querySelectorAll('button')) {
-      const r = b.getBoundingClientRect(), cs = win.getComputedStyle(b);
-      if (!r.width || cs.visibility === 'hidden' || +cs.opacity === 0 || cs.display === 'none') continue;
-      ((r.left + r.right) / 2 < win.innerWidth / 2 ? out.left : out.right).push(r);
-    }
-    return out;
-  }
-
   _place() {
     const win = this.doc.defaultView; if (!win || !this.cur) return;
-    const W = win.innerWidth, H = win.innerHeight, m = 8, g = 10, vis = this._controls(win);
-    const lo = Math.max(m, ...vis.left.map((r) => r.right + g)), hi = Math.min(W - m, ...vis.right.map((r) => r.left - g));
+    const W = win.innerWidth, H = win.innerHeight, m = 8, lo = m, hi = W - m;
     const compact = H < 560 || hi - lo < 620;
     this.panel.classList.toggle('compact', compact);
     // sprite: 128-px art; 256 CSS px on PC, 128 on phone. At dpr 1 or 2 that is a whole 1x / 2x of the art (the files are 2x).

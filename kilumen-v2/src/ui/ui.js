@@ -1,11 +1,11 @@
 // Kilumen UI layer (UI pass, Oct 22, 2026; Gary: "a full ui that feels alive and colourful", "need patterns and colors").
 // Screens: title, phone menu (Team, Pack, Kilindex, Tasks, Map, Contacts, File today's report, Options), team, summary,
 // Kilindex, pack, RT Supply shop, Field Archive, save prompt, battle shell; overworld HUD (location banner, clock, menu
-// button, A prompt); restyle hooks for the dialogue box (text reveal, name tag colour) and touch controls (press feedback).
+// button, A prompt); restyle hooks for the dialogue box (text reveal, name tag colour).
 // Additive only: it wraps scene.step to freeze the player while a screen is open and never edits overworld/dialog/input code.
 // Labels come from text/overworld_lines.json (system_phone, system_party, system_kilindex, system_shop, system_save,
 // system_heal, comfort.bag_pockets, catalogue). Stats / gold / bag / skills are PLACEHOLDERS from ./data.js (see report).
-// Open: Esc or M (keyboard), Start (pad button 9), the menu button (touch / mouse). Dev: ?ui=title|phone|team|summary|pack|
+// Open: Esc or M (keyboard), Start (pad button 9), the menu button (mouse). Dev: ?ui=title|phone|team|summary|pack|
 // kilindex|shop|archive|save|options|map|battle|levelup, ?uidemo=1 (demo team/bag/gold, not saved), ?battle=shell
 // (old scripted battle shell instead of the default engine battle, src/battle/ui_sd.js; Oct 23, 2026), ?title=0|1 (title on a bare URL only by default).
 import { iconRel, battleSpriteRel } from './data.js?v=v0.2.115-alpha';
@@ -93,7 +93,6 @@ export class GameUI {
     this.fx = new UiTools2(this); // UI tools 2: tooltips, list animation, battle transitions (lazy libs)
     this._wrapStep();
     this._keys();
-    this._touchFx();
     this._dialogFx();
     this._loop();
     root.classList.add('ui-skin');
@@ -110,7 +109,6 @@ export class GameUI {
       this.body.style.setProperty('--ui-sprite-scale', String(s));
     };
     setScale(); addEventListener('resize', setScale);
-    for (const n of this.cfg.hideTouchDuringUI || []) this.body.classList.add(`ui-can-hide-${n}`);
   }
   _reduced() {
     if (this.q.get('motion') === 'reduce') return true;
@@ -128,10 +126,9 @@ export class GameUI {
     // ?devxy=1 (dev toggle, Oct 30 2026 hall playtest): a pill with the map name and your tile x,y + facing, so a tester can
     // say exactly where a walkthrough went off. Off unless asked for.
     if (globalThis.KILUMEN_DEVXY || this.q?.get?.('devxy') === '1') { /* flag read in alpha.js (the query is stripped there) */ this.devxy = el('div', 'hud-clock hud-devxy', this.hudTop); this.devxy.dataset.scr = 'devxy'; }
-    const touch = !!this.platform?.profile?.controls?.touch;
-    const mb = this.cfg.menuButton ?? (touch ? 'round' : 'chip');
+    const mb = this.cfg.menuButton ?? 'chip';
     if (mb) {
-      this.menuBtn = el('button', 'hud-menu', this.hudTop, touch ? `${glyph('menu')}<span>Menu</span>` : `${glyph('menu')}<span>Menu</span><span class="k">Esc</span>`);
+      this.menuBtn = el('button', 'hud-menu', this.hudTop, `${glyph('menu')}<span>Menu</span><span class="k">Esc</span>`);
       this.menuBtn.dataset.pat = 'dots'; this.menuBtn.dataset.scr = 'title'; this.menuBtn.setAttribute('aria-label', 'Open menu');
       onTap(this.menuBtn, null, (e) => { e.stopPropagation(); this.requestOpen('phone'); }); // touch standard: opens on release
       // "I'm stuck" (Gary Oct 24): teleport to the front of the spawn house
@@ -269,7 +266,6 @@ export class GameUI {
     const scr = this._make(id, arg); if (!scr) return;
     if (!this.active) {
       this.active = true; this.root.hidden = false; this.root.classList.add('open'); this.body.classList.add('ui-open');
-      for (const n of this.cfg.hideTouchDuringUI || []) this.body.classList.add(`tp-hide-${n}`, 'ui-hid-' + n);
     }
     this.stack.push(scr); this._render('in'); this.fx?.warm();
   }
@@ -286,17 +282,11 @@ export class GameUI {
     this.fx?.closeOut(); // menu motion: an inert clone fades out; the real UI closes now, so input is never held
     this.active = false; this.root.classList.remove('open'); this.root.hidden = true; this.stage.innerHTML = ''; this.layer.innerHTML = ''; this.modal = null;
     this.body.classList.remove('ui-open'); this.fx?.tipHide();
-    for (const n of this.cfg.hideTouchDuringUI || []) {
-      this.body.classList.remove('ui-hid-' + n);
-      if (!this.scene.dialog?.active) this.body.classList.remove(`tp-hide-${n}`); // the dialogue owns them while it is open
-    }
-    if (this.scene.dialog?.active) this.scene.dialog._controlsState?.(); // phone menu fix: hand the controls back to the open dialogue's state
     this._onClose?.(); this._onClose = null;
   }
   _render(anim) {
     const t = this.top; if (!t) return;
     this.root.dataset.scr = t.scr;
-    this._touchFor(t.scr);
     const full = !!t.full;
     this.stage.hidden = full; this.layer.hidden = !full; this.backdrop.hidden = full;
     const keep = this.fx?.keep(this.stage, t); // UI tools 2: auto-animate reuses same-screen list nodes
@@ -311,15 +301,6 @@ export class GameUI {
       this.fx?.menuIn(this.stage, anim); // menu motion: anime.js open / back (120-220 ms; CSS fallback, none when reduced)
     } else { this.layer.innerHTML = ''; this.layer.dataset.scr = t.scr; t.mount(this.layer); }
     this._markSel(); t.after?.(); this._uiTools(t);
-  }
-  _touchFor(scr) { // phone menu fix (Oct 23, 2026): profile ui.keepTouchOn {screen: [names]} keeps e.g. A/B on battle (B backs out of its submenus)
-    const keep = this.cfg.keepTouchOn?.[scr] || [];
-    for (const n of this.cfg.hideTouchDuringUI || []) {
-      const hide = !keep.includes(n);
-      this.body.classList.toggle('ui-hid-' + n, hide);
-      if (hide) this.body.classList.add(`tp-hide-${n}`); else if (!this.scene.dialog?.active) this.body.classList.remove(`tp-hide-${n}`);
-    }
-    if (this.scene.dialog?.active) this.scene.dialog._controlsState?.();
   }
   _uiTools(t) { // UI tools pass: keep lrud on [data-i] items; SortableJS on screens that return sortable()
     for (const b of this.stage.querySelectorAll('button:not([data-i]), a:not([data-i]), input')) b.classList.add('lrud-ignore');
@@ -354,15 +335,11 @@ export class GameUI {
   }
   rerender() { const t = this.top; if (!t || t.full) return; const s = this.stage.querySelector('.ui-scroll')?.scrollTop; this._render(); this.stage.classList.remove('in', 'back'); const sc = this.stage.querySelector('.ui-scroll'); if (sc && s) sc.scrollTop = s; }
   hintText(parts) {
-    const touch = !!this.platform?.profile?.controls?.touch;
-    const pad = this.scene.input?.lastDevice === 'controller';
-    if (!touch || pad) { // UI tools pass: Kenney input-prompt PLACEHOLDER glyphs (keyboard, or Xbox when a pad was used last); text kept for readers
-      const G = pad ? { A: ['xbox_button_a'], B: ['xbox_button_b'], '▲▼◀▶': ['xbox_dpad_all'], '▲▼': ['xbox_dpad_vertical'], '◀▶': ['xbox_dpad_horizontal'] }
-        : { A: ['keyboard_z', 'keyboard_enter'], B: ['keyboard_x', 'keyboard_escape'], '▲▼◀▶': ['keyboard_arrows_all'], '▲▼': ['keyboard_arrows_vertical'], '◀▶': ['keyboard_arrows_horizontal'] };
-      const T = pad ? { A: 'A', B: 'B' } : { A: 'Z / Enter', B: 'X / Esc' };
-      return parts.map(([k, v]) => (G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
-    }
-    return parts.map(([k, v]) => `${touch ? (k === 'A' ? 'Tap / A' : k === 'B' ? 'B or X' : k) : k === 'A' ? 'Z / Enter' : k === 'B' ? 'X / Esc' : k} ${v}`).join(' &nbsp;·&nbsp; ');
+    const pad = this.scene.input?.lastDevice === 'controller'; // UI tools pass: Kenney input-prompt PLACEHOLDER glyphs (keyboard, or Xbox when a pad was used last); text kept for readers
+    const G = pad ? { A: ['xbox_button_a'], B: ['xbox_button_b'], '▲▼◀▶': ['xbox_dpad_all'], '▲▼': ['xbox_dpad_vertical'], '◀▶': ['xbox_dpad_horizontal'] }
+      : { A: ['keyboard_z', 'keyboard_enter'], B: ['keyboard_x', 'keyboard_escape'], '▲▼◀▶': ['keyboard_arrows_all'], '▲▼': ['keyboard_arrows_vertical'], '◀▶': ['keyboard_arrows_horizontal'] };
+    const T = pad ? { A: 'A', B: 'B' } : { A: 'Z / Enter', B: 'X / Esc' };
+    return parts.map(([k, v]) => (G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
   }
 
   // ---------- notes, sparkles ----------
@@ -498,7 +475,7 @@ export class GameUI {
     const x = cr.left + ((hit[0] + 0.5) * ts - s._cam.x) * z * k, y = cr.top + ((hit[1] - (verb === 'Talk' ? 0.5 : 0)) * ts - s._cam.y) * z * k - 4; // NPC sprites stand taller than their tile: lift half a tile so the bubble clears the head
     // PC talk prompt (Gary 11:31 AM CT Oct 23): keyboard shows a keycap (profile ui.interactKey, 'F'), a pad shows A.
     // Words: profile ui.interactVerbs {npc, sign, object}; the phone profile turns the whole prompt off (interactPrompt).
-    const pad = this.platform?.profile?.controls?.touch || this.scene.input?.lastDevice === 'controller';
+    const pad = this.scene.input?.lastDevice === 'controller';
     const glyphA = pad ? 'A' : (this.cfg.interactKey || 'F'), vb = this.cfg.interactVerbs || {};
     verb = (verb === 'Talk' ? vb.npc : verb === 'Read' ? vb.sign : vb.object) || verb;
     this.prompt.classList.toggle('key', !pad);
@@ -509,25 +486,6 @@ export class GameUI {
     if (qr && qr.width && pr.left < qr.right && pr.right > qr.left && pr.top < qr.bottom + 4 && pr.bottom > qr.top - 4) {
       const yb = cr.top + ((hit[1] + 1) * ts - s._cam.y) * z * k + 4 + pr.height; this.prompt.style.top = `${Math.round(Math.max(yb, qr.bottom + 6 + pr.height))}px`;
     }
-  }
-
-  // ---------- touch control press feedback (visual only; input.js still owns the input) ----------
-  _touchFx() {
-    const tp = document.getElementById('touchpad'); if (!tp) return;
-    const down = new Map();
-    const press = (b, e) => {
-      if (!b) return; b.classList.add('ui-down'); b.classList.remove('ui-ripple'); void b.offsetWidth; b.classList.add('ui-ripple');
-      down.set(e.pointerId, b); navigator.vibrate?.(this.cfg.haptics ? 8 : 0);
-    };
-    const release = (e) => { const b = down.get(e.pointerId); if (b) { b.classList.remove('ui-down'); down.delete(e.pointerId); } };
-    tp.addEventListener('pointerdown', (e) => press(e.target.closest('button'), e), { passive: true }); // touch-ok: on-screen game pad: a press must register instantly
-    tp.addEventListener('pointermove', (e) => {
-      const cur = down.get(e.pointerId); if (!cur || !cur.dataset.dir) return;
-      const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#touchpad [data-dir]');
-      if (b && b !== cur) { cur.classList.remove('ui-down'); press(b, e); }
-    }, { passive: true });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tp.addEventListener(t, release, { passive: true }); // touch-ok: release / cancel bookkeeping or game control, never opens a menu item
-    addEventListener('blur', () => { for (const b of down.values()) b.classList.remove('ui-down'); down.clear(); });
   }
 
   // ---------- dialogue: text reveal + name tag colour (visual only; textContent stays the same) ----------
@@ -979,7 +937,7 @@ export class GameUI {
           : `<div class="ui-panel ui-title-menu" data-scr="title" data-pat="sparkle" data-scroll><ul class="ui-list">${items.map((t, i) => `<li class="ui-row" data-i="${i}">${rowText(t)}</li>`).join('')}</ul></div>`;
         layer.innerHTML = `<div class="ui-title-scr${pick ? ' ss-picking' : ''}" data-scr="title"><div class="art" style="background-image:url(art/world/key_art_notext.webp)"></div><div class="veil"></div>
           <div class="ui-logo"><h1>${[...name].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h1><span class="sub">Start of a Journey</span><span class="alpha-badge" title="Alpha: early version">Alpha</span></div>
-          ${stage ? list : `<div class="ui-press-start" data-act="start">${this.platform?.profile?.controls?.touch ? 'Tap to start' : 'Press Enter or Start'}</div>`}
+          ${stage ? list : `<div class="ui-press-start" data-act="start">Press Enter or Start</div>`}
           <span class="foot">${esc(ALPHA_VERSION)}</span></div>`;
         if (!pick) { const r = layer.getBoundingClientRect(); setTimeout(() => this.sparkle(r.width / 2, r.height * 0.3, 18, layer), 400); }
       },
@@ -1000,8 +958,6 @@ export class GameUI {
         else { this.stack = []; this.active = false; this.open('options'); } // Options (Sign in / Account is in Options)
       },
       onBack: () => { if (pick) toMenu(); return false; }, // B in the slot picker: back to the title menu; the title itself never closes
-      // phone menu fix (Oct 23, 2026): A is hidden under menus on phones, so a tap anywhere on 'Tap to start' starts (touch profile only)
-      handlePointer: () => { if (stage || !this.platform?.profile?.controls?.touch) return false; scr.onA(0); return true; },
     };
     const pickSlot = async (i) => {
       if (i >= SLOTS.length) return toMenu();

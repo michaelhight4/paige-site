@@ -147,14 +147,6 @@
 [data-el=dragos] { --sc-a: var(--el-dragos); --sc-b: var(--el-dragos-2); } [data-el=god] { --sc-a: var(--el-god); --sc-b: var(--el-god-2); }
 [data-el=legendary] { --sc-a: var(--el-legendary); --sc-b: var(--el-legendary-2); }
 
-/* touch controls colourways (visual only; ids, sizes and hit areas untouched) */
-:root {
-  --tp-a: #ff5a6e; --tp-a-2: #ff8a98; --tp-a-ink: #fff;  --tp-a-rim: #8a1328;
-  --tp-b: #3f8cff; --tp-b-2: #78afff; --tp-b-ink: #fff;  --tp-b-rim: #123f8f;
-  --tp-pad: #7a5cff; --tp-pad-2: #9f86ff; --tp-pad-ink: #fff; --tp-pad-rim: #2c1d7a;
-  --tp-small: #ffd23f; --tp-small-2: #ffe58a; --tp-small-ink: #1f1633; --tp-small-rim: #8a6200;
-}
-
 /* reduced motion: system setting or Options (body.ui-reduce) */
 @media (prefers-reduced-motion: reduce) {
   [data-scroll], [data-scroll]::before { animation: none !important; }

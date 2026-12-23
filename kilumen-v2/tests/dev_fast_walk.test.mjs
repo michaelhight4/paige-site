@@ -1,13 +1,14 @@
 // Oct 30 2026 (Gary): dev fast walk. In a dev session with world speed 200x the walk runs at 200x too, but every tile is
 // still a separate arrive (warps, trainer sight, encounters), and a tap is still a turn. Players (no dev) are unchanged.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { GridMover } = await import(path.join(root, 'src/overworld/movement.js'));
-const { devWalkPace } = await import(path.join(root, 'src/dev/runtime.js'));
-const { BASE_TICKS_PER_TILE } = await import(path.join(root, 'src/overworld/constants.js'));
+const { GridMover } = await import(pathToFileURL(path.join(root, 'src/overworld/movement.js')).href);
+const { devWalkPace } = await import(pathToFileURL(path.join(root, 'src/dev/runtime.js')).href);
+const { BASE_TICKS_PER_TILE } = await import(pathToFileURL(path.join(root, 'src/overworld/constants.js')).href);
 
 // a 1-row corridor x 0..60; wall at x=61; optional warp tile and trainer sight tile
 const mkWorld = ({ warpAt = null, sightAt = null } = {}) => {

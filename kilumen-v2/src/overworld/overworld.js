@@ -15,7 +15,7 @@ import { GameMap, exitSpawn, warpSpawn, isToCome } from './map.js?v=v0.2.115-alp
 import { GridMover } from './movement.js?v=v0.2.115-alpha';
 import { DEV } from '../dev/runtime.js?v=v0.2.115-alpha';
 import { cameraFor, pickZoom, outsideFillFor, MASTER_HALL } from './camera.js?v=v0.2.115-alpha';
-import { promptScheme, promptVars } from '../platform.js?v=v0.2.115-alpha';
+import { promptScheme, promptVars, viewPlan } from '../platform.js?v=v0.2.115-alpha';
 import { loadImage, loadJson, reloadJson, resolveUrl } from './assets.js?v=v0.2.115-alpha';
 import { loadTileset, tilesetFileForZoom, indexTileset, withIx2Kit, withArenaArt, prefetchTilesetJson } from './tileset.js?v=v0.2.115-alpha';
 import { IxLight, ixFlags } from './ixlight.js?v=v0.2.115-alpha';
@@ -57,17 +57,6 @@ const FOOTPRINT_MAX = 24;
 const PHASES = ['dawn', 'day', 'dusk', 'night'];
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** Mobile frame-rate fix (Oct 23, 2026; Gary: "Frames are super low on mobile"). Every overworld sheet above 1x is a nearest
- *  copy of the 1x art and every fx draws in whole native px, so zoom N at full DPR is pixel-for-pixel the zoom 1 frame blown up
- *  N times. With profile display.nativeRender the phone draws that zoom 1 frame (backing store / N) and the CSS box
- *  (image-rendering: pixelated) does the blow-up: same picture, N*N fewer pixels to fill (2532x1170 -> 1266x585 on an
- *  844x390 @3 iPhone). Returns the divisor N for a full-res backing height h (1 = off: pc, ?zoom=, or no flag). Used by Overworld resize() and _fitCheck(). */
-export function nativeRenderDiv(opts, h) {
-  const prof = opts?.platform?.profile;
-  if (opts?.zoom || !prof?.display?.fitCanvas || !prof.display.nativeRender) return 1;
-  return Math.max(1, pickZoom(h, prof.zoom));
-}
-
 // v0.2.88 load fix: the 1x sheets (~5 MB, only for graded draws) waited only for the zoom set, so on a slow phone link they
 // downloaded in parallel with ui.js + the title art and pushed the title back. Now they wait until the UI has mounted
 // (main.js dispatches 'kilumen:ui-ready'), or 6 s at most; the renderer already draws ungraded until they land.
@@ -84,7 +73,7 @@ export class Overworld {
   constructor(canvas, input, config, opts = {}) {
     this.canvas = canvas; this.input = input; this.config = config; this.opts = opts;
     this.renderer = new Renderer(canvas);
-    this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')), lite: this.opts.platform?.id === 'mobile' });
+    this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')) });
     this.player = new GridMover(opts.start || config.start);
     this.map = null; this.tileset = null; this.zoom = 2;
     this.debug = !!opts.debug;
@@ -147,8 +136,6 @@ export class Overworld {
 
   async init() {
     this.resize();
-    const fit = !!this.opts.platform?.profile?.display?.fitCanvas;
-    if (fit) this._watchViewport(); // mobile: watch the viewport from the first frame, not only after the multi-second load
     // playtest fixes 3 (slow reload): these loads are independent, so fetch them together instead of one round trip after another
     const layoutP = loadJson(this.config.worldLayout).then((l) => { this.layout = l; this.knownMaps = new Set(l.maps_built || []); }, () => { this.knownMaps = null; });
     const linesP = Promise.all([loadJson(this.config.textLines).catch(() => null), ...DRAFT_URLS.map((u) => loadJson(u).catch(() => null)), textbotReady.catch(() => null)])
@@ -181,8 +168,7 @@ export class Overworld {
     syncAllBadges(this); // interim ending: old saves that already hold 8 coins get all_badges (and the open arena gate) on load
     this._endingOnLoad = !newGame && endingDue(this.flags); // a save that beat the tower (ENDING.tower): credits once, when idle
     this.intro.begin(); // new game: black hold until the title closes, slow fade in, wake-up thought
-    if (!fit) window.addEventListener('resize', () => this.resize()); // pc: unchanged
-    else this._settle(); // mobile: re-measure for ~1 s once the game is up (URL bar settles after the first paint)
+    window.addEventListener('resize', () => this.resize());
     window.addEventListener('pagehide', () => this.saveNow()); // refused (locked) mid battle / talk / cutscene: the checkpoint stands
   }
 
@@ -352,63 +338,20 @@ export class Overworld {
     await Promise.all(jobs);
   }
 
-  /** Mobile (fitCanvas) only. Phone squish fix, Oct 23, 2026: the listeners used to be attached at the END of init(), so a URL bar
-   *  collapse or a portrait-to-landscape turn during the load left the backing store at the old size while the CSS box (100vw x 100dvh)
-   *  had moved on: the frame was stretched until the next rotation. Now every source of viewport change re-measures from the start. */
-  _watchViewport() {
-    const re = () => this.resize();
-    window.addEventListener('resize', re);
-    window.visualViewport?.addEventListener('resize', re);
-    window.visualViewport?.addEventListener('scroll', re);
-    window.addEventListener('orientationchange', () => { re(); setTimeout(re, 250); this._settle(1500); });
-    // Rotate zoom fix (Oct 23, 2026): the 'turn sideways' overlay hides on this media query (landscape.js); re-measure from
-    // the same signal for 1.5 s, since iOS can report the landscape box a few frames after the overlay is gone.
-    window.matchMedia?.('(orientation: portrait)')?.addEventListener?.('change', () => { re(); this._settle(1500); });
-    document.addEventListener('fullscreenchange', re);
-    document.addEventListener('webkitfullscreenchange', re);
-    window.addEventListener('pageshow', () => this._settle()); // back/forward cache restore, returning from the home screen
-    window.addEventListener('load', () => this._settle());
-    if (typeof ResizeObserver === 'function') new ResizeObserver(re).observe(this.canvas); // the canvas's own CSS box (100dvh)
-    this._settle();
-  }
-
-  /** Re-measure every animation frame for ~1 s (iOS reports the final bar state a few frames late, without an event). */
-  _settle(ms = 1000) {
-    const until = performance.now() + ms;
-    if (this._settleUntil > performance.now()) { this._settleUntil = Math.max(this._settleUntil, until); return; }
-    this._settleUntil = until;
-    const step = () => { this.resize(); if (performance.now() < this._settleUntil) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  }
-
-  /** Mobile (fitCanvas) only, every frame. Rotate zoom fix (Oct 23, 2026; Gary's iPhone: after portrait -> landscape the
-   *  frame stayed at the portrait backing store and zoom 4, stretched over the landscape box). Events can be missed or arrive
-   *  before the new size is laid out, so the loop itself compares the backing store with the CSS box x dpr and re-sizes on any
-   *  difference: the landscape view always matches a fresh landscape load. One getBoundingClientRect per frame. */
-  _fitCheck() {
-    // v0.2.109 perf: getBoundingClientRect forces a style/layout flush; poll 4x a second instead of every frame (mobile only)
-    const now = performance.now(); if (now - (this._fitT || 0) < 250) return; this._fitT = now;
-    const dpr = window.devicePixelRatio || 1, r = this.canvas.getBoundingClientRect();
-    if (!(r.width > 0 && r.height > 0)) return;
-    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr), f = nativeRenderDiv(this.opts, h);
-    if (Math.ceil(w / f) !== this.canvas.width || Math.ceil(h / f) !== this.canvas.height) this.resize();
-  }
-
+  /** Size the backing store and pick the zoom from the profile table (src/platform.js viewPlan). A half-step view (1.5 at 1080p)
+   *  is drawn at the next whole zoom on a proportionally larger canvas, and the browser scales that one picture to the window. */
   resize() {
-    const dpr = window.devicePixelRatio || 1;
-    let w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
-    if (this.opts.platform?.profile?.display?.fitCanvas) { // mobile full screen pass: backing store = the canvas's own CSS box (100dvh), pc unchanged
-      const r = this.canvas.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) { w = Math.round(r.width * dpr); h = Math.round(r.height * dpr); }
-    }
-    const f = nativeRenderDiv(this.opts, h), bw = Math.ceil(w / f), bh = Math.ceil(h / f); // f > 1 only on phones with display.nativeRender
+    const dpr = window.devicePixelRatio || 1, w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
+    const table = this.opts.platform?.profile?.zoom, forced = this.opts.zoom;
+    const { view, render } = forced || !table ? { view: forced || pickZoom(h), render: forced || pickZoom(h) } : viewPlan(table, h);
+    const bw = Math.ceil((w * render) / view), bh = Math.ceil((h * render) / view);
     if (this.canvas.width !== bw || this.canvas.height !== bh) {
       this.canvas.width = bw; this.canvas.height = bh;
       this.renderer.resetContext(); // resizing a canvas resets imageSmoothingEnabled to true
     }
-    // zoom table from the platform profile (src/platform/*.json), always picked from the full-res height; native render draws it at zoom/f
-    const z = this.opts.zoom || pickZoom(h, this.opts.platform?.profile?.zoom) / f;
-    if (z !== this.zoom) { this.zoom = z; if (this.map) this.ensureAssets(); }
+    this.viewZoom = view;
+    this.canvas.classList?.toggle('half-step', view !== render); // style.css: smooth the one browser downscale, stay pixelated otherwise
+    if (render !== this.zoom) { this.zoom = render; if (this.map) this.ensureAssets(); }
   }
 
   // ---- world callbacks for the mover -------------------------------------------------------
@@ -1321,7 +1264,6 @@ export class Overworld {
   }
 
   frame(now) {
-    if (this.opts.platform?.profile?.display?.fitCanvas) this._fitCheck(); // mobile: backing store always = CSS box x dpr (rotate zoom fix)
     if (!this.last) this.last = now;
     let dt = now - this.last; this.last = now;
     if (dt > 250) dt = 250; // tab was hidden: don't fast-forward
