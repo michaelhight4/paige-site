@@ -377,7 +377,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s411c');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s414');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -530,6 +530,13 @@
 
   // ---------- boot ----------
   let scheduled = false;
+  // COD-414: every Storm call (you, a bot, or an online opponent) fires storm-vfx.js's "hs-storm-vfx" event.
+  // In 3D mode, pass it to the view so the horror wraiths appear behind the table and players.
+  window.addEventListener('hs-storm-vfx', e => {
+    if (mode !== '3d' || !view || !view.isVisible || !view.isVisible() || !view.triggerStormWraiths) return;
+    try { view.triggerStormWraiths(e.detail && e.detail.who); } catch (err) { console.warn('[storm-wraiths] trigger failed', err); }
+  });
+
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; ensureToggle(); sync(); syncStore(); }); }
   function boot() {
     new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-label'] });
@@ -539,5 +546,5 @@
     syncEquipFromPortrait();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.Heapstorm3DBridge = { showEmote: pushEmote, get view() { return view; }, setMode, get mode() { return mode; }, readState, charState, reconcile, buyCharacter, equipCharacter, CHARACTERS };
+  window.Heapstorm3DBridge = { showEmote: pushEmote, triggerStormWraiths: who => !!(view && view.triggerStormWraiths && view.triggerStormWraiths(who)), get view() { return view; }, setMode, get mode() { return mode; }, readState, charState, reconcile, buyCharacter, equipCharacter, CHARACTERS };
 })();

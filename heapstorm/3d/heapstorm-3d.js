@@ -319,6 +319,8 @@ function woodTextureCanvas() {
 }
 
 // ---------- state normalisation ----------
+import { createStormWraiths } from './storm-wraiths.js?v=20261224s414'; // COD-414
+
 export function normalizeState(s = {}) {
   const players = Array.isArray(s.players) ? s.players : [];
   return {
@@ -427,6 +429,11 @@ export function createHeapstorm3D(opts) {
     buildPiles();
     buildRimFx(); buildDirFx();
     buildBuzzers(); // COD-411
+    // COD-414: Call Storm horror wraiths (own module). Preloads lazily in the background.
+    stormWraiths = createStormWraiths({ THREE, scene, camera, renderer, assetBase, SkeletonUtils, getLoader: () => {
+      if (!loaders.gltf) { loaders.draco = new DRACOLoader().setDecoderPath(threeBase + 'addons/libs/draco/').setWorkerLimit(2); loaders.gltf = new GLTFLoader().setDRACOLoader(loaders.draco); }
+      return loaders.gltf;
+    } });
     handGroup = new THREE.Group(); camera.add(handGroup); scene.add(camera);
 
     tmpV = new THREE.Vector3(); raycaster.rc = new THREE.Raycaster(); raycaster.ndc = new THREE.Vector2();
@@ -441,6 +448,7 @@ export function createHeapstorm3D(opts) {
   }
 
   let handGroup;
+  let stormWraiths = null; // COD-414
   const piles = {};
 
   function buildRoom() {
@@ -1846,6 +1854,7 @@ export function createHeapstorm3D(opts) {
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
     updateDirFx(dt);
     updateRimFx(dt, t);
+    stormWraiths?.update(); // COD-414
     const myTurn = state.cur.players.find(p => p.id === state.cur.youId)?.isTurn;
     piles.deckGlow.material.opacity = (myTurn && state.cur.canDraw) ? 0.45 + Math.sin(t * 4) * 0.25 : 0;
     renderer.render(scene, camera);
@@ -1922,6 +1931,8 @@ export function createHeapstorm3D(opts) {
     },
     isVisible() { return visible; },
     triggerEmoteBuzzer(playerId) { return triggerEmoteBuzzer(playerId); },
+    triggerStormWraiths(who) { return stormWraiths ? stormWraiths.trigger(who) : ready.then(() => stormWraiths && stormWraiths.trigger(who)); }, // COD-414
+    stormWraiths() { return stormWraiths ? stormWraiths.debug() : null; },
     buzzers() { return buzzerDebug(); },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
@@ -1941,6 +1952,7 @@ export function createHeapstorm3D(opts) {
       if (scene) { scene.clear(); if (scene.environment) scene.environment.dispose?.(); }
       if (felt.tex) { felt.tex.dispose(); felt.tex = null; }
       disposeSleeveCache(); // COD-406: release cached per-sleeve textures/materials (incl. ones still loading)
+      stormWraiths?.dispose(); stormWraiths = null; // COD-414
       loaders.draco?.dispose(); toggleBtn?.remove(); renderer?.dispose(); renderer?.forceContextLoss?.(); canvas?.remove(); overlay?.remove();
       renderer = null; scene = null;
     },
