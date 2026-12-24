@@ -1,0 +1,80 @@
+{
+ "glintmoth_front": {
+  "scale": 0.13276231263383298,
+  "org": [
+   49,
+   157
+  ],
+  "size": [
+   124,
+   91
+  ],
+  "src": "raw/battle_front.jpg",
+  "colours": 23
+ },
+ "glintmoth_back": {
+  "scale": 0.13333333333333333,
+  "org": [
+   49,
+   152
+  ],
+  "size": [
+   124,
+   93
+  ],
+  "src": "raw/battle_back.jpg",
+  "colours": 18
+ },
+ "glintmoth_ow_down": {
+  "scale": 0.12716763005780346,
+  "org": [
+   36,
+   157
+  ],
+  "size": [
+   36,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 16
+ },
+ "glintmoth_ow_left": {
+  "scale": 0.12324929971988796,
+  "org": [
+   389,
+   156
+  ],
+  "size": [
+   30,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 16
+ },
+ "glintmoth_ow_right": {
+  "scale": 0.12359550561797752,
+  "org": [
+   667,
+   157
+  ],
+  "size": [
+   29,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 15
+ },
+ "glintmoth_ow_up": {
+  "scale": 0.12535612535612536,
+  "org": [
+   982,
+   159
+  ],
+  "size": [
+   33,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 17
+ }
+}

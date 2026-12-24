@@ -1,0 +1,4277 @@
+{
+ "_note": "Pass 2 cave pockets (Coder, Oct 30 2026). Read by tools/map_audit/cave_pockets.py and tests/pass2_caves.test.mjs. gate = how the pocket is entered and left. Built by tools/map_audit/pass2_spec.py from tools/map_audit/pass2_specs/.",
+ "pockets": [
+  {
+   "id": "sw_pocket_west",
+   "map": "r9_switchbacks",
+   "cave": "r9_switchbacks_cave_w",
+   "cave_title": "Switchback Crevice",
+   "floor": [
+    [
+     11,
+     13,
+     15,
+     24
+    ]
+   ],
+   "ledge": [
+    12,
+    14,
+    25
+   ],
+   "walk": [
+    [
+     12,
+     26
+    ],
+    [
+     13,
+     26
+    ],
+    [
+     14,
+     26
+    ],
+    [
+     15,
+     26
+    ],
+    [
+     16,
+     26
+    ]
+   ],
+   "mouth": [
+    19,
+    24
+   ],
+   "pocket_door": [
+    13,
+    13
+   ],
+   "main_start": [
+    24,
+    1
+   ],
+   "floor_tile_at": [
+    22,
+    28
+   ],
+   "floor_tiles": [
+    898,
+    899,
+    900,
+    901
+   ],
+   "gate": {
+    "in": "cave r9_switchbacks_cave_w",
+    "out": "one-way ledge at y25 x12-14",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_swp_hermit",
+    "x": 11,
+    "y": 16,
+    "level": 63,
+    "class": "Hermit",
+    "name": "Odda",
+    "species": [
+     "lancebeetle",
+     "fernstag",
+     "tundrarch"
+    ],
+    "intro": [
+     "DRAFT: Nobody finds this ledge by walking. You came through the crack, huh?"
+    ],
+    "lost": [
+     "DRAFT: Fine, fine. The rock keeps my secrets better than I do."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge to the south. It only goes one way."
+    ]
+   },
+   "egg": {
+    "id": "r9_swp_egg_cairn",
+    "x": 15,
+    "y": 17,
+    "what": "a tiny cairn of 3 pebbles",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A tiny cairn. Someone stacked 3 pebbles and carved a smiling face on the top one."
+    ]
+   },
+   "item": {
+    "id": "r9_swp_seed",
+    "x": 12,
+    "y": 24,
+    "item": "vigor_seed"
+   },
+   "premise": "A hermit who left the climb years ago and guards a hidden Vigor Seed."
+  },
+  {
+   "id": "sw_pocket_northeast",
+   "map": "r9_switchbacks",
+   "cave": "r9_switchbacks_cave_ne",
+   "cave_title": "Frost Seam",
+   "floor": [
+    [
+     31,
+     12,
+     37,
+     17
+    ]
+   ],
+   "ledge": [
+    37,
+    37,
+    18
+   ],
+   "walk": [
+    [
+     37,
+     19
+    ],
+    [
+     37,
+     20
+    ]
+   ],
+   "mouth": [
+    31,
+    20
+   ],
+   "pocket_door": [
+    34,
+    12
+   ],
+   "main_start": [
+    24,
+    1
+   ],
+   "floor_tile_at": [
+    22,
+    28
+   ],
+   "floor_tiles": [
+    898,
+    899,
+    900,
+    901
+   ],
+   "gate": {
+    "in": "cave r9_switchbacks_cave_ne",
+    "out": "one-way ledge at y18 x37-37",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_swp_icecutter",
+    "x": 31,
+    "y": 14,
+    "level": 63,
+    "class": "Ice Cutter",
+    "name": "Bran",
+    "species": [
+     "gauzewing",
+     "galespar",
+     "stratodrake"
+    ],
+    "intro": [
+     "DRAFT: This seam is mine. I cut ice blocks for the camp."
+    ],
+    "lost": [
+     "DRAFT: You hit harder than the frost does."
+    ],
+    "after": [
+     "DRAFT: There is a slide down by the far wall. Mind the drop."
+    ]
+   },
+   "egg": {
+    "id": "r9_swp_egg_snowman",
+    "x": 36,
+    "y": 14,
+    "what": "a snow figure wearing a climbing helmet",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A snow figure in a climbing helmet. Its sign says: STILL WAITING FOR A ROPE."
+    ]
+   },
+   "item": {
+    "id": "r9_swp_crystal",
+    "x": 32,
+    "y": 17,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "An ice cutter who works a hidden seam above the shelf; a Prime Crystal sits under the snow."
+  },
+  {
+   "id": "sw_pocket_east",
+   "map": "r9_switchbacks",
+   "cave": "r9_switchbacks_cave_e",
+   "cave_title": "Echo Hollow",
+   "floor": [
+    [
+     31,
+     32,
+     37,
+     35
+    ]
+   ],
+   "ledge": [
+    31,
+    33,
+    36
+   ],
+   "walk": [],
+   "mouth": [
+    27,
+    39
+   ],
+   "pocket_door": [
+    35,
+    32
+   ],
+   "main_start": [
+    24,
+    1
+   ],
+   "floor_tile_at": [
+    22,
+    28
+   ],
+   "floor_tiles": [
+    898,
+    899,
+    900,
+    901
+   ],
+   "gate": {
+    "in": "cave r9_switchbacks_cave_e",
+    "out": "one-way ledge at y36 x31-33",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_swp_echo",
+    "x": 33,
+    "y": 33,
+    "level": 63,
+    "class": "Mountaineer",
+    "name": "Sefa",
+    "species": [
+     "calderock",
+     "foundrax",
+     "novarch"
+    ],
+    "intro": [
+     "DRAFT: Shout in here and the mountain shouts back. Want to hear it?"
+    ],
+    "lost": [
+     "DRAFT: Even the echo went quiet."
+    ],
+    "after": [
+     "DRAFT: The ledge west drops you by the lower trail."
+    ]
+   },
+   "egg": {
+    "id": "r9_swp_egg_names",
+    "x": 37,
+    "y": 32,
+    "what": "names scratched in the rock",
+    "tile": 509,
+    "lines": [
+     "DRAFT: Old names cut in the rock, a whole rope team. The newest one only says: WAS HERE FIRST."
+    ]
+   },
+   "item": {
+    "id": "r9_swp_seed_e",
+    "x": 36,
+    "y": 35,
+    "item": "vigor_seed"
+   },
+   "premise": "A climber who listens to the mountain echo; lore wall of the first rope team."
+  },
+  {
+   "id": "sw_pocket_southwest",
+   "map": "r9_switchbacks",
+   "cave": "r9_switchbacks_cave_sw",
+   "cave_title": "Low Draught",
+   "floor": [
+    [
+     12,
+     46,
+     25,
+     47
+    ]
+   ],
+   "ledge": [
+    14,
+    24,
+    48
+   ],
+   "walk": [
+    [
+     14,
+     49
+    ],
+    [
+     15,
+     49
+    ],
+    [
+     16,
+     49
+    ],
+    [
+     17,
+     49
+    ],
+    [
+     18,
+     49
+    ],
+    [
+     19,
+     49
+    ],
+    [
+     20,
+     49
+    ],
+    [
+     21,
+     49
+    ],
+    [
+     22,
+     49
+    ],
+    [
+     23,
+     49
+    ],
+    [
+     24,
+     49
+    ],
+    [
+     25,
+     49
+    ],
+    [
+     26,
+     49
+    ],
+    [
+     27,
+     49
+    ],
+    [
+     28,
+     49
+    ],
+    [
+     29,
+     49
+    ]
+   ],
+   "mouth": [
+    23,
+    39
+   ],
+   "pocket_door": [
+    13,
+    45
+   ],
+   "main_start": [
+    24,
+    1
+   ],
+   "floor_tile_at": [
+    22,
+    28
+   ],
+   "floor_tiles": [
+    898,
+    899,
+    900,
+    901
+   ],
+   "gate": {
+    "in": "cave r9_switchbacks_cave_sw",
+    "out": "one-way ledge at y48 x14-24",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_swp_warden",
+    "x": 20,
+    "y": 46,
+    "level": 63,
+    "class": "Trail Warden",
+    "name": "Ilse",
+    "species": [
+     "stratodrake",
+     "cragmont",
+     "tundrarch"
+    ],
+    "intro": [
+     "DRAFT: You found the warden hut. Most climbers walk right past it."
+    ],
+    "lost": [
+     "DRAFT: You climb like you fight. Fast."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you onto the south trail."
+    ]
+   },
+   "egg": {
+    "id": "r9_swp_egg_log",
+    "x": 25,
+    "y": 46,
+    "what": "a frozen trail log book",
+    "tile": 509,
+    "lines": [
+     "DRAFT: The trail log. Last entry: Day 40. The view is still great. Snacks are not."
+    ]
+   },
+   "item": {
+    "id": "r9_swp_crystal_sw",
+    "x": 14,
+    "y": 47,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A trail warden with a hidden hut below the switchbacks; story spot for the old trail log.",
+   "map_items": [
+    {
+     "id": "r9_swp_seed_visible",
+     "x": 18,
+     "y": 47,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "if_pocket_gallery",
+   "map": "r9_icefall",
+   "cave": "r9_icefall_cave_n",
+   "cave_title": "Rime Gallery",
+   "floor": [
+    [
+     10,
+     1,
+     17,
+     3
+    ]
+   ],
+   "ledge": [
+    11,
+    16,
+    4
+   ],
+   "walk": [],
+   "mouth": [
+    13,
+    10
+   ],
+   "pocket_door": [
+    14,
+    1
+   ],
+   "main_start": [
+    15,
+    18
+   ],
+   "floor_tile_at": null,
+   "floor_tiles": [
+    29,
+    30,
+    31,
+    32
+   ],
+   "gate": {
+    "in": "cave r9_icefall_cave_n",
+    "out": "one-way ledge at y4 x11-16",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_ifp_rimer",
+    "x": 11,
+    "y": 2,
+    "level": 63,
+    "class": "Ice Cutter",
+    "name": "Maren",
+    "species": [
+     "cragmont",
+     "gauzewing",
+     "galespar"
+    ],
+    "intro": [
+     "DRAFT: The falls freeze from the top down. Up here is where it starts."
+    ],
+    "lost": [
+     "DRAFT: The ice cracked first. Then me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge. The shelf below takes you back."
+    ]
+   },
+   "egg": {
+    "id": "r9_ifp_egg_sculpture",
+    "x": 17,
+    "y": 1,
+    "what": "an ice sculpture of a tiny Kilu",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A tiny Kilu carved in ice. Someone gave it a scarf made of real wool."
+    ]
+   },
+   "item": {
+    "id": "r9_ifp_crystal",
+    "x": 10,
+    "y": 3,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "An ice cutter who works the frozen top of the falls; a Prime Crystal is frozen in the gallery floor.",
+   "map_items": [
+    {
+     "id": "r9_ifp_seed_visible",
+     "x": 16,
+     "y": 3,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "fsc_pocket_crack",
+   "map": "fin_summit_camp",
+   "cave": "r9_icefall",
+   "cave_title": "Icefall Crack",
+   "floor": [
+    [
+     20,
+     1,
+     29,
+     2
+    ]
+   ],
+   "ledge": [
+    21,
+    28,
+    3
+   ],
+   "walk": [],
+   "mouth": null,
+   "pocket_door": [
+    25,
+    1
+   ],
+   "main_start": [
+    16,
+    22
+   ],
+   "floor_tile_at": null,
+   "floor_tiles": [
+    29,
+    30,
+    31,
+    32
+   ],
+   "gate": {
+    "in": "cave r9_icefall",
+    "out": "one-way ledge at y3 x21-28",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_fscp_lookout",
+    "x": 21,
+    "y": 1,
+    "level": 63,
+    "class": "Mountaineer",
+    "name": "Kesia",
+    "species": [
+     "stratodrake",
+     "cragmont",
+     "calderock"
+    ],
+    "intro": [
+     "DRAFT: You came up through the falls? Then you earned the view."
+    ],
+    "lost": [
+     "DRAFT: Fair. The view is yours too now."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you right into camp."
+    ]
+   },
+   "egg": {
+    "id": "r9_fscp_egg_flag",
+    "x": 29,
+    "y": 1,
+    "what": "a tiny flag stuck in the ice",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A tiny flag in the ice. It says: FIRST UP. Under it, smaller: SECOND UP."
+    ]
+   },
+   "item": {
+    "id": "r9_fscp_seed",
+    "x": 20,
+    "y": 2,
+    "item": "vigor_seed"
+   },
+   "premise": "A lookout who climbs the frozen falls for the view over camp; a Vigor Seed is tucked in the ice.",
+   "existing_cave": {
+    "crack": [
+     19,
+     8
+    ],
+    "land": [
+     20,
+     8
+    ]
+   },
+   "map_rocks": [
+    [
+     14,
+     8
+    ],
+    [
+     26,
+     8
+    ],
+    [
+     7,
+     15
+    ],
+    [
+     17,
+     13
+    ],
+    [
+     25,
+     16
+    ]
+   ],
+   "map_cells": [
+    {
+     "x": 8,
+     "y": 4,
+     "g": 29,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "fin_sc_ne_mix",
+     "x": 30,
+     "y": 4,
+     "item": "trail_mix"
+    },
+    {
+     "id": "fin_sc_sw_tea",
+     "x": 3,
+     "y": 18,
+     "item": "calm_tea"
+    }
+   ]
+  },
+  {
+   "id": "fsc_pocket_cellar",
+   "map": "fin_summit_camp",
+   "cave": "fin_summit_camp_cave",
+   "cave_title": "Spire Cellar",
+   "floor": [
+    [
+     4,
+     1,
+     14,
+     2
+    ]
+   ],
+   "ledge": [
+    9,
+    12,
+    3
+   ],
+   "walk": [],
+   "mouth": [
+    16,
+    11
+   ],
+   "pocket_door": [
+    6,
+    1
+   ],
+   "main_start": [
+    16,
+    22
+   ],
+   "floor_tile_at": null,
+   "floor_tiles": [
+    29,
+    30,
+    31,
+    32
+   ],
+   "gate": {
+    "in": "cave fin_summit_camp_cave",
+    "out": "one-way ledge at y3 x9-12",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_fscp_keeper",
+    "x": 13,
+    "y": 1,
+    "level": 63,
+    "class": "Hermit",
+    "name": "Aldo",
+    "species": [
+     "foundrax",
+     "fernstag",
+     "lancebeetle"
+    ],
+    "intro": [
+     "DRAFT: The spire has a cellar. Nobody asks what is in it. You did."
+    ],
+    "lost": [
+     "DRAFT: All right. It is mostly rocks. And me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge. The camp is right there."
+    ]
+   },
+   "egg": {
+    "id": "r9_fscp_egg_boots",
+    "x": 4,
+    "y": 1,
+    "what": "a row of tiny boots",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A row of tiny boots, smallest to biggest. The last pair is missing. Someone is still out there climbing."
+    ]
+   },
+   "item": {
+    "id": "r9_fscp_crystal",
+    "x": 14,
+    "y": 2,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A hermit who keeps the cellar under the spire; a Prime Crystal sits at the back.",
+   "map_items": [
+    {
+     "id": "fin_sc_cellar_seed",
+     "x": 10,
+     "y": 2,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "rb_pocket_spring",
+   "map": "r9_old_riverbed",
+   "cave": "r9_old_riverbed_cave",
+   "cave_title": "Dry Spring",
+   "floor": [
+    [
+     42,
+     9,
+     48,
+     12
+    ]
+   ],
+   "ledge": [
+    43,
+    47,
+    13
+   ],
+   "walk": [
+    [
+     43,
+     14
+    ],
+    [
+     43,
+     15
+    ],
+    [
+     44,
+     14
+    ],
+    [
+     44,
+     15
+    ],
+    [
+     45,
+     14
+    ],
+    [
+     45,
+     15
+    ],
+    [
+     46,
+     14
+    ],
+    [
+     46,
+     15
+    ],
+    [
+     47,
+     14
+    ],
+    [
+     47,
+     15
+    ]
+   ],
+   "mouth": [
+    21,
+    9
+   ],
+   "pocket_door": [
+    45,
+    9
+   ],
+   "main_start": [
+    1,
+    19
+   ],
+   "floor_tile_at": [
+    25,
+    12
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave r9_old_riverbed_cave",
+    "out": "one-way ledge at y13 x43-47",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rbp_dowser",
+    "x": 43,
+    "y": 9,
+    "level": 63,
+    "class": "Dowser",
+    "name": "Wren",
+    "species": [
+     "torrentpike",
+     "cascadorn",
+     "tuskwallow"
+    ],
+    "intro": [
+     "DRAFT: The river left. The spring stayed. So did I."
+    ],
+    "lost": [
+     "DRAFT: You found the water and the fight. Lucky day."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you by the nook."
+    ]
+   },
+   "egg": {
+    "id": "r9_rbp_egg_cup",
+    "x": 48,
+    "y": 9,
+    "what": "a tin cup on a nail",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A tin cup on a nail. Scratched on it: BACK SOON. The dust says otherwise."
+    ]
+   },
+   "item": {
+    "id": "r9_rbp_crystal",
+    "x": 48,
+    "y": 12,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A dowser who found the spring the river left behind; a Prime Crystal sits in the damp corner.",
+   "map_cells": [
+    {
+     "x": 14,
+     "y": 18,
+     "g": null,
+     "d": 887,
+     "c": 5
+    },
+    {
+     "x": 22,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 23,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 24,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 25,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 26,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 27,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 28,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 29,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 30,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 31,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 32,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 33,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 34,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 35,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 36,
+     "y": 26,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    }
+   ],
+   "map_warps": [
+    {
+     "x": 50,
+     "y": 18,
+     "to": "r9_cairnfold",
+     "tx": 11,
+     "ty": 33,
+     "facing": "down"
+    }
+   ],
+   "map_items": [
+    {
+     "id": "r9_rbp_bank_mix",
+     "x": 14,
+     "y": 16,
+     "item": "trail_mix"
+    },
+    {
+     "id": "r9_rbp_channel_tea",
+     "x": 36,
+     "y": 26,
+     "item": "calm_tea"
+    },
+    {
+     "id": "r9_rbp_seed_visible",
+     "x": 42,
+     "y": 12,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "cf_pocket_hayloft",
+   "map": "r9_cairnfold",
+   "cave": "r9_cairnfold_cave_w",
+   "cave_title": "Hayloft Cave",
+   "floor": [
+    [
+     12,
+     10,
+     20,
+     10
+    ]
+   ],
+   "ledge": [
+    12,
+    20,
+    11
+   ],
+   "walk": [],
+   "mouth": [
+    17,
+    25
+   ],
+   "pocket_door": [
+    16,
+    9
+   ],
+   "main_start": [
+    26,
+    26
+   ],
+   "floor_tile_at": [
+    20,
+    26
+   ],
+   "floor_tiles": [
+    898,
+    899,
+    900,
+    901
+   ],
+   "gate": {
+    "in": "cave r9_cairnfold_cave_w",
+    "out": "one-way ledge at y11 x12-20",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_cfp_herder",
+    "x": 12,
+    "y": 10,
+    "level": 63,
+    "class": "Herder",
+    "name": "Bram",
+    "species": [
+     "lancebeetle",
+     "cragmont",
+     "foundrax"
+    ],
+    "intro": [
+     "DRAFT: The herd naps up here. Keep it down. Or fight me loudly."
+    ],
+    "lost": [
+     "DRAFT: Loud and good. The herd did not even wake."
+    ],
+    "after": [
+     "DRAFT: Hop off the ledge into the yard."
+    ]
+   },
+   "egg": {
+    "id": "r9_cfp_egg_bell",
+    "x": 19,
+    "y": 9,
+    "what": "a cowbell with no clapper",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A cowbell with no clapper. Someone wanted the herd to be quiet. It worked."
+    ]
+   },
+   "item": {
+    "id": "r9_cfp_crystal",
+    "x": 14,
+    "y": 10,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A herder who rests the herd on a hidden ledge; a Prime Crystal is in the straw.",
+   "map_warps": [
+    {
+     "x": 11,
+     "y": 32,
+     "to": "r9_old_riverbed",
+     "tx": 50,
+     "ty": 19,
+     "facing": "up"
+    }
+   ],
+   "map_cells": [
+    {
+     "x": 17,
+     "y": 30,
+     "g": null,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "r9_cfp_seed_visible",
+     "x": 20,
+     "y": 10,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "cf_pocket_bell",
+   "map": "r9_cairnfold",
+   "cave": "r9_cairnfold_cave_e",
+   "cave_title": "Bell Cave",
+   "floor": [
+    [
+     35,
+     10,
+     43,
+     10
+    ]
+   ],
+   "ledge": [
+    42,
+    43,
+    11
+   ],
+   "walk": [],
+   "mouth": [
+    32,
+    25
+   ],
+   "pocket_door": [
+    39,
+    9
+   ],
+   "main_start": [
+    26,
+    26
+   ],
+   "floor_tile_at": [
+    20,
+    26
+   ],
+   "floor_tiles": [
+    898,
+    899,
+    900,
+    901
+   ],
+   "gate": {
+    "in": "cave r9_cairnfold_cave_e",
+    "out": "one-way ledge at y11 x42-43",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_cfp_ringer",
+    "x": 35,
+    "y": 10,
+    "level": 63,
+    "class": "Bell Ringer",
+    "name": "Ottla",
+    "species": [
+     "gauzewing",
+     "galespar",
+     "stratodrake"
+    ],
+    "intro": [
+     "DRAFT: You hear that? No? Good. I tuned it out."
+    ],
+    "lost": [
+     "DRAFT: All right, that rang true."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you in the grass."
+    ]
+   },
+   "egg": {
+    "id": "r9_cfp_egg_rope",
+    "x": 41,
+    "y": 9,
+    "what": "a frayed rope going up into the dark",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A frayed rope goes up into the dark. You tug it. Far away, something goes bong."
+    ]
+   },
+   "item": {
+    "id": "r9_cfp_seed",
+    "x": 43,
+    "y": 10,
+    "item": "vigor_seed"
+   },
+   "premise": "A bell ringer who keeps a silent bell on a hidden ledge; a Vigor Seed is under the bell frame."
+  },
+  {
+   "id": "cf_pocket_gully",
+   "map": "r9_cairnfold",
+   "cave": "r9_old_riverbed",
+   "cave_title": "Gully Crack",
+   "floor": [
+    [
+     24,
+     10,
+     32,
+     10
+    ]
+   ],
+   "ledge": [
+    30,
+    32,
+    11
+   ],
+   "walk": [],
+   "mouth": null,
+   "pocket_door": [
+    28,
+    9
+   ],
+   "main_start": [
+    26,
+    26
+   ],
+   "floor_tile_at": [
+    20,
+    26
+   ],
+   "floor_tiles": [
+    898,
+    899,
+    900,
+    901
+   ],
+   "gate": {
+    "in": "cave r9_old_riverbed",
+    "out": "one-way ledge at y11 x30-32",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_cfp_digger",
+    "x": 24,
+    "y": 10,
+    "level": 63,
+    "class": "Digger",
+    "name": "Pell",
+    "species": [
+     "calderock",
+     "cragmont",
+     "lancebeetle"
+    ],
+    "intro": [
+     "DRAFT: This crack runs all the way down to the old river. I dug it. Mostly."
+    ],
+    "lost": [
+     "DRAFT: Fair. You dig a good fight."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge to the lane."
+    ]
+   },
+   "egg": {
+    "id": "r9_cfp_egg_spoons",
+    "x": 31,
+    "y": 9,
+    "what": "a pile of bent spoons",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A pile of bent spoons. Every one of them tried. Every one of them lost to the rock."
+    ]
+   },
+   "item": {
+    "id": "r9_cfp_prime",
+    "x": 32,
+    "y": 10,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A digger who tunnelled up from the riverbed; a Prime Crystal is at the dig face.",
+   "existing_cave": {
+    "crack": [
+     22,
+     25
+    ],
+    "land": [
+     22,
+     26
+    ]
+   }
+  },
+  {
+   "id": "cv_pocket_crack",
+   "map": "cindervale",
+   "cave": "cindervale_caldera",
+   "cave_title": "Cinder Crack",
+   "floor": [
+    [
+     13,
+     10,
+     22,
+     10
+    ]
+   ],
+   "ledge": [
+    15,
+    17,
+    11
+   ],
+   "walk": [],
+   "mouth": null,
+   "pocket_door": [
+    18,
+    9
+   ],
+   "main_start": [
+    20,
+    22
+   ],
+   "floor_tile_at": [
+    20,
+    12
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave cindervale_caldera",
+    "out": "one-way ledge at y11 x15-17",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_cvp_watcher",
+    "x": 14,
+    "y": 10,
+    "level": 63,
+    "class": "Ash Watcher",
+    "name": "Runa",
+    "species": [
+     "foundrax",
+     "cragmont",
+     "pyrogrim"
+    ],
+    "intro": [
+     "DRAFT: From up here I see the whole town. And now you."
+    ],
+    "lost": [
+     "DRAFT: You climbed through ash for that? Respect."
+    ],
+    "after": [
+     "DRAFT: The ledge drops right into town."
+    ]
+   },
+   "egg": {
+    "id": "r9_cvp_egg_bell",
+    "x": 20,
+    "y": 9,
+    "what": "a soot-black bell",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A soot-black bell in the wall. Ring it and the whole town looks up. Better not."
+    ]
+   },
+   "item": {
+    "id": "r9_cvp_charm",
+    "x": 13,
+    "y": 10,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A watcher on the ash ledge over town; a Prime Crystal hides in the corner.",
+   "existing_cave": {
+    "crack": [
+     12,
+     14
+    ],
+    "land": [
+     12,
+     15
+    ]
+   },
+   "map_items": [
+    {
+     "id": "cv_ledge_seed_visible",
+     "x": 22,
+     "y": 10,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "cc_pocket_vent",
+   "map": "cindervale_caldera",
+   "cave": "cindervale_caldera_cave",
+   "cave_title": "Ash Vent",
+   "floor": [
+    [
+     5,
+     1,
+     28,
+     2
+    ]
+   ],
+   "ledge": [
+    21,
+    23,
+    3
+   ],
+   "walk": [],
+   "mouth": [
+    14,
+    11
+   ],
+   "pocket_door": [
+    25,
+    1
+   ],
+   "main_start": [
+    16,
+    22
+   ],
+   "floor_tile_at": [
+    20,
+    8
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave cindervale_caldera_cave",
+    "out": "one-way ledge at y3 x21-23",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_ccp_stoker",
+    "x": 19,
+    "y": 1,
+    "level": 63,
+    "class": "Smelter",
+    "name": "Brann",
+    "species": [
+     "calderax",
+     "pyrogrim",
+     "calderock"
+    ],
+    "intro": [
+     "DRAFT: The vent keeps my forge warm. You keep me busy. Fair trade?"
+    ],
+    "lost": [
+     "DRAFT: Hot work. You out-heated me."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge. Mind the ash."
+    ]
+   },
+   "egg": {
+    "id": "r9_ccp_egg_kettle",
+    "x": 28,
+    "y": 1,
+    "what": "a kettle on a hot rock",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A kettle sits on a hot rock. It has been boiling for years. Nobody knows who left it."
+    ]
+   },
+   "item": {
+    "id": "r9_ccp_crystal",
+    "x": 28,
+    "y": 2,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A smelter who warms a hidden forge on the ash vent; a Prime Crystal sits on the hot rocks.",
+   "map_cells": [
+    {
+     "x": 9,
+     "y": 10,
+     "g": null,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "cc_vent_seed_visible",
+     "x": 5,
+     "y": 1,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "lp_pocket_ledge",
+   "map": "lanternport",
+   "cave": "lanternport_grotto",
+   "cave_title": "Signal Ledge",
+   "floor": [
+    [
+     13,
+     10,
+     24,
+     10
+    ]
+   ],
+   "ledge": [
+    16,
+    18,
+    11
+   ],
+   "walk": [],
+   "mouth": null,
+   "pocket_door": [
+    20,
+    9
+   ],
+   "main_start": [
+    25,
+    22
+   ],
+   "floor_tile_at": [
+    20,
+    12
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave lanternport_grotto",
+    "out": "one-way ledge at y11 x16-18",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_lpp_signaller",
+    "x": 14,
+    "y": 10,
+    "level": 63,
+    "class": "Signaller",
+    "name": "Marit",
+    "species": [
+     "cascadorn",
+     "tuskwallow",
+     "galespar"
+    ],
+    "intro": [
+     "DRAFT: I flash the boats home from up here. You came the long way."
+    ],
+    "lost": [
+     "DRAFT: Signal received. You win."
+    ],
+    "after": [
+     "DRAFT: Drop off the ledge into town."
+    ]
+   },
+   "egg": {
+    "id": "r9_lpp_egg_mirror",
+    "x": 22,
+    "y": 9,
+    "what": "a cracked signal mirror",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A cracked signal mirror. It still flashes: HI. It only knows one word."
+    ]
+   },
+   "item": {
+    "id": "r9_lpp_crystal",
+    "x": 13,
+    "y": 10,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A signaller who flashes boats home from the north ledge; a Prime Crystal hides in the corner.",
+   "existing_cave": {
+    "crack": [
+     6,
+     14
+    ],
+    "land": [
+     6,
+     15
+    ]
+   },
+   "map_items": [
+    {
+     "id": "lp_ledge_seed_visible",
+     "x": 24,
+     "y": 10,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "lg_pocket_loft",
+   "map": "lanternport_grotto",
+   "cave": "lanternport_grotto_cave",
+   "cave_title": "Lamp Loft",
+   "floor": [
+    [
+     3,
+     1,
+     26,
+     2
+    ]
+   ],
+   "ledge": [
+    6,
+    8,
+    3
+   ],
+   "walk": [],
+   "mouth": [
+    9,
+    15
+   ],
+   "pocket_door": [
+    11,
+    1
+   ],
+   "main_start": [
+    15,
+    20
+   ],
+   "floor_tile_at": [
+    7,
+    4
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave lanternport_grotto_cave",
+    "out": "one-way ledge at y3 x6-8",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_lgp_lampwright",
+    "x": 8,
+    "y": 1,
+    "level": 63,
+    "class": "Lampwright",
+    "name": "Oona",
+    "species": [
+     "pharolith",
+     "novarch",
+     "torrentpike"
+    ],
+    "intro": [
+     "DRAFT: Every lamp in the harbour was lit from this loft. Want to see how bright?"
+    ],
+    "lost": [
+     "DRAFT: Bright enough. You win."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the pools."
+    ]
+   },
+   "egg": {
+    "id": "r9_lgp_egg_wicks",
+    "x": 3,
+    "y": 1,
+    "what": "a jar of spare wicks",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A jar of spare wicks, all labelled by year. One label just says: OOPS."
+    ]
+   },
+   "item": {
+    "id": "r9_lgp_crystal",
+    "x": 26,
+    "y": 2,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A lampwright who trims the harbour lamps in a hidden loft; a Prime Crystal sits by the oil.",
+   "map_cells": [
+    {
+     "x": 15,
+     "y": 8,
+     "g": null,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_rocks": [
+    [
+     14,
+     3
+    ],
+    [
+     17,
+     3
+    ]
+   ],
+   "map_items": [
+    {
+     "id": "lg_loft_seed_visible",
+     "x": 3,
+     "y": 2,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "ras_pocket_cellar",
+   "map": "route_aurelith_saltmere",
+   "cave": "route_aurelith_saltmere_cave_w",
+   "cave_title": "Salt Cellar",
+   "floor": [
+    [
+     15,
+     13,
+     25,
+     14
+    ]
+   ],
+   "ledge": [
+    17,
+    19,
+    15
+   ],
+   "walk": [],
+   "mouth": [
+    13,
+    18
+   ],
+   "pocket_door": [
+    22,
+    12
+   ],
+   "main_start": [
+    1,
+    19
+   ],
+   "floor_tile_at": [
+    20,
+    20
+   ],
+   "floor_tiles": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "gate": {
+    "in": "cave route_aurelith_saltmere_cave_w",
+    "out": "one-way ledge at y15 x17-19",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rasp_saltpan",
+    "x": 16,
+    "y": 13,
+    "level": 63,
+    "class": "Salt Raker",
+    "name": "Dagny",
+    "species": [
+     "tuskwallow",
+     "cascadorn",
+     "galespar"
+    ],
+    "intro": [
+     "DRAFT: I rake salt up here where the wind cannot steal it. Battle?"
+    ],
+    "lost": [
+     "DRAFT: You raked me clean."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you back on the road."
+    ]
+   },
+   "egg": {
+    "id": "r9_rasp_egg_heap",
+    "x": 25,
+    "y": 13,
+    "what": "a salt heap shaped like a castle",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A salt castle. Tiny salt flags. A sign: DO NOT LICK."
+    ]
+   },
+   "item": {
+    "id": "r9_rasp_crystal",
+    "x": 25,
+    "y": 14,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A salt raker on a hidden shelf; a Prime Crystal sits by the heap.",
+   "map_cells": [
+    {
+     "x": 15,
+     "y": 18,
+     "g": null,
+     "d": 887,
+     "c": 5
+    }
+   ]
+  },
+  {
+   "id": "ras_pocket_notch",
+   "map": "route_aurelith_saltmere",
+   "cave": "route_aurelith_saltmere_cave_m",
+   "cave_title": "Gull Notch",
+   "floor": [
+    [
+     26,
+     16,
+     29,
+     20
+    ]
+   ],
+   "ledge": [
+    27,
+    28,
+    21
+   ],
+   "walk": [],
+   "mouth": [
+    47,
+    11
+   ],
+   "pocket_door": [
+    28,
+    15
+   ],
+   "main_start": [
+    1,
+    19
+   ],
+   "floor_tile_at": [
+    20,
+    20
+   ],
+   "floor_tiles": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "gate": {
+    "in": "cave route_aurelith_saltmere_cave_m",
+    "out": "one-way ledge at y21 x27-28",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rasp_gullkeeper",
+    "x": 26,
+    "y": 16,
+    "level": 63,
+    "class": "Bird Keeper",
+    "name": "Tarn",
+    "species": [
+     "gauzewing",
+     "stratodrake",
+     "galespar"
+    ],
+    "intro": [
+     "DRAFT: The gulls nest in this notch. They let me stay. Will you?"
+    ],
+    "lost": [
+     "DRAFT: The gulls approve of you."
+    ],
+    "after": [
+     "DRAFT: Ledge down, and mind the feathers."
+    ]
+   },
+   "egg": {
+    "id": "r9_rasp_egg_feathers",
+    "x": 29,
+    "y": 16,
+    "what": "a nest full of odd feathers",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A nest of odd feathers. One is blue, one is gold, one is a pencil."
+    ]
+   },
+   "item": {
+    "id": "r9_rasp_seed",
+    "x": 29,
+    "y": 20,
+    "item": "vigor_seed"
+   },
+   "premise": "A bird keeper in a sealed rock notch; a Vigor Seed is tucked in the nest."
+  },
+  {
+   "id": "ras_pocket_loft",
+   "map": "route_aurelith_saltmere",
+   "cave": "route_aurelith_saltmere_cave_e",
+   "cave_title": "Tide Loft",
+   "floor": [
+    [
+     32,
+     9,
+     44,
+     10
+    ]
+   ],
+   "ledge": [
+    33,
+    35,
+    11
+   ],
+   "walk": [],
+   "mouth": [
+    49,
+    15
+   ],
+   "pocket_door": [
+    40,
+    8
+   ],
+   "main_start": [
+    1,
+    19
+   ],
+   "floor_tile_at": [
+    20,
+    20
+   ],
+   "floor_tiles": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "gate": {
+    "in": "cave route_aurelith_saltmere_cave_e",
+    "out": "one-way ledge at y11 x33-35",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rasp_tidecaller",
+    "x": 34,
+    "y": 9,
+    "level": 63,
+    "class": "Tide Caller",
+    "name": "Ottilie",
+    "species": [
+     "torrentpike",
+     "pharolith",
+     "cascadorn"
+    ],
+    "intro": [
+     "DRAFT: From up here I call the tides in. You just walked in."
+    ],
+    "lost": [
+     "DRAFT: The tide turns your way."
+    ],
+    "after": [
+     "DRAFT: Drop down to the north field."
+    ]
+   },
+   "egg": {
+    "id": "r9_rasp_egg_shell",
+    "x": 44,
+    "y": 9,
+    "what": "a huge spiral shell",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A huge spiral shell. Hold it to your ear: it hums the Saltmere song, off-key."
+    ]
+   },
+   "item": {
+    "id": "r9_rasp_charm",
+    "x": 32,
+    "y": 10,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A tide caller on the north loft; a Prime Crystal sits at the far end.",
+   "map_items": [
+    {
+     "id": "ras_loft_seed_visible",
+     "x": 44,
+     "y": 10,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "re_pocket_ridge",
+   "map": "route_east",
+   "cave": "route_east_cave_n",
+   "cave_title": "Ridge Hollow",
+   "floor": [
+    [
+     20,
+     8,
+     30,
+     8
+    ]
+   ],
+   "ledge": [
+    22,
+    24,
+    9
+   ],
+   "walk": [],
+   "mouth": [
+    36,
+    9
+   ],
+   "pocket_door": [
+    25,
+    7
+   ],
+   "main_start": [
+    0,
+    19
+   ],
+   "floor_tile_at": [
+    20,
+    20
+   ],
+   "floor_tiles": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "gate": {
+    "in": "cave route_east_cave_n",
+    "out": "one-way ledge at y9 x22-24",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rep_ridgewalker",
+    "x": 20,
+    "y": 8,
+    "level": 63,
+    "class": "Ridge Walker",
+    "name": "Edvin",
+    "species": [
+     "stratodrake",
+     "cragmont",
+     "galespar"
+    ],
+    "intro": [
+     "DRAFT: Nobody walks the ridge but me. Until now. Battle?"
+    ],
+    "lost": [
+     "DRAFT: You walk it better than me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the field."
+    ]
+   },
+   "egg": {
+    "id": "r9_rep_egg_cairn",
+    "x": 30,
+    "y": 7,
+    "what": "a cairn of flat stones",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A cairn of flat stones. The top one has a face drawn on it. It looks worried."
+    ]
+   },
+   "item": {
+    "id": "r9_rep_seed",
+    "x": 30,
+    "y": 8,
+    "item": "vigor_seed"
+   },
+   "premise": "A ridge walker on the shelf over the field; a Vigor Seed sits at the far end."
+  },
+  {
+   "id": "re_pocket_den",
+   "map": "route_east",
+   "cave": "route_east_cave_e",
+   "cave_title": "East Den",
+   "floor": [
+    [
+     43,
+     11,
+     50,
+     14
+    ]
+   ],
+   "ledge": [
+    44,
+    46,
+    15
+   ],
+   "walk": [],
+   "mouth": [
+    50,
+    18
+   ],
+   "pocket_door": [
+    47,
+    10
+   ],
+   "main_start": [
+    0,
+    19
+   ],
+   "floor_tile_at": [
+    20,
+    20
+   ],
+   "floor_tiles": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "gate": {
+    "in": "cave route_east_cave_e",
+    "out": "one-way ledge at y15 x44-46",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rep_denkeeper",
+    "x": 49,
+    "y": 11,
+    "level": 63,
+    "class": "Hermit",
+    "name": "Saga",
+    "species": [
+     "foundrax",
+     "pharolith",
+     "cascadorn"
+    ],
+    "intro": [
+     "DRAFT: This den is mine. The rent is one battle."
+    ],
+    "lost": [
+     "DRAFT: Rent paid in full."
+    ],
+    "after": [
+     "DRAFT: The ledge drops you by the path."
+    ]
+   },
+   "egg": {
+    "id": "r9_rep_egg_chair",
+    "x": 50,
+    "y": 14,
+    "what": "a chair carved from rock",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A chair carved out of the rock. Very comfy. For a rock."
+    ]
+   },
+   "item": {
+    "id": "r9_rep_crystal",
+    "x": 43,
+    "y": 11,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A hermit in a den in the east rock; a Prime Crystal is in the corner.",
+   "map_items": [
+    {
+     "id": "re_den_seed_visible",
+     "x": 46,
+     "y": 13,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "re_pocket_nook",
+   "map": "route_east",
+   "cave": "route_east_cave_w",
+   "cave_title": "West Nook",
+   "floor": [
+    [
+     13,
+     11,
+     17,
+     14
+    ]
+   ],
+   "ledge": [
+    14,
+    16,
+    15
+   ],
+   "walk": [],
+   "mouth": [
+    46,
+    18
+   ],
+   "pocket_door": [
+    15,
+    10
+   ],
+   "main_start": [
+    0,
+    19
+   ],
+   "floor_tile_at": [
+    20,
+    20
+   ],
+   "floor_tiles": [
+    1,
+    2,
+    3,
+    4
+   ],
+   "gate": {
+    "in": "cave route_east_cave_w",
+    "out": "one-way ledge at y15 x14-16",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rep_nookie",
+    "x": 13,
+    "y": 11,
+    "level": 63,
+    "class": "Camper",
+    "name": "Liv",
+    "species": [
+     "torrentpike",
+     "gauzewing",
+     "tuskwallow"
+    ],
+    "intro": [
+     "DRAFT: You found my nook! Nobody finds my nook."
+    ],
+    "lost": [
+     "DRAFT: Fine, it is our nook now."
+    ],
+    "after": [
+     "DRAFT: Ledge down to the west field."
+    ]
+   },
+   "egg": {
+    "id": "r9_rep_egg_kite",
+    "x": 17,
+    "y": 11,
+    "what": "a kite stuck in the rock",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A kite wedged in the rock. The string goes up and up and does not come down."
+    ]
+   },
+   "item": {
+    "id": "r9_rep_seed_w",
+    "x": 17,
+    "y": 14,
+    "item": "vigor_seed"
+   },
+   "premise": "A camper in a hidden nook in the west rock; a Vigor Seed is by the wall.",
+   "map_cells": [
+    {
+     "x": 21,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 22,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 23,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 24,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 25,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 26,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 27,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 28,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 29,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 30,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 31,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 32,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 33,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 34,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 35,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 36,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 37,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 38,
+     "y": 27,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 21,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 22,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 23,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 24,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 25,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 26,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 27,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 28,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 29,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 30,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 31,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 32,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 33,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 34,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 35,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 36,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 37,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 38,
+     "y": 28,
+     "g": 4,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 21,
+     "y": 27,
+     "g": 4,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "re_cut_tea",
+     "x": 28,
+     "y": 28,
+     "item": "calm_tea"
+    }
+   ]
+  },
+  {
+   "id": "rr_pocket_loft",
+   "map": "route_revival",
+   "cave": "route_revival_cave_n",
+   "cave_title": "Bell Loft",
+   "floor": [
+    [
+     27,
+     9,
+     37,
+     12
+    ]
+   ],
+   "ledge": [
+    29,
+    31,
+    13
+   ],
+   "walk": [],
+   "mouth": [
+    24,
+    13
+   ],
+   "pocket_door": [
+    32,
+    8
+   ],
+   "main_start": [
+    0,
+    28
+   ],
+   "floor_tile_at": [
+    30,
+    30
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave route_revival_cave_n",
+    "out": "one-way ledge at y13 x29-31",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rrp_bellkeeper",
+    "x": 37,
+    "y": 9,
+    "level": 63,
+    "class": "Bell Keeper",
+    "name": "Halvard",
+    "species": [
+     "pharolith",
+     "cragmont",
+     "galespar"
+    ],
+    "intro": [
+     "DRAFT: The old bell hung up here once. Now I do. Battle?"
+    ],
+    "lost": [
+     "DRAFT: You rang my bell."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the field."
+    ]
+   },
+   "egg": {
+    "id": "r9_rrp_egg_bell",
+    "x": 27,
+    "y": 8,
+    "what": "a dent shaped like a bell",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A bell-shaped dent in the rock. Someone drew a clapper in it. Ding."
+    ]
+   },
+   "item": {
+    "id": "r9_rrp_crystal",
+    "x": 27,
+    "y": 12,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A bell keeper on a loft in the north rock; a Prime Crystal sits in the corner.",
+   "map_items": [
+    {
+     "id": "rr_loft_seed_visible",
+     "x": 33,
+     "y": 11,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "rr_pocket_hollow",
+   "map": "route_revival",
+   "cave": "route_revival_cave_w",
+   "cave_title": "West Hollow",
+   "floor": [
+    [
+     13,
+     17,
+     21,
+     22
+    ],
+    [
+     19,
+     23,
+     21,
+     23
+    ]
+   ],
+   "ledge": [
+    19,
+    21,
+    24
+   ],
+   "walk": [],
+   "mouth": [
+    16,
+    24
+   ],
+   "pocket_door": [
+    17,
+    16
+   ],
+   "main_start": [
+    0,
+    28
+   ],
+   "floor_tile_at": [
+    30,
+    30
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave route_revival_cave_w",
+    "out": "one-way ledge at y24 x19-21",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rrp_herbalist",
+    "x": 13,
+    "y": 17,
+    "level": 63,
+    "class": "Gardener",
+    "name": "Maja",
+    "species": [
+     "fernstag",
+     "gauzewing",
+     "tuskwallow"
+    ],
+    "intro": [
+     "DRAFT: I grow moss up here. Very slowly. Battle while we wait?"
+    ],
+    "lost": [
+     "DRAFT: The moss grew a bit. You won."
+    ],
+    "after": [
+     "DRAFT: Ledge down to the field."
+    ]
+   },
+   "egg": {
+    "id": "r9_rrp_egg_moss",
+    "x": 21,
+    "y": 16,
+    "what": "moss shaped like a heart",
+    "tile": 509,
+    "lines": [
+     "DRAFT: Moss in the shape of a heart. A tiny sign: TEN YEARS. WORTH IT."
+    ]
+   },
+   "item": {
+    "id": "r9_rrp_seed",
+    "x": 13,
+    "y": 22,
+    "item": "vigor_seed"
+   },
+   "premise": "A gardener in a hollow in the west rock; a Vigor Seed sits in the moss."
+  },
+  {
+   "id": "rr_pocket_lark",
+   "map": "route_revival",
+   "cave": "route_revival_cave_e",
+   "cave_title": "Lark Ledge",
+   "floor": [
+    [
+     42,
+     9,
+     50,
+     12
+    ]
+   ],
+   "ledge": [
+    43,
+    45,
+    13
+   ],
+   "walk": [],
+   "mouth": [
+    48,
+    15
+   ],
+   "pocket_door": [
+    46,
+    8
+   ],
+   "main_start": [
+    0,
+    28
+   ],
+   "floor_tile_at": [
+    30,
+    30
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave route_revival_cave_e",
+    "out": "one-way ledge at y13 x43-45",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rrp_larkwatcher",
+    "x": 50,
+    "y": 9,
+    "level": 63,
+    "class": "Bird Keeper",
+    "name": "Ingrid",
+    "species": [
+     "stratodrake",
+     "torrentpike",
+     "cascadorn"
+    ],
+    "intro": [
+     "DRAFT: The larks nest on this ledge. Quiet, please. Then battle."
+    ],
+    "lost": [
+     "DRAFT: The larks cheered. Quietly."
+    ],
+    "after": [
+     "DRAFT: Drop down to the corridor."
+    ]
+   },
+   "egg": {
+    "id": "r9_rrp_egg_nest",
+    "x": 42,
+    "y": 8,
+    "what": "a nest of bright pebbles",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A nest full of bright pebbles. One is a button. One is a coin. One is a pebble."
+    ]
+   },
+   "item": {
+    "id": "r9_rrp_seed_e",
+    "x": 50,
+    "y": 12,
+    "item": "vigor_seed"
+   },
+   "premise": "A bird keeper on a lark ledge; a Vigor Seed is in the nest.",
+   "map_cells": [
+    {
+     "x": 42,
+     "y": 27,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 42,
+     "y": 28,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 42,
+     "y": 29,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 42,
+     "y": 30,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 31,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 32,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 33,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 34,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 35,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 36,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 37,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 38,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 39,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 40,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 41,
+     "y": 30,
+     "g": 1,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 42,
+     "y": 27,
+     "g": 3,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "rr_cut_tea",
+     "x": 42,
+     "y": 29,
+     "item": "calm_tea"
+    }
+   ]
+  },
+  {
+   "id": "smf_pocket_dell",
+   "map": "sunmeadow_fields",
+   "cave": "sunmeadow_fields_cave_nw",
+   "cave_title": "Clover Dell",
+   "floor": [
+    [
+     14,
+     25,
+     22,
+     30
+    ]
+   ],
+   "ledge": [
+    20,
+    22,
+    31
+   ],
+   "walk": [
+    [
+     20,
+     32
+    ],
+    [
+     21,
+     32
+    ],
+    [
+     22,
+     32
+    ],
+    [
+     23,
+     32
+    ]
+   ],
+   "mouth": [
+    12,
+    11
+   ],
+   "pocket_door": [
+    18,
+    24
+   ],
+   "main_start": [
+    10,
+    14
+   ],
+   "floor_tile_at": [
+    30,
+    25
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave sunmeadow_fields_cave_nw",
+    "out": "one-way ledge at y31 x20-22",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_smfp_cloverpicker",
+    "x": 14,
+    "y": 25,
+    "level": 63,
+    "class": "Camper",
+    "name": "Elin",
+    "species": [
+     "gauzewing",
+     "galespar",
+     "torrentpike"
+    ],
+    "intro": [
+     "DRAFT: Four-leaf clovers grow only here. I counted. Battle?"
+    ],
+    "lost": [
+     "DRAFT: Lucky you."
+    ],
+    "after": [
+     "DRAFT: Ledge down and follow the strip east."
+    ]
+   },
+   "egg": {
+    "id": "r9_smfp_egg_clover",
+    "x": 22,
+    "y": 25,
+    "what": "a giant clover",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A clover as big as a plate. It has five leaves. Someone glued one on."
+    ]
+   },
+   "item": {
+    "id": "r9_smfp_seed",
+    "x": 14,
+    "y": 30,
+    "item": "vigor_seed"
+   },
+   "premise": "A camper in a clover dell in the west rock; a Vigor Seed is in the clover.",
+   "map_rocks": [
+    [
+     28,
+     23
+    ],
+    [
+     36,
+     24
+    ],
+    [
+     42,
+     27
+    ]
+   ],
+   "map_cells": [
+    {
+     "x": 13,
+     "y": 22,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 22,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 23,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 24,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 25,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 26,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 27,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 28,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 29,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 30,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 31,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 32,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 33,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 34,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 35,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 36,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 12,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 13,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 14,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 15,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 16,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 17,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 18,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 19,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 20,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 21,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 22,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 23,
+     "y": 37,
+     "g": 3,
+     "d": 0,
+     "c": 0
+    },
+    {
+     "x": 13,
+     "y": 22,
+     "g": 3,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "smf_dell_seed_visible",
+     "x": 18,
+     "y": 28,
+     "item": "vigor_seed",
+     "hidden": false
+    },
+    {
+     "id": "smf_dell_strip_tea",
+     "x": 20,
+     "y": 32,
+     "item": "calm_tea"
+    },
+    {
+     "id": "smf_hollow_strip_mix",
+     "x": 38,
+     "y": 37,
+     "item": "trail_mix"
+    }
+   ]
+  },
+  {
+   "id": "aur_pocket_vault",
+   "map": "aurelith",
+   "cave": "aurelith_cave_nw",
+   "cave_title": "Gate Vault",
+   "floor": [
+    [
+     3,
+     10,
+     10,
+     15
+    ]
+   ],
+   "ledge": [
+    7,
+    9,
+    16
+   ],
+   "walk": [
+    [
+     7,
+     17
+    ],
+    [
+     8,
+     17
+    ],
+    [
+     9,
+     17
+    ],
+    [
+     10,
+     17
+    ],
+    [
+     11,
+     17
+    ]
+   ],
+   "mouth": [
+    13,
+    6
+   ],
+   "pocket_door": [
+    5,
+    9
+   ],
+   "main_start": [
+    44,
+    28
+   ],
+   "floor_tile_at": [
+    40,
+    28
+   ],
+   "floor_tiles": [
+    10893
+   ],
+   "gate": {
+    "in": "cave aurelith_cave_nw",
+    "out": "one-way ledge at y16 x7-9",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_aurp_vaultkeeper",
+    "x": 3,
+    "y": 10,
+    "level": 63,
+    "class": "Guard",
+    "name": "Hedda",
+    "species": [
+     "foundrax",
+     "cragmont",
+     "stratodrake"
+    ],
+    "intro": [
+     "DRAFT: This vault held the city gate keys. Now it holds me. Battle?"
+    ],
+    "lost": [
+     "DRAFT: Fine. The keys are gone anyway."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to Ring Street."
+    ]
+   },
+   "egg": {
+    "id": "r9_aurp_egg_keyring",
+    "x": 10,
+    "y": 10,
+    "what": "a giant key ring",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A key ring as big as a wheel. Not one key fits anything."
+    ]
+   },
+   "item": {
+    "id": "r9_aurp_crystal",
+    "x": 3,
+    "y": 15,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "An old guard in the city gate vault; a Prime Crystal is under the key shelf.",
+   "map_cells": [
+    {
+     "x": 12,
+     "y": 30,
+     "g": 10893,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "aur_vault_strip_tea",
+     "x": 8,
+     "y": 17,
+     "item": "calm_tea"
+    }
+   ]
+  },
+  {
+   "id": "aur_pocket_loft",
+   "map": "aurelith",
+   "cave": "aurelith_cave_ne",
+   "cave_title": "Signal Loft",
+   "floor": [
+    [
+     77,
+     10,
+     84,
+     15
+    ]
+   ],
+   "ledge": [
+    78,
+    80,
+    16
+   ],
+   "walk": [
+    [
+     76,
+     17
+    ],
+    [
+     77,
+     17
+    ],
+    [
+     78,
+     17
+    ],
+    [
+     79,
+     17
+    ],
+    [
+     80,
+     17
+    ]
+   ],
+   "mouth": [
+    74,
+    6
+   ],
+   "pocket_door": [
+    81,
+    9
+   ],
+   "main_start": [
+    44,
+    28
+   ],
+   "floor_tile_at": [
+    40,
+    28
+   ],
+   "floor_tiles": [
+    10893
+   ],
+   "gate": {
+    "in": "cave aurelith_cave_ne",
+    "out": "one-way ledge at y16 x78-80",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_aurp_signaller",
+    "x": 84,
+    "y": 10,
+    "level": 63,
+    "class": "Engineer",
+    "name": "Algot",
+    "species": [
+     "pharolith",
+     "galespar",
+     "lancebeetle"
+    ],
+    "intro": [
+     "DRAFT: I wave the lamp when a train comes. None has come in years. Battle?"
+    ],
+    "lost": [
+     "DRAFT: Green light. You may pass."
+    ],
+    "after": [
+     "DRAFT: Ledge down and head west."
+    ]
+   },
+   "egg": {
+    "id": "r9_aurp_egg_lamp",
+    "x": 77,
+    "y": 10,
+    "what": "a signal lamp",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A signal lamp stuck on green. It has been green for nine years."
+    ]
+   },
+   "item": {
+    "id": "r9_aurp_seed",
+    "x": 84,
+    "y": 15,
+    "item": "vigor_seed"
+   },
+   "premise": "An old signaller in a loft in the east rock; a Vigor Seed is by the lamp.",
+   "map_items": [
+    {
+     "id": "aur_loft_seed_visible",
+     "x": 81,
+     "y": 12,
+     "item": "vigor_seed",
+     "hidden": false
+    },
+    {
+     "id": "aur_loft_strip_mix",
+     "x": 79,
+     "y": 17,
+     "item": "trail_mix"
+    }
+   ],
+   "map_rocks": [
+    [
+     57,
+     12
+    ],
+    [
+     28,
+     11
+    ],
+    [
+     52,
+     38
+    ],
+    [
+     29,
+     15
+    ],
+    [
+     71,
+     39
+    ],
+    [
+     58,
+     42
+    ],
+    [
+     55,
+     16
+    ],
+    [
+     59,
+     16
+    ],
+    [
+     34,
+     30
+    ]
+   ]
+  },
+  {
+   "id": "rhp_pocket_servers",
+   "map": "revival_heights",
+   "cave": "revival_heights_cave_ne",
+   "cave_title": "Server Nook",
+   "floor": [
+    [
+     48,
+     11,
+     55,
+     16
+    ]
+   ],
+   "ledge": [
+    49,
+    51,
+    17
+   ],
+   "walk": [
+    [
+     44,
+     18
+    ],
+    [
+     45,
+     18
+    ],
+    [
+     46,
+     18
+    ],
+    [
+     47,
+     18
+    ],
+    [
+     48,
+     18
+    ],
+    [
+     49,
+     18
+    ],
+    [
+     50,
+     18
+    ],
+    [
+     51,
+     18
+    ]
+   ],
+   "mouth": [
+    45,
+    17
+   ],
+   "pocket_door": [
+    52,
+    10
+   ],
+   "main_start": [
+    29,
+    20
+   ],
+   "floor_tile_at": [
+    30,
+    28
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave revival_heights_cave_ne",
+    "out": "one-way ledge at y17 x49-51",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rhp_technician",
+    "x": 55,
+    "y": 11,
+    "level": 63,
+    "class": "Engineer",
+    "name": "Sixten",
+    "species": [
+     "lancebeetle",
+     "galespar",
+     "stratodrake"
+    ],
+    "intro": [
+     "DRAFT: Have you tried turning the battle off and on again? Battle!"
+    ],
+    "lost": [
+     "DRAFT: Rebooting..."
+    ],
+    "after": [
+     "DRAFT: Ledge down, then west along the lane."
+    ]
+   },
+   "egg": {
+    "id": "r9_rhp_egg_fan",
+    "x": 48,
+    "y": 11,
+    "what": "a humming fan",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A big humming fan. It hums the company jingle, a little off-key."
+    ]
+   },
+   "item": {
+    "id": "r9_rhp_seed",
+    "x": 55,
+    "y": 16,
+    "item": "vigor_seed"
+   },
+   "premise": "A technician in a server nook in the east rock; a Vigor Seed is behind the rack.",
+   "town_cave": "Coder review 0e9b8e6a (11:21 AM CT): one cave mouth only (45,17, above the y18 walk); the nook floor 48-55,11-16 is the open east park, pocket door 52,10 removed by build_revival_heights_living.py, both seeds moved into the cave",
+   "map_cells": [
+    {
+     "x": 42,
+     "y": 13,
+     "g": 10882,
+     "d": 887,
+     "c": 5
+    }
+   ],
+   "map_items": [
+    {
+     "id": "rhp_plaza_tea",
+     "x": 22,
+     "y": 13,
+     "item": "calm_tea"
+    },
+    {
+     "id": "rhp_south_corner_tea",
+     "x": 43,
+     "y": 29,
+     "item": "calm_tea"
+    },
+    {
+     "id": "rhp_servers_seed_visible",
+     "x": 52,
+     "y": 14,
+     "item": "vigor_seed",
+     "hidden": false
+    },
+    {
+     "id": "rhp_servers_strip_tea",
+     "x": 50,
+     "y": 18,
+     "item": "calm_tea"
+    }
+   ]
+  },
+  {
+   "id": "rhp_pocket_archive",
+   "map": "route_revival_sunmeadow",
+   "cave": "route_revival_sunmeadow_cave_archive",
+   "cave_title": "Archive Room",
+   "floor": [
+    [
+     35,
+     22,
+     42,
+     27
+    ]
+   ],
+   "ledge": [
+    37,
+    39,
+    28
+   ],
+   "walk": [
+    [
+     33,
+     29
+    ],
+    [
+     34,
+     29
+    ],
+    [
+     35,
+     29
+    ],
+    [
+     36,
+     29
+    ],
+    [
+     37,
+     29
+    ],
+    [
+     38,
+     29
+    ],
+    [
+     39,
+     29
+    ],
+    [
+     40,
+     29
+    ],
+    [
+     41,
+     29
+    ]
+   ],
+   "mouth": [
+    30,
+    20
+   ],
+   "pocket_door": [
+    38,
+    21
+   ],
+   "main_start": [
+    20,
+    0
+   ],
+   "floor_tile_at": [
+    20,
+    25
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave route_revival_sunmeadow_cave_archive",
+    "out": "one-way ledge at y28 x37-39",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rhp_archivist",
+    "x": 42,
+    "y": 22,
+    "level": 63,
+    "class": "Clerk",
+    "name": "Ebba",
+    "species": [
+     "foundrax",
+     "pharolith",
+     "cragmont"
+    ],
+    "intro": [
+     "DRAFT: Every memo since the company began is filed here. Battle?"
+    ],
+    "lost": [
+     "DRAFT: Filed under: lost."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the path."
+    ]
+   },
+   "egg": {
+    "id": "r9_rhp_egg_memo",
+    "x": 35,
+    "y": 22,
+    "what": "a tower of memos",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A tower of memos. The top one says: please reply to the memo below."
+    ]
+   },
+   "item": {
+    "id": "r9_rhp_crystal",
+    "x": 35,
+    "y": 27,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "An old clerk in the old company off-site archive, cut into the rock above the path north of town; a Prime Crystal is in the last drawer.",
+   "map_items": [
+    {
+     "id": "rhp_archive_seed_visible",
+     "x": 40,
+     "y": 25,
+     "item": "vigor_seed",
+     "hidden": false
+    },
+    {
+     "id": "rhp_archive_strip_mix",
+     "x": 41,
+     "y": 29,
+     "item": "trail_mix"
+    }
+   ]
+  },
+  {
+   "id": "rhp_pocket_garden",
+   "map": "route_revival_saltmere",
+   "cave": "route_revival_saltmere_cave_garden",
+   "cave_title": "Break Garden",
+   "floor": [
+    [
+     3,
+     17,
+     10,
+     22
+    ]
+   ],
+   "ledge": [
+    5,
+    7,
+    23
+   ],
+   "walk": [
+    [
+     5,
+     24
+    ],
+    [
+     6,
+     24
+    ],
+    [
+     7,
+     24
+    ],
+    [
+     8,
+     24
+    ],
+    [
+     9,
+     24
+    ],
+    [
+     10,
+     24
+    ],
+    [
+     11,
+     24
+    ],
+    [
+     12,
+     24
+    ]
+   ],
+   "mouth": [
+    15,
+    16
+   ],
+   "pocket_door": [
+    6,
+    16
+   ],
+   "main_start": [
+    22,
+    0
+   ],
+   "floor_tile_at": [
+    15,
+    20
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave route_revival_saltmere_cave_garden",
+    "out": "one-way ledge at y23 x5-7",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_rhp_gardener",
+    "x": 10,
+    "y": 17,
+    "level": 63,
+    "class": "Gardener",
+    "name": "Brita",
+    "species": [
+     "fernstag",
+     "gauzewing",
+     "cascadorn"
+    ],
+    "intro": [
+     "DRAFT: The staff garden was closed for efficiency. I still water it. Battle?"
+    ],
+    "lost": [
+     "DRAFT: You grew on me."
+    ],
+    "after": [
+     "DRAFT: Ledge down and walk east to the path."
+    ]
+   },
+   "egg": {
+    "id": "r9_rhp_egg_mug",
+    "x": 3,
+    "y": 17,
+    "what": "a mug on a bench",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A mug on a bench. It says OKAYEST MANAGER IN THE WORLD."
+    ]
+   },
+   "item": {
+    "id": "r9_rhp_crystal_s",
+    "x": 10,
+    "y": 22,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A gardener in the staff garden the company closed, hidden in the rock west of the path south of town; a Prime Crystal is under the bench.",
+   "map_items": [
+    {
+     "id": "rhp_garden_seed_visible",
+     "x": 7,
+     "y": 20,
+     "item": "vigor_seed",
+     "hidden": false
+    },
+    {
+     "id": "rhp_garden_strip_mix",
+     "x": 5,
+     "y": 24,
+     "item": "trail_mix"
+    }
+   ]
+  },
+  {
+   "id": "smf_pocket_loft",
+   "map": "route_sunmeadow_mirefen",
+   "cave": "route_sunmeadow_mirefen_cave_loft",
+   "cave_title": "Hay Loft",
+   "floor": [
+    [
+     44,
+     11,
+     51,
+     16
+    ]
+   ],
+   "ledge": [
+    46,
+    48,
+    17
+   ],
+   "walk": [
+    [
+     46,
+     18
+    ],
+    [
+     47,
+     18
+    ],
+    [
+     48,
+     18
+    ]
+   ],
+   "mouth": [
+    37,
+    18
+   ],
+   "pocket_door": [
+    47,
+    10
+   ],
+   "main_start": [
+    0,
+    20
+   ],
+   "floor_tile_at": [
+    14,
+    18
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave route_sunmeadow_mirefen_cave_loft",
+    "out": "one-way ledge at y17 x46-48",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_smfp_haymaker",
+    "x": 44,
+    "y": 11,
+    "level": 63,
+    "class": "Farmer",
+    "name": "Bodil",
+    "species": [
+     "tuskwallow",
+     "fernstag",
+     "cragmont"
+    ],
+    "intro": [
+     "DRAFT: I stack hay up here where the goats cannot reach. Battle?"
+    ],
+    "lost": [
+     "DRAFT: You out-stacked me."
+    ],
+    "after": [
+     "DRAFT: Hop down the ledge to the path."
+    ]
+   },
+   "egg": {
+    "id": "r9_smfp_egg_scarecrow",
+    "x": 51,
+    "y": 11,
+    "what": "a tiny scarecrow",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A tiny scarecrow. It is scaring one very small crow, who does not care."
+    ]
+   },
+   "item": {
+    "id": "r9_smfp_crystal",
+    "x": 51,
+    "y": 16,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A farmer on a hay meadow in the woods above the Mirefen path; a Prime Crystal is under the hay.",
+   "map_items": [
+    {
+     "id": "smf_loft_seed_visible",
+     "x": 49,
+     "y": 14,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "smf_pocket_hollow",
+   "map": "route_sunmeadow_mirefen",
+   "cave": "route_sunmeadow_mirefen_cave_hive",
+   "cave_title": "Bee Hollow",
+   "floor": [
+    [
+     22,
+     11,
+     31,
+     15
+    ]
+   ],
+   "ledge": [
+    24,
+    26,
+    16
+   ],
+   "walk": [
+    [
+     24,
+     17
+    ],
+    [
+     25,
+     17
+    ],
+    [
+     26,
+     17
+    ]
+   ],
+   "mouth": [
+    30,
+    22
+   ],
+   "pocket_door": [
+    27,
+    10
+   ],
+   "main_start": [
+    0,
+    20
+   ],
+   "floor_tile_at": [
+    14,
+    18
+   ],
+   "floor_tiles": null,
+   "gate": {
+    "in": "cave route_sunmeadow_mirefen_cave_hive",
+    "out": "one-way ledge at y16 x24-26",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_smfp_beekeeper",
+    "x": 31,
+    "y": 11,
+    "level": 63,
+    "class": "Beekeeper",
+    "name": "Torvald",
+    "species": [
+     "lancebeetle",
+     "pharolith",
+     "stratodrake"
+    ],
+    "intro": [
+     "DRAFT: Shh. The bees are asleep. Battle quietly."
+    ],
+    "lost": [
+     "DRAFT: The bees slept through it."
+    ],
+    "after": [
+     "DRAFT: Ledge down and go west."
+    ]
+   },
+   "egg": {
+    "id": "r9_smfp_egg_hive",
+    "x": 22,
+    "y": 11,
+    "what": "a hive in the rock",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A hive in the rock wall. It hums. It is humming the Sunmeadow song."
+    ]
+   },
+   "item": {
+    "id": "r9_smfp_seed_e",
+    "x": 31,
+    "y": 15,
+    "item": "vigor_seed"
+   },
+   "premise": "A beekeeper in a hollow in the north woods above the Mirefen path; a Vigor Seed sits by the hive.",
+   "map_items": [
+    {
+     "id": "smf_hollow_seed_visible",
+     "x": 27,
+     "y": 13,
+     "item": "vigor_seed",
+     "hidden": false
+    }
+   ]
+  },
+  {
+   "id": "aur_pocket_platform",
+   "map": "aurelith",
+   "cave": "aurelith_cave_e",
+   "cave_title": "Old Platform",
+   "floor": [
+    [
+     78,
+     43,
+     85,
+     48
+    ]
+   ],
+   "ledge": [
+    79,
+    81,
+    49
+   ],
+   "walk": [
+    [
+     76,
+     50
+    ],
+    [
+     77,
+     50
+    ],
+    [
+     78,
+     50
+    ],
+    [
+     79,
+     50
+    ],
+    [
+     80,
+     50
+    ],
+    [
+     81,
+     50
+    ]
+   ],
+   "mouth": [
+    62,
+    6
+   ],
+   "pocket_door": [
+    82,
+    42
+   ],
+   "main_start": [
+    44,
+    28
+   ],
+   "floor_tile_at": [
+    40,
+    28
+   ],
+   "floor_tiles": [
+    10893
+   ],
+   "gate": {
+    "in": "cave aurelith_cave_e",
+    "out": "one-way ledge at y49 x79-81",
+    "skill": null
+   },
+   "trainer": {
+    "id": "r9_aurp_porter",
+    "x": 85,
+    "y": 43,
+    "level": 63,
+    "class": "Porter",
+    "name": "Ansel",
+    "species": [
+     "cascadorn",
+     "torrentpike",
+     "tuskwallow"
+    ],
+    "intro": [
+     "DRAFT: Last stop! Well, the stop after the last stop. Battle?"
+    ],
+    "lost": [
+     "DRAFT: All change, then."
+    ],
+    "after": [
+     "DRAFT: Drop off the platform edge and go west."
+    ]
+   },
+   "egg": {
+    "id": "r9_aurp_egg_clock",
+    "x": 78,
+    "y": 43,
+    "what": "a platform clock",
+    "tile": 509,
+    "lines": [
+     "DRAFT: A platform clock. Both hands point at the snack stand."
+    ]
+   },
+   "item": {
+    "id": "r9_aurp_crystal_e",
+    "x": 85,
+    "y": 48,
+    "item": "dominance_crystal_plus"
+   },
+   "premise": "A porter on a closed platform in the east rock; a Prime Crystal is under the bench.",
+   "map_items": [
+    {
+     "id": "aur_platform_strip_tea",
+     "x": 79,
+     "y": 50,
+     "item": "calm_tea"
+    }
+   ]
+  }
+ ]
+}

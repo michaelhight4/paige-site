@@ -1,0 +1,125 @@
+# Kilumen V2 — Lane 1 log
+
+Append progress and `[BOT-DECIDED]` entries here (question — options considered — choice).
+Scope: 3D look, world building, colour, interiors.
+
+## Done
+- **Framing**: world drawn at 1x into a small canvas (about 10.5 tiles high), scaled sharp to any window; rooms zoom to fit. `src/look/view_scale.js`, `present.js`
+- **Ground colour**: exact calm ramps per ground class, indoor floors and walls pulled toward their mean. `src/look/ramps.js`, `tiles.js`
+- **Depth stage** (`src/look/stage.js`): original layered trees, one sun (top left), thrown + contact shadows, walk-behind with a cool silhouette, ground scatter, rugs, skirting boards, wall/floor shade, window light, grid overlay
+- **Base-only collision** (`src/look/base_collision.js`): back rows of roofs and tops of tall props open, grounded rows stay solid
+- **Light**: calmer grade with warm light and cool shade, feathered clouds, dusk/dawn/night keep each object's own hue, smooth lamp pools (`src/look/night.js`, `rtx.js`)
+- **Water**: calm blue field, moving foam lip, sky sheen, softer reflection
+- **Furniture + outdoor kit**: about 215 original pictures from `tools/v2_look/build_furniture.py`; trees from `build_trees.py`
+- **Placement**: every floor-standing piece moved out of the wall row onto the first floor row (`tools/v2_look/place_furniture.py` + 7 rooms by hand)
+- **Set dressing**: `tools/v2_look/dress_world.py` (benches, lamps, fences, beds, shrubs, stones)
+- **Tests**: `v2_base_collision`, `v2_furniture`. Tools: `shots.mjs`, `winpath.mjs`
+- **Raised ground**: ledges, cliffs and stairs drawn as rock with lit lip, face and foot shadow; style follows the ground (grass, dark, snow, sand, cave, city). `src/look/cliffs.js`, art `build_cliffs.py`
+- **Tile skins**: tufted tall grass (4 kinds), faceted cave walls with lit rims, cloud sea, lava, mine rails. `src/look/skins.js`, art `build_skins.py`
+- **Buildings**: warm roof top, eave band, cooler side, grounded base (`Stage._facade`); far-air tint outdoors (`Stage.drawAir`)
+- **Shared tile ids**: 47 ids were used by both the base tileset and the arena/hall kits, so V1 (and V2 until now) drew wrong tiles for the Sunmeadow oak and most of Aurelith's stadium. Outdoor maps now get the base art (`SHARED_ID` in `constants.js`)
+- **Painted-in shadows removed** from the 1x sheets (`strip_baked_shadows.py`); Revival Tech roof glow rebuilt (`clean_hq_roof.py`); house stairs stained (`stain_stairs.py`); 295 wrong or missing path edges fixed (`fix_edges.py`)
+- **Rooms**: hearth flames, playing TV, tank bubbles (`src/look/alive.js`); smooth warm night pools instead of checkered rings
+- **Battle**: silhouette and contact shadows, rock slabs for the cave and mountain backdrops (`src/look/battle_shadow.js`). HUD layout untouched
+- **PC only**: `choosePlatform()` always answers `pc`, so touch pads, the turn-sideways gate and phone shortcuts never start
+- **Frame cost** (`tools/v2_look/perf.mjs`, 1920x1080, this PC): median 1 to 3 ms, p95 at most 4.1 ms on five maps
+- **Screenshots**: `shots/v2_3d_look/` (1280, 1920, grid, night, battle, before_after; left = V1 look, right = V2)
+- **QA and polish pass, Dec 23, 2026** (all 180 maps looked at by day at 1280x800, selected maps at 1920x1080, by night and with the collision grid)
+  - Masters' halls, lighthouse and old lab floors: solid coloured stone walls, one stone per town. Calm ice, soft snow and thaw edges
+  - Cave mouths: rock outcrop with a stone arch, five styles picked from the ground in front (`cave_mouth.py`)
+  - 29 pocket caves were one copied room: each now has its own rocks and props (`dress_caves.py`)
+  - No clouds, rain, sun or haze under a roof (`isCovered` in `clock.js`); no water foam over trees
+  - Floor under plates, crystal gates and door mats (was black); fewer repeated wall windows; navy slivers on the snow path removed (`clean_snow_path.py`)
+  - Two items sat inside cave rock: `cindervale_item_3` moved 37,13 to 36,13; hidden `lanternport_item_2` could not be reached at all, moved 39,12 to 41,12
+  - Tests: new `v2_covered_and_caves`. Suite 113 of 118 files pass; the other 5 are the known failures listed below. Frame cost median 0.6 to 1.4 ms, p95 at most 2.4 ms on four maps
+- **Second QA and polish pass, Dec 23, 2026** (318 views of all maps by day at 1280x800, selected maps at 1920x1080, dusk and night)
+  - **Lighting pass was off since 3f994c52**: a comment in `rtx.js` had swallowed two shader lines, so the whole look fell back to "Not supported" (found by Lane 3). Fixed, guarded by a test, and `shots.mjs` now reports it. All saved screenshots except `battle/` and four in `grid/` were retaken with lighting on
+  - **Water**: one slow, original sea under every water square (`sea.js`, `build_water.py`); cave pools, the bog and the plaza pool use the same picture in their own colours, the bog with duckweed. Tide lanes are moving crests that end in a point. Shader foam and sheen toned down to match
+  - **Harbour**: new pier decks, rowboats, fishing boats, cargo ship, quay crane, buoy (`boats.py`); Brookhollow bridge is a deck; bare water edges get a small bank
+  - **Past the map edge**: forest, road, sea, rock or cloud goes on instead of black or brown (`beyond.js`)
+  - **Trees**: a low shrub grows in front of visible chests, people and signs
+  - **Snow**: Wellspire Switchbacks trail uses the regular tiles (264 one-off slices replaced), thaw grass has tufts, drifts match the snow. Rivers in snow threw an error after dark in this pass's first version; fixed and tested
+  - Dusk mud is no longer blood red
+  - Tests: new `v2_waterfront`. Suite 1079 of 1085 tests pass; the other 6 are the known failures listed below plus the world graph test, which needs the missing `ngraph.graph` module. Script time per frame (without GPU time) median 0.6 to 1.5 ms, p95 at most 1.8 ms on six maps
+- Third QA and polish pass (Dec 23)
+  - Cindervale: ember forest, ash ground, sun-dried tall grass. Gullhaven: palms, with jungle behind the front row; shells, starfish and driftwood on sand
+  - Long rock rows join into ridges (snow and cave versions), vertical fences show their side. Snow is calmer at night
+  - Aurelith: ledge row across the avenue removed. Galleria roof is a timber terrace with the city below and lights at night. Double street lamps glow at the lamp heads
+  - Gullhaven lagoon has timber jetties over open water. Both plain shops furnished. Office rug no longer shows its raw colour
+  - Cave pebbles read as stones; lab vats in `fin_past_enclosure` have rim, liquid and front
+  - "Haze" in some cave shots was not a game bug: with many pages at once the automatic lighting switched itself off. `shots.mjs` now pins it (`--rtx=full|lite|off`)
+  - Survey of all maps, 318 views at 1280x800, no page or shader errors (before the last three changes: pebbles, vats, shots tool; those were checked on their own maps). `house_1f_v2` reports a warp timeout only because the map calls itself `house_1f`
+  - Tests: new `v2_places` (8). Suite 1087 of 1093 pass; the 6 failures are the same as at the start of this pass: cold boot screen, tod_spread, habitat regeneration, tv/couch check, dev_console_tabs, world graph (missing `ngraph.graph`)
+  - Script time per frame median 0.8 to 2.3 ms, p95 at most 3.8 ms on four maps (measured before the pebble and vat changes)
+- **Owner fixes: piers and wall furniture** (Dec 23)
+  - **Piers**: the deck square is planks to its last pixel row; front beam, pilings and shade are drawn in the water square below (`sea.js`, `pier_front_*` in `build_skins.py`). Same for the bog boardwalk, the lagoon jetties and the Brookhollow bridge
+  - **Nobody on water**: audit of every map found no person, trainer, sign or visible item on a water square except the five flagged swimmers in Gullhaven; what looked like it was the pier front. Moved out from behind props: crane worker 36,35 to 35,35; `dock_worker_4` 14,41 to 14,40; `dock_worker_5` 22,41 to 22,40; `dock_fisher_2` 41,38 to 41,37; Revival Heights stroller 34,29 to 35,29 and tree Kilu 24,33 to 23,33
+  - **Wall furniture**: indoors, a piece against the back wall has its base line 30 px in front of the skirting board (was 59) and its body over the wall, with a soft shadow on it; beside a left or right wall it touches that wall, with a contact shade (`placeFurniture` in `stage.js`). Squares, collision and sort line unchanged. Rooms got a thin side wall top to lean on
+  - Seventeen tall pieces that stood a whole square off the wall (trophy cases, palms, crystal displays, one bookcase, one lantern stand) moved up one row; windows and one painting that ended up half hidden moved along the wall (`snug_walls.py`). Fishing rods in `home_fernwick_c` were hanging on the wall, now on the floor
+  - Old laboratory rooms (`fin_past_wlab_*`): consoles, tanks, jars, beds and plants pushed to the wall too (`Stage.nudge`), tank bubbles follow
+  - New pictures for the last flat V1 props: suggestion box, anchor, ship's wheel, net (standing and wall version), tool rack, ore cart, telescope, luggage (`corner_props.py`)
+  - Tests: new `v2_placement` (5: water, stand squares, walkable water, pier squares, hidden people) and a flush-to-wall test in `v2_furniture`. Suite 1093 of 1099 pass; the 6 failures are the known ones listed above
+  - All indoor maps and all pier maps looked at again; screenshots in `1280`, `1920`, `night`, `before_after` and most of `grid` retaken. Script time per frame at 1920x1080: median 0.9 to 2.2 ms, p95 at most 5.0 ms on 4 maps
+
+## Decisions
+- [BOT-DECIDED] How to fill any desktop window - integer zoom / smooth CSS scale / 1x canvas with sharp upscale - chose the sharp upscale: fills the screen, pixels stay even.
+- [BOT-DECIDED] Recolour ground - repaint sheets / runtime exact swaps - chose runtime swaps: ids and V1 sheets untouched, works under every time of day.
+- [BOT-DECIDED] Trees - keep one-tile trees / original generated sprites - chose generated sprites; a wide crown only leans over squares that are solid.
+- [BOT-DECIDED] Walk-behind - sort every tile / redraw what covers an actor - chose redraw, clipped to the actor: cheap and exact.
+- [BOT-DECIDED] Which roof squares open - all / only where no two areas get joined - chose the guarded version, so no gate or puzzle can be bypassed. Halls, caves, arenas and story labs are skipped.
+- [BOT-DECIDED] Night - one blue ramp (V1) / local hue moonlight - chose local hue: lamps have something to be warm against.
+- [BOT-DECIDED] Furniture in the wall - picture offset only / move it in the map - chose moving it with its collision and inspect spots, so what you see is what you bump into.
+- [BOT-DECIDED] Sunmeadow and Aurelith dressing - dress / leave - left alone: their density was already tuned to Gary's notes and is tested.
+- [BOT-DECIDED] `greystone_seam` crystal in the wall row - move / keep - kept: it is the story seam growing out of the rock.
+- [BOT-DECIDED] Shared tile ids - renumber the kits / pick per map at load - chose per map: no map or kit file changes, arena and hall rooms keep their art.
+- [BOT-DECIDED] Tall grass and cave rock - new tiles in the maps / same tiles, new pictures - chose new pictures: encounters, sway and walk-through shake stay as they were.
+- [BOT-DECIDED] Cave stairs in open floor - up / down - drawn going down; against a north wall they climb.
+- [BOT-DECIDED] Aurelith avenue lamps - keep all / thin - removed 7 lamps that stood 1 to 3 squares apart: with full-height lamps they hid each other.
+- [BOT-DECIDED] Camera tilt - skew the picture / tint far and near - chose the tint: skewing breaks whole-square alignment and crisp pixels.
+- [BOT-DECIDED] Battle pads - for every backdrop / only where none is painted - only cave and mountain; the others already have a spot.
+- [BOT-DECIDED] Tested plain floors in Revival Heights pockets - add edges / leave - left plain, the test encodes that wish.
+- [BOT-DECIDED] Hall walls - one grey stone / a stone per town - chose per town (Fernwick moss, Saltmere blue, Revival violet, Mirefen teal, Cindervale ember, Tidewater sea, Frostspire ice, others slate).
+- [BOT-DECIDED] Roofed maps - widen `isIndoor` to all caves / separate `isCovered` - chose separate for natural caves and arena rooms, so their V1 drawing rules stay; shops, lab floors and stations are now `isIndoor`.
+- [BOT-DECIDED] Bushes hidden by a tree crown - draw / skip the picture - skipped; the square stays solid.
+- [BOT-DECIDED] Cave mouth doorway - solid / open - the door square is the warp, so it is the one base square a piece may leave open (test says so).
+- [BOT-DECIDED] House wall windows - every square / fewer - 1 in 3 in houses, 1 in 2 in offices.
+- [BOT-DECIDED] Pocket cave props - with ferns / without - without: ferns start encounters.
+- [BOT-DECIDED] Blocked and swimmable water - two looks / one sea - one sea; signs, piers and shores show where you can go.
+- [BOT-DECIDED] Tide lanes - painted strips / moving crests - crests; rules and squares unchanged, still picture under reduced motion.
+- [BOT-DECIDED] Black at map edges - clamp the camera / draw more land - more land: Gary's rule keeps the player centred.
+- [BOT-DECIDED] Things behind trees - move them / low shrub in front - low shrub for visible things only; hidden items stay hidden. The square stays solid.
+- [BOT-DECIDED] Sunmeadow sign 13,16 behind the oak - keep / move - moved one square to 14,16, it could not be read from below.
+- [BOT-DECIDED] Merchant ship - drawn flat / sorted with people - sorted.
+- [BOT-DECIDED] Bog surface - keep painted weed / calm water with rafts - calm water with a few still rafts.
+- [BOT-DECIDED] Commit attribution - tool default line / none - none: vault ruleset 9 is the stricter rule.
+- [BOT-DECIDED] Cindervale look - same green as elsewhere / ember forest on ash - ember: the town had no look of its own.
+- [BOT-DECIDED] Gullhaven trees - all palms / palms in front, jungle behind - jungle behind: rows of palms alone left the forest see-through.
+- [BOT-DECIDED] Aurelith avenue ledge (also in V1) - keep / remove - removed: a cliff step across a paved street; newly reachable squares were checked.
+- [BOT-DECIDED] Rock rows - single boulders / joined ridge - ridge from 4 in a row, picture only, squares unchanged.
+- [BOT-DECIDED] Lagoon strips - sand / timber jetties - jetties.
+- [BOT-DECIDED] Galleria roof surroundings - black / city below - city below.
+- [BOT-DECIDED] Plain shops - new art / existing furniture kit - existing kit.
+- [BOT-DECIDED] Lab vats - new sprite sheet / better drawn in code - code: the rest of that room is drawn there too.
+- [BOT-DECIDED] Centred in the square (vault note 03, 2A) or flush to the wall (Gary, Dec 23) - centre / flush picture, same squares - flush: the newer owner note; footprint and collision stay on whole squares.
+- [BOT-DECIDED] Depth of wall pieces - one per piece / one line for all - one line, 30 px: a row of furniture keeps a straight front. Beds keep their two floor rows.
+- [BOT-DECIDED] Chairs and stools beside a wall - flush / stay - stay: they belong to their table.
+- [BOT-DECIDED] Side walls of rooms - black edge / thin wall top - thin wall top, so side furniture has something to lean on.
+- [BOT-DECIDED] Hidden finds in the Gullhaven sea - move / keep - kept: they are meant to be found while riding the water.
+
+## For other lanes / integration
+- New for the precache: pictures in `art/world/overworld/v2/` changed again, and about 25 maps.
+- `src/region9/tank_overlays.js` has a small Lane 1 edit (bubbles follow the moved tanks).
+- After changing any 1x sheet `.png`, run `python tools/v2_look/sync_webp.py`: the game loads the `.webp` twin. A test checks this.
+- Lane 3: `#touchpad`, `#rotate`, `landscape.js` and `fullscreen.js` in `index.html` are now dead weight and can be deleted. Lane 1 left the page markup alone.
+- Lane 3: `bugfix_cold_boot_screen` "boot screen is static HTML..." already failed in the V2 base before Lane 1 changed anything.
+- `habitat_filter`, `habitat_spread`, `day_night_encounters` (tod_spread) and `dev_console_tabs` also fail in untouched V1 on this PC.
+- New files need the service-worker precache rebuilt (`tools/sw/build_sw.mjs`) at integration.
+- `src/garden/index.js` and `src/overworld/nightfx_anchors.json` have small Lane 1 edits (planters sort with props; lamp light sits at the taller lamp head).
+- Lanes 2 and 3: `isIndoor` now also covers `shop_*`, lighthouse and lab floors, signal lab, stations, RT annex and upper skylift. Check ambience and area signs there.
+- `hall_overhaul` never exits by itself (also in V1): run tests with `--test-force-exit`.
+- `shots/v2_3d_look/before_after/`: every pair is V1 left, V2 right.
+- New for the precache: `src/look/sea.js`, `src/look/beyond.js`, `art/world/overworld/v2/water.png`.
+- Third pass, for the precache: rebuild again, the `art/world/overworld/v2/` sheets and several maps changed.
+- `src/region9/lab_fx.js` has a small Lane 1 edit (vat drawing only).
+- Dialog lane: "X is heading your way!" shows an empty speaker line (a dash).
+- The test suite needs path fixes to run on Windows; Lane 1 used a preload file outside the repo.

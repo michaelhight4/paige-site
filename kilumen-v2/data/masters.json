@@ -1,0 +1,2330 @@
+{
+ "_meta": {
+  "status": "DRAFT (Game dev overnight_gd, not signed off by Gary)",
+  "built": "2026-10-23T05:33:40.779Z",
+  "source": "design/overnight_gd/halls/*.json",
+  "placeholders": "gift item ids, money, coin names and Master names are proposals; battle_species are PLACEHOLDER stand-ins for species the battle engine does not have yet",
+  "synced_creatures": "tools/sync_creatures.mjs 10/23/2026, 02:48:09 CT: 1 team entries re-resolved (own species, or a stand-in for EXCLUDE)"
+ },
+ "halls": [
+  {
+   "zone": "fernwick",
+   "coin_number": 1,
+   "flag": "beat_master_fernwick",
+   "hall_map": "fernwick_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_fernwick",
+    "name_placeholder": "Oswin Marl",
+    "element": [
+     "earth"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 1440,
+    "team": [
+     {
+      "species": "tumbloam",
+      "level": 10,
+      "battle_species": "tumbloam",
+      "stand_in": false
+     },
+     {
+      "species": "pebblant",
+      "level": 12,
+      "battle_species": "pebblant",
+      "stand_in": false
+     }
+    ],
+    "ace_level": 12
+   },
+   "trainers": [
+    {
+     "id": "helper_1",
+     "gd_id": "tr_hall_fernwick_helper_1",
+     "name_placeholder": "Kit",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 400,
+     "team": [
+      {
+       "species": "cobblepup",
+       "level": 8,
+       "battle_species": "cobblepup",
+       "stand_in": false
+      },
+      {
+       "species": "burlbeetle",
+       "level": 8,
+       "battle_species": "burlbeetle",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "helper_2",
+     "gd_id": "tr_hall_fernwick_helper_2",
+     "name_placeholder": "Lio",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 450,
+     "team": [
+      {
+       "species": "burlbeetle",
+       "level": 9,
+       "battle_species": "burlbeetle",
+       "stand_in": false
+      },
+      {
+       "species": "lintmouse",
+       "level": 9,
+       "battle_species": "lintmouse",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "fernwick_hall_int_h3",
+     "gd_id": "tr_hall_fernwick_h3",
+     "name_placeholder": "Tamsin",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 450,
+     "team": [
+      {
+       "species": "cobblepup",
+       "level": 9,
+       "battle_species": "cobblepup",
+       "stand_in": false
+      },
+      {
+       "species": "lintmouse",
+       "level": 9,
+       "battle_species": "lintmouse",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Loam Coin",
+    "money_placeholder": 1440,
+    "gift_item_placeholder": {
+     "id": "vigor_seed",
+     "qty": 1
+    },
+    "opens": "gate_brookhollow_east (RT barricade)"
+   },
+   "puzzle": {
+    "name": "Fernwick plates and crystals",
+    "runtime": "art/world/overworld/puzzles/fernwick_hall_int.runtime.json"
+   },
+   "hall_overhaul": {
+    "trainers": 3,
+    "need_wins": 3,
+    "cut": []
+   }
+  },
+  {
+   "zone": "saltmere",
+   "coin_number": 2,
+   "flag": "beat_master_saltmere",
+   "hall_map": "saltmere_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_saltmere",
+    "name_placeholder": "Nerys Bryde",
+    "element": [
+     "water"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 2160,
+    "team": [
+     {
+      "species": "quaymouser",
+      "level": 15,
+      "battle_species": "quaymouser",
+      "stand_in": false
+     },
+     {
+      "species": "polypip",
+      "level": 16,
+      "battle_species": "polypip",
+      "stand_in": false
+     },
+     {
+      "species": "spratwyrm",
+      "level": 18,
+      "battle_species": "spratwyrm",
+      "stand_in": false
+     }
+    ],
+    "ace_level": 18
+   },
+   "trainers": [
+    {
+     "id": "tr_hall_saltmere_h1",
+     "gd_id": "tr_hall_saltmere_h1",
+     "name_placeholder": "Lorna",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 950,
+     "team": [
+      {
+       "species": "sandstarlet",
+       "level": 16,
+       "battle_species": "sandstarlet",
+       "stand_in": false
+      },
+      {
+       "species": "blubbet",
+       "level": 16,
+       "battle_species": "blubbet",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_saltmere_h2",
+     "gd_id": "tr_hall_saltmere_h2",
+     "name_placeholder": "Ivo",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1000,
+     "team": [
+      {
+       "species": "medulet",
+       "level": 16,
+       "battle_species": "medulet",
+       "stand_in": false
+      },
+      {
+       "species": "whelkin",
+       "level": 16,
+       "battle_species": "whelkin",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_saltmere_h3",
+     "gd_id": "tr_hall_saltmere_h3",
+     "name_placeholder": "Sully",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1050,
+     "team": [
+      {
+       "species": "finnip",
+       "level": 16,
+       "battle_species": "finnip",
+       "stand_in": false
+      },
+      {
+       "species": "ribboneel",
+       "level": 17,
+       "battle_species": "ribboneel",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "saltmere_hall_int_h4",
+     "gd_id": "tr_hall_saltmere_h4",
+     "name_placeholder": "Odile",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 600,
+     "team": [
+      {
+       "species": "sandstarlet",
+       "level": 12,
+       "battle_species": "sandstarlet",
+       "stand_in": false
+      },
+      {
+       "species": "blubbet",
+       "level": 12,
+       "battle_species": "blubbet",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Brine Coin",
+    "money_placeholder": 2760,
+    "gift_item_placeholder": {
+     "id": "dominance_crystal_plus",
+     "qty": 3
+    },
+    "opens": "gate_thornwood_east (fallen log)"
+   },
+   "puzzle": {
+    "name": "Salt-pan sluices",
+    "runtime": "data/hall_puzzles/saltmere.json"
+   },
+   "levels_note": "Levels synced to src/battle/data/trainer_teams.js (coder, Oct 23 2026, region 2 play-check tools/playcheck_master2.mjs); prize = base x ace level.",
+   "hall_overhaul": {
+    "trainers": 4,
+    "need_wins": 4,
+    "cut": []
+   }
+  },
+  {
+   "zone": "revival_heights",
+   "coin_number": 3,
+   "flag": "beat_master_revival",
+   "hall_map": "revival_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_revival_heights",
+    "name_placeholder": "Cassia Lume",
+    "element": [
+     "light"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 2880,
+    "team": [
+     {
+      "species": "halovy",
+      "level": 22,
+      "battle_species": "halovy",
+      "stand_in": false
+     },
+     {
+      "species": "gildfinch",
+      "level": 23,
+      "battle_species": "gildfinch",
+      "stand_in": false
+     },
+     {
+      "species": "fleecelight",
+      "level": 23,
+      "battle_species": "fleecelight",
+      "stand_in": false
+     },
+     {
+      "species": "lampwick",
+      "level": 24,
+      "battle_species": "lampwick",
+      "stand_in": false
+     }
+    ],
+    "ace_level": 24
+   },
+   "trainers": [
+    {
+     "id": "tr_hall_revival_heights_h1",
+     "gd_id": "tr_hall_revival_heights_h1",
+     "name_placeholder": "Mags",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1200,
+     "team": [
+      {
+       "species": "halovy",
+       "level": 22,
+       "battle_species": "halovy",
+       "stand_in": false
+      },
+      {
+       "species": "glarekit",
+       "level": 22,
+       "battle_species": "glarekit",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_revival_heights_h2",
+     "gd_id": "tr_hall_revival_heights_h2",
+     "name_placeholder": "Dov",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1250,
+     "team": [
+      {
+       "species": "prismwing",
+       "level": 22,
+       "battle_species": "prismwing",
+       "stand_in": false
+      },
+      {
+       "species": "glimmerlamb",
+       "level": 22,
+       "battle_species": "glimmerlamb",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_revival_heights_h3",
+     "gd_id": "tr_hall_revival_heights_h3",
+     "name_placeholder": "Fen",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1300,
+     "team": [
+      {
+       "species": "tollkin",
+       "level": 23,
+       "battle_species": "tollkin",
+       "stand_in": false
+      },
+      {
+       "species": "dawnfin",
+       "level": 23,
+       "battle_species": "dawnfin",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_revival_heights_h4",
+     "gd_id": "tr_hall_revival_heights_h4",
+     "name_placeholder": "Corwin",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1300,
+     "team": [
+      {
+       "species": "candlewren",
+       "level": 23,
+       "battle_species": "candlewren",
+       "stand_in": false
+      },
+      {
+       "species": "halovy",
+       "level": 23,
+       "battle_species": "halovy",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "revival_hall_int_h5",
+     "gd_id": "tr_hall_revival_heights_h5",
+     "name_placeholder": "Seren",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 950,
+     "team": [
+      {
+       "species": "halovy",
+       "level": 19,
+       "battle_species": "halovy",
+       "stand_in": false
+      },
+      {
+       "species": "gildfinch",
+       "level": 19,
+       "battle_species": "gildfinch",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Prism Coin",
+    "money_placeholder": 3360,
+    "gift_item_placeholder": {
+     "id": "energy_tonic",
+     "qty": 2
+    },
+    "opens": "gate_frostspire_bridge + gate_revival_checkpoint (shortcut)"
+   },
+   "puzzle": {
+    "name": "Prism relay",
+    "runtime": "data/hall_puzzles/revival_heights.json"
+   },
+   "hall_overhaul": {
+    "trainers": 5,
+    "need_wins": 4,
+    "cut": []
+   }
+  },
+  {
+   "zone": "frostspire",
+   "coin_number": 4,
+   "flag": "beat_master_frostspire",
+   "hall_map": "frostspire_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_frostspire",
+    "name_placeholder": "Hale Corrie",
+    "element": [
+     "bird",
+     "wind"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 4200,
+    "team": [
+     {
+      "species": "sailquill",
+      "level": 29,
+      "battle_species": "sailquill",
+      "stand_in": false
+     },
+     {
+      "species": "highkite",
+      "level": 30,
+      "battle_species": "highkite",
+      "stand_in": false
+     },
+     {
+      "species": "pouchbill",
+      "level": 30,
+      "battle_species": "pouchbill",
+      "stand_in": false
+     },
+     {
+      "species": "gildfinch",
+      "level": 31,
+      "battle_species": "gildfinch",
+      "stand_in": false
+     }
+    ],
+    "ace_level": 31
+   },
+   "trainers": [
+    {
+     "id": "tr_hall_frostspire_h1",
+     "gd_id": "tr_hall_frostspire_h1",
+     "name_placeholder": "Rue",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1500,
+     "team": [
+      {
+       "species": "sailquill",
+       "level": 27,
+       "battle_species": "sailquill",
+       "stand_in": false
+      },
+      {
+       "species": "snowgrouse",
+       "level": 27,
+       "battle_species": "snowgrouse",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_frostspire_h2",
+     "gd_id": "tr_hall_frostspire_h2",
+     "name_placeholder": "Bram",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1550,
+     "team": [
+      {
+       "species": "highkite",
+       "level": 27,
+       "battle_species": "highkite",
+       "stand_in": false
+      },
+      {
+       "species": "signalwren",
+       "level": 28,
+       "battle_species": "signalwren",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_frostspire_h3",
+     "gd_id": "tr_hall_frostspire_h3",
+     "name_placeholder": "Tilly",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1600,
+     "team": [
+      {
+       "species": "spraytern",
+       "level": 28,
+       "battle_species": "spraytern",
+       "stand_in": false
+      },
+      {
+       "species": "sailquill",
+       "level": 28,
+       "battle_species": "sailquill",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "frostspire_hall_int_h4",
+     "gd_id": "tr_hall_frostspire_h4",
+     "name_placeholder": "Halvard",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1500,
+     "team": [
+      {
+       "species": "spraytern",
+       "level": 30,
+       "battle_species": "spraytern",
+       "stand_in": false
+      },
+      {
+       "species": "signalwren",
+       "level": 30,
+       "battle_species": "signalwren",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "frostspire_hall_int_h5",
+     "gd_id": "tr_hall_frostspire_h5",
+     "name_placeholder": "Isolde",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1550,
+     "team": [
+      {
+       "species": "sailquill",
+       "level": 31,
+       "battle_species": "sailquill",
+       "stand_in": false
+      },
+      {
+       "species": "highkite",
+       "level": 31,
+       "battle_species": "highkite",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "frostspire_hall_int_h6",
+     "gd_id": "tr_hall_frostspire_h6",
+     "name_placeholder": "Kestrel",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1600,
+     "team": [
+      {
+       "species": "pouchbill",
+       "level": 31,
+       "battle_species": "pouchbill",
+       "stand_in": false
+      },
+      {
+       "species": "snowgrouse",
+       "level": 31,
+       "battle_species": "snowgrouse",
+       "stand_in": false
+      },
+      {
+       "species": "belfrydove",
+       "level": 32,
+       "battle_species": "belfrydove",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Aerie Coin",
+    "money_placeholder": 4200,
+    "gift_item_placeholder": {
+     "id": "tonic_large",
+     "qty": 3
+    },
+    "opens": "gate_route1_east + gate_saltmere_causeway + gate_sunmeadow_north"
+   },
+   "puzzle": {
+    "name": "Gust lanes",
+    "runtime": "data/hall_puzzles/frostspire.json"
+   },
+   "pacing_note": "Master 3 22-24 -> Master 4 29-31 (Oct 29 2026 region 4 build)",
+   "hall_overhaul": {
+    "trainers": 6,
+    "need_wins": 4,
+    "cut": []
+   }
+  },
+  {
+   "zone": "mirefen",
+   "coin_number": 5,
+   "flag": "beat_master_mirefen",
+   "hall_map": "mirefen_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_mirefen",
+    "name_placeholder": "Wenna Peat",
+    "element": [
+     "swamp"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 5040,
+    "team": [
+     {
+      "species": "mirejaw",
+      "level": 42,
+      "battle_species": "mirejaw",
+      "stand_in": false,
+      "held": "bogroot_charm",
+      "skills": [
+       "bogsnap",
+       "mirelob",
+       "rippleshot",
+       "stomp"
+      ]
+     },
+     {
+      "species": "runeskein",
+      "level": 42,
+      "battle_species": "runeskein",
+      "stand_in": false,
+      "held": "runestitch_charm"
+     },
+     {
+      "species": "silteel",
+      "level": 42,
+      "battle_species": "reedmoot",
+      "stand_in": true,
+      "held": "bogroot_charm",
+      "skills": [
+       "bogsnap",
+       "mirelob",
+       "rippleshot",
+       "stomp"
+      ]
+     },
+     {
+      "species": "duckmoss",
+      "level": 42,
+      "battle_species": "toadcap",
+      "stand_in": true,
+      "held": "sprig_charm"
+     },
+     {
+      "species": "fenmaw",
+      "level": 42,
+      "battle_species": "mirewump",
+      "stand_in": true,
+      "held": "bogroot_charm",
+      "skills": [
+       "bogsnap",
+       "mirelob",
+       "rippleshot",
+       "stomp"
+      ]
+     }
+    ],
+    "ace_level": 42,
+    "r56_source": "design/regions56_gd/balance.json masters.M5_wenna_peat (GD proposal, sim in SIM_RESULTS.md)"
+   },
+   "trainers": [
+    {
+     "id": "tr_hall_mirefen_h1",
+     "gd_id": "tr_hall_mirefen_h1",
+     "name_placeholder": "Cass",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1800,
+     "team": [
+      {
+       "species": "mirewump",
+       "level": 41,
+       "battle_species": "mirewump",
+       "stand_in": false
+      },
+      {
+       "species": "bulrusher",
+       "level": 42,
+       "battle_species": "mirewump",
+       "stand_in": true
+      },
+      {
+       "species": "reedmoot",
+       "level": 41,
+       "battle_species": "reedmoot",
+       "stand_in": false
+      },
+      {
+       "species": "snapmoor",
+       "level": 41,
+       "battle_species": "snapmoor",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_mirefen_h2",
+     "gd_id": "tr_hall_mirefen_h2",
+     "name_placeholder": "Juno",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1800,
+     "team": [
+      {
+       "species": "gloamtick",
+       "level": 42,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "mirewump",
+       "level": 42,
+       "battle_species": "mirewump",
+       "stand_in": false
+      },
+      {
+       "species": "reedmoot",
+       "level": 42,
+       "battle_species": "reedmoot",
+       "stand_in": false
+      },
+      {
+       "species": "snapmoor",
+       "level": 42,
+       "battle_species": "snapmoor",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_mirefen_h3",
+     "gd_id": "tr_hall_mirefen_h3",
+     "name_placeholder": "Arlo",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1850,
+     "team": [
+      {
+       "species": "cypresshade",
+       "level": 42,
+       "battle_species": "mirewump",
+       "stand_in": true
+      },
+      {
+       "species": "mirejaw",
+       "level": 42,
+       "battle_species": "mirejaw",
+       "stand_in": false
+      },
+      {
+       "species": "reedmoot",
+       "level": 42,
+       "battle_species": "reedmoot",
+       "stand_in": false
+      },
+      {
+       "species": "snapmoor",
+       "level": 42,
+       "battle_species": "snapmoor",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "mirefen_hall_int_h4",
+     "gd_id": "tr_hall_mirefen_h4",
+     "name_placeholder": "Nettle",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1700,
+     "team": [
+      {
+       "species": "mirewump",
+       "level": 41,
+       "battle_species": "mirewump",
+       "stand_in": false
+      },
+      {
+       "species": "snapmoor",
+       "level": 41,
+       "battle_species": "snapmoor",
+       "stand_in": false
+      },
+      {
+       "species": "reedmoot",
+       "level": 41,
+       "battle_species": "reedmoot",
+       "stand_in": false
+      },
+      {
+       "species": "eftwarden",
+       "level": 41,
+       "battle_species": "eftwarden",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "mirefen_hall_int_h5",
+     "gd_id": "tr_hall_mirefen_h5",
+     "name_placeholder": "Osric",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1750,
+     "team": [
+      {
+       "species": "reedmoot",
+       "level": 41,
+       "battle_species": "reedmoot",
+       "stand_in": false
+      },
+      {
+       "species": "eftwarden",
+       "level": 41,
+       "battle_species": "eftwarden",
+       "stand_in": false
+      },
+      {
+       "species": "mirewump",
+       "level": 41,
+       "battle_species": "mirewump",
+       "stand_in": false
+      },
+      {
+       "species": "snapmoor",
+       "level": 41,
+       "battle_species": "snapmoor",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "mirefen_hall_int_h6",
+     "gd_id": "tr_hall_mirefen_h6",
+     "name_placeholder": "Bryony",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1800,
+     "team": [
+      {
+       "species": "brimtoad",
+       "level": 41,
+       "battle_species": "brimtoad",
+       "stand_in": false
+      },
+      {
+       "species": "ditchsnap",
+       "level": 41,
+       "battle_species": "ditchsnap",
+       "stand_in": false
+      },
+      {
+       "species": "reedmoot",
+       "level": 42,
+       "battle_species": "reedmoot",
+       "stand_in": false
+      },
+      {
+       "species": "mirewump",
+       "level": 41,
+       "battle_species": "mirewump",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "mirefen_hall_int_h7",
+     "gd_id": "tr_hall_mirefen_h7",
+     "name_placeholder": "Rushton",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 1800,
+     "team": [
+      {
+       "species": "snapmoor",
+       "level": 41,
+       "battle_species": "snapmoor",
+       "stand_in": false
+      },
+      {
+       "species": "eftwarden",
+       "level": 41,
+       "battle_species": "eftwarden",
+       "stand_in": false
+      },
+      {
+       "species": "reedmoot",
+       "level": 42,
+       "battle_species": "reedmoot",
+       "stand_in": false
+      },
+      {
+       "species": "mirewump",
+       "level": 41,
+       "battle_species": "mirewump",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Halden"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Reed Coin",
+    "money_placeholder": 5040,
+    "gift_item_placeholder": {
+     "id": "vigor_seed",
+     "qty": 2
+    },
+    "opens": "storm_season (gate_coast_road_flood needs Tideglide)"
+   },
+   "puzzle": {
+    "name": "Bog-light boardwalk",
+    "runtime": "data/hall_puzzles/mirefen.json"
+   },
+   "hall_overhaul": {
+    "trainers": 7,
+    "need_wins": 4,
+    "cut": []
+   }
+  },
+  {
+   "zone": "tidewater_coast",
+   "coin_number": 6,
+   "flag": "beat_master_tidewater",
+   "hall_map": "tidewater_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_tidewater_coast",
+    "name_placeholder": "Jory Swell",
+    "element": [
+     "sea"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 5880,
+    "team": [
+     {
+      "species": "lurelamp",
+      "level": 49,
+      "battle_species": "lurelamp",
+      "stand_in": false,
+      "held": "dusk_charm",
+      "skills": [
+       "duskbite",
+       "lanternhaunt",
+       "brinelash",
+       "earflick"
+      ]
+     },
+     {
+      "species": "pearlisk",
+      "level": 49,
+      "battle_species": "pearlisk",
+      "stand_in": false,
+      "held": "runestitch_charm",
+      "skills": [
+       "threadweave",
+       "brinelash",
+       "beadspark",
+       "ferretdash"
+      ]
+     },
+     {
+      "species": "driftknot",
+      "level": 49,
+      "battle_species": "tidemarrow",
+      "stand_in": true,
+      "held": "sprig_charm",
+      "skills": [
+       "mossslam",
+       "brinelash",
+       "shellroll",
+       "hornnudge"
+      ]
+     },
+     {
+      "species": "nudiblume",
+      "level": 49,
+      "battle_species": "nudiblume",
+      "stand_in": false,
+      "held": "tidebell_charm",
+      "skills": [
+       "brinelash",
+       "undertow",
+       "rippleshot",
+       "pebbletoss"
+      ]
+     },
+     {
+      "species": "deluvane",
+      "level": 47,
+      "battle_species": "brineseal",
+      "stand_in": true,
+      "held": "droplet_charm",
+      "skills": [
+       "rippleshot",
+       "frillsplash",
+       "undertow",
+       "pebbletoss"
+      ]
+     },
+     {
+      "species": "atollback",
+      "level": 50,
+      "battle_species": "tuskwallow",
+      "stand_in": true,
+      "held": "tidebell_charm",
+      "skills": [
+       "brinelash",
+       "kelplash",
+       "undertow",
+       "rippleshot"
+      ]
+     }
+    ],
+    "ace_level": 50,
+    "r56_source": "design/regions56_gd/balance.json masters.M6_jory_swell (GD proposal, sim in SIM_RESULTS.md)"
+   },
+   "trainers": [
+    {
+     "id": "tr_hall_tidewater_coast_h1",
+     "gd_id": "tr_hall_tidewater_coast_h1",
+     "name_placeholder": "Marlow",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2100,
+     "team": [
+      {
+       "species": "squidge",
+       "level": 49,
+       "battle_species": "squidge",
+       "stand_in": false
+      },
+      {
+       "species": "spinyclaw",
+       "level": 49,
+       "battle_species": "spinyclaw",
+       "stand_in": false
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      },
+      {
+       "species": "nudiblume",
+       "level": 49,
+       "battle_species": "nudiblume",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_tidewater_coast_h2",
+     "gd_id": "tr_hall_tidewater_coast_h2",
+     "name_placeholder": "Moss",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2100,
+     "team": [
+      {
+       "species": "downpaw",
+       "level": 49,
+       "battle_species": "tidemarrow",
+       "stand_in": true
+      },
+      {
+       "species": "driftknot",
+       "level": 49,
+       "battle_species": "tidemarrow",
+       "stand_in": true
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      },
+      {
+       "species": "nudiblume",
+       "level": 49,
+       "battle_species": "nudiblume",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_tidewater_coast_h3",
+     "gd_id": "tr_hall_tidewater_coast_h3",
+     "name_placeholder": "Edda",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2150,
+     "team": [
+      {
+       "species": "nudiblume",
+       "level": 49,
+       "battle_species": "nudiblume",
+       "stand_in": false
+      },
+      {
+       "species": "tundrarch",
+       "level": 49,
+       "battle_species": "tundrarch",
+       "stand_in": false
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      },
+      {
+       "species": "hullwhale",
+       "level": 49,
+       "battle_species": "hullwhale",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_tidewater_coast_h4",
+     "gd_id": "tr_hall_tidewater_coast_h4",
+     "name_placeholder": "Wendell",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2200,
+     "team": [
+      {
+       "species": "foamkin",
+       "level": 49,
+       "battle_species": "foamkin",
+       "stand_in": false
+      },
+      {
+       "species": "coilarch",
+       "level": 49,
+       "battle_species": "coilarch",
+       "stand_in": false
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      },
+      {
+       "species": "nudiblume",
+       "level": 49,
+       "battle_species": "nudiblume",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tidewater_hall_int_h5",
+     "gd_id": "tr_hall_tidewater_coast_h5",
+     "name_placeholder": "Coral",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2000,
+     "team": [
+      {
+       "species": "coilarch",
+       "level": 49,
+       "battle_species": "coilarch",
+       "stand_in": false
+      },
+      {
+       "species": "spraytern",
+       "level": 49,
+       "battle_species": "spraytern",
+       "stand_in": false
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      },
+      {
+       "species": "nudiblume",
+       "level": 49,
+       "battle_species": "nudiblume",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "tidewater_hall_int_h6",
+     "gd_id": "tr_hall_tidewater_coast_h6",
+     "name_placeholder": "Fitch",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2100,
+     "team": [
+      {
+       "species": "bulwarkrab",
+       "level": 49,
+       "battle_species": "bulwarkrab",
+       "stand_in": false
+      },
+      {
+       "species": "tundrarch",
+       "level": 49,
+       "battle_species": "tundrarch",
+       "stand_in": false
+      },
+      {
+       "species": "squidge",
+       "level": 49,
+       "battle_species": "squidge",
+       "stand_in": false
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "tidewater_hall_int_h7",
+     "gd_id": "tr_hall_tidewater_coast_h7",
+     "name_placeholder": "Morwen",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2000,
+     "team": [
+      {
+       "species": "coilarch",
+       "level": 49,
+       "battle_species": "coilarch",
+       "stand_in": false
+      },
+      {
+       "species": "spraytern",
+       "level": 49,
+       "battle_species": "spraytern",
+       "stand_in": false
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      },
+      {
+       "species": "nudiblume",
+       "level": 49,
+       "battle_species": "nudiblume",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Perrin"
+    },
+    {
+     "id": "tidewater_hall_int_h8",
+     "gd_id": "tr_hall_tidewater_coast_h8",
+     "name_placeholder": "Kit",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2100,
+     "team": [
+      {
+       "species": "bulwarkrab",
+       "level": 49,
+       "battle_species": "bulwarkrab",
+       "stand_in": false
+      },
+      {
+       "species": "tundrarch",
+       "level": 49,
+       "battle_species": "tundrarch",
+       "stand_in": false
+      },
+      {
+       "species": "squidge",
+       "level": 49,
+       "battle_species": "squidge",
+       "stand_in": false
+      },
+      {
+       "species": "pearlisk",
+       "level": 49,
+       "battle_species": "pearlisk",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Senna"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Undertow Coin",
+    "money_placeholder": 5880,
+    "gift_item_placeholder": {
+     "id": "energy_tonic",
+     "qty": 2
+    },
+    "opens": "trail on to Lanternport (sea lane)"
+   },
+   "puzzle": {
+    "name": "Tide clock",
+    "runtime": "data/hall_puzzles/tidewater_coast.json"
+   },
+   "hall_overhaul": {
+    "trainers": 8,
+    "need_wins": 4,
+    "cut": []
+   }
+  },
+  {
+   "zone": "lanternport",
+   "coin_number": 7,
+   "flag": "beat_master_lanternport",
+   "hall_map": "lanternport_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_lanternport",
+    "name_placeholder": "Delphine Orrin",
+    "element": [
+     "spirit",
+     "ghost"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 6960,
+    "team": [
+     {
+      "species": "gloamtick",
+      "level": 58,
+      "battle_species": "gloamtick",
+      "stand_in": false
+     },
+     {
+      "species": "runeskein",
+      "level": 58,
+      "battle_species": "runeskein",
+      "stand_in": false
+     },
+     {
+      "species": "mournhorn",
+      "level": 59,
+      "battle_species": "mournhorn",
+      "stand_in": false
+     },
+     {
+      "species": "bleachghast",
+      "level": 59,
+      "battle_species": "bleachghast",
+      "stand_in": false
+     },
+     {
+      "species": "foamkin",
+      "level": 60,
+      "battle_species": "foamkin",
+      "stand_in": false
+     }
+    ],
+    "ace_level": 60
+   },
+   "trainers": [
+    {
+     "id": "tr_hall_lanternport_h1",
+     "gd_id": "tr_hall_lanternport_h1",
+     "name_placeholder": "Gil",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2300,
+     "team": [
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "wreckwarden",
+       "level": 59,
+       "battle_species": "wreckwarden",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      },
+      {
+       "species": "runeskein",
+       "level": 59,
+       "battle_species": "runeskein",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_lanternport_h2",
+     "gd_id": "tr_hall_lanternport_h2",
+     "name_placeholder": "Hana",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2300,
+     "team": [
+      {
+       "species": "runeskein",
+       "level": 59,
+       "battle_species": "runeskein",
+       "stand_in": false
+      },
+      {
+       "species": "pharolith",
+       "level": 59,
+       "battle_species": "pharolith",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_lanternport_h3",
+     "gd_id": "tr_hall_lanternport_h3",
+     "name_placeholder": "(cut)",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2350,
+     "team": [
+      {
+       "species": "kelpstrider",
+       "level": 59,
+       "battle_species": "kelpstrider",
+       "stand_in": false
+      },
+      {
+       "species": "novarch",
+       "level": 59,
+       "battle_species": "novarch",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      }
+     ],
+     "dropped": "lighthouse redesign (Gary Oct 29 2026): not placed"
+    },
+    {
+     "id": "lanternport_hall_int_h4",
+     "gd_id": "tr_hall_lanternport_h4",
+     "name_placeholder": "Vesper",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2200,
+     "team": [
+      {
+       "species": "runeskein",
+       "level": 59,
+       "battle_species": "runeskein",
+       "stand_in": false
+      },
+      {
+       "species": "pharolith",
+       "level": 59,
+       "battle_species": "pharolith",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026",
+     "dropped": "lighthouse redesign (Gary Oct 29 2026): not placed"
+    },
+    {
+     "id": "lanternport_hall_int_h5",
+     "gd_id": "tr_hall_lanternport_h5",
+     "name_placeholder": "Morrow",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2250,
+     "team": [
+      {
+       "species": "foamkin",
+       "level": 59,
+       "battle_species": "foamkin",
+       "stand_in": false
+      },
+      {
+       "species": "wreckwarden",
+       "level": 59,
+       "battle_species": "wreckwarden",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026",
+     "dropped": "lighthouse redesign (Gary Oct 29 2026): not placed"
+    },
+    {
+     "id": "lanternport_hall_int_h6",
+     "gd_id": "tr_hall_lanternport_h6",
+     "name_placeholder": "Ysolde",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2300,
+     "team": [
+      {
+       "species": "novarch",
+       "level": 59,
+       "battle_species": "novarch",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "runeskein",
+       "level": 59,
+       "battle_species": "runeskein",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026",
+     "dropped": "lighthouse redesign (Gary Oct 29 2026): not placed"
+    },
+    {
+     "id": "lanternport_hall_int_h7",
+     "gd_id": "tr_hall_lanternport_h7",
+     "name_placeholder": "Sable",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2200,
+     "team": [
+      {
+       "species": "runeskein",
+       "level": 59,
+       "battle_species": "runeskein",
+       "stand_in": false
+      },
+      {
+       "species": "pharolith",
+       "level": 59,
+       "battle_species": "pharolith",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Rosalind"
+    },
+    {
+     "id": "lanternport_hall_int_h8",
+     "gd_id": "tr_hall_lanternport_h8",
+     "name_placeholder": "Wick",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2200,
+     "team": [
+      {
+       "species": "foamkin",
+       "level": 59,
+       "battle_species": "foamkin",
+       "stand_in": false
+      },
+      {
+       "species": "wreckwarden",
+       "level": 59,
+       "battle_species": "wreckwarden",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Nyssa"
+    },
+    {
+     "id": "lanternport_hall_int_h9",
+     "gd_id": "tr_hall_lanternport_h9",
+     "name_placeholder": "Elowen",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2250,
+     "team": [
+      {
+       "species": "novarch",
+       "level": 59,
+       "battle_species": "novarch",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "runeskein",
+       "level": 59,
+       "battle_species": "runeskein",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Jessamy"
+    },
+    {
+     "id": "lanternport_hall_int_h10",
+     "gd_id": "tr_hall_lanternport_h10",
+     "name_placeholder": "Thane",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2300,
+     "team": [
+      {
+       "species": "mournhorn",
+       "level": 59,
+       "battle_species": "mournhorn",
+       "stand_in": false
+      },
+      {
+       "species": "kelpstrider",
+       "level": 59,
+       "battle_species": "kelpstrider",
+       "stand_in": false
+      },
+      {
+       "species": "gloamtick",
+       "level": 59,
+       "battle_species": "gloamtick",
+       "stand_in": false
+      },
+      {
+       "species": "bleachghast",
+       "level": 59,
+       "battle_species": "bleachghast",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Delwyn"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Beacon Coin",
+    "money_placeholder": 6960,
+    "gift_item_placeholder": {
+     "id": "dominance_crystal_plus",
+     "qty": 5
+    },
+    "opens": "gate_cindervale_giant + gate_lanternport_tidelock"
+   },
+   "puzzle": {
+    "name": "Lens signal",
+    "runtime": "data/hall_puzzles/lanternport.json"
+   },
+   "hall_overhaul": {
+    "trainers": 6,
+    "need_wins": 4,
+    "cut": [
+     "h3",
+     "h4",
+     "h5",
+     "h6"
+    ],
+    "lighthouse": "Gary Oct 29 2026: 4 floors (1F-3F 2 trainers each, 4F lamp room + Master); hall_map = the lamp room"
+   },
+   "floor_maps": [
+    "lanternport_lighthouse_int",
+    "lanternport_lighthouse_f2",
+    "lanternport_lighthouse_f3"
+   ]
+  },
+  {
+   "zone": "cindervale",
+   "coin_number": 8,
+   "flag": "beat_master_cindervale",
+   "hall_map": "cindervale_hall_int",
+   "map_built": true,
+   "master": {
+    "id": "master_cindervale",
+    "name_placeholder": "Brannock Fell",
+    "element": [
+     "fire",
+     "magma"
+    ],
+    "class": "master",
+    "base": 120,
+    "prize_placeholder": 8040,
+    "team": [
+     {
+      "species": "slagrook",
+      "level": 66,
+      "battle_species": "slagrook",
+      "stand_in": false
+     },
+     {
+      "species": "sparkplume",
+      "level": 66,
+      "battle_species": "sparkplume",
+      "stand_in": false
+     },
+     {
+      "species": "charlurcher",
+      "level": 67,
+      "battle_species": "charlurcher",
+      "stand_in": false
+     },
+     {
+      "species": "kilnowl",
+      "level": 67,
+      "battle_species": "kilnowl",
+      "stand_in": false
+     },
+     {
+      "species": "embermink",
+      "level": 67,
+      "battle_species": "embermink",
+      "stand_in": false
+     },
+     {
+      "species": "glyphforge",
+      "level": 68,
+      "battle_species": "glyphforge",
+      "stand_in": false
+     }
+    ],
+    "ace_level": 68
+   },
+   "trainers": [
+    {
+     "id": "tr_hall_cindervale_h1",
+     "gd_id": "tr_hall_cindervale_h1",
+     "name_placeholder": "Jem",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2500,
+     "team": [
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "foundrax",
+       "level": 68,
+       "battle_species": "foundrax",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 67,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      },
+      {
+       "species": "pumicepuff",
+       "level": 67,
+       "battle_species": "pumicepuff",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_cindervale_h2",
+     "gd_id": "tr_hall_cindervale_h2",
+     "name_placeholder": "Kerr",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2500,
+     "team": [
+      {
+       "species": "pyrogrim",
+       "level": 68,
+       "battle_species": "pyrogrim",
+       "stand_in": false
+      },
+      {
+       "species": "sunderhoof",
+       "level": 68,
+       "battle_species": "sunderhoof",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 68,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 68,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_cindervale_h3",
+     "gd_id": "tr_hall_cindervale_h3",
+     "name_placeholder": "Lark",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2550,
+     "team": [
+      {
+       "species": "ingotitan",
+       "level": 68,
+       "battle_species": "ingotitan",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 68,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 68,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      },
+      {
+       "species": "pumicepuff",
+       "level": 68,
+       "battle_species": "pumicepuff",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "tr_hall_cindervale_h4",
+     "gd_id": "tr_hall_cindervale_h4",
+     "name_placeholder": "Mabry",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2600,
+     "team": [
+      {
+       "species": "kilnant",
+       "level": 68,
+       "battle_species": "kilnant",
+       "stand_in": false
+      },
+      {
+       "species": "cinderwraith",
+       "level": 68,
+       "battle_species": "cinderwraith",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 68,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 68,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      }
+     ]
+    },
+    {
+     "id": "cindervale_hall_int_h5",
+     "gd_id": "tr_hall_cindervale_h5",
+     "name_placeholder": "Ashby",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2400,
+     "team": [
+      {
+       "species": "cinderwraith",
+       "level": 67,
+       "battle_species": "cinderwraith",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 67,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      },
+      {
+       "species": "pumicepuff",
+       "level": 67,
+       "battle_species": "pumicepuff",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "cindervale_hall_int_h6",
+     "gd_id": "tr_hall_cindervale_h6",
+     "name_placeholder": "Tolla",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2500,
+     "team": [
+      {
+       "species": "kilnant",
+       "level": 67,
+       "battle_species": "kilnant",
+       "stand_in": false
+      },
+      {
+       "species": "foundrax",
+       "level": 67,
+       "battle_species": "foundrax",
+       "stand_in": false
+      },
+      {
+       "species": "kilnowl",
+       "level": 68,
+       "battle_species": "kilnowl",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      }
+     ],
+     "added": "hall trainers v1, Oct 29 2026"
+    },
+    {
+     "id": "cindervale_hall_int_h7",
+     "gd_id": "tr_hall_cindervale_h7",
+     "name_placeholder": "Cinda",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2400,
+     "team": [
+      {
+       "species": "cinderwraith",
+       "level": 67,
+       "battle_species": "cinderwraith",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 67,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      },
+      {
+       "species": "pumicepuff",
+       "level": 67,
+       "battle_species": "pumicepuff",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Branwen"
+    },
+    {
+     "id": "cindervale_hall_int_h8",
+     "gd_id": "tr_hall_cindervale_h8",
+     "name_placeholder": "Forge",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2400,
+     "team": [
+      {
+       "species": "kilnant",
+       "level": 67,
+       "battle_species": "kilnant",
+       "stand_in": false
+      },
+      {
+       "species": "foundrax",
+       "level": 67,
+       "battle_species": "foundrax",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 67,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Merrit"
+    },
+    {
+     "id": "cindervale_hall_int_h9",
+     "gd_id": "tr_hall_cindervale_h9",
+     "name_placeholder": "Hollis",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2400,
+     "team": [
+      {
+       "species": "sparkplume",
+       "level": 67,
+       "battle_species": "sparkplume",
+       "stand_in": false
+      },
+      {
+       "species": "pyrogrim",
+       "level": 67,
+       "battle_species": "pyrogrim",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 67,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Esme"
+    },
+    {
+     "id": "cindervale_hall_int_h10",
+     "gd_id": "tr_hall_cindervale_h10",
+     "name_placeholder": "Embry",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2450,
+     "team": [
+      {
+       "species": "kilnowl",
+       "level": 67,
+       "battle_species": "kilnowl",
+       "stand_in": false
+      },
+      {
+       "species": "embermink",
+       "level": 67,
+       "battle_species": "embermink",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 67,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Clem"
+    },
+    {
+     "id": "cindervale_hall_int_h11",
+     "gd_id": "tr_hall_cindervale_h11",
+     "name_placeholder": "Petra",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2450,
+     "team": [
+      {
+       "species": "pharolith",
+       "level": 67,
+       "battle_species": "pharolith",
+       "stand_in": false
+      },
+      {
+       "species": "forgeharrow",
+       "level": 67,
+       "battle_species": "forgeharrow",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      },
+      {
+       "species": "obsidiax",
+       "level": 67,
+       "battle_species": "obsidiax",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Gideon"
+    },
+    {
+     "id": "cindervale_hall_int_h12",
+     "gd_id": "tr_hall_cindervale_h12",
+     "name_placeholder": "Slag",
+     "class": "helper",
+     "base": 50,
+     "prize_placeholder": 2500,
+     "team": [
+      {
+       "species": "calderock",
+       "level": 67,
+       "battle_species": "calderock",
+       "stand_in": false
+      },
+      {
+       "species": "forgeharrow",
+       "level": 67,
+       "battle_species": "forgeharrow",
+       "stand_in": false
+      },
+      {
+       "species": "kilnpaw",
+       "level": 68,
+       "battle_species": "kilnpaw",
+       "stand_in": false
+      },
+      {
+       "species": "slagrook",
+       "level": 67,
+       "battle_species": "slagrook",
+       "stand_in": false
+      }
+     ],
+     "added": "hall overhaul phase 2, Oct 29 2026",
+     "name": "Hesper"
+    }
+   ],
+   "reward": {
+    "coin_name_placeholder": "Forge Coin",
+    "money_placeholder": 8040,
+    "gift_item_placeholder": {
+     "id": "vigor_seed",
+     "qty": 3
+    },
+    "opens": "all_badges -> gate_aurelith_arena"
+   },
+   "puzzle": {
+    "name": "Quench channels",
+    "runtime": "data/hall_puzzles/cindervale.json"
+   },
+   "hall_overhaul": {
+    "trainers": 12,
+    "need_wins": 4,
+    "cut": []
+   }
+  }
+ ]
+}

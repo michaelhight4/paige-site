@@ -1,0 +1,70 @@
+{
+ "cairnhorn_front": {
+  "scale": 0.1277139208173691,
+  "org": [
+   155,
+   98
+  ],
+  "size": [
+   91,
+   100
+  ],
+  "src": "raw/battle_front.jpg",
+  "colours": 17
+ },
+ "cairnhorn_back": {
+  "scale": 0.1375515818431912,
+  "org": [
+   229,
+   148
+  ],
+  "size": [
+   77,
+   100
+  ],
+  "src": "raw/battle_back.jpg",
+  "colours": 16
+ },
+ "cairnhorn_ow_down": {
+  "scale": 0.11253196930946291,
+  "org": [
+   42,
+   145
+  ],
+  "size": [
+   28,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 15
+ },
+ "cairnhorn_ow_left": {
+  "scale": 0.1134020618556701,
+  "org": [
+   333,
+   148
+  ],
+  "size": [
+   37,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 13
+ },
+ "cairnhorn_ow_right": {
+  "mirror_of": "cairnhorn_ow_left"
+ },
+ "cairnhorn_ow_up": {
+  "scale": 0.11369509043927649,
+  "org": [
+   997,
+   150
+  ],
+  "size": [
+   28,
+   44
+  ],
+  "src": "raw/ow_views.jpg",
+  "colours": 15
+ }
+}
