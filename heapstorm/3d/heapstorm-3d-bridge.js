@@ -449,11 +449,13 @@
       again(b, storm.classList.contains('on'), who + innerWidth + 'x' + innerHeight); again(tag, mini && mini.classList.contains('go'), tag && tag.textContent + innerWidth);
     }
     if (cel && !cel.hsPlaced) {   // KO and win texts: centred in free space, smaller when there is little of it
-      cel.hsPlaced = true; const big = [...cel.children].filter(e => !e.classList.contains('confetti')), free = freeBoxes(room, [room.hand, ...solid], 4), size = big.map(e => parseFloat(getComputedStyle(e).fontSize));
+      cel.hsPlaced = true; const big = [...cel.children].filter(e => !e.classList.contains('confetti')), size = big.map(e => parseFloat(getComputedStyle(e).fontSize));
+      // no room on a low screen: over the open prompt then, but not over its buttons, the hand or a name that is still visible
+      const names = room.tags.filter(r => !prompts.some(q => touch(q, r, 0)));
       let at = null;
-      for (let k = 1; k > 0.45 && !at; k -= 0.09) { big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
+      for (const over of [null, [...names, ...room.controls, ...boxes('.endbtns, .spp-btns, .wheel')]]) for (let k = 1, free = freeBoxes(room, [room.hand, ...(over || solid)], 4); k > 0.45 && !at; k -= 0.09) { cel.hsOver = over; big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
       if (at) Object.assign(cel.style, { boxSizing: 'border-box', padding: `${at.top}px ${innerWidth - at.right}px ${innerHeight - at.bottom}px ${at.left}px` });
-      else { cel.hsOver = true; big.forEach(e => { e.style.width = e.style.fontSize = ''; }); }   // no room at all: the text goes over a prompt, never over tags or hand
+      else big.forEach(e => { e.style.width = e.style.fontSize = ''; });
     }
     const W = innerWidth, H = innerHeight;
     // cut-outs may not overlap in an even-odd path: a box that touches an earlier one only adds the parts outside it
@@ -473,7 +475,7 @@
     const clip = outline(solid);
     const y = room.hand ? Math.round(room.hand.top) : 0, fade = y ? `linear-gradient(180deg,#000 ${y - 14}px,transparent ${y + (room.three ? 4 : 14)}px)` : '';
     for (const e of live) {
-      const mask = e === cel && cel.hsOver ? outline([...room.tags, ...room.controls]) : clip, f = e === fly ? '' : fade, key = mask + f;
+      const mask = e === cel && cel.hsOver ? outline(cel.hsOver) : clip, f = e === fly ? '' : fade, key = mask + f;
       if (e.hsMask !== key) { e.hsMask = key; e.style.clipPath = mask; e.style.maskImage = e.style.webkitMaskImage = f; }
     }
     return true;
@@ -642,7 +644,9 @@
   let scheduled = false;
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; ensureToggle(); sync(); syncStore(); layoutPopups(); }); }
   function boot() {
-    new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-label'] });
+    // an effect or a reveal that just appeared is laid out at once, before its first frame is drawn; everything else waits for the next frame
+    const fresh = () => [...document.querySelectorAll('.app.game > .fxlayer, body > .fly-layer, #hs-storm-vfx.on, #hs-storm-vfx:has(.hsv-mini.go), .app.game > .celebrate')].some(e => !e.hsMask && (e.childElementCount || !e.matches('.fxlayer'))) || [...document.querySelectorAll('.app.game > .roulette-overlay, .bottomseat > .emote-panel')].some(e => !e.hsPlace);
+    new MutationObserver(() => { schedule(); if (fresh()) layoutPopups(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-label'] });
     window.addEventListener('resize', () => { layoutHost(); schedule(); });
     setInterval(() => { if (mode === '3d') { lastSig = ''; sync(); } }, 700); // catches emote expiry
     schedule();

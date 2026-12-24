@@ -163,3 +163,5 @@ html.hs3d-on .app.game .arena>.swap-pick-prompt,html.hs3d-on .app.game .arena>.e
 html.hs3d-on .app.game .arena>.swap-pick-prompt{width:max-content;box-sizing:border-box}   /* wide and low instead of a tall column over the hand */
 html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel){z-index:40;pointer-events:none}
 html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel)>.status{visibility:hidden!important}
+/* low screens: the round-end buttons stay in view while the score list scrolls */
+@media (max-height:520px){.app.game .arena>.endpanel .endbtns{position:sticky;bottom:-16px;margin:4px 0 -16px;padding:4px 0 10px;background:#141a2e}}

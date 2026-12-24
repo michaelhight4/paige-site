@@ -17,7 +17,10 @@ const L = process.argv[5] ? J.filter(j => j[3] === process.argv[5] || `${j[0]}x$
         await p.goto(`http://127.0.0.1:${port}/heapstorm/`); await p.evaluate(m => { localStorage.setItem('hs_view_mode', m); localStorage.setItem('hs_speed', 'fast'); }, mode); await p.reload(); await p.waitForTimeout(1200);
         await p.locator('button', { hasText: /Play vs Bots/i }).first().click({ timeout: 12000 }); await p.locator('.panel.home input').first().fill('Tester', { timeout: 5000 });
         await p.locator('.panel.home button', { hasText: new RegExp('^' + n + '$') }).first().click({ timeout: 5000 }); await p.locator('button', { hasText: /Start match/i }).click({ timeout: 5000 });
-        await p.waitForSelector('.app.game .hand .hcard', { timeout: 6000 }); games++; break;
+        await p.waitForSelector('.app.game .hand .hcard', { timeout: 6000 }); games++;
+        // after every painted frame: an effect on screen without its cut-outs?
+        await p.evaluate(() => { window.__raw = []; let n = 0; const ch = new MessageChannel(); const look = () => { n++; if (document.documentElement.classList.contains('hs3d-on') && !document.querySelector('.hs3d-badge')) return;   /* 3D table still loading */ for (const e of document.querySelectorAll('.app.game>.fxlayer, body>.fly-layer, #hs-storm-vfx.on, .app.game>.celebrate')) if ((!e.matches('.fxlayer') || e.childElementCount) && !e.style.clipPath) window.__raw.push([n, e.className || e.id, [...e.children].map(c => c.className).join('/').slice(0, 80), document.querySelector('.app.game').className].join(' ')); }; ch.port1.onmessage = () => { look(); requestAnimationFrame(() => ch.port2.postMessage(0)); }; ch.port2.postMessage(0); });
+        break;
       } catch (e) { if (k > 4) { await p.screenshot({ path: `${out}/${tag}_menu.png` }).catch(() => {}); throw e; } } };
       await start(); const end = Date.now() + secs * 1000;
       while (Date.now() < end && reveals < +(process.env.REVEALS || 3)) {
@@ -31,7 +34,7 @@ const L = process.argv[5] ? J.filter(j => j[3] === process.argv[5] || `${j[0]}x$
           if (hand && btn.some(r => hit(r, hand))) o.f.push('button on hand'); if (tags.some((a, i) => tags.slice(i + 1).some(z => hit(a, z)))) o.f.push('tags overlap'); if (tags.some(t => btn.some(r => hit(t, r)))) o.f.push('button on tag');
           // table and bottom row of the 2D page must stay where they are; effects must be cut out around tags, prompts and hand
           const at = ['.table.felt', '.bottomseat'].map(q => { const e = document.querySelector(q); return e ? Math.round(e.offsetTop) : 0; }).join(); o.at = at; o.reveal0 = !!strip;
-          for (const [k, e] of [['card effects', document.querySelector('.app.game>.fxlayer')], ['flying card', document.querySelector('body>.fly-layer')], ['storm', document.querySelector('#hs-storm-vfx.on')], ['KO or win text', document.querySelector('.app.game>.celebrate')]]) if (e && (k !== 'card effects' || e.childElementCount)) { (o.fx = o.fx || []).push(k); if (!e.style.clipPath) o.f.push(k + ' not cut out');
+          for (const [k, e] of [['card effects', document.querySelector('.app.game>.fxlayer')], ['flying card', document.querySelector('body>.fly-layer')], ['storm', document.querySelector('#hs-storm-vfx.on')], ['KO or win text', document.querySelector('.app.game>.celebrate')]]) if (e && (k !== 'card effects' || e.childElementCount)) { (o.fx = o.fx || []).push(k);
             if (three) for (const s of e.querySelectorAll('.fx-skip')) { const r = R(s), m = { left: r.left + r.width * .4, right: r.right - r.width * .4, top: r.top + r.height * .4, bottom: r.bottom - r.height * .4 }; if (tags.some(t => hit(m, t))) o.f.push('skip sign centred on a tag'); } }
           if (!three && strip) { const h = R(document.querySelector('.bottomseat .hand')), r = R(strip); if (hit(r, h)) o.f.push('2D reveal on hand'); if (btn.some(t => hit(r, t))) o.f.push('2D reveal on button'); }
           if (strip) { const r = R(strip); o.reveal = strip.querySelector('.roulette-head').innerText.replace(/\s+/g, ' ') + ' | cards ' + strip.querySelectorAll('.roulette-card-slot').length + (strip.querySelector('.roulette-hit-tag') ? ' MATCH' : ''); o.done = !!strip.querySelector('.roulette-btn.done'); o.shown = vis(strip);
@@ -47,6 +50,7 @@ const L = process.argv[5] ? J.filter(j => j[3] === process.argv[5] || `${j[0]}x$
         if (s.reveal) { if (s.reveal !== last) console.log('   ', tag, s.reveal); last = s.reveal; if (s.done) { reveals++; await p.screenshot({ path: `${out}/${tag}_reveal${reveals}.png` }).catch(() => {}); await p.waitForFunction(() => !document.querySelector('.roulette-strip'), null, { timeout: 8000 }).catch(() => fails.add('reveal does not close')); } }
         await p.waitForTimeout(s.reveal ? 60 : 250);
       }
+      const raw = await p.evaluate(() => window.__raw); if (raw.length) fails.add(raw.length + ' frames with an effect that is not cut out: ' + raw.slice(0, 4).join(' | '));
       for (const k in seen) if (!seen[k]) fails.add('prompt never visible: ' + k);
       if (!reveals) fails.add('no Roulette reveal came up in the time given'); if (errs.length) fails.add('errors ' + errs.slice(0, 2));
     } catch (e) { fails.add('EXC ' + e.message.split('\n')[0]); }
