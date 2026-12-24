@@ -570,8 +570,8 @@ export function createHeapstorm3D(opts) {
       const rx = TABLE.rx + TABLE.railW + 0.36, rz = TABLE.rz + TABLE.railW + 0.34;
       seat.root.position.set(Math.sin(a) * rx, 0, Math.cos(a) * rz);
       seat.root.lookAt(0, 0, 0);
-      // fan placement: between the character and the table centre, on the felt edge
-      seat.fan.position.set(0, TABLE.top + 0.004, -0.5);
+      // card fan is held in the character's hands (placeHeldFan); never park it behind the chair
+      if (seat.model && seat.arms && !p.out) placeHeldFan(seat, clock.t || 0);
       const cid = characterFor(p, idx);
       if (seat.charId !== cid) { seat.charId = cid; attachCharacter(seat, cid); }
       rebuildSeatFan(seat);
@@ -694,6 +694,7 @@ export function createHeapstorm3D(opts) {
       const idle = clips.find(c => c.name === 'Idle') || clips.find(c => /idle/i.test(c.name));
       if (idle) { const act = mixer.clipAction(idle); act.play(); act.time = Math.random() * idle.duration; }
       seat.mixer = mixer; seat.clips = clips;
+      
       seat.arms = findArmBones(clone);
       // weapons held in the hands would poke through the card fan: tuck them away
       clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon)/i.test(o.name)) o.visible = false; });
@@ -861,10 +862,11 @@ export function createHeapstorm3D(opts) {
     const portrait = aspect < 0.9;
     camera.fov = portrait ? 76 : 60;
     // eye just behind the near rail, ~45 cm above the felt: natural seated eye height
-    const eyeZ = TABLE.rz + TABLE.railW + (portrait ? 1.7 : 1.55);
-    // raised seated camera, angled down toward the centre discard pile so the played card reads clearly above your hand
-    camera.position.set(0, TABLE.top + (portrait ? 0.92 : 0.80), eyeZ);
-    camera.lookAt(0.06, TABLE.top + (portrait ? -0.02 : 0.0), -0.62);
+    // high seated camera with a steep ~34 degree downward pitch onto the centre felt, so the discard pile,
+    // draw deck and played card are seen from above (large and readable) and sit clear above your own hand
+    const eyeZ = TABLE.rz + TABLE.railW + (portrait ? 1.25 : 1.05);
+    camera.position.set(0, TABLE.top + (portrait ? 2.75 : 2.15), eyeZ);
+    camera.lookAt(0.06, TABLE.top - (portrait ? 0.05 : 0.0), -0.55);
     camera.updateProjectionMatrix();
   }
 
@@ -906,7 +908,7 @@ export function createHeapstorm3D(opts) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
       if (seat.model && seat.arms) {
         applyHoldPose(seat);
-        if (!seat.p.out) placeHeldFan(seat, t); else seat.fan.position.set(0, TABLE.top + 0.004, -0.5);
+        if (!seat.p.out) { seat.fan.visible = true; placeHeldFan(seat, t); } else seat.fan.visible = false;
       }
       // subtle breathing + idle sway
       if (seat.modelHolder && !reduced) { seat.modelHolder.scale.y = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05; }

@@ -184,7 +184,7 @@
     if (view || failed) return view;
     if (!viewLoading) viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261223t');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261223r2');
         const h = ensureHost(); if (!h) return null;
         view = mod.createHeapstorm3D({
           container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,
