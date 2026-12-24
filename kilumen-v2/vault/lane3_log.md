@@ -64,6 +64,14 @@ Checked in the running game at 1280x800 and 1920x1080 (keyboard, mouse, pad code
 | 54 | Menus | Phone tiles left the bottom of their panel empty | fixed |
 | 55 | Contacts | With no contacts, the same sentence showed twice and the hint offered Call / Remove | fixed |
 | 56 | Summary | Small creature low in a big box, facts in a third of the panel, skills behind a tab | fixed (3x to 8x creature on a shadow, facts and skills together) |
+| 57 | Gamepad | A new game could not be started with a gamepad: the name, character and first battle screens only read the keyboard | fixed (letters on screen, shared cursor) |
+| 58 | Keys | F, the confirm key the game names, did nothing on the character and first battle screens | fixed |
+| 59 | Summary | Level, HP, XP, skills and "Met in" were made-up numbers from the first menu build, the ID was always RT-????, and nothing in Team opened the page (item 56 polished a page nobody could reach) | fixed: real numbers, Kilindex number, first entry of the Team menu |
+| 60 | Summary | Rename there still used the browser's prompt box | fixed |
+| 61 | Mouse | A click held longer than 0.3 s did nothing anywhere (a phone rule against resting fingers) | fixed for the mouse; touch and pen keep it |
+| 62 | First battle | The text box covered the player's feet | fixed (same deck idea as item 40) |
+| 63 | Team, Storage | Faint empty square after every name; the box left its lower quarter empty at 1080p | fixed |
+| 64 | Console | Three missing-file errors in each session with a battle: a developer log looked for capture poses that do not exist yet | fixed (no longer called in the game) |
 
 Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be walked through. The "ghost" squares it lists are drawn by the engine (hall puzzle pieces, lab props), lie in forest, or are sealed on purpose (Aurelith 53,44, between three cafe tables; opening it fails the reachability test).
 
@@ -101,6 +109,10 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
 - [BOT-DECIDED] V2 label — replace the subtitle only; the owner's sentence wherever V2 is listed — chose the sentence, plus the tag "Alpha · PC only, no mobile". V1's card and page are unchanged.
 - [BOT-DECIDED] Phones that open V2 — let it load; block it; a note with a way through — chose the note (`index.html`, before the game loads). It shows only when touch is the only pointer, so touch-screen laptops go straight in. `?pc=1` skips it.
 - [BOT-DECIDED] Summary — two tabs as in V1; one page — chose one page. All four directions now change creature.
+- [BOT-DECIDED] Name screen on a gamepad — skip it and use a default name; letters under the box — chose letters. Typing works as before; B on the pad deletes.
+- [BOT-DECIDED] Character screen — first press selects, second confirms (touch); one press picks — chose one press, since the cursor or the mouse already shows which one.
+- [BOT-DECIDED] Summary — remove the unreachable page; show real numbers and open it from Team — chose the second. Catalogue ID is the Kilindex number unless a creature has its own RT number.
+- [BOT-DECIDED] Slow mouse clicks — keep the 0.3 s limit; drop it for the mouse — chose drop. The limit was asked for held fingers, and V2 has no touch. A drag still never clicks. One test changed to match.
 - [BOT-DECIDED] Commit signatures — the setup ruleset (rule 9) says no AI signatures in commits, so there are none.
 
 ## 3. Tests
@@ -112,6 +124,8 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
 - `tools/qa_v2/input.mjs` plays Storage, names, save copies, panels, a real-time battle and the title with the keyboard and a simulated gamepad (90 checks). `rich.mjs` shoots the mid-game screens and lists cut or tiny text. A real gamepad has still not been tried.
 - `feel.mjs` failed now and then because the PC was busy: key holds were timed from outside the page (a "140 ms" press was really 267 ms). It now times the real hold and takes a disturbed run again. It opens the audio device first, so it no longer covers the first key press (item 28). A profile of three 14-second walks found no stall in game code.
 - `tools/qa_v2/site.mjs` checks the V2 label on the games page and game page, V1 beside it, the phone note and that PCs never see it.
+- `tools/qa_v2/loop.mjs` plays the core loop with keyboard, mouse and a simulated gamepad: new game to the bedroom, then tall grass, wild battle, capture, heal counter, save, close, Continue with the same team, HP, energy and skills. 42 of 42, twice in a row, about 95 seconds. The mid-game team is set by script; the story between the bedroom and the first team is not played.
+- Do not start these checks with Git Bash `timeout`: when it runs out it kills the browsers first and that looks like a tab crash (0xc0000005, sometimes with an audio error). A blank page does it too. The game ran about 430 s of battles without a crash.
 - `tools/qa_v2/stage.mjs` checks all backdrops at every size: on their spots, clear of the cards, away from the edges.
 - Trial merge of all three lanes (Dec 23, evening, thrown away afterwards): same 7 missing-tool failures, 90 of 90 input checks, no HUD overlap, walk-behind roof and city spots PASS, about 7 ms per frame. Only item 50 was broken.
 - Shots: `shots/v2_ux/`.
@@ -125,6 +139,7 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
   - `platform.js`: keep mine (`viewPlan`; `choosePlatform` is already there). `style.css`: keep both rules, without `touch-action`.
   - `ui_sd.js`: keep Lane 2's `fx.opened(root)` and Lane 1's `attachBattleShadows(root)`.
   - `town_ui.js`: Lane 2's line with my `speciesName(...)`. `ui_tools2.js`: Lane 2's list, and keep my `Object.assign(OPTION_ICONS, ...)`.
+- Lane 2's newer commits also touch `opening_v2.js` (sounds in `pickModel`): keep mine there, the shared cursor already plays the cursor and select sounds; keep its `select` line in `finish`.
 - New files: `src/ui/{v2_pc.css,storage_screen,help_screens,name_entry,overlay_nav}`, `src/systems/storage_ops.js`, `src/platform/keymap.js` (must stay the first game import in `main.js`). `v2_pc.css` must stay after `ui.css` in `index.html`.
 - `hall_v2.js` (one line): a two-minute timer no longer keeps Node test runs open.
 - After the merge run `tools/qa_v2/grid.mjs`: the roof and city spots say SKIP here and should say PASS there.
