@@ -1551,6 +1551,8 @@ export function createHeapstorm3D(opts) {
     for (let k = Math.min(a.length, b.length); k > 0; k--) if (a.slice(a.length - k).every((x, i) => x === b[i])) return b.slice(k);
     return a.length ? b : [];
   }
+  const KIND_LABEL = { skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset' };
+  const labelOf = c => ((PALETTE[c.color] ? PALETTE[c.color].label + ' ' : '') + (KIND_LABEL[c.kind] || (c.value ?? 'card')));
   const nextFrom = (s, id, dir) => { const P = s.players, n = P.length; let i = P.findIndex(p => p.id === id); if (i < 0) return null; for (let k = 0; k < n; k++) { i = (i + dir + n) % n; if (!P[i].out) return P[i].id; } return null; };
   const stagger = n => (state.cur.instant ? 0.03 : n <= 4 ? 0.2 : n <= 10 ? 0.14 : 0.09);
 
@@ -1575,7 +1577,7 @@ export function createHeapstorm3D(opts) {
     if (!cur.log.length) { // no table log on screen: infer the basics from the card counts
       const topNew = cur.top && cardKey(cur.top) !== cardKey(prev.top);
       const actor = topNew && cur.players.find(p => countOf(prev, p.id) > p.handCount);
-      if (actor) lines = [actor.name + ' played ' + (cur.top.label || '')];
+      if (actor) lines = [actor.name + ' played ' + labelOf(cur.top)];
       else lines = cur.players.filter(p => p.id !== me && p.handCount > countOf(prev, p.id) && prev.players.length === cur.players.length).map(p => p.name + ' drew ' + (p.handCount - countOf(prev, p.id)) + ' card(s)');
     }
     const plays = lines.filter(l => / played /.test(l)).length;
