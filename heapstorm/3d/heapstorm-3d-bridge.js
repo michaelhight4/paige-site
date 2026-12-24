@@ -113,7 +113,7 @@
 
   // ---------- state ----------
   let mode = (() => { try { return localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d'; } catch { return '2d'; } })();
-  let view = null, viewLoading = null, host = null, toggle = null, failed = false;
+  let view = null, viewLoading = null, viewGen = 0, host = null, toggle = null, failed = false;
   const emoteSeen = new Map(); // seatId -> {sig, at}
 
   function prof0Wedge() { const pk = readJSON('hs_skins_pack_v1', {}); return pk.wedge || readJSON(PROFILE_KEY, {}).wedgeId || 'slate'; }
@@ -210,21 +210,36 @@
     layoutHost();
     return host;
   }
+  // Zero 3D in 2D mode: fully tear down the Three.js view (WebGL context, GPU resources, listeners, DOM)
+  function disposeView() {
+    viewGen++;
+    const v = view; view = null; viewLoading = null;
+    if (v && v.dispose) { try { v.dispose(); } catch (e) { console.warn('[heapstorm-3d] dispose failed', e); } }
+    document.querySelectorAll('.hs3d-canvas, .hs3d-overlay').forEach(el => el.remove());
+    if (host) { host.remove(); host = null; }
+  }
   async function ensureView() {
     if (view || failed) return view;
-    if (!viewLoading) viewLoading = (async () => {
+    if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224b');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224c');
+        if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
-        view = mod.createHeapstorm3D({
+        const created = mod.createHeapstorm3D({
           container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,
           onPlayCard: (id) => { const el = document.querySelector('.app.game .hand .hcard[data-card="' + CSS.escape(id) + '"]'); tapElement(el); setTimeout(sync, 60); },
           onDraw: () => { tapElement(document.querySelector('.app.game .pile.deck3d')); setTimeout(sync, 60); },
         });
-        await view.ready;
+        await created.ready;
+        if (gen !== viewGen || mode !== '3d') { // superseded or back in 2D: drop this instance only
+          try { created.dispose(); } catch {}
+          if (gen === viewGen) disposeView();
+          return null;
+        }
+        view = created;
       } catch (e) { console.warn('[heapstorm-3d] failed to start, staying in 2D', e); failed = true; setMode('2d'); }
       return view;
-    })();
+    })(); }
     return viewLoading;
   }
 
@@ -235,7 +250,11 @@
     document.documentElement.classList.toggle('hs3d-on', !!active);
     syncMyCount(active);
     if (toggle) toggle.style.display = g && !isTableScreen() ? '' : 'none';
-    if (!active) { if (view) view.setVisible(false); return; }
+    if (!active) {
+      if (mode !== '3d') disposeView();            // 2D mode: zero 3D rendering and zero lingering WebGL memory
+      else if (view) view.setVisible(false);       // 3D mode but not at the table: pause only
+      return;
+    }
     const h = ensureHost(); if (!h) return;
     ensureView().then(v => {
       if (!v || mode !== '3d') return;

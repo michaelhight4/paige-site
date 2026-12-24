@@ -692,6 +692,7 @@ export function createHeapstorm3D(opts) {
   }
   // normalise chest/shoulder height relative to the table rim (taller/shorter rigs may shift vertically)
   const CHEST_TARGET_Y = TABLE.top + 0.36;
+  const SIT_DROP = 0.14; // lowers the seated model so the pelvis rests on the chair seat surface
   function alignChestToTable(seat) {
     const chest = seat.arms && seat.arms.chest; if (!chest || !seat.model) return;
     if (seat.baseModelY == null) seat.baseModelY = seat.model.position.y;
@@ -699,7 +700,9 @@ export function createHeapstorm3D(opts) {
     seat.model.updateWorldMatrix(true, true);
     chest.getWorldPosition(_v1);
     const dy = CHEST_TARGET_Y - _v1.y;
-    seat.model.position.y = seat.baseModelY + Math.max(-0.35, Math.min(0.35, dy));
+    // Gary: characters were floating above the chair cushion (chest-height normalisation lifted them).
+    // Seat the hips/thighs firmly on the chair seat; upper body and held fan stay above the table rim.
+    seat.model.position.y = seat.baseModelY - SIT_DROP;
     seat.model.updateWorldMatrix(true, true);
   }
   function placeHeldFan(seat, t) {
@@ -894,6 +897,7 @@ export function createHeapstorm3D(opts) {
     img.src = url;
   }
   function onHostBgChange(e) {
+    if (disposed) return; // disposed view: never touch Three.js again
     const d = (e && e.detail) || {};
     hostBg = { url: typeof d.url === 'string' && d.url ? d.url : null, fit: d.fit === 'center' ? 'center' : 'cover', skin: d.skin || null };
     hostBgSeq++;
@@ -921,7 +925,7 @@ export function createHeapstorm3D(opts) {
   function resize() {
     if (!renderer) return;
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
-    renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand();
+    renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand(); rebuildPanels();
   }
 
 
@@ -957,8 +961,14 @@ export function createHeapstorm3D(opts) {
     const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
     ctx.clearRect(0, 0, W, H);
     if (img) {
-      // single full-cover stretch: the whole texture exactly once, no tiling
-      ctx.drawImage(img, 0, 0, img.naturalWidth || img.width, img.naturalHeight || img.height, 0, 0, W, H);
+      // single full-cover, aspect-preserving centre crop (object-fit: cover): no tiling, no stretching/warping
+      const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
+      const srcA = nw / nh, dstA = W / H;
+      let sw = nw, sh = nh;
+      if (srcA > dstA) sw = nh * dstA; else sh = nw / dstA;
+      const sx = (nw - sw) / 2, sy = (nh - sh) / 2;
+      ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, W, H);
     } else if (id === 'chasing-rgb') {
       const g = ctx.createLinearGradient(0, 0, W, H);
       ['#ff2d55', '#ff9500', '#ffe600', '#34c759', '#00d4ff', '#5856d6', '#ff2fd0', '#ff2d55'].forEach((c, i, arr) => g.addColorStop(i / (arr.length - 1), c));
@@ -974,43 +984,64 @@ export function createHeapstorm3D(opts) {
     eg.addColorStop(0, 'rgba(0,0,0,.38)'); eg.addColorStop(0.08, 'rgba(0,0,0,0)'); eg.addColorStop(0.92, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,.38)');
     ctx.fillStyle = eg; ctx.fillRect(0, 0, W, H);
   }
+  function wallAngleAtYaw(yaw, R) {
+    // ray from the camera at horizontal yaw (positive = screen right) intersected with the cylinder r = R
+    const cx = camera.position.x, cz = camera.position.z;
+    const base = Math.atan2(0 - cx, -0.35 - cz);           // horizontal view axis heading, (x, z) = (sin, cos)
+    const h = base + yaw;
+    const dx = Math.sin(h), dz = Math.cos(h);
+    const b = cx * dx + cz * dz, c = cx * cx + cz * cz - R * R;
+    const t = -b + Math.sqrt(Math.max(0, b * b - c));
+    return Math.atan2(cx + t * dx, cz + t * dz);
+  }
   function rebuildPanels() {
-    if (!scene) return;
+    if (!scene || !camera) return;
     const list = [...state.seats.values()].map(st => ({ st, a: st.angle ?? Math.PI }));
-    // unwrap angles into a continuous arc (opponents sit on the far side, around pi)
-    list.forEach(o => { while (o.a < 0) o.a += Math.PI * 2; while (o.a >= Math.PI * 2) o.a -= Math.PI * 2; if (o.a < Math.PI / 2) o.a += Math.PI * 2; });
-    list.sort((x, y) => x.a - y.a);
-    const sig = list.map((o, i) => o.st.p.id + ':' + sliceFor(o.st.p, i) + ':' + o.a.toFixed(3)).join('|');
+    // order opponents left-to-right on screen (screen right = +x)
+    list.sort((x, y) => x.st.root.position.x - y.st.root.position.x);
+    const aspect = camera.aspect || 1;
+    const sig = list.map((o, i) => o.st.p.id + ':' + sliceFor(o.st.p, i)).join('|') + '|asp:' + aspect.toFixed(3) + '|fov:' + camera.fov;
     if (sig === panels.sig && panels.group) return;
     panels.sig = sig;
     if (panels.group) { scene.remove(panels.group); panels.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
     panels.group = new THREE.Group(); panels.items = []; panels.rgb = [];
     scene.add(panels.group);
     const n = list.length; if (!n) return;
-    let bounds = [];
-    if (n === 1) { const half = THREE.MathUtils.degToRad(62); bounds = [list[0].a - half, list[0].a + half]; }
-    else {
-      const gaps = []; for (let i = 1; i < n; i++) gaps.push(list[i].a - list[i - 1].a);
-      const avg = gaps.reduce((s, v) => s + v, 0) / gaps.length;
-      bounds.push(list[0].a - avg / 2);
-      for (let i = 1; i < n; i++) bounds.push((list[i - 1].a + list[i].a) / 2);
-      bounds.push(list[n - 1].a + avg / 2);
-    }
+    const R = WALL_R - 0.12;
+    // viewable horizontal span: the frustum's left/right edges in camera yaw, projected onto the curved wall
+    const halfH = Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * aspect);
+    const over = 0; // exact frustum edges: the viewable span itself is split equally
+    const yawL = -(halfH + over), yawR = halfH + over;
+    // equal screen-space slices: equal steps in tan(yaw) across the viewable span
+    const tL = Math.tan(yawL), tR = Math.tan(yawR);
+    const yaws = []; for (let i = 0; i <= n; i++) yaws.push(Math.atan(tL + (tR - tL) * i / n));
+    // extend only the outer ends past the screen edges so the end pillars never show inside the view
+    yaws[0] -= THREE.MathUtils.degToRad(6); yaws[n] += THREE.MathUtils.degToRad(6);
+    const bounds = yaws.map(y => wallAngleAtYaw(y, R)); // left -> right on screen
     const y0 = 0.62, y1 = 4.25, H = y1 - y0;
     const seam = THREE.MathUtils.degToRad(1.1);
     for (let i = 0; i < n; i++) {
-      const a0 = bounds[i] + seam / 2, a1 = bounds[i + 1] - seam / 2;
+      const e0 = bounds[i], e1 = bounds[i + 1];
+      let dth = e1 - e0; while (dth > Math.PI) dth -= Math.PI * 2; while (dth < -Math.PI) dth += Math.PI * 2; // shortest arc (bounds may straddle +/-pi)
+      const dir = dth >= 0 ? 1 : -1;
+      const a0 = e0 + dir * seam / 2, a1 = e0 + dth - dir * seam / 2;
       const id = sliceFor(list[i].st.p, i);
-      const arcLen = (a1 - a0) * (WALL_R - 0.12);
-      const cw = 768, ch = Math.max(256, Math.min(1024, Math.round(cw * H / Math.max(0.5, arcLen))));
+      const arcLen = Math.abs(a1 - a0) * R;
+      // canvas sized to the panel's true physical aspect (arcLen / H) so texels are square on the wall
+      let cw, ch;
+      if (arcLen >= H) { ch = 768; cw = Math.round(768 * arcLen / H); if (cw > 2048) { cw = 2048; ch = Math.round(2048 * H / arcLen); } }
+      else { cw = 768; ch = Math.round(768 * H / arcLen); if (ch > 2048) { ch = 2048; cw = Math.round(2048 * arcLen / H); } }
+      cw = Math.max(64, cw); ch = Math.max(64, ch);
       const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
       paintPanelCanvas(cv, id, null);
       const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(1, 1); tex.anisotropy = 8;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.anisotropy = renderer ? renderer.capabilities.getMaxAnisotropy() : 8;
+      if (dir < 0) { tex.repeat.set(-1, 1); tex.offset.set(1, 0); } else tex.repeat.set(1, 1);
       const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false });
-      const geo = new THREE.CylinderGeometry(WALL_R - 0.12, WALL_R - 0.12, H, Math.max(8, Math.ceil((a1 - a0) * 24)), 1, true, a0, a1 - a0);
+      const ts = dir > 0 ? a0 : a1, tl = Math.abs(a1 - a0);
+      const geo = new THREE.CylinderGeometry(R, R, H, Math.max(8, Math.ceil(tl * 24)), 1, true, ts, tl);
       const mesh = new THREE.Mesh(geo, mat); mesh.position.y = (y0 + y1) / 2; panels.group.add(mesh);
-      panels.items.push({ id, cv, tex, seatId: list[i].st.p.id, name: list[i].st.p.name, a: list[i].a, x: list[i].st.root.position.x, bounds: [a0, a1] });
+      panels.items.push({ id, cv, tex, seatId: list[i].st.p.id, name: list[i].st.p.name, a: list[i].a, x: list[i].st.root.position.x, bounds: [e0, e1], size: [cw, ch] });
       const url = ANIMAL_TEX[id] ? PANEL_TEX_BASE + ANIMAL_TEX[id] + '.webp' : Q_ART[id] ? assetBase.replace(/3d\/$/, '') + Q_ART[id][0] : null;
       if (url) loadPanelImage(url).then(img => { if (disposed || !img || panels.sig !== sig) return; paintPanelCanvas(cv, id, img); tex.needsUpdate = true; });
     }
@@ -1214,6 +1245,7 @@ export function createHeapstorm3D(opts) {
   const api = {
     ready,
     update(next) {
+      if (disposed) return;
       const prev = state.cur; state.cur = normalizeState(next);
       if (!scene) { ready.then(() => {}); return; }
       if (prev.theme !== state.cur.theme || !felt.tex) applyTheme(state.cur.theme);
@@ -1221,17 +1253,30 @@ export function createHeapstorm3D(opts) {
     },
     setTheme(id) { state.cur.theme = id; applyTheme(id); },
     setVisible(v) {
+      if (disposed) return;
       visible = !!v;
       ready.then(() => { if (disposed) return; canvas.style.display = visible ? 'block' : 'none'; overlay.style.display = visible ? 'block' : 'none'; if (visible) { resize(); start(); } else stop(); });
     },
     isVisible() { return visible; },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
-    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
+    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
     dispose() {
-      disposed = true; stop(); listeners.forEach(f => f()); window.removeEventListener('hs-host-bg-change', onHostBgChange);
+      disposed = true; visible = false; stop(); listeners.forEach(f => f()); listeners.length = 0;
+      window.removeEventListener('hs-host-bg-change', onHostBgChange);
       for (const seat of state.seats.values()) { seat.badge?.remove(); seat.bubble?.remove(); }
-      toggleBtn?.remove(); renderer?.dispose(); canvas?.remove(); overlay?.remove();
+      state.seats.clear();
+      // release GPU geometries, materials and textures
+      if (scene) scene.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+        for (const m of mats) { for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); } m.dispose(); }
+        if (o.isSprite && o.material) o.material.dispose();
+      });
+      if (scene) { scene.clear(); if (scene.environment) scene.environment.dispose?.(); }
+      if (felt.tex) { felt.tex.dispose(); felt.tex = null; }
+      toggleBtn?.remove(); renderer?.dispose(); renderer?.forceContextLoss?.(); canvas?.remove(); overlay?.remove();
+      renderer = null; scene = null;
     },
   };
 
