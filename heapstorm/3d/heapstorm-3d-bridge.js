@@ -854,7 +854,9 @@
         const pts = view.seatPoints(), h = host.getBoundingClientRect(), flat = [...room.g.querySelectorAll('.seat.opp')].map(s => { const r = s.getBoundingClientRect(); return { id: s.getAttribute('data-seat'), x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
         fx.querySelectorAll('.fx-skip').forEach(e => {
           if (!e.hsSeat) { const x = parseFloat(e.style.left), y = parseFloat(e.style.top); const s = flat.map(s => ({ ...s, far: Math.hypot(s.x - x, s.y - y) })).sort((a, b) => a.far - b.far)[0]; e.hsSeat = s && s.far < 60 ? s.id : '-'; }
-          const q = pts[e.hsSeat]; if (q) { e.style.left = q.x + h.left + 'px'; e.style.top = q.y + h.top + 46 + 'px'; }
+          const q = pts[e.hsSeat]; if (!q) return; const x = q.x + h.left; let y = q.y + h.top + 46;
+          for (let i = 0; i < 4; i++) { const t = room.tags.find(t => touch(t, box(x - 16, y - 16, x + 16, y + 16), 0)); if (!t) break; y = t.bottom + 17; }   // a name tag that stepped aside can stand here: the middle of the sign goes below it
+          e.style.left = x + 'px'; e.style.top = y + 'px';
         });
       }
       fx.querySelectorAll('.fx-banner.big').forEach(e => text(e, parseFloat(e.style.left), room.three ? c.y : parseFloat(e.style.top)));
