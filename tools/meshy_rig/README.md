@@ -12,7 +12,9 @@ Paths are set at the top of `common.py`; the originals are only read.
 4. `pug_fix.py`: rebuilds the Suited Pug head and smooths the suit on the original skeleton.
 5. `portraits.py`: 256x256 WebP portraits.
 
-`queue.sh <jobs> <threads> <script> [slugs]` runs one Blender per model. `qa/` has the Playwright checks (`contact.cjs`, `seats.cjs` every seat, `tags.cjs` name tag overlaps, `store.cjs` Store wording, `buttons.cjs` Emote and Playable buttons stay off the name tags, `game.cjs`, server `serve.cjs`).
+6. `glb_slim.mjs <in> <out>`: smaller file with the same picture (merges still animation tracks and repeated data; mesh and textures are copied untouched).
+
+`queue.sh <jobs> <threads> <script> [slugs]` runs one Blender per model. `qa/` has the Playwright checks (`contact.cjs`, `seats.cjs` every seat, `tags.cjs` name tag overlaps, `store.cjs` Store wording, `buttons.cjs` Emote and Playable buttons stay off the name tags, `hand.cjs` buttons, hand, tags and reveal on 12 screen sizes, `reveal.cjs` real matches until a real Roulette reveal, `game.cjs`, server `serve.cjs`).
 
 `hs` (node extras): `uL lL uR lR` arm directions for the card-holding pose, `under` seat contact height, `shoulder` height, `reach` from fist to fan.
 After replacing any `.glb`, bump `MODEL_V` in `heapstorm/3d/heapstorm-3d.js`.

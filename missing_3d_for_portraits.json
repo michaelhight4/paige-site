@@ -1,6 +1,6 @@
 {
   "game": "Heapstorm: No Quarter",
-  "about": "All 30 selectable portraits (ROSTER in heapstorm/portraits/portraits.js) compared by eye with the table model each one shows (PORTRAIT_TO_3D in heapstorm/3d/heapstorm-3d.js). No models were generated and no mappings were changed. clearlyDifferentCharacter marks portraits whose table model is plainly someone else. Reviewed again in lane 5 after the skin colour fix.",
+  "about": "All 30 selectable portraits (ROSTER in heapstorm/portraits/portraits.js) compared by eye with the table model each one shows (PORTRAIT_TO_3D in heapstorm/3d/heapstorm-3d.js). No models were generated and no mappings were changed. clearlyDifferentCharacter marks portraits whose table model is plainly someone else. Reviewed again in lane 5 after the skin colour fix. Lane 6 re-rendered the table model of the 15 clearly different ones (qa_shots_lane6/07_portraits_vs_table_models.jpg): the portrait fits the name and the model is the stand-in, so a new render cannot fix them; each needs its own model.",
   "statuses": {
     "matched": "same character idea, recognisably the portrait",
     "archetype-fallback": "same profession, but the outfit or look is clearly different",

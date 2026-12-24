@@ -83,6 +83,8 @@ html.hs3d-on .hs3d-mycount b{font-size:17px}
 /* two columns: [Emote | Playable] above [log | 2D View] */
 html.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{display:grid;grid-template-columns:44px minmax(92px,auto);gap:6px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 html.hs3d-on .app.game .quickacts .call{order:-1;grid-column:1 / -1;min-height:44px}
+html.hs3d-on .app.game .quickacts .emote-open,html.hs3d-on .app.game .quickacts .mini-log{grid-column:1}
+html.hs3d-on .app.game .quickacts .sort-toggle{grid-column:2}   /* also when Emote is gone at the end of a round */
 html.hs3d-on .hs3d-toggle{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);min-width:92px;height:44px;padding:0 6px}}
 /* touch targets of at least 44px on phones, in both views */
 @media (max-width:699px),(max-height:520px){
@@ -96,5 +98,6 @@ html.hs3d-tall.hs3d-on .app.game .quickacts .sort-toggle{min-height:44px}
 
 /* The swap prompt (after a 7) and the round-end panel live inside the hidden 2D arena, but the match cannot go on without them: show them over the table. */
 html.hs3d-on .app.game .arena>.swap-pick-prompt,html.hs3d-on .app.game .arena>.endpanel{visibility:visible!important;pointer-events:auto}
+html.hs3d-on .app.game .arena>.swap-pick-prompt{width:max-content;box-sizing:border-box}   /* wide and low instead of a tall column over the hand */
 html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel){z-index:40;pointer-events:none}
 html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel)>.status{visibility:hidden!important}

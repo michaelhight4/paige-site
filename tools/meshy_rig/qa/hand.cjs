@@ -27,7 +27,7 @@ const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320,
         else { const box = R(document.querySelector('.hand')); hand = [...document.querySelectorAll('.hand .hcard')].map(R).map(r => ({ left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: r.top, bottom: r.bottom })).filter(r => r.right > r.left); }
         const btn = [...document.querySelectorAll('.quickacts > *')].filter(V), ctl = [...btn, ...[...document.querySelectorAll('.hs3d-mycount,.hs3d-toggle')].filter(V)], tags = [...document.querySelectorAll('.hs3d-badge')].filter(V).map(R), strip = document.querySelector('.roulette-strip');
         const name = e => (e.className || e.tagName) + ''; const f = [];
-        for (const e of ctl) { const r = R(e); if (hand.some(h => hit(r, h))) f.push('on hand: ' + name(e)); if (tags.some(t => hit(r, t))) f.push('on tag: ' + name(e)); if (r.left < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) f.push('off screen: ' + name(e)); }
+        for (const e of ctl) { const r = R(e); if (hand.some(h => hit(r, h))) f.push('on hand: ' + name(e)); if (e.scrollWidth > e.clientWidth + 1 && e.matches('.sort-toggle')) f.push('label cut: ' + name(e)); if (tags.some(t => hit(r, t))) f.push('on tag: ' + name(e)); if (r.left < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) f.push('off screen: ' + name(e)); }
         ctl.forEach((a, i) => ctl.slice(i + 1).forEach(z => hit(R(a), R(z)) && f.push('controls touch: ' + name(a) + ' / ' + name(z))));
         tags.forEach((a, i) => tags.slice(i + 1).forEach(z => hit(a, z) && f.push('tags overlap')));
         if (three && hand[0] && (hand[0].left < -1 || hand[0].right > innerWidth + 1)) f.push('hand off screen');
@@ -49,6 +49,8 @@ const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320,
         await p.waitForTimeout(1600); await check('3D hand ' + k); if ([2, 25].includes(k)) await shot('hand' + k);
       }
       await p.evaluate(() => { window.__n = 7; document.querySelector('#qa-call')?.remove(); });
+      await p.addStyleTag({ content: '.qa-noemote .emote-open{display:none!important}' }); await p.evaluate(() => document.documentElement.classList.add('qa-noemote'));   // as at the end of a round
+      await p.waitForTimeout(900); await check('3D without Emote'); await p.evaluate(() => { document.documentElement.classList.remove('qa-noemote'); document.querySelector('.quickacts').getBoundingClientRect(); });
       // simulated reveals: the game's own markup with 1 to 25 cards
       for (const k of [1, 6, 14, 25]) {
         await p.evaluate(k => { document.querySelector('#qa-reveal')?.remove(); const d = document.createElement('div'); d.id = 'qa-reveal'; d.className = 'roulette-overlay'; const svg = document.querySelector('.hand .hcard .card').outerHTML;
