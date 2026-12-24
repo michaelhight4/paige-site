@@ -36,6 +36,6 @@ Nothing was pushed, merged or deployed. No online data touched. The game bundle 
 - Not tested: a real phone, Safari, real online matches.
 
 ## Merging
-- A trial merge with lane 11 as committed at 3f000a21f, without changing any branch, conflicts only in the version values: `index.html` and the import in the bridge. Take one new value for both.
+- A trial merge with lane 11 as committed at d73e618bd (that lane is still working), without changing any branch, conflicts only in the version values: `index.html` and the import in the bridge. Take one new value for both.
 
 Screenshots: `qa_shots_lane12/`. "Before" is 564398bc5; the characters and cards differ because every match is dealt anew.
