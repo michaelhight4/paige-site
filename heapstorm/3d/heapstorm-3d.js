@@ -668,10 +668,48 @@ export function createHeapstorm3D(opts) {
     felt.rgb.visible = !!th.rgb; felt.rgbGlow.visible = !!th.rgb;
     if (th.art) {
       if (!loaders.texLoader) loaders.texLoader = new THREE.TextureLoader();
-      loaders.texLoader.load(assetBase + th.art, t => { if (disposed || state.cur.theme !== id) return; t.colorSpace = THREE.SRGBColorSpace; felt.mat.map = t; felt.mat.needsUpdate = true; }, undefined, () => {});
+      loaders.texLoader.load(assetBase + th.art, t => { if (disposed || state.cur.theme !== id) return; if (hostBg.url) return; t.colorSpace = THREE.SRGBColorSpace; felt.mat.map = t; felt.mat.needsUpdate = true; }, undefined, () => {});
     }
+    if (hostBg.skin === 'chasing-rgb') { felt.rgb.visible = true; felt.rgbGlow.visible = true; }
     scene.background.set(th.rgb ? '#05060a' : '#0b0e18');
+    if (hostBg.url) paintHostBg(id);
   }
+
+  // ---------- Host Table Background (room host's table surface skin/image; separate from personal wedge) ----------
+  let hostBg = { url: null, fit: 'cover', skin: null };
+  let hostBgSeq = 0;
+  function paintHostBg(id) {
+    const url = hostBg.url, fit = hostBg.fit, seq = ++hostBgSeq;
+    const img = new Image();
+    img.onload = () => {
+      if (disposed || seq !== hostBgSeq || hostBg.url !== url || !felt.tex) return;
+      const base = feltTextureCanvas(TABLE_THEMES[id] || TABLE_THEMES.slate);
+      const cv = document.createElement('canvas'); cv.width = base.width; cv.height = base.height;
+      const ctx = cv.getContext('2d'); ctx.drawImage(base, 0, 0);
+      const W = cv.width, H = cv.height, iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      if (iw && ih) {
+        const k = fit === 'center' ? Math.min(W / iw, H / ih) : Math.max(W / iw, H / ih);
+        const dw = iw * k, dh = ih * k;
+        ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+        // subtle vignette so cards stay high-contrast (matches the 2D felt overlay)
+        const vg = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.1, W * 0.5, H * 0.5, W * 0.62);
+        vg.addColorStop(0, 'rgba(0,0,0,.18)'); vg.addColorStop(0.6, 'rgba(0,0,0,.30)'); vg.addColorStop(1, 'rgba(0,0,0,.55)');
+        ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+      }
+      if (felt.tex) felt.tex.dispose();
+      felt.tex = new THREE.CanvasTexture(cv); felt.tex.colorSpace = THREE.SRGBColorSpace; felt.tex.anisotropy = 8;
+      felt.mat.map = felt.tex; felt.mat.needsUpdate = true;
+    };
+    img.src = url;
+  }
+  function onHostBgChange(e) {
+    const d = (e && e.detail) || {};
+    hostBg = { url: typeof d.url === 'string' && d.url ? d.url : null, fit: d.fit === 'center' ? 'center' : 'cover', skin: d.skin || null };
+    hostBgSeq++;
+    applyTheme(state.cur.theme);
+  }
+  window.addEventListener('hs-host-bg-change', onHostBgChange);
+  if (window.__hsHostBg) onHostBgChange({ detail: window.__hsHostBg });
 
   // ---------- camera: seated, eye level ----------
   function placeCamera() {
@@ -784,7 +822,7 @@ export function createHeapstorm3D(opts) {
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
     debug() { return { seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
     dispose() {
-      disposed = true; stop(); listeners.forEach(f => f());
+      disposed = true; stop(); listeners.forEach(f => f()); window.removeEventListener('hs-host-bg-change', onHostBgChange);
       for (const seat of state.seats.values()) { seat.badge?.remove(); seat.bubble?.remove(); }
       toggleBtn?.remove(); renderer?.dispose(); canvas?.remove(); overlay?.remove();
     },
