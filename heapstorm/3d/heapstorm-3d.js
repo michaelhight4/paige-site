@@ -151,7 +151,37 @@ function mulberry(seed) { let t = seed | 0; return () => { t = (t + 0x6d2b79f5) 
 function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
 
-// ---------- card art (canvas 2D, mirrors the 2D CardFace look) ----------
+// ---------- card art (canvas 2D, same drawing as the 2D cards) ----------
+// Every size, position and name below is that of the 2D card component in the game bundle; qa/cards.cjs compares the two pictures card by card.
+// [BOT-DECIDED] Where does the 3D art come from? Options: photograph the 2D cards of the page (always equal, but loads late and needs the card on screen), or draw the same
+// shapes here. Drawn here: there at once, also for cards that are not on the page, and the check fails as soon as the two differ.
+// The colour swirl of the game's logo: on the Color Swap card and the card back. Each arm: gradient, outline width, points.
+const SWIRL_COLORS = [['#ff6f60', '#e53935', '#b71c1c'], ['#64b5f6', '#1e88e5', '#0d47a1'], ['#66bb6a', '#2e9e4f', '#1b5e20'], ['#ffd54f', '#f4b400', '#c49000']];
+const SWIRL = [
+  [0, 2.5, '68.3,-18.3 70.2,-15.0 72.0,-11.5 73.6,-7.9 75.1,-4.2 76.3,-0.3 77.3,3.6 78.1,7.7 78.7,11.9 79.0,16.1 79.0,20.4 78.8,24.8 78.2,29.1 77.5,33.4 76.4,37.8 75.1,42.0 73.5,46.3 71.6,50.4 69.5,54.5 67.1,58.4 64.5,62.3 61.6,65.9 58.5,69.5 55.2,72.8 51.6,76.0 47.9,79.0 44.0,81.7 39.9,84.3 35.7,86.6 31.3,88.7 26.8,90.5 22.2,92.2 17.5,93.5 12.7,94.6 7.9,95.5 2.9,96.1 -2.0,96.4 -7.0,96.5 -12.0,96.3 -17.0,95.9 -21.6,93.5 -21.6,93.5 -16.2,91.6 -11.3,91.0 -6.5,90.2 -1.9,89.1 2.7,87.9 7.1,86.4 11.4,84.6 15.5,82.7 19.4,80.7 23.2,78.4 26.8,76.0 30.3,73.5 33.6,70.8 36.7,68.1 39.6,65.2 42.3,62.2 44.9,59.2 47.3,56.1 49.5,53.0 51.5,49.7 53.4,46.5 55.1,43.2 56.7,39.9 58.1,36.6 59.4,33.3 60.5,29.9 61.5,26.6 62.4,23.2 63.1,19.8 63.7,16.5 64.2,13.1 64.5,9.8 64.7,6.4 64.8,3.1 64.8,-0.3 64.7,-3.6 64.4,-6.9 64.0,-10.3 63.6,-13.6 63.0,-16.9'],
+  [0, 2.2, '26.5,9.7 26.8,11.5 27.1,13.5 27.2,15.5 27.1,17.6 26.9,19.8 26.6,21.9 26.0,24.1 25.3,26.2 24.4,28.4 23.4,30.5 22.1,32.5 20.7,34.5 19.2,36.4 17.4,38.2 15.5,39.9 13.5,41.5 11.3,42.9 9.0,44.2 6.6,45.4 4.1,46.3 1.4,47.2 -1.3,47.8 -4.0,48.3 -6.8,48.6 -9.7,48.7 -12.6,48.6 -15.5,48.3 -18.4,47.9 -21.3,47.2 -24.1,46.4 -27.0,45.4 -29.8,44.2 -32.5,42.8 -35.2,41.3 -37.9,39.5 -40.4,37.7 -42.8,35.6 -45.2,33.4 -47.4,31.1 -48.5,28.0 -48.5,28.0 -44.8,29.4 -42.1,31.1 -39.3,32.7 -36.5,34.0 -33.7,35.2 -30.9,36.1 -28.0,36.9 -25.2,37.4 -22.5,37.8 -19.8,38.0 -17.1,38.0 -14.5,37.9 -12.0,37.6 -9.6,37.2 -7.3,36.6 -5.1,35.9 -2.9,35.2 -0.9,34.3 1.0,33.4 2.8,32.4 4.5,31.3 6.1,30.2 7.7,29.1 9.1,27.9 10.4,26.7 11.6,25.4 12.7,24.2 13.8,23.0 14.8,21.7 15.7,20.4 16.5,19.2 17.3,17.9 18.1,16.7 18.8,15.5 19.4,14.2 20.0,13.0 20.6,11.8 21.2,10.6 21.7,9.3 22.3,8.1'],
+  [1, 2.5, '18.3,68.3 15.0,70.2 11.5,72.0 7.9,73.6 4.2,75.1 0.3,76.3 -3.6,77.3 -7.7,78.1 -11.9,78.7 -16.1,79.0 -20.4,79.0 -24.8,78.8 -29.1,78.2 -33.4,77.5 -37.8,76.4 -42.0,75.1 -46.3,73.5 -50.4,71.6 -54.5,69.5 -58.4,67.1 -62.3,64.5 -65.9,61.6 -69.5,58.5 -72.8,55.2 -76.0,51.6 -79.0,47.9 -81.7,44.0 -84.3,39.9 -86.6,35.7 -88.7,31.3 -90.5,26.8 -92.2,22.2 -93.5,17.5 -94.6,12.7 -95.5,7.9 -96.1,2.9 -96.4,-2.0 -96.5,-7.0 -96.3,-12.0 -95.9,-17.0 -93.5,-21.6 -93.5,-21.6 -91.6,-16.2 -91.0,-11.3 -90.2,-6.5 -89.1,-1.9 -87.9,2.7 -86.4,7.1 -84.6,11.4 -82.7,15.5 -80.7,19.4 -78.4,23.2 -76.0,26.8 -73.5,30.3 -70.8,33.6 -68.1,36.7 -65.2,39.6 -62.2,42.3 -59.2,44.9 -56.1,47.3 -53.0,49.5 -49.7,51.5 -46.5,53.4 -43.2,55.1 -39.9,56.7 -36.6,58.1 -33.3,59.4 -29.9,60.5 -26.6,61.5 -23.2,62.4 -19.8,63.1 -16.5,63.7 -13.1,64.2 -9.8,64.5 -6.4,64.7 -3.1,64.8 0.3,64.8 3.6,64.7 6.9,64.4 10.3,64.0 13.6,63.6 16.9,63.0'],
+  [1, 2.2, '-9.7,26.5 -11.5,26.8 -13.5,27.1 -15.5,27.2 -17.6,27.1 -19.8,26.9 -21.9,26.6 -24.1,26.0 -26.2,25.3 -28.4,24.4 -30.5,23.4 -32.5,22.1 -34.5,20.7 -36.4,19.2 -38.2,17.4 -39.9,15.5 -41.5,13.5 -42.9,11.3 -44.2,9.0 -45.4,6.6 -46.3,4.1 -47.2,1.4 -47.8,-1.3 -48.3,-4.0 -48.6,-6.8 -48.7,-9.7 -48.6,-12.6 -48.3,-15.5 -47.9,-18.4 -47.2,-21.3 -46.4,-24.1 -45.4,-27.0 -44.2,-29.8 -42.8,-32.5 -41.3,-35.2 -39.5,-37.9 -37.7,-40.4 -35.6,-42.8 -33.4,-45.2 -31.1,-47.4 -28.0,-48.5 -28.0,-48.5 -29.4,-44.8 -31.1,-42.1 -32.7,-39.3 -34.0,-36.5 -35.2,-33.7 -36.1,-30.9 -36.9,-28.0 -37.4,-25.2 -37.8,-22.5 -38.0,-19.8 -38.0,-17.1 -37.9,-14.5 -37.6,-12.0 -37.2,-9.6 -36.6,-7.3 -35.9,-5.1 -35.2,-2.9 -34.3,-0.9 -33.4,1.0 -32.4,2.8 -31.3,4.5 -30.2,6.1 -29.1,7.7 -27.9,9.1 -26.7,10.4 -25.4,11.6 -24.2,12.7 -23.0,13.8 -21.7,14.8 -20.4,15.7 -19.2,16.5 -17.9,17.3 -16.7,18.1 -15.5,18.8 -14.2,19.4 -13.0,20.0 -11.8,20.6 -10.6,21.2 -9.3,21.7 -8.1,22.3'],
+  [2, 2.5, '-68.3,18.3 -70.2,15.0 -72.0,11.5 -73.6,7.9 -75.1,4.2 -76.3,0.3 -77.3,-3.6 -78.1,-7.7 -78.7,-11.9 -79.0,-16.1 -79.0,-20.4 -78.8,-24.8 -78.2,-29.1 -77.5,-33.4 -76.4,-37.8 -75.1,-42.0 -73.5,-46.3 -71.6,-50.4 -69.5,-54.5 -67.1,-58.4 -64.5,-62.3 -61.6,-65.9 -58.5,-69.5 -55.2,-72.8 -51.6,-76.0 -47.9,-79.0 -44.0,-81.7 -39.9,-84.3 -35.7,-86.6 -31.3,-88.7 -26.8,-90.5 -22.2,-92.2 -17.5,-93.5 -12.7,-94.6 -7.9,-95.5 -2.9,-96.1 2.0,-96.4 7.0,-96.5 12.0,-96.3 17.0,-95.9 21.6,-93.5 21.6,-93.5 16.2,-91.6 11.3,-91.0 6.5,-90.2 1.9,-89.1 -2.7,-87.9 -7.1,-86.4 -11.4,-84.6 -15.5,-82.7 -19.4,-80.7 -23.2,-78.4 -26.8,-76.0 -30.3,-73.5 -33.6,-70.8 -36.7,-68.1 -39.6,-65.2 -42.3,-62.2 -44.9,-59.2 -47.3,-56.1 -49.5,-53.0 -51.5,-49.7 -53.4,-46.5 -55.1,-43.2 -56.7,-39.9 -58.1,-36.6 -59.4,-33.3 -60.5,-29.9 -61.5,-26.6 -62.4,-23.2 -63.1,-19.8 -63.7,-16.5 -64.2,-13.1 -64.5,-9.8 -64.7,-6.4 -64.8,-3.1 -64.8,0.3 -64.7,3.6 -64.4,6.9 -64.0,10.3 -63.6,13.6 -63.0,16.9'],
+  [2, 2.2, '-26.5,-9.7 -26.8,-11.5 -27.1,-13.5 -27.2,-15.5 -27.1,-17.6 -26.9,-19.8 -26.6,-21.9 -26.0,-24.1 -25.3,-26.2 -24.4,-28.4 -23.4,-30.5 -22.1,-32.5 -20.7,-34.5 -19.2,-36.4 -17.4,-38.2 -15.5,-39.9 -13.5,-41.5 -11.3,-42.9 -9.0,-44.2 -6.6,-45.4 -4.1,-46.3 -1.4,-47.2 1.3,-47.8 4.0,-48.3 6.8,-48.6 9.7,-48.7 12.6,-48.6 15.5,-48.3 18.4,-47.9 21.3,-47.2 24.1,-46.4 27.0,-45.4 29.8,-44.2 32.5,-42.8 35.2,-41.3 37.9,-39.5 40.4,-37.7 42.8,-35.6 45.2,-33.4 47.4,-31.1 48.5,-28.0 48.5,-28.0 44.8,-29.4 42.1,-31.1 39.3,-32.7 36.5,-34.0 33.7,-35.2 30.9,-36.1 28.0,-36.9 25.2,-37.4 22.5,-37.8 19.8,-38.0 17.1,-38.0 14.5,-37.9 12.0,-37.6 9.6,-37.2 7.3,-36.6 5.1,-35.9 2.9,-35.2 0.9,-34.3 -1.0,-33.4 -2.8,-32.4 -4.5,-31.3 -6.1,-30.2 -7.7,-29.1 -9.1,-27.9 -10.4,-26.7 -11.6,-25.4 -12.7,-24.2 -13.8,-23.0 -14.8,-21.7 -15.7,-20.4 -16.5,-19.2 -17.3,-17.9 -18.1,-16.7 -18.8,-15.5 -19.4,-14.2 -20.0,-13.0 -20.6,-11.8 -21.2,-10.6 -21.7,-9.3 -22.3,-8.1'],
+  [3, 2.5, '-18.3,-68.3 -15.0,-70.2 -11.5,-72.0 -7.9,-73.6 -4.2,-75.1 -0.3,-76.3 3.6,-77.3 7.7,-78.1 11.9,-78.7 16.1,-79.0 20.4,-79.0 24.8,-78.8 29.1,-78.2 33.4,-77.5 37.8,-76.4 42.0,-75.1 46.3,-73.5 50.4,-71.6 54.5,-69.5 58.4,-67.1 62.3,-64.5 65.9,-61.6 69.5,-58.5 72.8,-55.2 76.0,-51.6 79.0,-47.9 81.7,-44.0 84.3,-39.9 86.6,-35.7 88.7,-31.3 90.5,-26.8 92.2,-22.2 93.5,-17.5 94.6,-12.7 95.5,-7.9 96.1,-2.9 96.4,2.0 96.5,7.0 96.3,12.0 95.9,17.0 93.5,21.6 93.5,21.6 91.6,16.2 91.0,11.3 90.2,6.5 89.1,1.9 87.9,-2.7 86.4,-7.1 84.6,-11.4 82.7,-15.5 80.7,-19.4 78.4,-23.2 76.0,-26.8 73.5,-30.3 70.8,-33.6 68.1,-36.7 65.2,-39.6 62.2,-42.3 59.2,-44.9 56.1,-47.3 53.0,-49.5 49.7,-51.5 46.5,-53.4 43.2,-55.1 39.9,-56.7 36.6,-58.1 33.3,-59.4 29.9,-60.5 26.6,-61.5 23.2,-62.4 19.8,-63.1 16.5,-63.7 13.1,-64.2 9.8,-64.5 6.4,-64.7 3.1,-64.8 -0.3,-64.8 -3.6,-64.7 -6.9,-64.4 -10.3,-64.0 -13.6,-63.6 -16.9,-63.0'],
+  [3, 2.2, '9.7,-26.5 11.5,-26.8 13.5,-27.1 15.5,-27.2 17.6,-27.1 19.8,-26.9 21.9,-26.6 24.1,-26.0 26.2,-25.3 28.4,-24.4 30.5,-23.4 32.5,-22.1 34.5,-20.7 36.4,-19.2 38.2,-17.4 39.9,-15.5 41.5,-13.5 42.9,-11.3 44.2,-9.0 45.4,-6.6 46.3,-4.1 47.2,-1.4 47.8,1.3 48.3,4.0 48.6,6.8 48.7,9.7 48.6,12.6 48.3,15.5 47.9,18.4 47.2,21.3 46.4,24.1 45.4,27.0 44.2,29.8 42.8,32.5 41.3,35.2 39.5,37.9 37.7,40.4 35.6,42.8 33.4,45.2 31.1,47.4 28.0,48.5 28.0,48.5 29.4,44.8 31.1,42.1 32.7,39.3 34.0,36.5 35.2,33.7 36.1,30.9 36.9,28.0 37.4,25.2 37.8,22.5 38.0,19.8 38.0,17.1 37.9,14.5 37.6,12.0 37.2,9.6 36.6,7.3 35.9,5.1 35.2,2.9 34.3,0.9 33.4,-1.0 32.4,-2.8 31.3,-4.5 30.2,-6.1 29.1,-7.7 27.9,-9.1 26.7,-10.4 25.4,-11.6 24.2,-12.7 23.0,-13.8 21.7,-14.8 20.4,-15.7 19.2,-16.5 17.9,-17.3 16.7,-18.1 15.5,-18.8 14.2,-19.4 13.0,-20.0 11.8,-20.6 10.6,-21.2 9.3,-21.7 8.1,-22.3'],
+].map(([g, sw, pts]) => { const p = pts.split(' ').map(q => q.split(',').map(Number)), xs = p.map(q => q[0]), ys = p.map(q => q[1]), x = Math.min(...xs), y = Math.min(...ys); return { g, sw, p, x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }; });
+function drawSwirl(ctx, x, y, scale) {
+  const disc = (r, fill, line) => { ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); if (line) { ctx.strokeStyle = '#f5ebd6'; ctx.lineWidth = line; ctx.stroke(); } };
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale); ctx.lineJoin = 'miter'; ctx.lineCap = 'butt'; ctx.miterLimit = 4;
+  const bg = ctx.createRadialGradient(0, 0, 0, 0, 0, 108); bg.addColorStop(0, '#1f2d56'); bg.addColorStop(1, '#0b1020');
+  disc(118, '#0d1324', 5); disc(108, bg);
+  for (const a of SWIRL) {
+    ctx.beginPath(); a.p.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.closePath();
+    ctx.save(); ctx.translate(a.x, a.y); ctx.scale(a.w, a.h);   // the colours run from corner to corner of each arm
+    const g = ctx.createLinearGradient(0, 0, 1, 1); SWIRL_COLORS[a.g].forEach((c, i) => g.addColorStop([0, 0.55, 1][i], c)); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    ctx.strokeStyle = '#0b1020'; ctx.lineWidth = a.sw; ctx.stroke();
+  }
+  disc(20, '#0d1324', 3.5); disc(10, '#ffffff'); ctx.restore();
+}
+// letter spacing as in the 2D cards; browsers without it draw the same words a little narrower
+const spaced = (ctx, text, x, y, gap, outline) => { ctx.save(); if ('letterSpacing' in ctx) ctx.letterSpacing = gap + 'px'; if (outline) ctx.strokeText(text, x, y); ctx.fillText(text, x, y); ctx.restore(); };
 function faceInfo(c) {
   switch (c.kind) {
     case 'number': return { big: String(c.value ?? '') };
@@ -168,31 +198,33 @@ function faceInfo(c) {
     case 'wildRoulette': return { icon: 'roulette', sub: 'ROULETTE' };
     case 'colorSwap': return { swap: true };
     case 'handReset': return { icon: 'handReset', sub: 'STORM RESET' };
-    default: return { big: '?' };
+    default: return { big: '?', sub: String(c.name || '').toUpperCase() };   // a card this file does not know yet: its name instead of a wrong face
   }
 }
 const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7' };
 const cornerOf = c => c.kind === 'number' ? String(c.value ?? '') : (CORNER[c.kind] ?? '');
 
 function drawIcon(ctx, kind, color) {
-  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 7;
   if (kind === 'skip' || kind === 'skipAll') {
     ctx.beginPath(); ctx.arc(50, 72, kind === 'skipAll' ? 17 : 20, 0, Math.PI * 2); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(36, 86); ctx.lineTo(64, 58); ctx.stroke();
     if (kind === 'skipAll') { ctx.setLineDash([5, 6]); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(50, 72, 28, 0, Math.PI * 2); ctx.stroke(); }
   } else if (kind === 'reverse') {
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     ctx.beginPath(); ctx.moveTo(30, 64); ctx.lineTo(66, 64); ctx.moveTo(58, 55); ctx.lineTo(67, 64); ctx.lineTo(58, 73); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(70, 84); ctx.lineTo(34, 84); ctx.moveTo(42, 75); ctx.lineTo(33, 84); ctx.lineTo(42, 93); ctx.stroke();
   } else if (kind === 'discardAll') {
-    ctx.lineWidth = 5; rr(ctx, 30, 52, 24, 34, 4); ctx.stroke(); rr(ctx, 40, 56, 24, 34, 4); ctx.stroke();
+    ctx.lineWidth = 5; ctx.lineJoin = 'round'; rr(ctx, 30, 52, 24, 34, 4); ctx.stroke(); rr(ctx, 40, 56, 24, 34, 4); ctx.stroke();
     rr(ctx, 50, 60, 24, 34, 4); ctx.save(); ctx.globalAlpha = 0.25; ctx.fill(); ctx.restore(); ctx.stroke();
   } else if (kind === 'roulette') {
     COLOR_ORDER.forEach((k, i) => { const a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180; ctx.beginPath(); ctx.moveTo(50, 72); ctx.arc(50, 72, 24, a0, a1); ctx.closePath(); ctx.fillStyle = PALETTE[k].fill; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); });
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(50, 72, 7, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'handReset') {
-    ctx.strokeStyle = '#7fe9ff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(50, 72, 26, Math.PI, Math.PI * 1.8, false); ctx.stroke();
-    ctx.fillStyle = '#7fe9ff'; ctx.beginPath(); ctx.moveTo(22, 52); ctx.lineTo(34, 63); ctx.lineTo(18, 68); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '900 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('7', 50, 74);
+    ctx.lineCap = 'round'; ctx.strokeStyle = '#7fe9ff'; ctx.lineWidth = 6; ctx.stroke(new Path2D('M50 46 A26 26 0 1 1 25 65'));
+    ctx.fillStyle = '#7fe9ff'; ctx.fill(new Path2D('M22 52 L34 63 L18 68 Z'));
+    ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 5; ctx.stroke(new Path2D('M50 98 A26 26 0 0 1 25 79')); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#fff'; ctx.font = '900 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText('7', 50, 82);
   }
   ctx.restore();
 }
@@ -216,21 +248,21 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   if (f.big) { const L = f.big.length; const size = f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, f.icon ? 108 : 90 - size * 0.0 + size * 0.0); }
-  if (f.sub && !(f.big && f.icon)) { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
+  if (f.sub && !(f.big && f.icon)) { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; spaced(ctx, f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107, 0.5); }
   if (f.swap) {
-    COLOR_ORDER.forEach((k, i) => { ctx.save(); ctx.translate(50, 75); ctx.rotate(i * Math.PI / 2 + Math.PI / 4); ctx.fillStyle = PALETTE[k].fill; ctx.fillRect(2, -22, 20, 20); ctx.restore(); });
-    ctx.font = '900 9px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('COLOR SWAP', 50, 112);
+    drawSwirl(ctx, 50, 68, 0.31);
+    ctx.font = '900 11px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#0b0e18'; ctx.lineWidth = 2.5; ctx.lineJoin = 'miter'; ctx.miterLimit = 4; spaced(ctx, 'COLOR SWAP', 50, 118, 0.8, true);
   }
   if (f.banner) {
     ctx.fillStyle = '#0d1324'; ctx.fillRect(6, 40, 88, 15); ctx.strokeStyle = '#ffd978'; ctx.lineWidth = 1.6; ctx.strokeRect(6, 40, 88, 15);
     ctx.fillStyle = '#b8892a'; ctx.beginPath(); ctx.moveTo(6, 40); ctx.lineTo(1, 47.5); ctx.lineTo(6, 55); ctx.fill(); ctx.beginPath(); ctx.moveTo(94, 40); ctx.lineTo(99, 47.5); ctx.lineTo(94, 55); ctx.fill();
-    ctx.font = '900 10.5px system-ui, sans-serif'; ctx.fillStyle = '#ffd978'; ctx.fillText('MATCH WIDE', 50, 51.5);
+    ctx.font = '900 10.5px system-ui, sans-serif'; ctx.fillStyle = '#ffd978'; spaced(ctx, 'MATCH WIDE', 50, 51.5, 1.2);
   }
   const suit = pal ? pal.suit : '\u2726';
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
   for (const flip of [false, true]) {
     ctx.save(); if (flip) { ctx.translate(50, 75); ctx.rotate(Math.PI); ctx.translate(-50, -75); }
-    ctx.font = '900 16px system-ui, sans-serif'; ctx.fillText(cornerOf(card), 12, 24);
+    ctx.save(); ctx.translate(13, 24); ctx.scale(0.1, 0.1); ctx.font = '900 160px system-ui, sans-serif'; ctx.fillText(cornerOf(card), 0, 0); ctx.restore();   // 16 px; set large, because small symbols are spaced in whole pixels
     ctx.font = '900 12px system-ui, sans-serif'; ctx.fillText(suit, 13, 38);
     ctx.restore();
   }
@@ -239,24 +271,16 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
 
 export function drawCardBack(ctx, W = 256, H = 384, sleeveImg = null) {
   const s = W / 100; ctx.save(); ctx.scale(s, s);
-  rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.fillStyle = '#0e1424'; ctx.fill();
-  ctx.save(); rr(ctx, 4, 4, 92, 142, 8.5); ctx.clip();
-  if (sleeveImg) { ctx.drawImage(sleeveImg, 4, 4, 92, 142); }
-  else {
-    const g = ctx.createLinearGradient(0, 0, 100, 150); g.addColorStop(0, '#1a2450'); g.addColorStop(1, '#0a0f24'); ctx.fillStyle = g; ctx.fillRect(0, 0, 100, 150);
-    // Layered storm waves emblem (simplified Option C look)
-    const cols = ['#e53935', '#1e88e5', '#2e9e4f', '#f4b400'];
-    for (let layer = 0; layer < 4; layer++) {
-      ctx.beginPath(); const y0 = 62 + layer * 9;
-      ctx.moveTo(0, y0); for (let x = 0; x <= 100; x += 5) ctx.lineTo(x, y0 + Math.sin((x / 100) * Math.PI * 2 + layer) * 6);
-      ctx.lineTo(100, 150); ctx.lineTo(0, 150); ctx.closePath(); ctx.fillStyle = cols[layer]; ctx.globalAlpha = 0.85 - layer * 0.12; ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(50, 50, 18, 0, Math.PI * 2); ctx.fillStyle = '#0e1424'; ctx.fill(); ctx.strokeStyle = '#f2c144'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#f2c144'; ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\u26C8', 50, 56);
+  if (sleeveImg) {
+    rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.fillStyle = '#0e1424'; ctx.fill();
+    ctx.save(); rr(ctx, 4, 4, 92, 142, 8.5); ctx.clip(); ctx.drawImage(sleeveImg, 4, 4, 92, 142); ctx.restore();
+    rr(ctx, 4.5, 4.5, 91, 141, 8); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.2; ctx.stroke();
+  } else {   // the classic back of the 2D view: the swirl on dark blue
+    rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.fillStyle = '#131c36'; ctx.fill(); ctx.strokeStyle = '#f5ebd6'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.save(); rr(ctx, 7, 7, 86, 136, 7); ctx.translate(7, 7); ctx.scale(86, 136); const g = ctx.createLinearGradient(0, 0, 1, 1); g.addColorStop(0, '#1a2647'); g.addColorStop(1, '#0d1324'); ctx.fillStyle = g; ctx.fill(); ctx.restore();
+    ctx.strokeStyle = 'rgba(245,235,214,.22)'; ctx.lineWidth = 1.2; ctx.stroke();
+    drawSwirl(ctx, 50, 75, 0.3);
   }
-  ctx.restore();
-  rr(ctx, 4.5, 4.5, 91, 141, 8); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.2; ctx.stroke();
   ctx.restore();
 }
 
@@ -479,7 +503,7 @@ export function createHeapstorm3D(opts) {
   }
   const faceTexCache = new Map();
   function faceTexture(card) {
-    const k = card.kind + ':' + card.color + ':' + (card.value ?? '');
+    const k = card.kind + ':' + card.color + ':' + (card.value ?? '') + ':' + (card.name || '');
     if (!faceTexCache.has(k)) faceTexCache.set(k, cardTexture(ctx => drawCardFace(ctx, card)));
     return faceTexCache.get(k);
   }

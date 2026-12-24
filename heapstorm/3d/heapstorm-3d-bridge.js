@@ -153,7 +153,7 @@
     let color = null; const cm = label.match(/^(Red|Blue|Green|Yellow)\b/); if (cm) color = LABEL_COLOR[cm[1]];
     let kind = 'number', value;
     for (const [re, k] of LABEL_KIND) if (re.test(label)) { kind = k; break; }
-    if (kind === 'number') { const vm = label.match(/(\d+)\s*$/); value = vm ? +vm[1] : 0; }
+    if (kind === 'number') { const vm = label.match(/^(?:Red|Blue|Green|Yellow) (\d+)\s*$/); value = vm ? +vm[1] : 0; if (!vm && label) return { id, kind: 'unknown', color, name: label.replace(/^(Red|Blue|Green|Yellow) /, '') }; }   // a new card shows its name, not a wrong face
     if (/^(Wild|Color Swap|Storm Reset)/.test(label)) color = null;
     return { id, kind, color, value };
   }
@@ -831,7 +831,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224x1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224cl1');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -871,7 +871,7 @@
       const st = readState(); if (!st) return;
       botEmotes(st); st.emotes = st.emotes.concat([]);
       { const fresh = readState(); if (fresh) st.emotes = fresh.emotes; }
-      const sig = JSON.stringify({ ...st, hand: st.hand.map(c => [c.id, c.playable]) });
+      const sig = JSON.stringify({ ...st, hand: st.hand.map(c => [c.id, c.playable, c.kind, c.color, c.value]) });
       if (sig !== lastSig) { lastSig = sig; v.update(st); }
       layoutControls(); layoutPopups();
     });
