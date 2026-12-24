@@ -5,12 +5,14 @@ Paths are set at the top of `common.py`; the originals are only read.
 
 1. `prep.py <slug>`: normalise (feet at 0, height 1.7), weld, collapse to about 20k triangles, copy the high-resolution normals back, resize textures.
 2. `front.py <slug>`: front and side measuring views, used to fill in the joint table in `overrides.py`.
+2b. `repair.py <slug>`: mesh repairs for sources that are broken in the export (missing head, extra foot, fused arms and tail). Only for the slugs it lists; veiled_sentinel must be prepared first, it lends its head.
 3. `rig.py <slug>`: skeleton with the Quaternius bone names, automatic (heat) and distance weights (the one that stretches less when seated wins),
    at most 4 influences, `Idle` clip, per-model `hs` arm and seat data, Draco export, seated preview.
+`skin_fix.mjs`: skin and eye colours of the stock human characters (Node).
 4. `pug_fix.py`: rebuilds the Suited Pug head and smooths the suit on the original skeleton.
 5. `portraits.py`: 256x256 WebP portraits.
 
-`queue.sh <jobs> <threads> <script> [slugs]` runs one Blender per model. `qa/` has the Playwright checks (`contact.cjs`, `game.cjs`, server `serve.cjs`).
+`queue.sh <jobs> <threads> <script> [slugs]` runs one Blender per model. `qa/` has the Playwright checks (`contact.cjs`, `seats.cjs` every seat, `tags.cjs` name tag overlaps, `store.cjs` Store wording, `game.cjs`, server `serve.cjs`).
 
 `hs` (node extras): `uL lL uR lR` arm directions for the card-holding pose, `under` seat contact height, `shoulder` height, `reach` from fist to fan.
 After replacing any `.glb`, bump `MODEL_V` in `heapstorm/3d/heapstorm-3d.js`.

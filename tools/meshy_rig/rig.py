@@ -203,7 +203,7 @@ def smooth_limit(me, w, it):
     w = np.stack([np.bincount(inv, w[:, j]) / c for j in range(w.shape[1])], 1)[inv]
     top = np.argsort(-w, 1)[:, :4]; m = np.zeros(w.shape, bool); np.put_along_axis(m, top, True, 1); w = np.where(m & (w > 0.004), w, 0); return w / w.sum(1, keepdims=True)
 
-def heat_weights(ob, ao, names):
+def heat_weights(ob, ao, names, gaps=0.05):
     """Blender's automatic (heat) weights; None when the solver fails or leaves gaps"""
     t = ob.copy(); t.data = ob.data.copy(); bpy.context.scene.collection.objects.link(t); w = None
     try:
@@ -215,7 +215,7 @@ def heat_weights(ob, ao, names):
                 if x.group in g: w[v.index, g[x.group]] = x.weight
     except Exception as e: print('heat failed', e); w = None
     miss = 1.0 if w is None else float((w.sum(1) < 1e-3).mean()); empty = [] if w is None else [n for i, n in enumerate(names) if w[:, i].max() < 0.2]
-    bpy.data.objects.remove(t); return (w if miss < 0.05 and not empty else None), miss, empty
+    bpy.data.objects.remove(t); return (w if miss < gaps and not empty else None), miss, empty
 
 # ---------- the runtime pose, reproduced for checks and for solving the arm directions ----------
 def rot_to(a, b): return np.array(Vector(a).rotation_difference(Vector(b)).to_matrix())
@@ -269,6 +269,20 @@ def solve_hold(J, co, w, names, cfg):
         c += 1.2 * np.maximum(0, -(wr[:, 1] - S[1]) - 0.42)
         i = c.argmin(); hold['UpperArm.' + s] = u[i]; hold['LowerArm.' + s] = l[i]; info[s] = [round(float(x), 3) for x in (*wr[i], c[i])]
     return hold, info
+
+def tuck_claws(me, J, B, M, w, names, hold, c):
+    """huge claws: made a little smaller and bent at the wrist in the rest pose, so that in the seated pose they close around
+       the lower edge of the fan instead of standing in front of the face.  c = (size, inwards, forwards, up)"""
+    ln = loop_normals(me); lv = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', lv); co = co_array(me).astype(float); new = co.copy()
+    for s, sg in (('L', 1), ('R', -1)):
+        i = names.index('Fist.' + s); A = M['Fist.' + s][:3, :3]; W = J['wr' + s]; f = w[:, i]; big = co[f > .8]
+        tip = big[np.linalg.norm(big - W, axis=1) > np.quantile(np.linalg.norm(big - W, axis=1), .8)].mean(0)   # where the claws point
+        R = A.T @ rot_to(unit(A @ (tip - W)), unit(np.array((-sg * c[1], -c[2], c[3])))) @ A; q = Matrix(R.tolist()).to_quaternion()
+        for k in np.nonzero(f > .004)[0]:   # turn gradually over the wrist instead of blending two poses, which would pinch it
+            t = float(f[k]); Rk = np.array(Quaternion().slerp(q, t).to_matrix()); new[k] = W + (1 + (c[0] - 1) * t) * (Rk @ (co[k] - W))
+            m = lv == k; ln[m] = ln[m] @ Rk.T
+        J['hd' + s] = W + c[0] * (R @ (J['hd' + s] - W))
+    me.vertices.foreach_set('co', new.astype(np.float32).ravel()); me.update(); me.normals_split_custom_set(ln.tolist()); B = bones(J); return B, pose_mats(B, J, hold)
 
 # ---------- source clean-up and rest pose ----------
 def inside(co, sel):
@@ -366,6 +380,9 @@ def export(path, q=None):
 def rig(slug):
     t0 = time.time(); cfg = RIG[slug]; bpy.ops.wm.open_mainfile(filepath=f'{WORK}/prep/{slug}.blend')
     ob = bpy.data.objects['Body']; turn(ob, YAW.get(slug, 0)) if slug in YAW else None; weapon = None
+    if ob.get('lm_scale'):   # repair.py resized the body after the landmarks were measured
+        k = ob['lm_scale']; sc = lambda v: tuple(None if x is None else x * k for x in v); keys = ('sh', 'el', 'wr', 'hd', 'hip', 'kn', 'an', 'pel', 'nkp')
+        cfg = dict(cfg, cx=cfg['cx'] * k, nk=cfg['nk'] * k, R={a: sc(b) for a, b in cfg['R'].items()}, **{a: sc(cfg[a]) for a in keys if a in cfg}); RIG[slug] = cfg
     co = co_array(ob.data)
     if cfg.get('cut'):
         ob, junk = split_faces(ob, np.any([inside(co, ('box', *c)) for c in cfg['cut']], axis=0)); bpy.data.objects.remove(junk); co = co_array(ob.data)
@@ -382,10 +399,12 @@ def rig(slug):
         J = rerest(me, J, B, vw, names, rest_mats(B, J, cfg)); B = bones(J)
     J0 = J; sh = np.array((J['pel'][0], J['pel'][1] - .04, 0)); J = {k: v - sh for k, v in J.items()}  # pelvis centred on the seat
     for o in filter(None, (ob, weapon)): o.data.vertices.foreach_set('co', (co_array(o.data) - sh).astype(np.float32).ravel()); o.data.update()
-    co = co_array(me).astype(float); B = bones(J); ao = build_armature(B)
+    co = co_array(me).astype(float); B = bones(J)
     hold, info = solve_hold(J, co, vw, names, cfg); M = pose_mats(B, J, hold)
+    if 'claw' in cfg: B, M = tuck_claws(me, J, B, M, vw, names, hold, cfg['claw']); co = co_array(me).astype(float)
+    ao = build_armature(B)
     cand = {'voxel': vw}
-    hw, miss, empty = heat_weights(ob, ao, names)
+    hw, miss, empty = heat_weights(ob, ao, names, .15 if cfg.get('skin') == 'heat' else .05)   # gaps are filled from the distance weights
     if hw is not None:
         gap = hw.sum(1) < 1e-3; hw[gap] = vw[gap]; cand['heat'] = smooth_limit(me, pin_weights(smooth_limit(me, hw, 0), names, co + sh, J0, cfg), 2)
     sc = {k: round(stretch(me, co, deform(co, v, names, M)), 2) for k, v in cand.items()}
@@ -414,6 +433,10 @@ def rig(slug):
     idle(ao); os.makedirs(OUT, exist_ok=True); path = f'{OUT}/meshy_{slug}.glb'; export(path, 82)
     for q in (70, 55):
         if os.path.getsize(path) > 650 * 1024: export(path, q)
+    if os.path.getsize(path) > 660 * 1024:   # very detailed fur: slightly smaller texture instead of heavier compression
+        for im in bpy.data.images:
+            if max(im.size) > 896: im.scale(896, 896); im.pack()
+        export(path, 60)
     st = dict(slug=slug, tris=len(me.polygons), weapon=len(weapon.data.polygons) if weapon else 0, kb=round(os.path.getsize(path) / 1024), skin=pick, severed=cutn, stretch=sc, heat_missing=round(miss, 4), heat_empty=len(empty), hold=info, under=round(under, 3), sec=round(time.time() - t0, 1))
     print('RIG', json.dumps(st), flush=True); json.dump(st, open(f'{OUT}/{slug}.json', 'w'))
     if weapon: weapon.hide_render = True
