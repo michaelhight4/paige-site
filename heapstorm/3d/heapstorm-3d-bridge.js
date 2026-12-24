@@ -335,7 +335,10 @@
       const fits = need() <= rh; if (!fits) { w = mid(24, Math.floor((rh - GAP) / 3), 30); need(); }   // too many: the list scrolls, with at least the newest one or two rows in view
       const seen = fits ? 0 : Math.floor((rw + GAP) / (w + GAP)) * Math.max(1, Math.floor((rh + GAP) / (w * 1.5 + GAP)));
       const h = Math.min(rh, need()) + 11;
-      if (!best || (fits - best.fits || seen - best.seen || w - best.w - 1) > 0) best = { w, side, tall: tall >= 108, fits, seen, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + pad.y) };
+      // no wider than its contents, in steps of 40 px so that it does not twitch when the heading changes
+      const cards = Math.min(total, Math.floor((rw + GAP) / (w + GAP))) * (w + GAP), line = hd.title + hd.meta + 30, text = side ? cards + SIDE + 12 : Math.max(cards, line <= inner ? line : 0);
+      const width = Math.min(680, b.right - b.left, Math.max(280, Math.ceil((text + pad.x + 14) / 40) * 40));
+      if (!best || (fits - best.fits || seen - best.seen || w - best.w - 1) > 0) best = { w, side, width, tall: tall >= 108, fits, seen, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + pad.y) };
     }
     return best;
   }
@@ -358,7 +361,7 @@
         let top = null;
         for (const b of freeBoxes(room, inWay(obs), 6)) {
           const f = fitReveal(b, total, hd, pad); if (!f) continue;
-          const at = seatIn(b, Math.min(680, b.right - b.left), f.height, c.x, c.y); if (!at) continue;
+          const at = seatIn(b, f.width, f.height, c.x, c.y); if (!at) continue;
           const size = (b.right - b.left) * (b.bottom - b.top), more = top && (f.fits - top.fits || f.seen - top.seen || f.w - top.w || (f.fits ? top.at.far - at.far : size - top.size));
           if (!top || more > 0) top = { ...f, at, level, size };
         }
@@ -427,11 +430,12 @@
     const prompts = boxes(PROMPTS), solid = [...room.tags, ...room.controls, ...prompts];
     // texts have to be readable, so they move to a free place; scaled down when it is small
     const text = (e, x, y, scaled) => {
-      if (e.hsPlaced) return; e.hsPlaced = true;
+      if (e.hsPlaced && !(e.hsAt && prompts.some(q => touch(q, e.hsAt, 0)))) return;   // moves again only when a prompt or a reveal opens on top of it
+      e.hsPlaced = true; e.hsAt = null;
       const w = e.offsetWidth, h = e.offsetHeight, free = freeBoxes(room, [room.hand, ...solid], 4); if (!w || !h) return;
       let k = 1, at = null; for (; k > 0.3 && !(at = nearest(free.map(b => seatIn(b, w * k, h * k, x, y)))); k -= scaled ? 0.05 : 1);
       if (!at) return;
-      e.style.left = (at.left + at.right) / 2 - (w - w * k) / 2 + 'px'; e.style.top = (at.top + at.bottom) / 2 - (h - h * k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
+      e.hsAt = at; e.style.left = (at.left + at.right) / 2 - (w - w * k) / 2 + 'px'; e.style.top = (at.top + at.bottom) / 2 - (h - h * k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
     };
     if (fx) {
       if (room.three && view.seatPoints) {   // the page places skip signs by its own (hidden) 2D seats: move them to the character at the table
@@ -445,7 +449,7 @@
     }
     if (stormOn) {
       const b = storm.querySelector('.hsv-banner'), tag = mini && mini.querySelector('.hsv-mini-tag'), who = storm.getAttribute('data-who');
-      const again = (e, on, key) => { if (e && on && e.hsKey !== key) { e.hsKey = key; e.hsPlaced = false; e.style.left = e.style.top = e.style.scale = ''; } if (e && !on) e.hsKey = null; if (e && on) text(e, c.x, c.y, true); };
+      const again = (e, on, key) => { if (e && on && e.hsKey !== key) { e.hsKey = key; e.hsPlaced = false; e.hsAt = null; e.style.left = e.style.top = e.style.scale = ''; } if (e && !on) e.hsKey = null; if (e && on) text(e, c.x, c.y, true); };
       again(b, storm.classList.contains('on'), who + innerWidth + 'x' + innerHeight); again(tag, mini && mini.classList.contains('go'), tag && tag.textContent + innerWidth);
     }
     if (cel && !cel.hsPlaced) {   // KO and win texts: centred in free space, smaller when there is little of it
