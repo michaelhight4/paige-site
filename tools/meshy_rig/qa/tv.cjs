@@ -42,6 +42,9 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [, ,
         await p.waitForTimeout(120);
       }
       if (!reveals) fails.add('no real reveal in the time given');
+      // round end: every player gets one card of the active colour, so the next one to play goes out
+      if (!hands) { const lim = Date.now() + 25000; while (Date.now() < lim && !await p.locator('.endpanel').count()) { await p.evaluate(code => { const k = 'qa_room_' + code, r = JSON.parse(localStorage.getItem(k)), g = r && r.game; if (g && g.phase === 'playing' && !g.pendingDraw && !g.mustPlay) { for (const q of g.players) if (!q.out) q.hand = [{ id: 'qa-' + q.id, kind: 'number', color: g.activeColor, value: 3 }]; localStorage.setItem(k, JSON.stringify(r)); } }, code); await p.waitForTimeout(1200); }
+        if (await p.locator('.endpanel').count()) { hands++; await p.waitForTimeout(700); await check('round end'); await p.screenshot({ path: `${out}/${tag}_end.png` }); await p.locator('.endpanel .endbtns button').first().click(); await p.waitForFunction(() => !document.querySelector('.endpanel'), null, { timeout: 9000 }).catch(() => fails.add('next hand does not start')); } else fails.add('no round end'); }
       // simulated reveals and effects on a table that stands still
       await p.waitForFunction(() => !document.querySelector('.roulette-strip'), null, { timeout: 9000 }).catch(() => {}); await p.evaluate(() => { window.__call = async () => new Promise(() => {}); });
       await p.waitForTimeout(600); const still = () => p.evaluate(() => ['.table.felt', '.tv-seat', '.tv-banner'].map(q => { const r = document.querySelector(q)?.getBoundingClientRect(); return r ? [r.left, r.top].map(Math.round).join() : ''; }).join(' ')), at = await still();

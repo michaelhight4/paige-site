@@ -377,7 +377,7 @@
         e.hsKey = key; let to = null, k = 1;
         const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); });
         const faces = room.three ? [] : [...room.g.querySelectorAll('.seat.opp .avatar')].filter(a => !e.parentElement.contains(a)).map(a => a.getBoundingClientRect());
-        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...faces, ...done].some(p => touch(p, at, 0))) {
+        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...faces, ...done, ...room.controls].some(p => touch(p, at, 0))) {
           const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...faces, ...ownRow(room)];
           const free = freeBoxes(room, obs, 2, 20); for (; k > 0.45 && !(to = nearest(free.map(b => seatIn(b, w * k, h * k, l + w / 2 + d[0], t + h / 2 + d[1])))); k -= 0.1);
         }
