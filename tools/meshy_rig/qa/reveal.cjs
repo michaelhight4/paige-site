@@ -1,7 +1,7 @@
 // node reveal.cjs <port> <outdir> [seconds] : plays real bot matches in the table view until a real Roulette reveal comes up, on phones and desktop, in both views.
 // Checks that the reveal is visible, tells the same as the 2D one, and stays off tags, hand and buttons. Also checks the other prompts a turn needs.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out = '.', secs = '150'] = process.argv; fs.mkdirSync(out, { recursive: true });
-const J = [[390, 844, 4, '3d'], [844, 390, 4, '3d'], [360, 640, 3, '3d'], [412, 915, 5, '3d'], [1366, 768, 5, '3d'], [390, 844, 4, '2d'], [1366, 768, 5, '2d'], [844, 390, 4, '2d'], [568, 320, 3, '3d'], [568, 320, 3, '2d']];
+const J = [[390, 844, 4, '3d'], [844, 390, 4, '3d'], [360, 640, 3, '3d'], [412, 915, 5, '3d'], [1366, 768, 5, '3d'], [390, 844, 4, '2d'], [1366, 768, 5, '2d'], [844, 390, 4, '2d'], [568, 320, 3, '3d'], [568, 320, 3, '2d'], [320, 568, 4, '2d'], [430, 932, 9, '2d']];
 const L = process.argv[5] ? J.filter(j => j[3] === process.argv[5] || `${j[0]}x${j[1]}` === process.argv[5]) : J;   // optional: only 2d, 3d or one size
 (async () => {
   let bad = 0;

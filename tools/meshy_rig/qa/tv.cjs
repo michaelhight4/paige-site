@@ -1,7 +1,7 @@
 // node tv.cjs <port> <outdir> [WxHxPlayers,...] [seconds] : the Same Room TV (table) screen with real matches between bots.
 // The page's own room logic runs against a store in this browser's localStorage; the online API is answered here and nothing leaves the computer.
 // Checks real and simulated Roulette reveals (1 to 25 cards), emote bubbles, effects and the round-end panel against names, turn sign, top bar and banner.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out = '.', sizes = '1920x1080x5,1366x768x4,1280x720x10,3840x2160x6,1024x768x6,768x1024x4,844x390x4,390x844x4', secs = '75'] = process.argv; fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out = '.', sizes = '1920x1080x5,1366x768x4,1280x720x10,3840x2160x6,1024x768x6,768x1024x4,844x390x4,390x844x4,844x390x10,667x375x6', secs = '75'] = process.argv; fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0; const S = sizes.split(',').map(s => s.split('x').map(Number));
   const run = async ([W, H, n]) => {

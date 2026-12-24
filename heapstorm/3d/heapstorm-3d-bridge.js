@@ -305,7 +305,7 @@
     o.controls = boxes('.app.game .quickacts > *, .hs3d-mycount, #hs-my-count.show, .hs3d-toggle, .app.game .me-seat').filter(r => !three || r.top > o.top);
     if (o.tv) o.controls.push(...boxes('.tv-banner', g));   // Same Room TV: the line that says whose turn it is stays readable (the TURN sign belongs to its seat)
     // the round is over: its buttons stay free
-    o.end = boxes('.endpanel', g)[0] || null; o.endBtns = boxes('.endpanel .endbtns', g);
+    o.end = boxes('.endpanel', g)[0] || null; o.endBtns = boxes('.endpanel .endbtns button', g);
     return o;
   }
   // the space inside the screen edges; the padding of the page holds the phone's safe area
@@ -375,7 +375,7 @@
     for (const [cap, small, cost] of [[own, '', 0], [less, 's', 1], [Math.min(less, 102), 's', 5]]) {
       const k = Math.ceil(n / 2), left = column(L, cap, k), right = column(R - cap, cap, n - k);   // the seats run clockwise from your left: up on the left, down on the right
       for (const at of [rows(cap), left && right && [...left.reverse(), ...right], column(L, cap, n), column(R - cap, cap, n)]) {
-        if (!at || !at.every(clear)) continue; const v = value(at) - cost; if (v > 0 && (!best || v > best.v)) best = { v, at, cap, small };
+        if (!at || !at.every((b, i) => clear(b) && !at.some((o, j) => j > i && touch(b, o, 0)))) continue; const v = value(at) - cost; if (v > 0 && (!best || v > best.v)) best = { v, at, cap, small };
       }
     }
     if (!best) { undock(room); return false; }
@@ -481,7 +481,7 @@
       const headH = side ? 0 : (duo ? Math.max(hd.btnH, 44) : Math.max(hd.th, hd.mh)) + pad.gap;
       if (side ? tall < hd.side : inner < 205 || (duo ? hd.pill + 60 + hd.btn + 16 : hd.meta) > inner) continue;
       const rw = inner - (side ? SIDE + 12 : 0), rh = tall - headH - 11; if (rw < 24 || rh < 36) continue;
-      let w = 68; const cols = () => Math.max(1, Math.floor((rw + gapOf(w)) / (w + gapOf(w)))), high = rows => rows * (w * 1.5 + gapOf(w)) - gapOf(w), need = () => high(Math.ceil(total / cols()));
+      let w = Math.min(68, Math.floor(rw)); const cols = () => Math.max(1, Math.floor((rw + gapOf(w)) / (w + gapOf(w)))), high = rows => rows * (w * 1.5 + gapOf(w)) - gapOf(w), need = () => high(Math.ceil(total / cols()));
       while (w > 22 && need() > rh) w--;
       const fits = need() <= rh; if (!fits) w = mid(24, Math.floor((rh - 3) / 3), 30);   // too many: the list scrolls, with at least the newest one or two rows in view
       const inView = Math.max(1, Math.floor((rh + gapOf(w)) / (w * 1.5 + gapOf(w)))), seen = fits ? 0 : cols() * inView, h = (fits ? need() : Math.min(rh, high(inView))) + 11;   // whole rows
@@ -529,7 +529,7 @@
         const q = place(room.seats, 0); if (worth(q) > worth(best)) best = q; else undock(room);
       }
       if (!best && !room.three) {   // not even then: the place that covers the fewest names, and those step aside
-        const sizes = freeBoxes(room, inWay([]), 6).map(b => fitReveal(b, total, hd, pad)).filter(Boolean).map(f => ({ w: f.width, h: f.height, cost: (f.fits ? 0 : 500) + (68 - f.w) * 6, f })), at = leastHiding(room, sizes, c.x, c.y);
+        const sizes = freeBoxes(room, inWay([]), 6).map(b => fitReveal(b, total, hd, pad)).filter(Boolean).map(f => ({ w: f.width, h: f.height, cost: (f.fits ? 0 : 1500) + (68 - f.w) * 6, f })), at = leastHiding(room, sizes, c.x, c.y);
         if (at) best = { ...at.s.f, at, level: 2 };
       }
       if (!best) { const at = box(8, room.top + 4, innerWidth - 8, Math.max(room.top + 120, (room.hand ? room.hand.top : innerHeight) - 6)); best = { w: 24, side: false, fits: false, at, level: 2 }; }
