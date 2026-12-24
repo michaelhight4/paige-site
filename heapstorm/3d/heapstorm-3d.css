@@ -90,3 +90,7 @@ html.hs3d-on .app.game .bottomseat .ho-choose,html.hs3d-on .app.game .bottomseat
 html.hs3d-on .app.game .bottomseat .ho-catch,html.hs3d-on .app.game .bottomseat .draw-reveal-chip,
 html.hs3d-on .app.game .arena .swap-pick-prompt,html.hs3d-on .app.game .arena .swap-pick-prompt *,
 html.hs3d-on .app.game .arena .endpanel,html.hs3d-on .app.game .arena .endpanel *{pointer-events:auto}
+/* COD-406: COD-404 lifted .app.game (position:fixed, z-index 4) above .hs3d-host (z-index 3) so modals get clicks,
+   which also put the 2D personal-wedge backdrop (a direct child of .app.game, position:fixed) on top of the 3D canvas:
+   the 3D table looked washed out under the 2D wedges. Hide that 2D backdrop while the 3D table is on. */
+html.hs3d-on .app.game > svg.table-wedges{visibility:hidden!important}
