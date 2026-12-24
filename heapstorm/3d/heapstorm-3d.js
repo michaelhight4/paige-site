@@ -426,12 +426,13 @@ export function createHeapstorm3D(opts) {
     buildTable();
     buildPiles();
     buildRimFx(); buildDirFx();
+    buildBuzzers(); // COD-411
     handGroup = new THREE.Group(); camera.add(handGroup); scene.add(camera);
 
     tmpV = new THREE.Vector3(); raycaster.rc = new THREE.Raycaster(); raycaster.ndc = new THREE.Vector2();
     on(canvas, 'pointermove', onPointerMove);
     on(canvas, 'pointerdown', onPointerDown);
-    on(canvas, 'pointerleave', () => setHover(null));
+    on(canvas, 'pointerleave', () => { setHover(null); buzz.hover = false; });
     on(window, 'resize', resize);
     resize();
     applyTheme(state.cur.theme);
@@ -798,7 +799,9 @@ export function createHeapstorm3D(opts) {
       seat.p = p; seat.angle = a;
       // position: just outside the rail
       const rx = TABLE.rx + TABLE.railW + 0.36, rz = TABLE.rz + TABLE.railW + 0.34;
-      seat.root.position.set(Math.sin(a) * rx, 0, Math.cos(a) * rz);
+      // COD-411: the camera sits at +Z looking toward -Z, so +X is SCREEN RIGHT. Negate X so the next player in
+      // clockwise turn order (k = 1) sits on SCREEN LEFT, exactly where 2D puts them (2D: angle 90deg + k*360/n).
+      seat.root.position.set(-Math.sin(a) * rx, 0, Math.cos(a) * rz);
       seat.root.lookAt(0, 0, 0);
       // card fan is held in the character's hands (placeHeldFan); never park it behind the chair
       if (seat.model && seat.arms && !p.out) placeHeldFan(seat, clock.t || 0);
@@ -808,6 +811,165 @@ export function createHeapstorm3D(opts) {
       updateBadge(seat);
     });
     rebuildPanels();
+    layoutBuzzers(); // COD-411
+  }
+
+  // ---------- COD-411: chunky 3D emote buzzers on the felt in front of every seat ----------
+  // Game-show style: dark brushed-metal bevelled base ring + glossy glowing dome cap with a canvas-drawn
+  // smiley + speech-bubble icon. Your own buzzer (near felt, in front of your seat) opens the Emote picker;
+  // any seat's buzzer presses down + flashes when that player emotes.
+  const buzz = { group: null, items: new Map(), local: null, geo: null, mats: null, tex: null, iconTex: null, hover: false, seen: new Map(), presses: 0, lastPress: null };
+  function buzzerIconTexture() {
+    const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+    c.clearRect(0, 0, S, S);
+    // glossy dome base tint
+    const g = c.createRadialGradient(S * 0.38, S * 0.32, S * 0.05, S * 0.5, S * 0.5, S * 0.52);
+    g.addColorStop(0, '#ff8a70'); g.addColorStop(0.45, '#f0362a'); g.addColorStop(1, '#9c120c'); c.fillStyle = g; c.fillRect(0, 0, S, S);
+    // speech bubble
+    c.save(); c.translate(S / 2, S / 2 - 4);
+    c.fillStyle = '#fffdf4'; c.strokeStyle = '#3a0a08'; c.lineWidth = 9; c.lineJoin = 'round';
+    rr(c, -84, -70, 168, 118, 34); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(-40, 40); c.lineTo(-62, 82); c.lineTo(-6, 44); c.closePath(); c.fillStyle = '#fffdf4'; c.fill();
+    c.beginPath(); c.moveTo(-40, 42); c.lineTo(-62, 82); c.lineTo(-6, 42); c.strokeStyle = '#3a0a08'; c.stroke();
+    c.fillStyle = '#fffdf4'; c.fillRect(-38, 36, 34, 12);
+    // smiley face
+    c.fillStyle = '#2a1a10';
+    c.beginPath(); c.arc(-30, -22, 11, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(30, -22, 11, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = '#2a1a10'; c.lineWidth = 11; c.lineCap = 'round';
+    c.beginPath(); c.arc(0, -8, 42, Math.PI * 0.18, Math.PI * 0.82); c.stroke();
+    c.restore();
+    // gloss highlight
+    const hl = c.createRadialGradient(S * 0.34, S * 0.2, 2, S * 0.34, S * 0.2, S * 0.26);
+    hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = hl; c.fillRect(0, 0, S, S);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+  function buzzerMetalTexture() {
+    const W = 256, H = 64, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    c.fillStyle = '#3b3f4a'; c.fillRect(0, 0, W, H);
+    const rnd = mulberry(411);
+    for (let i = 0; i < 900; i++) { const y = rnd() * H; c.strokeStyle = rnd() < 0.5 ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.18)'; c.beginPath(); c.moveTo(rnd() * W, y); c.lineTo(rnd() * W, y); c.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+  }
+  function buildBuzzers() {
+    buzz.group = new THREE.Group(); scene.add(buzz.group);
+    buzz.tex = buzzerMetalTexture(); buzz.iconTex = buzzerIconTexture();
+    buzz.geo = {
+      foot: new THREE.CylinderGeometry(1.0, 1.08, 0.05, 48),
+      ring: new THREE.TorusGeometry(0.9, 0.12, 14, 48),
+      well: new THREE.CylinderGeometry(0.8, 0.8, 0.05, 40),
+      dome: new THREE.SphereGeometry(0.74, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      skirt: new THREE.CylinderGeometry(0.74, 0.76, 0.09, 40),
+      icon: new THREE.CircleGeometry(0.6, 40),
+      glow: new THREE.RingGeometry(1.02, 1.3, 48),
+      hit: new THREE.CylinderGeometry(1.15, 1.15, 0.5, 24),
+    };
+    buzz.mats = {
+      metal: new THREE.MeshStandardMaterial({ color: '#6d7280', map: buzz.tex, metalness: 0.85, roughness: 0.38 }),
+      well: new THREE.MeshStandardMaterial({ color: '#15171d', metalness: 0.6, roughness: 0.6 }),
+    };
+  }
+  function makeBuzzer(id, local) {
+    const root = new THREE.Group(); root.name = 'hs3d-buzzer';
+    const foot = new THREE.Mesh(buzz.geo.foot, buzz.mats.metal); foot.position.y = 0.025; foot.receiveShadow = true; root.add(foot);
+    const ring = new THREE.Mesh(buzz.geo.ring, buzz.mats.metal); ring.rotation.x = Math.PI / 2; ring.position.y = 0.07; ring.castShadow = true; root.add(ring);
+    const well = new THREE.Mesh(buzz.geo.well, buzz.mats.well); well.position.y = 0.05; root.add(well);
+    const cap = new THREE.Group(); root.add(cap);
+    const domeMat = new THREE.MeshPhysicalMaterial({ color: '#e8261c', roughness: 0.2, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.1, emissive: '#ff2a1a', emissiveIntensity: 0.28 });
+    const dome = new THREE.Mesh(buzz.geo.dome, domeMat); dome.position.y = 0.1; dome.scale.y = 0.62; dome.castShadow = true; cap.add(dome);
+    const skirt = new THREE.Mesh(buzz.geo.skirt, domeMat); skirt.position.y = 0.075; cap.add(skirt);
+    // crisp icon on the dome crown (slightly above the dome surface so it never z-fights)
+    const icon = new THREE.Mesh(buzz.geo.icon, new THREE.MeshBasicMaterial({ map: buzz.iconTex, transparent: true, toneMapped: false }));
+    icon.rotation.x = -Math.PI / 2; icon.position.y = 0.1 + 0.74 * 0.62 + 0.004; cap.add(icon); // just above the dome crown (was inside the dome, slicing the icon)
+    const glow = new THREE.Mesh(buzz.geo.glow, new THREE.MeshBasicMaterial({ color: local ? '#ffd36a' : '#ff6a4a', transparent: true, opacity: local ? 0.42 : 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    glow.rotation.x = -Math.PI / 2; glow.position.y = 0.004; root.add(glow);
+    const hit = new THREE.Mesh(buzz.geo.hit, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    hit.position.y = 0.2; hit.userData.buzzer = true; hit.userData.local = local; root.add(hit);
+    buzz.group.add(root);
+    const b = { id, local, root, cap, domeMat, glow, hit, press: -1, flash: 0, hoverAmt: 0 };
+    hit.userData.b = b;
+    return b;
+  }
+  function triggerEmoteBuzzer(playerId) {
+    const id = String(playerId);
+    const b = (buzz.local && String(state.cur.youId) === id) ? buzz.local : [...buzz.items.values()].find(x => String(x.id) === id);
+    if (!b) return false;
+    b.press = 0; b.flash = 1; buzz.presses++; buzz.lastPress = id;
+    return true;
+  }
+  // world-space layout: opponents on the felt in front of their seat; you on the near felt between the centre piles and your hand
+  function layoutBuzzers() {
+    if (!buzz.group || !camera) return;
+    const portrait = camera.aspect < 0.9;
+    const { out } = seatLayout();
+    const keep = new Set(out.map(o => String(o.p.id)));
+    for (const [id, b] of buzz.items) if (!keep.has(id)) { buzz.group.remove(b.root); buzz.items.delete(id); }
+    const n = Math.max(2, state.cur.players.length);
+    const oppScale = (portrait ? 0.19 : 0.21) * (n > 7 ? 0.85 : 1);
+    const k = portrait ? 0.70 : 0.72;
+    out.forEach(({ p, a }) => {
+      const id = String(p.id);
+      let b = buzz.items.get(id);
+      if (!b) { b = makeBuzzer(id, false); buzz.items.set(id, b); }
+      b.root.position.set(-Math.sin(a) * TABLE.rx * k, TABLE.top, Math.cos(a) * TABLE.rz * k);
+      b.root.scale.setScalar(oppScale);
+    });
+    if (!buzz.local) { buzz.local = makeBuzzer(String(state.cur.youId), true); }
+    buzz.local.id = String(state.cur.youId);
+    // [BOT-DECIDED] Your buzzer sits on the near felt LEFT of centre instead of dead centre. Q: where does your buzzer go?
+    // Options: (a) centred in front of your seat, (b) left of centre, (c) right of centre. Chose (b): the centred "Your turn"
+    // status pill sits on the near felt (low in the current build, lifted toward the middle once the bold-prompt pass lands),
+    // and the right side holds the colour disc / Playable + log buttons, so left of centre stays clear of all of them.
+    buzz.local.root.position.set(portrait ? -0.62 : -0.66, TABLE.top, portrait ? 0.84 : 0.86);
+    buzz.local.root.scale.setScalar(portrait ? 0.22 : 0.25);
+  }
+  function updateBuzzers(dt, t) {
+    const all = [...buzz.items.values()]; if (buzz.local) all.push(buzz.local);
+    for (const b of all) {
+      let down = 0;
+      if (b.press >= 0) {
+        b.press += dt;
+        const T = b.press;
+        if (reduced) down = T < 0.35 ? 1 : 0;
+        else if (T < 0.09) down = T / 0.09;
+        else if (T < 0.6) { const u = (T - 0.09) / 0.51; down = Math.cos(u * Math.PI * 2.2) * Math.exp(-u * 4.2); }
+        if (T >= 0.6) { b.press = -1; down = 0; }
+      }
+      if (b.local) {
+        const target = buzz.hover ? 1 : 0;
+        b.hoverAmt += (target - b.hoverAmt) * Math.min(1, dt * 12);
+      }
+      b.cap.position.y = -0.045 * down + 0.012 * b.hoverAmt;
+      b.flash = Math.max(0, b.flash - dt * 1.6);
+      const idle = b.local ? 0.28 + 0.08 * Math.sin(t * 2.4) : 0.22;
+      b.domeMat.emissiveIntensity = idle + b.flash * 2.2 + b.hoverAmt * 0.35;
+      b.glow.material.opacity = (b.local ? 0.4 : 0.2) + b.flash * 0.6 + b.hoverAmt * 0.25;
+      const gs = 1 + b.flash * 0.12; b.glow.scale.set(gs, gs, 1);
+    }
+  }
+  // detect new emotes (DOM bubbles keep a moving timestamp, so compare kind+value signatures per seat)
+  function detectEmoteBuzzers() {
+    const now = Date.now();
+    const active = new Map();
+    for (const e of state.cur.emotes || []) {
+      if (e.at && now - e.at >= 3500) continue;
+      active.set(String(e.seatId), e.kind + '|' + e.value);
+    }
+    for (const [id, sig] of active) if (buzz.seen.get(id) !== sig) triggerEmoteBuzzer(id);
+    buzz.seen = active;
+  }
+  function buzzerDebug() {
+    const one = (b) => {
+      if (!b) return null;
+      b.root.updateWorldMatrix(true, true);
+      const c = new THREE.Vector3(); b.root.getWorldPosition(c);
+      const R = b.root.scale.x * 1.08;
+      const pts = [c.clone(), c.clone().add(new THREE.Vector3(R, 0, 0)), c.clone().add(new THREE.Vector3(-R, 0, 0)), c.clone().add(new THREE.Vector3(0, 0, R)), c.clone().add(new THREE.Vector3(0, 0, -R)), c.clone().add(new THREE.Vector3(0, 0.2 * b.root.scale.x, 0))].map(v => projectToOverlay(v));
+      const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+      const hostTop = container.getBoundingClientRect().top;
+      return { id: b.id, local: b.local, center: [Math.round(pts[0].x), Math.round(pts[0].y + hostTop)], rect: [Math.min(...xs), Math.min(...ys) + hostTop, Math.max(...xs), Math.max(...ys) + hostTop].map(Math.round), press: b.press, flash: +b.flash.toFixed(2), capY: +b.cap.position.y.toFixed(4), emissive: +b.domeMat.emissiveIntensity.toFixed(2) };
+    };
+    return { local: one(buzz.local), opponents: [...buzz.items.values()].map(one), presses: buzz.presses, lastPress: buzz.lastPress };
   }
 
   function rebuildSeatFan(seat) {
@@ -1072,6 +1234,7 @@ export function createHeapstorm3D(opts) {
     if (hits.length) return { type: 'card', mesh: hits[0].object };
     const dh = raycaster.rc.intersectObject(piles.deckHit, false);
     if (dh.length) return { type: 'draw' };
+    if (buzz.local && buzz.local.hit) { const bh = raycaster.rc.intersectObject(buzz.local.hit, false); if (bh.length) return { type: 'buzzer' }; } // COD-411
     return null;
   }
   function setHover(mesh) {
@@ -1082,11 +1245,17 @@ export function createHeapstorm3D(opts) {
     canvas.style.cursor = mesh || false ? 'pointer' : 'default';
     layoutHand();
   }
-  function onPointerMove(ev) { if (!visible) return; const h = pick(ev); setHover(h && h.type === 'card' ? h.mesh : null); if (h && h.type === 'draw') canvas.style.cursor = 'pointer'; }
+  function onPointerMove(ev) { if (!visible) return; const h = pick(ev); setHover(h && h.type === 'card' ? h.mesh : null); const bz = !!(h && h.type === 'buzzer'); buzz.hover = bz; if (h && (h.type === 'draw' || bz)) canvas.style.cursor = 'pointer'; else if (!state.hover) canvas.style.cursor = 'default'; }
   function onPointerDown(ev) {
     if (!visible) return;
     const h = pick(ev); if (!h) return;
     if (h.type === 'draw') { opts.onDraw && opts.onDraw(); return; }
+    if (h.type === 'buzzer') { // COD-411: your table buzzer -> springy press + open/toggle the Emote picker
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      triggerEmoteBuzzer(state.cur.youId);
+      opts.onEmote && opts.onEmote();
+      return;
+    }
     const c = h.mesh.userData;
     // first tap selects/raises on touch; tapping the raised card plays it. Mouse click plays directly.
     if (ev.pointerType === 'touch' && state.selected !== c.cardId) {
@@ -1199,7 +1368,7 @@ export function createHeapstorm3D(opts) {
   function resize() {
     if (!renderer) return;
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
-    renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand(); rebuildPanels();
+    renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand(); rebuildPanels(); layoutBuzzers();
   }
 
 
@@ -1619,8 +1788,10 @@ export function createHeapstorm3D(opts) {
       
     }
     layoutBadges(badgeAnchors);
+    updateBuzzers(dt, t); // COD-411
     // hover lift easing
     updateEmotes();
+    detectEmoteBuzzers(); // COD-411: a seat's buzzer presses + flashes when its emote bubble appears
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
     updateDirFx(dt);
     updateRimFx(dt, t);
@@ -1690,6 +1861,7 @@ export function createHeapstorm3D(opts) {
       if (!scene) { ready.then(() => {}); return; }
       if (prev.theme !== state.cur.theme || !felt.tex) applyTheme(state.cur.theme);
       rebuildSeats(); rebuildHand(); rebuildPiles();
+      layoutBuzzers();
     },
     setTheme(id) { state.cur.theme = id; applyTheme(id); },
     setVisible(v) {
@@ -1698,6 +1870,8 @@ export function createHeapstorm3D(opts) {
       ready.then(() => { if (disposed) return; canvas.style.display = visible ? 'block' : 'none'; overlay.style.display = visible ? 'block' : 'none'; if (visible) { resize(); start(); } else stop(); });
     },
     isVisible() { return visible; },
+    triggerEmoteBuzzer(playerId) { return triggerEmoteBuzzer(playerId); },
+    buzzers() { return buzzerDebug(); },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
     debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  sleeves: [...sleeveCache.values()].map(e => ({ key: e.key, ready: e.ready })), seatSleeves: [...state.seats.values()].map(s => ({ id: s.p.id, sleeveId: s.p.sleeveId, fan: s.fan.children.map(m => { const a = Array.isArray(m.material) ? m.material[4] : m.material; return a && a.map && a.map.image ? a.map.image.width + 'x' + a.map.image.height : null; }) })), seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },

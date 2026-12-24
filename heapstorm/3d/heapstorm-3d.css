@@ -94,3 +94,9 @@ html.hs3d-on .app.game .arena .endpanel,html.hs3d-on .app.game .arena .endpanel 
    which also put the 2D personal-wedge backdrop (a direct child of .app.game, position:fixed) on top of the 3D canvas:
    the 3D table looked washed out under the 2D wedges. Hide that 2D backdrop while the 3D table is on. */
 html.hs3d-on .app.game > svg.table-wedges{visibility:hidden!important}
+
+/* COD-411: 3D table emote buzzers replace the floating 2D Emote button in 3D mode (display:none keeps it in the DOM so the
+   buzzer can still tap it to toggle .emote-panel, which stays fully visible and clickable above the 3D canvas) */
+html.hs3d-on.hs3d-buzzers .app.game .bottomseat .quickacts .emote-open{display:none!important}
+html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}
+html.hs3d-on .app.game .bottomseat .emote-panel{z-index:45}

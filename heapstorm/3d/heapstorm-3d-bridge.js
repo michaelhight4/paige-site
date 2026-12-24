@@ -268,7 +268,21 @@
     // COD-398: personal background slices (2D wedge renderer rotates the seat list so the local player is first)
     const wedgeIds = [...document.querySelectorAll('svg.table-wedges > g.wedge-slice')].map(gg => { const m = /(?:^|\s)wedge-([a-z0-9-]+?)(?=\s|$)/.exec((gg.getAttribute('class') || '').replace(/wedge-slice/, '')); return m ? m[1] : null; });
     players.push({ id: youId, wedgeId: wedgeIds[0] || prof0Wedge(), name: (me && me.querySelector('.oname') && me.querySelector('.oname').textContent.replace(/\s*⛈\s*$/, '')) || 'You', handCount: g.querySelectorAll('.hand .hcard').length, isTurn: !!(me && me.classList.contains('turn')), characterId: modelKey(cs.equipped), ...localSleeve() });
-    const opps = [...g.querySelectorAll('.seat.opp')];
+    const oppsDom = [...g.querySelectorAll('.seat.opp')];
+    // COD-411: .seat.opp DOM order is the raw players[] order minus you, NOT clockwise turn order from you, so when you
+    // are not players[0] the 3D seats (and their wedges) were shuffled around the table (turns jumped left -> right -> across).
+    // The 2D seat style encodes its ring angle: left = 50% + rx*cos(A), top = 50% + ry*sin(A), A = 90deg + k*360/n with k
+    // the clockwise turn-order offset from you. Sort opponents by that clockwise offset so players[k] is the k-th seat
+    // clockwise from you, and give each its own wedge slice (wedge slices are in the same rotated order, you first).
+    const cwOffset = (s) => {
+      const st = s.getAttribute('style') || '';
+      const lm = /left:[^;]*?\*\s*(-?[\d.]+)\)/.exec(st), tm = /top:[^;]*?\*\s*(-?[\d.]+)\)/.exec(st);
+      if (!lm || !tm) return null;
+      const a = Math.atan2(+tm[1], +lm[1]) - Math.PI / 2;
+      return (a % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+    };
+    const keyed = oppsDom.map((s, i) => ({ s, i, k: cwOffset(s) }));
+    const opps = keyed.every(o => o.k !== null) ? keyed.slice().sort((a, b) => a.k - b.k || a.i - b.i) : keyed;
     const emotes = [];
     const collectEmote = (seatEl, id) => {
       const b = seatEl.querySelector('.emote-bubble');
@@ -282,7 +296,7 @@
     // shuffled, non-repeating draw from the FULL 3D roster including Gary's custom Meshy models.
     const botFallback = (() => {
       const pool = BOT_CHARS.filter(c => modelKey(c) !== modelKey(cs.equipped));
-      const seed = hashStr(opps.map((s, i) => s.getAttribute('data-seat') || ('opp' + i)).join('|') + '|' + opps.length);
+      const seed = hashStr(oppsDom.map((s, i) => s.getAttribute('data-seat') || ('opp' + i)).join('|') + '|' + oppsDom.length);
       let a = seed; const rnd = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       // custom Meshy models first so bots visibly use the new roster, classics after
@@ -290,12 +304,13 @@
     })();
     let botFallbackIdx = 0;
     const usedChars = new Set([modelKey(cs.equipped)]);
-    opps.forEach((s, i) => {
+    opps.forEach((o, k) => {
+      const s = o.s, i = o.i;
       const id = s.getAttribute('data-seat') || ('opp' + i);
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ wedgeId: wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: (() => { const pid = portraitOf(s); if (pid) { usedChars.add(pid); return pid; } let c = botFallback[botFallbackIdx++ % botFallback.length]; for (let g = 0; usedChars.has(c) && g < botFallback.length; g++) c = botFallback[botFallbackIdx++ % botFallback.length]; usedChars.add(c); return c; })(), calledLast: !!(nm && /⛈/.test(nm.textContent)), ...sleeveOfSeat(s) });
+      players.push({ wedgeId: wedgeIds[k + 1] || wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: (() => { const pid = portraitOf(s); if (pid) { usedChars.add(pid); return pid; } let c = botFallback[botFallbackIdx++ % botFallback.length]; for (let g = 0; usedChars.has(c) && g < botFallback.length; g++) c = botFallback[botFallbackIdx++ % botFallback.length]; usedChars.add(c); return c; })(), calledLast: !!(nm && /⛈/.test(nm.textContent)), ...sleeveOfSeat(s) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -362,13 +377,15 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s408');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s411');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
           container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,
           onPlayCard: (id) => { const el = document.querySelector('.app.game .hand .hcard[data-card="' + CSS.escape(id) + '"]'); tapElement(el); setTimeout(sync, 60); },
           onDraw: () => { tapElement(document.querySelector('.app.game .pile.deck3d')); setTimeout(sync, 60); },
+          // COD-411: your 3D table emote buzzer toggles the game's Emote picker (same pointerdown/pointerup tap the 2D button uses)
+          onEmote: () => { const btn = document.querySelector('.app.game .bottomseat .emote-open'); if (btn) tapElement(btn); setTimeout(sync, 60); },
         });
         await created.ready;
         if (gen !== viewGen || mode !== '3d') { // superseded or back in 2D: drop this instance only
@@ -388,6 +405,8 @@
     const g = gameRoot();
     const active = mode === '3d' && g && !isTableScreen() && !failed;
     document.documentElement.classList.toggle('hs3d-on', !!active);
+    // COD-411: while the 3D table (with its own emote buzzers) is showing, hide the redundant 2D Emote button; the picker panel stays
+    document.documentElement.classList.toggle('hs3d-buzzers', !!active && !!(view && view.buzzers));
     syncMyCount(active);
     if (toggle) toggle.style.display = g && !isTableScreen() ? '' : 'none';
     if (!active) {
