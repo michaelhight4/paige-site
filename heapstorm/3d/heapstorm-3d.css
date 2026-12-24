@@ -13,7 +13,7 @@ html.hs3d-on .app.game .bottomseat{pointer-events:none}
 html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat .quickacts *{pointer-events:auto}
 .hs3d-toggle{position:fixed;z-index:60;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px);padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(12,14,24,.86);color:#fff;font:800 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .hs3d-toggle:hover{border-color:#ffe27a}
-@media (max-height:480px) and (orientation:landscape){.hs3d-toggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:8px;padding:6px 10px;font-size:12px}}
+@media (max-height:480px) and (orientation:landscape){.hs3d-toggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);padding:6px 10px;font-size:12px}}
 @media (max-width:699px) and (orientation:portrait){.hs3d-toggle{top:calc(env(safe-area-inset-top,0px) + 50px);right:6px;padding:7px 10px;font-size:12px}}
 
 .hs3d-store-tab{margin-left:6px}
@@ -89,12 +89,12 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game>.fxlayer .fx-banner.big{width:max-content}
 .app.game>.celebrate .ctext{text-align:center;box-sizing:border-box;max-width:100vw}
 
-/* Emote picker: the bridge gives it a free place and one of three shapes (hs-ep-full, hs-ep-grid, hs-ep-bar) */
+/* Emote picker: the bridge gives it a free place and one of four shapes (hs-ep-full, hs-ep-grid, hs-ep-bar, hs-ep-flow) */
 .app.game:not(.hand-only) .bottomseat .emote-panel.hs-ep{position:fixed;box-sizing:border-box;max-height:none;overflow:hidden;z-index:34;padding:8px}
 .app.game .bottomseat:has(>.emote-panel){z-index:32}
 .app.game .emote-panel.hs-ep .emote-tabs{gap:5px;margin-bottom:6px}
 .app.game .emote-panel.hs-ep .emote-tabs button{min-height:44px;min-width:44px;white-space:nowrap}
-.app.game .emote-panel.hs-ep .quip{min-height:44px;white-space:nowrap}
+.app.game .emote-panel.hs-ep .quip{min-width:44px;min-height:44px;white-space:nowrap}
 .app.game .emote-panel.hs-ep .emote-cool{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);margin:0;padding:1px 10px;border-radius:99px;background:#0b0f1df0;pointer-events:none;z-index:2;white-space:nowrap}
 .app.game .emote-panel.hs-ep-grid .emote-wheel{width:auto;height:auto;margin:0 0 6px;border:0;border-radius:0;background:none;box-shadow:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;justify-items:center}
 .app.game .emote-panel.hs-ep-grid .emote-btn,.app.game .emote-panel.hs-ep-bar .emote-btn{position:static;transform:none;width:46px;height:46px;font-size:25px}
@@ -107,8 +107,15 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .emote-panel.hs-ep-bar .emote-tabs button{flex:0 0 44px;width:44px;padding:0 0 0 12px;overflow:hidden;font-size:16px;text-align:left;word-spacing:40px}   /* icon only: the word is pushed out of view */
 .app.game .emote-panel.hs-ep-bar .emote-tabs .emote-x{padding:0;text-align:center}
 .app.game .emote-panel.hs-ep-bar .quips{grid-area:1/2;flex-wrap:nowrap;gap:3px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
-.app.game .emote-panel.hs-ep-bar .quip{flex:1 0 auto;min-width:44px;font-size:10px;letter-spacing:-.1px;padding:4px 3px}
+.app.game .emote-panel.hs-ep-bar .quip{flex:1 0 auto;font-size:10px;letter-spacing:-.1px;padding:4px 3px}
 .app.game .emote-panel.hs-ep-bar .emote-wheel{grid-area:2/1/3/-1;width:auto;height:auto;margin:0;border:0;border-radius:0;background:none;box-shadow:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px 0;justify-items:center}
+.app.game .bottomseat .emote-panel.hs-ep-flow{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;padding:6px}
+.app.game .emote-panel.hs-ep-flow>.emote-tabs,.app.game .emote-panel.hs-ep-flow>.emote-wheel,.app.game .emote-panel.hs-ep-flow>.quips{display:contents}
+.app.game .emote-panel.hs-ep-flow .emote-core{display:none}
+.app.game .emote-panel.hs-ep-flow button{position:static;transform:none;box-sizing:border-box;flex:0 0 49px;width:49px;height:44px}
+.app.game .emote-panel.hs-ep-flow .emote-tabs button{padding:0 0 0 14px;overflow:hidden;font-size:16px;text-align:left;word-spacing:40px}
+.app.game .emote-panel.hs-ep-flow .emote-tabs .emote-x{padding:0;text-align:center}
+.app.game .emote-panel.hs-ep-flow .quip{padding:0;font-size:9.5px;letter-spacing:-.2px;line-height:1.1;white-space:normal}
 @media (min-width:900px) and (min-height:600px){.app.game .emote-panel.hs-ep-grid .emote-btn{width:68px;height:68px;font-size:38px}
 .app.game .emote-panel.hs-ep-grid .quip{font-size:15px;padding:6px 10px}}
 /* GIF tab: the pictures take the height that is left */
@@ -148,8 +155,8 @@ html.hs3d-on .hs3d-toggle{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);rig
 .app.game .quickacts .mini-log summary{width:44px;height:44px}
 .app.game .mini-log .logbody{bottom:50px}}
 html.hs3d-tall.hs3d-on .app.game .quickacts .sort-toggle{min-height:44px}
-/* small landscape phones, 2D view: buttons at the top of the row, clear of the "3D Table" switch in the corner */
-@media (max-height:520px) and (max-width:760px) and (orientation:landscape){html:not(.hs3d-on) .app.game:not(.hand-only) .bottomseat .quickacts{align-self:flex-start}}
+/* landscape phones, 2D view: buttons at the top of the row, clear of the "3D Table" switch in the corner (which keeps out of the notch) */
+@media (max-height:520px) and (orientation:landscape){html:not(.hs3d-on) .app.game:not(.hand-only) .bottomseat .quickacts{align-self:flex-start}}
 
 /* The swap prompt (after a 7) and the round-end panel live inside the hidden 2D arena, but the match cannot go on without them: show them over the table. */
 html.hs3d-on .app.game .arena>.swap-pick-prompt,html.hs3d-on .app.game .arena>.endpanel{visibility:visible!important;pointer-events:auto}

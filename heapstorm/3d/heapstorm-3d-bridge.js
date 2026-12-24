@@ -333,8 +333,9 @@
       let w = 68, rows; const need = () => (rows = Math.ceil(total / Math.max(1, Math.floor((rw + GAP) / (w + GAP))))) * (w * 1.5 + GAP) - GAP;
       while (w > 22 && need() > rh) w--;
       const fits = need() <= rh; if (!fits) { w = mid(24, Math.floor((rh - GAP) / 3), 30); need(); }   // too many: the list scrolls, with at least the newest one or two rows in view
+      const seen = fits ? 0 : Math.floor((rw + GAP) / (w + GAP)) * Math.max(1, Math.floor((rh + GAP) / (w * 1.5 + GAP)));
       const h = Math.min(rh, need()) + 11;
-      if (!best || (fits - best.fits || w - best.w - 1) > 0) best = { w, side, tall: tall >= 108, fits, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + pad.y) };
+      if (!best || (fits - best.fits || seen - best.seen || w - best.w - 1) > 0) best = { w, side, tall: tall >= 108, fits, seen, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + pad.y) };
     }
     return best;
   }
@@ -358,13 +359,13 @@
         for (const b of freeBoxes(room, inWay(obs), 6)) {
           const f = fitReveal(b, total, hd, pad); if (!f) continue;
           const at = seatIn(b, Math.min(680, b.right - b.left), f.height, c.x, c.y); if (!at) continue;
-          const size = (b.right - b.left) * (b.bottom - b.top), more = top && (f.fits - top.fits || f.w - top.w || (f.fits ? top.at.far - at.far : size - top.size));
+          const size = (b.right - b.left) * (b.bottom - b.top), more = top && (f.fits - top.fits || f.seen - top.seen || f.w - top.w || (f.fits ? top.at.far - at.far : size - top.size));
           if (!top || more > 0) top = { ...f, at, level, size };
         }
         if (top && (!best || top.fits > best.fits || top.fits === best.fits && top.w > best.w + 5)) best = top;
         if (best && best.fits && best.w >= 32) break;
       }
-      if (!best) { const at = box(8, room.top + 4, innerWidth - 8, Math.max(room.top + 120, (room.hand ? room.hand.top : innerHeight) - 6)); best = { w: 24, side: false, at, level: 2 }; }
+      if (!best) { const at = box(8, room.top + 4, innerWidth - 8, Math.max(room.top + 120, (room.hand ? room.hand.top : innerHeight) - 6)); best = { w: 24, side: false, fits: false, at, level: 2 }; }
       ov.hsPlace = { ...best, sig }; cards.dataset.n = '';   // scroll to the newest card again
       const a = best.at;
       Object.assign(ov.style, { top: Math.floor(a.top) + 'px', bottom: Math.floor(innerHeight - a.bottom) + 'px', left: Math.floor(a.left) + 'px', right: Math.floor(innerWidth - a.right) + 'px' });
@@ -374,23 +375,30 @@
     if (cards.dataset.n !== String(cards.childElementCount)) { cards.dataset.n = cards.childElementCount; cards.scrollTop = cards.scrollHeight; }
   }
 
-  // Emote picker: the round one where it fits, else a small grid, else a flat bar.
+  // Emote picker: the round one where it fits, else a small grid, else a flat bar, else (narrow phones) all buttons in three rows.
   // [BOT-DECIDED] Small screens: shrink the picker, scroll it, or change its shape? Changed the shape, so all emotes stay visible at 44 px or more.
   // It never covers the hand or the buttons; names (and in 2D the seat pictures) are only covered when no shape fits beside them.
-  const PICKER = [['hs-ep-full', 0], ['hs-ep-grid', 330], ['hs-ep-grid', 300], ['hs-ep-bar', 440], ['hs-ep-bar', 374], ['hs-ep-bar', 300]];
+  const PICKER = [['hs-ep-full', 0], ['hs-ep-grid', 330], ['hs-ep-grid', 300], ['hs-ep-bar', 440], ['hs-ep-bar', 374], ['hs-ep-flow', 288]];
   function layoutPicker(room) {
     const p = room.g.querySelector('.bottomseat .emote-panel'); if (!p) return;
     const btn = boxes('.quickacts .emote-open', room.g)[0]; if (!btn) return;
     const gif = !!p.querySelector('.gif-grid'), sig = [innerWidth, innerHeight, room.three, gif].join(), old = p.hsPlace, fixed = [room.hand, ...room.controls];
     if (old && old.sig === sig && !fixed.filter(Boolean).some(r => touch(r, old.at, 0))) return;   // stays put while it is open
-    const shape = ([cls, w]) => { p.classList.remove('hs-ep-full', 'hs-ep-grid', 'hs-ep-bar'); p.classList.add('hs-ep', cls); p.style.width = w ? w + 'px' : ''; p.style.height = ''; };
+    const shape = ([cls, w]) => { p.classList.remove('hs-ep-full', 'hs-ep-grid', 'hs-ep-bar', 'hs-ep-flow'); p.classList.add('hs-ep', cls); p.style.width = w ? w + 'px' : ''; p.style.height = ''; };
     const big = innerWidth >= 900 && innerHeight >= 600;   // the larger desktop picker
-    const sizes = PICKER.map(v => big && v[0] === 'hs-ep-grid' ? [v[0], v[1] + 130] : v).filter(v => !gif || v[0] !== 'hs-ep-grid').map(v => { shape(v); return { v, w: p.offsetWidth, h: gif ? (v[0] === 'hs-ep-bar' ? 116 : 280) : p.offsetHeight, max: gif ? (v[0] === 'hs-ep-bar' ? 200 : 460) : 0 }; });
+    const sizes = PICKER.map(v => gif && v[0] === 'hs-ep-flow' ? ['hs-ep-bar', v[1]] : big && v[0] === 'hs-ep-grid' ? [v[0], v[1] + 130] : v).filter(v => !gif || v[0] !== 'hs-ep-grid').map(v => { shape(v); return { v, w: p.offsetWidth, h: gif ? (v[0] === 'hs-ep-bar' ? 116 : 280) : p.offsetHeight, max: gif ? (v[0] === 'hs-ep-bar' ? 200 : 460) : 0 }; });
     const x = btn.right - 40, y = btn.top - 40; let best = null;
-    for (const obs of [room.seats, room.tags, []]) {
+    for (const obs of [room.seats, room.tags]) {
       const free = freeBoxes(room, [...fixed, ...obs], 5);
       for (const s of sizes) { best = nearest(free.map(b => seatIn(b, s.w, s.h, x, y))); if (best) { best.s = s; break; } }
       if (best) break;
+    }
+    if (!best) {   // no place beside the names: the shape and spot that cover the least of them
+      const hides = a => room.tags.reduce((n, r) => n + Math.max(0, Math.min(a.right, r.right) - Math.max(a.left, r.left)) * Math.max(0, Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top)), 0);
+      for (const b of freeBoxes(room, fixed, 5)) for (const s of sizes) for (const px of [x, 0, innerWidth / 2, innerWidth]) for (const py of [y, 0, ...room.tags.map(r => r.bottom + 4 + s.h / 2)]) {
+        const a = seatIn(b, s.w, s.h, px, py); if (!a) continue;
+        a.s = s; a.room = gif ? box(a.left, a.top, a.right, a.bottom) : b; a.far = hides(a) * 10 + Math.hypot((a.left + a.right) / 2 - x, (a.top + a.bottom) / 2 - y); if (!best || a.far < best.far) best = a;
+      }
     }
     if (!best) { const s = sizes[sizes.length - 1], t = room.top + 4; best = { left: Math.max(4, btn.right - s.w), top: t, right: btn.right, bottom: t + s.h, room: box(0, t, innerWidth, t + s.h), s }; }
     shape(best.s.v);

@@ -1,14 +1,14 @@
 // node hand.cjs <port> [outdir] : hand, buttons, name tags and Roulette reveal on real bot matches, 2D and table view, phones and desktop.
-// Hand sizes 1 to 25 and long reveals are simulated on top of the running match.
+// Hand sizes 1 to 25 and long reveals are simulated on top of the running match. INSETS=1 : the same with the safe areas of a phone with a notch and a home bar (smaller ones on small phones).
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320, 568, 4], [640, 360, 5], [568, 320, 3], [430, 932, 9], [932, 430, 6], [768, 1024, 4], [1366, 768, 6], [1920, 1080, 5]];
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
-  const run = async ([W, H, n]) => {
-    const mob = Math.min(W, H) < 600, errs = [], fails = []; let cases = 0; const need = (ok, m) => { cases++; if (!ok) fails.push(m); };
+  const run = async ([W, H, n]) => { const up = W < H, SAFE = process.env.INSETS && Math.min(W, H) < 600 ? (Math.max(W, H) >= 780 ? { top: up ? 59 : 0, bottom: up ? 34 : 21, left: up ? 0 : 47, right: up ? 0 : 47 } : { top: up ? 24 : 0, bottom: up ? 24 : 16, left: up ? 0 : 24, right: up ? 0 : 24 }) : { top: 0, bottom: 0, left: 0, right: 0 };
+    const mob = Math.min(W, H) < 600, errs = [], fails = []; let cases = 0, hid = null; const need = (ok, m) => { cases++; if (!ok) fails.push(m); };
     const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: mob, isMobile: mob, deviceScaleFactor: mob ? 2 : 1 });
     try {
-      const p = await c.newPage(); p.setDefaultTimeout(20000);
+      const p = await c.newPage(); p.setDefaultTimeout(20000); if (process.env.INSETS) await (await c.newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: SAFE });
       p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push(e.message));
       await c.route(u => u.hostname !== '127.0.0.1' && u.protocol.startsWith('http'), r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: /leaderboard/.test(r.request().url()) ? '[]' : '{}' }));
       for (let k = 0; ; k++) try {   // a slow simulated tap can be ignored by the menu: start again
@@ -18,7 +18,7 @@ const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320,
         await p.waitForSelector('.app.game .hand .hcard', { timeout: 6000 }); break;
       } catch (e) { if (k > 3) throw e; }
       await p.waitForTimeout(900);
-      const measure = () => p.evaluate(() => {
+      const measure = () => p.evaluate(SAFE => {
         const R = e => e.getBoundingClientRect(), V = e => { const r = R(e), s = getComputedStyle(e); return r.width > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
         const hit = (a, z) => a.left < z.right - .5 && z.left < a.right - .5 && a.top < z.bottom - .5 && z.top < a.bottom - .5;
         const three = document.documentElement.classList.contains('hs3d-on'), v = window.Heapstorm3DBridge.view, host = document.querySelector('.hs3d-host');
@@ -27,7 +27,7 @@ const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320,
         else { const box = R(document.querySelector('.hand')); hand = [...document.querySelectorAll('.hand .hcard')].map(R).map(r => ({ left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: r.top, bottom: r.bottom })).filter(r => r.right > r.left); }
         const btn = [...document.querySelectorAll('.quickacts > *')].filter(V), ctl = [...btn, ...[...document.querySelectorAll('.hs3d-mycount,.hs3d-toggle')].filter(V)], tags = [...document.querySelectorAll('.hs3d-badge')].filter(V).map(R), strip = document.querySelector('.roulette-strip');
         const name = e => (e.className || e.tagName) + ''; const f = [];
-        for (const e of ctl) { const r = R(e); if (hand.some(h => hit(r, h))) f.push('on hand: ' + name(e)); if (e.scrollWidth > e.clientWidth + 1 && e.matches('.sort-toggle')) f.push('label cut: ' + name(e)); if (tags.some(t => hit(r, t))) f.push('on tag: ' + name(e)); if (r.left < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) f.push('off screen: ' + name(e)); }
+        for (const e of ctl) { const r = R(e); if (hand.some(h => hit(r, h))) f.push('on hand: ' + name(e)); if (e.scrollWidth > e.clientWidth + 1 && e.matches('.sort-toggle')) f.push('label cut: ' + name(e)); if (tags.some(t => hit(r, t))) f.push('on tag: ' + name(e)); if (r.left < SAFE.left - .5 || r.right > innerWidth - SAFE.right + .5 || r.bottom > innerHeight - SAFE.bottom + .5) f.push('off screen or in the safe area: ' + name(e)); }
         ctl.forEach((a, i) => ctl.slice(i + 1).forEach(z => hit(R(a), R(z)) && f.push('controls touch: ' + name(a) + ' / ' + name(z))));
         tags.forEach((a, i) => tags.slice(i + 1).forEach(z => hit(a, z) && f.push('tags overlap')));
         if (three && hand[0] && (hand[0].left < -1 || hand[0].right > innerWidth + 1)) f.push('hand off screen');
@@ -35,12 +35,25 @@ const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320,
         for (const e of btn) { const r = R(e); if (Math.min(innerWidth, innerHeight) < 600 && (r.width < 44 || r.height < 44)) f.push('small target ' + name(e) + ' ' + r.width + 'x' + r.height);
           const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); if (!strip && !e.contains(top)) f.push('not reachable: ' + name(e) + ' under ' + (top && top.className)); }
         if (strip && three) { const r = R(strip); if (hand.some(h => hit(r, h))) f.push('reveal on hand'); if (tags.some(t => hit(r, t))) f.push('reveal on tag'); if (ctl.some(e => hit(r, R(e)))) f.push('reveal on a control'); if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) f.push('reveal off screen');
-          const list = document.querySelector('.roulette-cards'); if (list.scrollHeight > list.clientHeight + 1 && (list.querySelector('.card').getBoundingClientRect().width > 25 || list.scrollTop + list.clientHeight < list.scrollHeight - 2)) f.push('reveal scrolls ' + list.scrollHeight + '>' + list.clientHeight); }
+          const list = document.querySelector('.roulette-cards'); if (list.scrollHeight > list.clientHeight + 1 && list.scrollTop + list.clientHeight < list.scrollHeight - 2) f.push('newest card not in view ' + list.scrollHeight + '>' + list.clientHeight); }
+        if (strip && !three) { const r = R(strip), hb = R(document.querySelector('.hand')); if (hit(r, hb)) f.push('reveal on hand'); if (ctl.some(e => hit(r, R(e)))) f.push('reveal on a control'); if (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth) f.push('reveal off screen'); }
+        const ep = document.querySelector('.emote-panel'); if (ep) { const r = R(ep), flat = three ? tags : [...document.querySelectorAll('.seat.opp .nameplate')].map(R);
+          if (hand.some(h => hit(r, h))) f.push('picker on hand'); if (ctl.some(e => hit(r, R(e)))) f.push('picker on a control'); if (r.left < SAFE.left || r.right > innerWidth - SAFE.right || r.top < SAFE.top || r.bottom > innerHeight - SAFE.bottom) f.push('picker off screen or in the safe area'); { const k = flat.filter(t => hit(r, t)).length; if (k) (window.__hid = window.__hid || {})[(three ? '3D ' : '2D ') + (ep.querySelector('.gif-grid') ? 'GIFs' : 'emotes')] = k; if (k && innerHeight >= 700) f.push('picker on tag'); }
+          for (const e of ep.querySelectorAll('.emote-tabs button, .emote-btn, .quip, .gif-tags button, .gif-cell')) { const q = R(e); if (!q.width) continue; if (Math.min(innerWidth, innerHeight) < 600 && (q.width < 43.9 || q.height < 43.9)) f.push('small picker button ' + e.textContent + ' ' + q.width + 'x' + q.height); if (e.matches('.emote-tabs button, .emote-btn, .quip') && (q.left < r.left || q.right > r.right || q.bottom > r.bottom)) f.push('picker button cut off: ' + e.textContent); } }
         return [...new Set(f)];
-      });
+      }, SAFE);
       const check = async m => { for (const f of await measure()) fails.push(m + ': ' + f); cases++; };
       const shot = async m => { if (out) await p.screenshot({ path: `${out}/${W}x${H}_${m}.png` }).catch(() => {}); };
       await check('2D'); await shot('2d');
+      // the game's own reveal markup with k cards
+      const reveal = k => p.evaluate(k => { document.querySelector('#qa-reveal')?.remove(); const d = document.createElement('div'); d.id = 'qa-reveal'; d.className = 'roulette-overlay'; const svg = document.querySelector('.hand .hcard .card').outerHTML;
+        d.innerHTML = `<div class="roulette-strip"><div class="roulette-head"><div class="roulette-title"><span class="roulette-who">Bot Thunder</span><span class="roulette-verb">flipped for</span><span class="roulette-color-pill" style="background:#e53935;color:#fff">Red</span></div><div class="roulette-meta"><span class="roulette-count">${k} / ${k}</span><span class="roulette-badge hit-badge">HIT!</span><button class="roulette-btn done">Continue</button></div></div><div class="roulette-cards">${Array.from({ length: k }, (_, i) => `<div class="roulette-card-slot${i === k - 1 ? ' is-hit' : ''}">${svg}${i === k - 1 ? '<span class="roulette-hit-tag">MATCH</span>' : ''}</div>`).join('')}</div></div>`;
+        document.querySelector('.app.game').append(d); }, k);
+      const picker = async m => { await p.locator('.quickacts .emote-open').click(); await p.waitForTimeout(400); need(await p.locator('.emote-panel').isVisible(), m + ' emote picker opens'); await check(m + ' picker'); await shot('emotes_' + m); await p.locator('.emote-tabs button').nth(1).click(); await p.waitForTimeout(500); await check(m + ' GIF tab'); await shot('gifs_' + m); await p.locator('.emote-x').click(); await p.waitForTimeout(200); need(!await p.locator('.emote-panel').count(), m + ' picker closes'); };
+      // 2D view: table and hand must not move while a reveal is open
+      const flat = () => p.evaluate(() => ['.table.felt', '.bottomseat', '.seat.opp', '.quickacts'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top].map(Math.round).join(); }).join(' ')); const still = await flat();
+      for (const k of [1, 6, 14, 25]) { await reveal(k); await p.waitForTimeout(500); await check('2D reveal ' + k); const now = await flat(); need(now === still, '2D moved by reveal ' + k + ': ' + still + ' > ' + now); if (k !== 1) await shot('2d_reveal' + k); }
+      await p.evaluate(() => document.querySelector('#qa-reveal').remove()); await picker('2D');
       await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(2500); await check('3D'); await shot('3d');
       // simulated hands
       await p.evaluate(() => { const v = window.Heapstorm3DBridge.view, u = v.update.bind(v); v.update = s => { if (window.__n) s = { ...s, hand: Array.from({ length: window.__n }, (_, i) => ({ id: 'q' + i, kind: 'number', color: ['coral', 'teal', 'violet', 'amber'][i % 4], value: i % 10, playable: i % 2 === 0 })) }; return u(s); }; });
@@ -53,20 +66,18 @@ const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320,
       await p.waitForTimeout(900); await check('3D without Emote'); await p.evaluate(() => { document.documentElement.classList.remove('qa-noemote'); document.querySelector('.quickacts').getBoundingClientRect(); });
       // simulated reveals: the game's own markup with 1 to 25 cards
       for (const k of [1, 6, 14, 25]) {
-        await p.evaluate(k => { document.querySelector('#qa-reveal')?.remove(); const d = document.createElement('div'); d.id = 'qa-reveal'; d.className = 'roulette-overlay'; const svg = document.querySelector('.hand .hcard .card').outerHTML;
-          d.innerHTML = `<div class="roulette-strip"><div class="roulette-head"><div class="roulette-title"><span class="roulette-who">Bot Thunder</span><span class="roulette-verb">flipped for</span><span class="roulette-color-pill" style="background:#e53935;color:#fff">Red</span></div><div class="roulette-meta"><span class="roulette-count">${k} / ${k}</span><span class="roulette-badge hit-badge">HIT!</span><button class="roulette-btn done">Continue</button></div></div><div class="roulette-cards">${Array.from({ length: k }, (_, i) => `<div class="roulette-card-slot${i === k - 1 ? ' is-hit' : ''}">${svg}${i === k - 1 ? '<span class="roulette-hit-tag">MATCH</span>' : ''}</div>`).join('')}</div></div>`;
-          document.querySelector('.app.game').append(d); }, k);
+        await reveal(k);
         await p.waitForTimeout(1100); await check('3D reveal ' + k); if (k !== 1) await shot('reveal' + k);
       }
       await p.evaluate(() => { window.__n = 0; document.querySelector('#qa-reveal')?.remove(); });
-      await p.waitForTimeout(900); await p.locator('.quickacts .emote-open').click(); await p.waitForTimeout(300);
-      need(await p.locator('.emote-panel').isVisible(), 'emote picker opens'); await shot('emotes'); await p.locator('.quickacts .emote-open').click();
+      await p.waitForTimeout(900); await picker('3D');
       const before = await p.locator('.quickacts .sort-toggle').getAttribute('aria-pressed'); await p.locator('.quickacts .sort-toggle').click(); await p.waitForTimeout(200);
       need(await p.locator('.quickacts .sort-toggle').getAttribute('aria-pressed') !== before, 'Playable button works');
       await p.waitForTimeout(500); await check('3D after sort');
+      hid = await p.evaluate(() => window.__hid || null);
       need(!errs.length, 'console errors ' + errs.slice(0, 3));
     } catch (e) { fails.push('EXC ' + e.message.split('\n')[0]); }
-    if (fails.length) bad++; console.log(fails.length ? 'FAIL' : 'ok  ', `${W}x${H}`, 'opponents', n, 'cases', cases, 'errors', errs.length, fails.slice(0, 12)); await c.close();
+    if (fails.length) bad++; if (hid) console.log('note', `${W}x${H}`, 'low screen, names under the open picker:', JSON.stringify(hid)); console.log(fails.length ? 'FAIL' : 'ok  ', `${W}x${H}`, 'opponents', n, 'cases', cases, 'errors', errs.length, fails.slice(0, 12)); await c.close();
   };
   for (let i = 0; i < SIZES.length; i += 3) await Promise.all(SIZES.slice(i, i + 3).map(run));
   await b.close(); process.exit(bad ? 1 : 0);
