@@ -47,7 +47,11 @@ export const PORTRAIT_TO_3D = {
   lumberjack: 'farmer', astronaut: 'casual', jester: 'elf', alien: 'elf', robot: 'cleric',
   chicken: 'cow', fish: 'cow', frog: 'goblin', penguin: 'shiba', raccoon: 'goblin', wizardcat: 'shiba', duck: 'cow', dragon: 'goblin',
 };
-const SEAT_Y = 0.46;   // chair seat height
+const SEAT_Y = 0.46;   // default / lowest chair cushion height (each chair is raised to meet its sitter, see calibrateSeating)
+const SEAT_Y_MAX = 0.74;
+// Seating is measured from the model at load. Only add an entry here if a specific model needs a nudge:
+//   { '<character id>': { shoulderY: <metres above floor>, cushionY: <fixed cushion height>, dy: <extra lift>, dz: <forward shift>, scale: <size multiplier> } }
+export const SEAT_OVERRIDES = {};
 const CHAR_H = 1.22;   // chibi height in metres
 const BOT_CYCLE = ['cowboy', 'witch', 'ninja', 'cow', 'pirate', 'chef', 'goblin', 'knight', 'viking', 'shiba', 'wizard', 'samurai', 'detective', 'rogue', 'skeleton', 'farmer', 'madscientist', 'ranger', 'elf', 'monk', 'cleric', 'casual', 'warrior'];
 
@@ -430,13 +434,55 @@ export function createHeapstorm3D(opts) {
 
   const CARD = { w: 0.2, h: 0.3, t: 0.004 };
   const PILE_SCALE = 2.0;
+  // Geometry and materials are shared by every card mesh (and flagged so per-object disposal skips them): hands, fans and
+  // piles are re-laid many times per minute, so nothing here may allocate GPU resources per card.
+  const shared = { geo: new Map(), mat: new Map() };
+  const keepShared = o => { o.userData.shared = true; return o; };
+  function sharedGeo(key, make) { if (!shared.geo.has(key)) shared.geo.set(key, keepShared(make())); return shared.geo.get(key); }
+  function sharedMat(key, make) { if (!shared.mat.has(key)) shared.mat.set(key, keepShared(make())); return shared.mat.get(key); }
+  function disposeTree(root) {
+    root.traverse(o => {
+      if (o.geometry && !o.geometry.userData.shared && !o.isSprite) o.geometry.dispose();
+      for (const m of Array.isArray(o.material) ? o.material : o.material ? [o.material] : []) if (!m.userData.shared) m.dispose();
+      if (o.isSkinnedMesh && o.skeleton) o.skeleton.dispose();
+    });
+  }
+  function roundedShape(w, h, r) {
+    const x = w / 2, y = h / 2, p = new THREE.Shape();
+    p.moveTo(-x + r, -y); p.lineTo(x - r, -y); p.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+    p.lineTo(x, y - r); p.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+    p.lineTo(-x + r, y); p.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+    p.lineTo(-x, -y + r); p.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+    return p;
+  }
+  // rounded card: group 0 = edge, 1 = front (+Z), 2 = back (-Z). The outline follows the rounded border of the card art,
+  // so the transparent texture corners never show up as black squares.
+  function cardGeometry() {
+    return sharedGeo('card', () => {
+      const shape = roundedShape(CARD.w * 0.97, CARD.h * 0.98, CARD.w * 0.11);
+      const pts = shape.getPoints(5); if (pts[0].distanceTo(pts[pts.length - 1]) < 1e-6) pts.pop();
+      const tri = THREE.ShapeUtils.triangulateShape(pts, []); const n = pts.length, z = CARD.t / 2;
+      const pos = [], nor = [], uv = [], idx = [], g = new THREE.BufferGeometry();
+      const U = p => p.x / CARD.w + 0.5, V = p => p.y / CARD.h + 0.5;
+      pts.forEach((p, i) => { const q = pts[(i + 1) % n], dx = q.x - p.x, dy = q.y - p.y, l = Math.hypot(dx, dy) || 1, b = pos.length / 3;
+        for (const [c, zz] of [[p, z], [q, z], [q, -z], [p, -z]]) { pos.push(c.x, c.y, zz); nor.push(dy / l, -dx / l, 0); uv.push(0, 0); }
+        idx.push(b, b + 2, b + 1, b, b + 3, b + 2); });
+      const e = idx.length;
+      const f = pos.length / 3; pts.forEach(p => { pos.push(p.x, p.y, z); nor.push(0, 0, 1); uv.push(U(p), V(p)); });
+      tri.forEach(t => idx.push(f + t[0], f + t[1], f + t[2]));
+      const k = pos.length / 3; pts.forEach(p => { pos.push(p.x, p.y, -z); nor.push(0, 0, -1); uv.push(1 - U(p), V(p)); });
+      tri.forEach(t => idx.push(k + t[0], k + t[2], k + t[1]));
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.addGroup(0, e, 0); g.addGroup(e, tri.length * 3, 1); g.addGroup(e + tri.length * 3, tri.length * 3, 2);
+      return g;
+    });
+  }
+  const cardKey = c => c ? c.kind + ':' + c.color + ':' + (c.value ?? '') : 'back';
+  function cardMaterial(card) { return sharedMat('card:' + cardKey(card), () => new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : backTexture(), roughness: 0.55 })); }
   function makeCardMesh(card, faceUp = true) {
-    const side = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.6 });
-    const front = new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : backTexture(), roughness: 0.55 });
-    const back = new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.55 });
-    // BoxGeometry material order: +x, -x, +y, -y, +z, -z
-    const geo = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t);
-    const mesh = new THREE.Mesh(geo, [side, side, side, side, faceUp ? front : back, faceUp ? back : front]);
+    const side = sharedMat('card:side', () => new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.6, side: THREE.DoubleSide }));
+    const front = cardMaterial(card), back = cardMaterial(null);
+    const mesh = new THREE.Mesh(cardGeometry(), [side, faceUp ? front : back, faceUp ? back : front]);
     mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.userData.card = card;
     return mesh;
@@ -463,9 +509,9 @@ export function createHeapstorm3D(opts) {
 
   function rebuildPiles() {
     const s = state.cur;
-    piles.deck.clear();
     const n = Math.max(1, Math.min(14, Math.ceil(s.drawCount / 6)));
-    for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); }
+    if (piles.deckN !== n) { piles.deckN = n; piles.deck.clear();
+    for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); } }
     piles.discard.clear();
     const trail = (s.trail || []).slice(-2);
     trail.forEach((c, i) => { const m = makeCardMesh(c, true); m.rotation.x = -Math.PI / 2; m.rotation.z = i === 0 ? 0.22 : -0.14; m.position.set(i === 0 ? -0.02 : 0.02, 0.003 + i * 0.005, i === 0 ? 0.01 : -0.01); piles.discard.add(m); });
@@ -487,7 +533,8 @@ export function createHeapstorm3D(opts) {
       // spread opponents across the visible arc in front of you (side seats would otherwise fall outside the view)
       const portrait = camera && camera.aspect < 0.9;
       const a0 = THREE.MathUtils.degToRad(portrait ? 147 : 104);
-      const a = n <= 2 ? Math.PI : a0 + (frac * n - 1) / (n - 2) * (Math.PI * 2 - 2 * a0);
+      // mirrored so the next player clockwise (direction 1) sits on your left, like the 2D table and the direction arrows
+      const a = n <= 2 ? Math.PI : Math.PI * 2 - (a0 + (frac * n - 1) / (n - 2) * (Math.PI * 2 - 2 * a0));
       out.push({ p, a, k });
     }
     return { yi, out, n };
@@ -508,6 +555,7 @@ export function createHeapstorm3D(opts) {
     if (!loaders.gltf) loaders.gltf = new GLTFLoader();
     const pr = loaders.gltf.loadAsync(assetBase + def.file).then(g => {
       // normalise: feet at y=0, height ~ 1.0
+      g.scene.updateMatrixWorld(true); // skinned bounds need every bone matrix up to date
       const box = new THREE.Box3().setFromObject(g.scene);
       const h = box.max.y - box.min.y;
       return { gltf: g, height: h, minY: box.min.y };
@@ -535,19 +583,42 @@ export function createHeapstorm3D(opts) {
   }
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+  // Chair parts are unit-sized and placed by layoutChair() from the sitter's measured pose.
+  function buildChair(seat) {
+    const wood = sharedMat('chair:wood', () => new THREE.MeshStandardMaterial({ color: '#3b2618', roughness: 0.7 }));
+    const cloth = sharedMat('chair:cushion', () => new THREE.MeshStandardMaterial({ color: '#6e2a24', roughness: 0.85 }));
+    const mk = (key, make, mat) => { const m = new THREE.Mesh(sharedGeo(key, make), mat); m.castShadow = true; m.receiveShadow = true; seat.root.add(m); return m; };
+    seat.chair = {
+      cushion: mk('chair:cushion', () => new THREE.CylinderGeometry(1, 0.96, 0.07, 28), cloth),
+      frame: mk('chair:frame', () => new THREE.CylinderGeometry(1.02, 0.98, 0.05, 28), wood),
+      post: mk('chair:post', () => new THREE.CylinderGeometry(0.06, 0.08, 1, 12), wood),
+      base: mk('chair:base', () => new THREE.CylinderGeometry(0.2, 0.24, 0.04, 20), wood),
+      back: mk('chair:back', () => new THREE.BoxGeometry(0.5, 0.62, 0.07), wood),
+    };
+    layoutChair(seat, null);
+  }
+  function layoutChair(seat, cal) {
+    const y = cal ? cal.cushionY : SEAT_Y, z0 = cal ? cal.backZ : -0.235, z1 = cal ? cal.frontZ : 0.25;
+    const zc = (z0 + z1) / 2, rz = (z1 - z0) / 2, c = seat.chair;
+    c.cushion.position.set(0, y - 0.035, zc); c.cushion.scale.set(0.27, 1, rz);
+    c.frame.position.set(0, y - 0.095, zc); c.frame.scale.set(0.27, 1, rz);
+    c.post.position.set(0, (y - 0.12) / 2, zc); c.post.scale.y = y - 0.12;
+    c.base.position.set(0, 0.02, zc);
+    c.back.position.set(0, y + 0.24, z0 - 0.035);
+    seat.cushionY = y;
+  }
+
   function rebuildSeats() {
     if (!scene) return;
     const { out } = seatLayout();
     const keep = new Set(out.map(o => o.p.id));
-    for (const [id, seat] of state.seats) if (!keep.has(id)) { scene.remove(seat.root); seat.badge?.remove(); seat.bubble?.remove(); state.seats.delete(id); }
+    for (const [id, seat] of state.seats) if (!keep.has(id)) { scene.remove(seat.root); disposeTree(seat.root); seat.badge?.remove(); seat.bubble?.remove(); state.seats.delete(id); }
     out.forEach(({ p, a, k }, idx) => {
       let seat = state.seats.get(p.id);
       if (!seat) {
         seat = { p, root: new THREE.Group(), mixer: null, charId: null, phase: Math.random() * 6.28 };
         // chair
-        const chairMat = new THREE.MeshStandardMaterial({ color: '#3b2618', roughness: 0.7 });
-        const chair = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.46, 20), chairMat); chair.position.y = SEAT_Y / 2; chair.scale.y = SEAT_Y / 0.46; chair.castShadow = true; seat.root.add(chair);
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.07), chairMat); back.position.set(0, SEAT_Y + 0.28, -0.27); back.castShadow = true; seat.root.add(back);
+        buildChair(seat);
         // turn glow ring on the floor
         seat.glow = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.5, 40), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0, side: THREE.DoubleSide }));
         seat.glow.rotation.x = -Math.PI / 2; seat.glow.position.y = 0.006; seat.glow.scale.setScalar(1.15);
@@ -570,7 +641,7 @@ export function createHeapstorm3D(opts) {
       seat.root.position.set(Math.sin(a) * rx, 0, Math.cos(a) * rz);
       seat.root.lookAt(0, 0, 0);
       // card fan is held in the character's hands (placeHeldFan); never park it behind the chair
-      if (seat.model && seat.arms && !p.out) placeHeldFan(seat, clock.t || 0);
+      if (seat.model && !p.out) placeHeldFan(seat, clock.t || 0);
       const cid = characterFor(p, idx);
       if (seat.charId !== cid) { seat.charId = cid; attachCharacter(seat, cid); }
       rebuildSeatFan(seat);
@@ -580,9 +651,9 @@ export function createHeapstorm3D(opts) {
   }
 
   function rebuildSeatFan(seat) {
-    seat.fan.clear();
     const n = Math.min(12, Math.max(0, seat.p.handCount));
-    seat.fanCount = n;
+    if (seat.fanCount === n) return;
+    seat.fanCount = n; seat.fan.clear();
     const arc = Math.min(1.15, 0.13 * n);           // total fan spread in radians
     const step = n > 1 ? Math.min(0.05, 0.42 / (n - 1)) : 0;
     for (let i = 0; i < n; i++) {
@@ -604,13 +675,10 @@ export function createHeapstorm3D(opts) {
     L: { upper: ['UpperArmL', 'UpperArm.L', 'LeftArm', 'upperarm_l', 'UpperArm_L'], lower: ['LowerArmL', 'LowerArm.L', 'LeftForeArm', 'lowerarm_l', 'LowerArm_L'], hand: ['FistL', 'Fist.L', 'LeftHand', 'hand_l', 'Hand_L'] },
     R: { upper: ['UpperArmR', 'UpperArm.R', 'RightArm', 'upperarm_r', 'UpperArm_R'], lower: ['LowerArmR', 'LowerArm.R', 'RightForeArm', 'lowerarm_r', 'LowerArm_R'], hand: ['FistR', 'Fist.R', 'RightHand', 'hand_r', 'Hand_R'] },
   };
+  const boneKey = n => String(n).toLowerCase().replace(/^mixamorig\d*/, '').replace(/[^a-z0-9]/g, '');
   function findBone(root, names) {
-    let hit = null;
-    root.traverse(o => {
-      if (hit || !o.isBone) return;
-      const nm = o.name.replace(/^mixamorig[:_]?/i, '');
-      if (names.includes(o.name) || names.includes(nm)) hit = o;
-    });
+    const want = names.map(boneKey); let hit = null, rank = Infinity;
+    root.traverse(o => { if (!o.isBone) return; const r = want.indexOf(boneKey(o.name)); if (r >= 0 && r < rank) { rank = r; hit = o; } });
     return hit;
   }
   function findArmBones(root) {
@@ -623,20 +691,21 @@ export function createHeapstorm3D(opts) {
     const chest = findBone(root, ['Torso', 'Spine2', 'Spine1', 'Spine', 'UpperChest', 'Chest']);
     return { ...out, chest };
   }
-  let _v1, _v2, _v3, _q1, _q2, _q3, _hold = null;
+  let _v1, _v2, _v3, _q1, _q2, _q3, _m1, _hold = null;
   function ensureTmp() {
     if (_v1) return;
     _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3();
-    _q1 = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _q3 = new THREE.Quaternion();
+    _m1 = new THREE.Matrix4(); _q1 = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _q3 = new THREE.Quaternion();
     _hold = {
       upperL: new THREE.Vector3(-0.20, -0.45, 0.87).normalize(), lowerL: new THREE.Vector3(-0.50, 0.30, 0.80).normalize(),
       upperR: new THREE.Vector3(0.20, -0.45, 0.87).normalize(), lowerR: new THREE.Vector3(0.50, 0.30, 0.80).normalize(),
     };
   }
-  // rotate `bone` so the direction bone->child points along worldDir (blended by w)
+  // rotate `bone` so the direction bone->child points along worldDir (blended by w). `child` is an Object3D or a bone-local point.
   function aimBone(bone, child, worldDir, w = 1) {
     bone.updateWorldMatrix(true, false);
-    bone.getWorldPosition(_v1); child.getWorldPosition(_v2);
+    bone.getWorldPosition(_v1);
+    if (child.isVector3) _v2.copy(child).applyMatrix4(bone.matrixWorld); else child.getWorldPosition(_v2);
     _v3.subVectors(_v2, _v1); if (_v3.lengthSq() < 1e-10) return; _v3.normalize();
     _q1.setFromUnitVectors(_v3, worldDir);
     if (w < 1) _q1.slerp(new THREE.Quaternion(), 0);
@@ -659,6 +728,7 @@ export function createHeapstorm3D(opts) {
     aimBone(b.R.upper, b.R.lower, _hold.upperR.clone().applyQuaternion(mq), 0.92);
     aimBone(b.R.lower, b.R.hand, _hold.lowerR.clone().applyQuaternion(mq), 1);
     applySitPose(seat, mq);
+    plantSeat(seat);
   }
   // ---------- seated legs ----------
   // Swing the thighs forward (~85 deg from straight down) and bend the knees so the shins hang down (~83 deg),
@@ -674,7 +744,16 @@ export function createHeapstorm3D(opts) {
       let foot = findBone(root, LEG_NAMES[side].foot);
       if (!foot && lower) foot = lower.children.find(c => c.isBone) || null;
       if (!upper || !lower || !foot) return null;
-      out[side] = { upper, lower, foot };
+      const leg = { upper, lower, foot, end: foot, footRel: null };
+      let par = foot.parent; while (par && par !== lower) par = par.parent;
+      if (!par) {
+        // IK-style rigs (Quaternius) keep the feet outside the leg chain: remember where the ankle sits on the shin in the
+        // rest pose and carry the foot along when the knee bends, so no foot is left standing on the floor
+        root.updateWorldMatrix(true, true);
+        leg.footRel = lower.matrixWorld.clone().invert().multiply(foot.matrixWorld);
+        leg.end = new THREE.Vector3().setFromMatrixPosition(leg.footRel);
+      }
+      out[side] = leg;
     }
     return out;
   }
@@ -683,30 +762,112 @@ export function createHeapstorm3D(opts) {
     const thigh = new THREE.Vector3(0, -Math.cos(THREE.MathUtils.degToRad(85)), Math.sin(THREE.MathUtils.degToRad(85))).normalize().applyQuaternion(mq);
     const shin = new THREE.Vector3(0, -Math.sin(THREE.MathUtils.degToRad(83)), Math.cos(THREE.MathUtils.degToRad(83)) * 0.35).normalize().applyQuaternion(mq);
     for (const side of ['L', 'R']) {
-      aimBone(lg[side].upper, lg[side].lower, thigh, 1);
-      aimBone(lg[side].lower, lg[side].foot, shin, 1);
+      const g = lg[side];
+      aimBone(g.upper, g.lower, thigh, 1);
+      aimBone(g.lower, g.end, shin, 1);
+      if (g.footRel) {
+        g.foot.parent.updateWorldMatrix(true, false);
+        _m1.copy(g.foot.parent.matrixWorld).invert().multiply(g.lower.matrixWorld).multiply(g.footRel);
+        _m1.decompose(g.foot.position, g.foot.quaternion, g.foot.scale);
+        g.foot.updateWorldMatrix(false, true);
+      }
     }
-    alignChestToTable(seat);
   }
-  // normalise chest/shoulder height relative to the table rim (taller/shorter rigs may shift vertically)
-  const CHEST_TARGET_Y = TABLE.top + 0.36;
-  const SIT_DROP = 0.14; // lowers the seated model so the pelvis rests on the chair seat surface
-  function alignChestToTable(seat) {
-    const chest = seat.arms && seat.arms.chest; if (!chest || !seat.model) return;
-    if (seat.baseModelY == null) seat.baseModelY = seat.model.position.y;
-    seat.model.position.y = seat.baseModelY;
+
+  // ---------- automatic seating ----------
+  // Every character is measured once in its real seated pose: the underside of the pelvis/thighs decides where the cushion
+  // goes, the shoulders decide how high the sitter must be for the chest and card fan to clear the table rim, and the
+  // back/knees size the chair. Nothing is tuned per model; SEAT_OVERRIDES can still nudge one if ever needed.
+  const SHOULDER_Y = TABLE.top + 0.25;
+  const LEG_RE = /upperleg|upleg|thigh/, SHIN_RE = /lowerleg|leftleg|rightleg|shin|calf|foot|toe|ball|poletarget/, ARM_RE = /shoulder|clavicle|arm|fist|hand|thumb|finger|index|middle|ring|pinky|weapon/, HEAD_RE = /head|neck|hair|hat|jaw|eye/, PELVIS_RE = /hip|pelvis/;
+  function bonePart(b) {
+    for (let o = b; o && (o.isBone || o === b); o = o.parent) {
+      const k = boneKey(o.name);
+      if (LEG_RE.test(k)) return 'thigh';
+      if (SHIN_RE.test(k)) return 'shin';
+      if (ARM_RE.test(k)) return 'arm';
+      if (HEAD_RE.test(k)) return 'head';
+      if (PELVIS_RE.test(k)) return 'pelvis';
+      if (/spine|torso|chest|abdomen|body/.test(k)) return 'torso';
+    }
+    return 'other';
+  }
+  // world-space vertex samples of the posed model grouped by body part
+  function sampleParts(model) {
+    model.updateWorldMatrix(true, false); model.updateMatrixWorld(true); // the latter also refreshes skinned bind inverses
+    const parts = { thigh: [], shin: [], arm: [], head: [], pelvis: [], torso: [], other: [], all: [] };
+    const partCache = new Map(), partOf = b => { if (!partCache.has(b)) partCache.set(b, bonePart(b)); return partCache.get(b); };
+    model.traverse(o => {
+      if (!o.isMesh || !o.visible) return;
+      const pos = o.geometry.attributes.position, si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight;
+      if (o.isSkinnedMesh) o.skeleton.update();
+      const step = Math.max(1, Math.floor(pos.count / 2500));
+      let host = o.parent; while (host && !host.isBone) host = host.parent;
+      for (let i = 0; i < pos.count; i += step) {
+        const v = new THREE.Vector3(); o.getVertexPosition(i, v); v.applyMatrix4(o.matrixWorld);
+        let part = 'other';
+        if (o.isSkinnedMesh && si && sw) { let best = 0; for (let k = 1; k < 4; k++) if (sw.getComponent(i, k) > sw.getComponent(i, best)) best = k; const b = o.skeleton.bones[si.getComponent(i, best)]; if (b) part = partOf(b); }
+        else if (host) part = partOf(host);
+        parts[part].push(v); parts.all.push(v);
+      }
+    });
+    return parts;
+  }
+  const pct = (arr, axis, q) => { if (!arr.length) return null; const a = arr.map(v => v[axis]).sort((x, y) => x - y); return a[Math.min(a.length - 1, Math.max(0, Math.floor(q * a.length)))]; };
+  // underside of the seat: pelvis + thigh vertices behind the knees (2nd percentile ignores stray cloth points)
+  function seatUnderside(parts, kneeZ) {
+    const under = [...parts.pelvis, ...parts.thigh].filter(v => v.z < kneeZ * 0.75);
+    return pct(under.length > 12 ? under : parts.all, 'y', 0.02);
+  }
+  const legAnchorY = legs => { legs.L.upper.getWorldPosition(_v1); legs.R.upper.getWorldPosition(_v2); return (_v1.y + _v2.y) / 2; };
+  // `rig` = { model, arms, legs, mixer } with the model at the origin of an unrotated holder; result is cached per model
+  function calibrateSeating(m, cid, rig) {
+    if (m.seating) return m.seating;
+    const ov = { ...(SEAT_OVERRIDES[cid] || {}), ...((opts.seatOverrides || {})[cid] || {}) };
+    const holder = new THREE.Group(); holder.add(rig.model); rig.model.position.set(0, 0, 0);
+    if (rig.mixer) rig.mixer.update(0);
+    ensureTmp(); if (rig.arms) applyHoldPose(rig); else if (rig.legs) applySitPose(rig, new THREE.Quaternion());
+    const parts = sampleParts(rig.model);
+    let kneeZ = 0.2, anchorY = 0;
+    if (rig.legs) { rig.legs.L.lower.getWorldPosition(_v1); rig.legs.R.lower.getWorldPosition(_v2); kneeZ = Math.max(0.06, (_v1.z + _v2.z) / 2); anchorY = legAnchorY(rig.legs); }
+    const top = pct(parts.all, 'y', 1);
+    const under = rig.legs ? seatUnderside(parts, kneeZ) : pct(parts.all, 'y', 0); // unbendable model: its base rests on the cushion
+    let shoulder = under + (top - under) * 0.42;
+    if (rig.arms) { rig.arms.L.upper.getWorldPosition(_v1); rig.arms.R.upper.getWorldPosition(_v2); shoulder = (_v1.y + _v2.y) / 2; }
+    const sink = 0.008; // cushion gives a little under the sitter
+    const want = (ov.shoulderY ?? SHOULDER_Y) - shoulder + under + sink;
+    const cushionY = ov.cushionY ?? Math.min(SEAT_Y_MAX, Math.max(SEAT_Y, want));
+    const modelY = cushionY - sink - under + (ov.dy || 0);
+    const trunk = [...parts.pelvis, ...parts.torso];
+    const backZ = Math.max(-0.34, Math.min(-0.16, (pct(trunk.length > 12 ? trunk : parts.all, 'z', 0.03) ?? -0.2) - 0.005));
+    // the shins hang down in front of the cushion, so its front edge stops just behind them
+    const shinBack = rig.legs ? pct(parts.shin.filter(v => v.y < under), 'z', 0.05) : null;
+    const frontZ = Math.max(backZ + 0.2, Math.min(0.26, (shinBack ?? (rig.legs ? kneeZ : 0.27)) - 0.01));
+    // how far the fists reach past the wrist bones: the card fan is held right in front of them
+    let handReach = 0.2;
+    if (rig.arms) { rig.arms.L.hand.getWorldPosition(_v1); rig.arms.R.hand.getWorldPosition(_v2); handReach = Math.max(0.05, Math.min(0.28, (pct(parts.arm, 'z', 0.99) ?? 0.2) - (_v1.z + _v2.z) / 2)); }
+    m.seating = { handReach, modelY, modelZ: ov.dz || 0, cushionY, backZ, frontZ, anchorY, under, top: top + modelY, shoulderY: shoulder + modelY, kneeZ, method: rig.legs ? 'pelvis' : 'bounds' };
+    return m.seating;
+  }
+  // keep the pelvis planted while the idle clip bobs the body
+  function plantSeat(seat) {
+    const cal = seat.cal; if (!cal || !seat.model) return;
+    seat.model.position.y = cal.modelY; seat.model.position.z = cal.modelZ;
     seat.model.updateWorldMatrix(true, true);
-    chest.getWorldPosition(_v1);
-    const dy = CHEST_TARGET_Y - _v1.y;
-    // Gary: characters were floating above the chair cushion (chest-height normalisation lifted them).
-    // Seat the hips/thighs firmly on the chair seat; upper body and held fan stay above the table rim.
-    seat.model.position.y = seat.baseModelY - SIT_DROP;
+    if (!seat.legs) return;
+    seat.modelHolder.updateWorldMatrix(true, false);
+    _v3.set(0, cal.modelY + cal.anchorY, 0).applyMatrix4(seat.modelHolder.matrixWorld);
+    seat.model.position.y += _v3.y - legAnchorY(seat.legs);
     seat.model.updateWorldMatrix(true, true);
   }
   function placeHeldFan(seat, t) {
     const b = seat.arms;
-    if (!b || !seat.model) return;
+    if (!seat.model) return;
     ensureTmp();
+    if (!b) { // rig without recognisable arms: float the fan in front of the chest, above the rim
+      seat.fan.position.set(0, Math.max(TABLE.top + 0.2, (seat.cal ? seat.cal.shoulderY : 1) - 0.05) + Math.sin(t * 1.6 + seat.phase) * 0.006, 0.36);
+      return;
+    }
     seat.root.updateWorldMatrix(true, true);
     b.L.hand.getWorldPosition(_v1); b.R.hand.getWorldPosition(_v2);
     _v3.addVectors(_v1, _v2).multiplyScalar(0.5);
@@ -714,7 +875,7 @@ export function createHeapstorm3D(opts) {
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(seat.root.getWorldQuaternion(new THREE.Quaternion()));
     // COD-398: push the fan well forward of the fists (toward the table centre) and drop it a little so the
     // hands grip the bottom/back edge from behind and no finger or wrist pokes through the card faces
-    _v3.addScaledVector(fwd, 0.25);
+    _v3.addScaledVector(fwd, (seat.cal ? seat.cal.handReach : 0.2) + 0.012);
     _v3.y += 0.045 + Math.sin(t * 1.6 + seat.phase) * 0.006;
     seat.root.worldToLocal(_v3);
     seat.fan.position.copy(_v3);
@@ -722,51 +883,57 @@ export function createHeapstorm3D(opts) {
     // face the fan toward the table centre: seat.root already looks at the centre, so local +Z is toward the camera side
   }
 
+  // model geometry is shared with the cached glTF, so only the per-seat cloned materials are released
+  function disposeTreeMaterials(root) { root.traverse(o => { if (o.isMesh) { (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => x.dispose()); if (o.isSkinnedMesh) o.skeleton.dispose(); } }); }
   async function attachCharacter(seat, cid) {
     try {
       const m = await loadModel(cid);
       if (disposed || seat.charId !== cid) return;
-      seat.modelHolder.clear();
+      disposeTreeMaterials(seat.modelHolder); seat.modelHolder.clear(); seat.model = null;
       const clone = SkeletonUtils.clone(m.gltf.scene);
-      const scale = CHAR_H / m.height;
+      const scale = CHAR_H / m.height * (((opts.seatOverrides || {})[cid] || SEAT_OVERRIDES[cid] || {}).scale || 1);
       clone.scale.setScalar(scale);
-      clone.position.y = SEAT_Y - m.minY * scale; // seated: hips on chair seat
       clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); if (o.material.isMeshStandardMaterial && !o.material.map) { o.material.emissive = o.material.color.clone(); o.material.emissiveIntensity = 0.38; } } } });
-      // Quaternius RPG characters face +Z in glTF; seat.root.lookAt faces its +Z toward the centre.
-      seat.modelHolder.add(clone);
-      seat.model = clone;
+      // weapons held in the hands would poke through the card fan: tuck them away
+      clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon|(^|_)bow|arrow|quiver)/i.test(o.name)) o.visible = false; });
       const mixer = new THREE.AnimationMixer(clone);
       const clips = m.gltf.animations || [];
       const idle = clips.find(c => c.name === 'Idle') || clips.find(c => /idle/i.test(c.name));
-      if (idle) { const act = mixer.clipAction(idle); act.play(); act.time = Math.random() * idle.duration; }
-      seat.mixer = mixer; seat.clips = clips;
-      
-      seat.arms = findArmBones(clone);
-      seat.legs = findLegBones(clone); seat.baseModelY = null;
-      // weapons held in the hands would poke through the card fan: tuck them away
-      clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon)/i.test(o.name)) o.visible = false; });
-      seat.fanPlaced = false;
+      const arms = findArmBones(clone), legs = findLegBones(clone); // read before the idle clip moves anything: rest pose
+      let act = null; if (idle) { act = mixer.clipAction(idle); act.play(); }
+      const cal = calibrateSeating(m, cid, { model: clone, arms, legs, mixer });
+      if (act) act.time = Math.random() * idle.duration;
+      // characters face +Z in glTF; seat.root.lookAt faces its +Z toward the centre.
+      clone.position.set(0, cal.modelY, cal.modelZ);
+      seat.modelHolder.add(clone);
+      Object.assign(seat, { model: clone, mixer, clips, arms, legs, cal });
+      layoutChair(seat, cal);
+      seat.halo.position.y = cal.cushionY + (cal.top - cal.cushionY) * 0.62;
     } catch (e) { console.warn('[heapstorm-3d] model load failed', cid, e); }
   }
 
   // ---------- your hand ----------
+  // Card meshes persist per card id, so hover/selection survive refreshes and the hand closes gaps smoothly.
   function rebuildHand() {
     if (!handGroup) return;
-    handGroup.clear(); state.handCards = [];
-    const hand = state.cur.hand; const n = hand.length;
-    hand.forEach((c, i) => {
-      const m = makeCardMesh(c, true);
-      m.userData.handIndex = i; m.userData.cardId = c.id; m.userData.playable = c.playable;
-      if (c.playable) {
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w + 0.025, CARD.h + 0.025), new THREE.MeshBasicMaterial({ color: '#8dff9a', transparent: true, opacity: 0.55, depthWrite: false }));
-        glow.position.z = -CARD.t; m.add(glow);
+    const old = new Map(state.handCards.map(m => [m.userData.cardId, m])); state.handCards = [];
+    state.cur.hand.forEach((c, i) => {
+      let m = old.get(c.id);
+      if (m && cardKey(m.userData.card) === cardKey(c)) old.delete(c.id);
+      else { m = makeCardMesh(c, true); m.userData.cardId = c.id; m.userData.fresh = true; handGroup.add(m); }
+      m.userData.handIndex = i; m.userData.playable = c.playable;
+      if (c.playable && !m.userData.glow) {
+        const glow = new THREE.Mesh(sharedGeo('card:glow', () => new THREE.ShapeGeometry(roundedShape(CARD.w + 0.02, CARD.h + 0.02, CARD.w * 0.15), 5)), sharedMat('card:glow', () => new THREE.MeshBasicMaterial({ color: '#8dff9a', transparent: true, opacity: 0.55, depthWrite: false })));
+        glow.position.z = -CARD.t; m.add(glow); m.userData.glow = glow;
       }
-      handGroup.add(m); state.handCards.push(m);
+      if (m.userData.glow) m.userData.glow.visible = !!c.playable;
+      state.handCards.push(m);
     });
-    layoutHand(true);
+    for (const m of old.values()) { handGroup.remove(m); if (state.hover === m) state.hover = null; }
+    layoutHand();
   }
 
-  function layoutHand() {
+  function layoutHand(snap) {
     const n = state.handCards.length; if (!camera) return;
     const aspect = camera.aspect;
     const portrait = aspect < 0.9;
@@ -776,15 +943,19 @@ export function createHeapstorm3D(opts) {
     const spread = Math.min(halfW * (portrait ? 1.42 : 1.7), n * (portrait ? 0.058 : 0.105));
     const arcDeg = Math.min(46, 5.5 * n);
     state.handCards.forEach((m, i) => {
-      const t = n > 1 ? i / (n - 1) - 0.5 : 0;
-      const ang = -t * THREE.MathUtils.degToRad(arcDeg);
-      const x = t * spread;
-      const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06 + (m.userData.lift || 0);
-      m.userData.base = { x, y: -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06, ang, z: -dist + i * 0.002 };
-      m.position.set(x, y, -dist + i * 0.002);
-      m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
+      const t = n > 1 ? i / (n - 1) - 0.5 : 0, u = m.userData;
+      u.base = { x: t * spread, y: -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06, ang: -t * THREE.MathUtils.degToRad(arcDeg), z: -dist + i * 0.002 };
       m.scale.setScalar(portrait ? 0.43 : 0.56);
+      if (snap || u.fresh || reduced) { u.fresh = false; m.position.set(u.base.x, u.base.y + (u.lift || 0), u.base.z); m.rotation.set(-0.32, 0, u.base.ang); } // tilted back slightly, as if held up in front of you
     });
+  }
+  function easeHand(dt) {
+    const k = 1 - Math.exp(-dt * 14);
+    for (const m of state.handCards) {
+      const u = m.userData, b = u.base; if (!b) continue;
+      m.position.x += (b.x - m.position.x) * k; m.position.y += (b.y + (u.lift || 0) - m.position.y) * k; m.position.z = b.z;
+      m.rotation.set(-0.32, 0, m.rotation.z + (b.ang - m.rotation.z) * k);
+    }
   }
 
   // ---------- interaction ----------
@@ -792,7 +963,7 @@ export function createHeapstorm3D(opts) {
     const r = canvas.getBoundingClientRect();
     raycaster.ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     raycaster.rc.setFromCamera(raycaster.ndc, camera);
-    const hits = raycaster.rc.intersectObjects(state.handCards, false);
+    const hits = raycaster.rc.intersectObjects(state.handCards.filter(m => m.visible), false);
     if (hits.length) return { type: 'card', mesh: hits[0].object };
     const dh = raycaster.rc.intersectObject(piles.deckHit, false);
     if (dh.length) return { type: 'draw' };
@@ -923,7 +1094,7 @@ export function createHeapstorm3D(opts) {
   function resize() {
     if (!renderer) return;
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
-    renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand(); rebuildPanels();
+    renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand(true); rebuildPanels();
   }
 
 
@@ -1188,12 +1359,13 @@ export function createHeapstorm3D(opts) {
     const t = clock.t;
     for (const seat of state.seats.values()) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
-      if (seat.model && seat.arms) {
-        applyHoldPose(seat);
-        if (!seat.p.out) { seat.fan.visible = true; placeHeldFan(seat, t); } else seat.fan.visible = false;
-      }
-      // subtle breathing + idle sway
-      if (seat.modelHolder && !reduced) { seat.modelHolder.scale.y = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05; }
+      // subtle breathing + idle sway, pivoting on the cushion so the hips never lift off it
+      if (seat.modelHolder && !reduced) { const sy = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.scale.y = sy; seat.modelHolder.position.y = seat.cushionY * (1 - sy); seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05; }
+      if (seat.model) {
+        if (seat.arms) applyHoldPose(seat);
+        else if (seat.legs) { seat.model.updateWorldMatrix(true, false); applySitPose(seat, seat.model.getWorldQuaternion(new THREE.Quaternion())); plantSeat(seat); }
+        seat.fan.visible = !seat.p.out; if (!seat.p.out) placeHeldFan(seat, t);
+      } else seat.fan.visible = false;
       const on = seat.p.isTurn && !seat.p.out;
       const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
       seat.glow.material.opacity = on ? 0.85 + pulse * 0.15 : 0;
@@ -1201,9 +1373,8 @@ export function createHeapstorm3D(opts) {
       if (seat.halo) { seat.halo.material.opacity = on ? 0.7 + pulse * 0.3 : 0; const sc = 1.85 + pulse * 0.25; seat.halo.scale.set(sc, sc, 1); }
       if (seat.turnRing) { seat.turnRing.material.opacity = on ? 0.65 + pulse * 0.35 : 0; const rs = 1 + pulse * 0.12; seat.turnRing.scale.set(rs, rs, 1); seat.turnRing.rotation.z = t * 0.8; }
       if (seat.badge) { seat.badge.style.boxShadow = on ? '0 0 0 3px #ffd23a, 0 0 22px 6px rgba(255,200,40,.85)' : '0 4px 14px rgba(0,0,0,.45)'; seat.badge.style.background = on ? 'rgba(60,42,4,.92)' : 'rgba(10,12,20,.78)'; }
-      if (seat.model) seat.model.traverse(o => { if (o.isMesh && o.material && 'emissive' in o.material === false) {} });
       // badges
-      const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += SEAT_Y + CHAR_H + 0.12;
+      const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += (seat.cal ? seat.cal.top : SEAT_Y + CHAR_H) + 0.1;
       const pr = projectToOverlay(head);
       const W = container.clientWidth, H = container.clientHeight;
       let bx = pr.x;
@@ -1227,7 +1398,7 @@ export function createHeapstorm3D(opts) {
       }
       
     }
-    // hover lift easing
+    easeHand(dt);
     updateEmotes();
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
     updateDirFx(dt);
@@ -1258,7 +1429,16 @@ export function createHeapstorm3D(opts) {
     isVisible() { return visible; },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
-    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
+    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, cal: s.cal, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
+    // QA: re-measure every seated character live; gap = pelvis/thigh underside minus cushion top (metres, about -0.01 = snug)
+    measureSeats() {
+      return [...state.seats.values()].filter(s => s.model).map(s => {
+        const inv = s.root.matrixWorld.clone().invert(), parts = sampleParts(s.model); for (const v of parts.all) v.applyMatrix4(inv);
+        return { char: s.charId, method: s.cal.method, cushion: +s.cushionY.toFixed(3), gap: +((s.legs ? seatUnderside(parts, s.cal.kneeZ) : pct(parts.all, 'y', 0)) - s.cushionY).toFixed(4), shoulder: +s.cal.shoulderY.toFixed(3), top: +s.cal.top.toFixed(3), fanY: +s.fan.position.y.toFixed(3), backClip: +(pct([...parts.pelvis, ...parts.torso], 'z', 0.03) - s.cal.backZ).toFixed(3) };
+      });
+    },
+    get internals() { return { scene, camera, renderer, THREE, state }; }, // QA only
+    memory() { return { ...renderer.info.memory, calls: renderer.info.render.calls }; },
     dispose() {
       disposed = true; visible = false; stop(); listeners.forEach(f => f()); listeners.length = 0;
       window.removeEventListener('hs-host-bg-change', onHostBgChange);
@@ -1271,6 +1451,11 @@ export function createHeapstorm3D(opts) {
         for (const m of mats) { for (const k in m) { const v = m[k]; if (v && v.isTexture) v.dispose(); } m.dispose(); }
         if (o.isSprite && o.material) o.material.dispose();
       });
+      for (const g of shared.geo.values()) g.dispose(); for (const m of shared.mat.values()) m.dispose();
+      for (const tx of faceTexCache.values()) tx.dispose(); backTex?.dispose(); haloTex?.dispose();
+      shared.geo.clear(); shared.mat.clear(); faceTexCache.clear();
+      for (const pr of loaders.models.values()) pr.then(m => m.gltf.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => { x.map?.dispose(); x.dispose(); }); } }), () => {});
+      loaders.models.clear();
       if (scene) { scene.clear(); if (scene.environment) scene.environment.dispose?.(); }
       if (felt.tex) { felt.tex.dispose(); felt.tex = null; }
       toggleBtn?.remove(); renderer?.dispose(); renderer?.forceContextLoss?.(); canvas?.remove(); overlay?.remove();
