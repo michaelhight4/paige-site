@@ -1,6 +1,6 @@
 {
   "game": "Heapstorm: No Quarter",
-  "about": "All 30 selectable portraits (ROSTER in heapstorm/portraits/portraits.js) compared by eye with the table model each one shows (PORTRAIT_TO_3D in heapstorm/3d/heapstorm-3d.js). No models were generated and no mappings were changed.",
+  "about": "All 30 selectable portraits (ROSTER in heapstorm/portraits/portraits.js) compared by eye with the table model each one shows (PORTRAIT_TO_3D in heapstorm/3d/heapstorm-3d.js). No models were generated and no mappings were changed. clearlyDifferentCharacter marks portraits whose table model is plainly someone else. Reviewed again in lane 5 after the skin colour fix.",
   "statuses": {
     "matched": "same character idea, recognisably the portrait",
     "archetype-fallback": "same profession, but the outfit or look is clearly different",
@@ -25,6 +25,7 @@
         "file": "heapstorm/3d/models3d/uac_knight_golden_male.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "Portrait is a silver plate knight with an open visor, crimson plume, blue tabard and cape. The model is a closed gold helmet with large red horns and no face.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, young knight in polished silver plate armor, open-visor helmet with a tall crimson feather plume, blue tabard with gold trim and a gold crest, short blue cape. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -37,6 +38,7 @@
         "file": "heapstorm/3d/models3d/uac_kimono_male.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "Portrait wears full crimson armor with a horned golden kabuto. The model is a man in a plain white kimono with a red headband.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, young samurai in crimson lacquered armor with navy underrobe, large shoulder plates, crimson kabuto helmet with a big golden crescent crest and gold disc. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -49,6 +51,7 @@
         "file": "heapstorm/3d/models3d/uac_worker_male.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "Portrait has a straw hat, plaid shirt and denim overalls. The model is a construction worker with a yellow hard hat and vest.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, cheerful farm boy, wide woven straw hat, red and black plaid shirt, blue denim overalls with gold buttons, brown boots. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -61,6 +64,7 @@
         "file": "heapstorm/3d/models3d/chibi_wizard.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "Portrait is a white-haired child in a navy starry hat and robe. The model is an older bearded wizard with no hat and a plain blue and gold robe.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, young wizard with fluffy white hair, oversized floppy navy pointed hat and matching navy robe, both covered in golden stars, gold trim. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces.",
       "closestExistingModel": "meshy-crystal-hat-mage (pointed hat mage, purple instead of starry navy)"
@@ -74,7 +78,8 @@
         "file": "heapstorm/3d/models3d/uac_viking_male.glb"
       },
       "status": "archetype-fallback",
-      "why": "Portrait has a horned steel helmet and fur-trimmed leather armor. The model has a braided red beard but a bare red mohawk and no helmet.",
+      "clearlyDifferentCharacter": false,
+      "why": "Portrait has a horned steel helmet and fur-trimmed leather armor. The model has a braided red beard but a red mohawk, bare chest and no helmet.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, burly viking with a long braided orange beard with metal rings, steel helmet with two curved horns, fur-trimmed brown leather armor, wide studded belt. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
     {
@@ -86,6 +91,7 @@
         "file": "heapstorm/3d/models3d/chibi_rogue.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "Portrait wears an emerald hooded cloak and shows a young face. The model wears a dark red hood with a hidden face.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, young rogue with brown hair, deep emerald green hooded cloak with gold clasps, brown leather vest, wide belt with a gold buckle. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces.",
       "closestExistingModel": "meshy-rpg-rogue or meshy-dark-fantasy-ranger (hooded rogues, not emerald)"
@@ -99,6 +105,7 @@
         "file": "heapstorm/3d/models3d/uac_elf.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Elf model (green pointed hat). Portrait is a green alien with antennae in a silver suit.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, friendly bright green alien, round smooth head with two bobble antennae, huge glossy black eyes, silver futuristic space suit with glowing cyan lines and a triangle chest emblem. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -111,6 +118,7 @@
         "file": "heapstorm/3d/models3d/chibi_cleric.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Cleric model (armored person with white hair). Portrait is a teal robot with a screen face.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, boxy friendly robot, teal and silver metal panels, square head with a dark glass screen face showing two glowing cyan eyes and a smile, single antenna, round ear bolts, jointed limbs. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces.",
       "closestExistingModel": "meshy-pixel-bunny-mecha (screen-faced robot, pink bunny look)"
@@ -124,6 +132,7 @@
         "file": "heapstorm/3d/models3d/uac_cow.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Barnyard Cow model. Portrait is a white chicken with a red bandana.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, plump white chicken standing upright, grumpy brow, red comb, small orange beak, red bandana around the neck, wings shaped like short arms with simple feather fingers, orange feet. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -136,6 +145,7 @@
         "file": "heapstorm/3d/models3d/uac_cow.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Barnyard Cow model. Portrait is an upright blue fish in a sailor hat.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, upright standing fish, glossy blue scales with an orange belly and orange fins, big smiling lips, white sailor hat, two slim blue arms with hands, two short legs with orange feet, tail fin behind. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -148,6 +158,7 @@
         "file": "heapstorm/3d/models3d/uac_chef_male.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "Portrait has a tall white chef hat and a red neckerchief on a young cook. The model has grey hair, a moustache and no hat.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, cheerful young chef with brown hair, tall puffy white chef hat, white double-breasted jacket, red neckerchief, black trousers, brown shoes. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -160,6 +171,7 @@
         "file": "heapstorm/3d/models3d/uac_casual_male.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Casual Guy model in everyday clothes. Portrait wears a white spacesuit with a clear helmet.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, young astronaut in a puffy white spacesuit with orange stripes and chest controls, round white helmet with an open clear visor showing the face, backpack life support, white gloves and boots. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -172,6 +184,7 @@
         "file": "heapstorm/3d/models3d/uac_elf.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Elf model (green pointed hat). Portrait is a jester in red, blue and yellow diamonds.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, grinning jester, three-point hat in red, blue and yellow with gold bells, white ruffled collar, diamond-patterned harlequin outfit in red, blue, yellow and green, curled shoes with bells, white gloves. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -184,6 +197,7 @@
         "file": "heapstorm/3d/models3d/uac_worker_male.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Farmer model (hard hat and vest). Portrait has a beanie, full beard and plaid shirt.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, sturdy lumberjack with a thick brown beard, brown knit beanie, red and black plaid flannel shirt with rolled sleeves, dark suspenders, dark trousers, heavy brown boots. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -196,6 +210,7 @@
         "file": "heapstorm/3d/models3d/uac_suit_male.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "Portrait has a deerstalker cap and tan trench coat. The model is a blond man in a black suit.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, young detective with brown hair, brown checked deerstalker cap, long tan belted trench coat with a raised collar, dark trousers, brown shoes. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -208,6 +223,7 @@
         "file": "heapstorm/3d/models3d/uac_doctor_male_young.glb"
       },
       "status": "archetype-fallback",
+      "clearlyDifferentCharacter": false,
       "why": "White coat matches, but the portrait has wild white hair, goggles and purple gloves. The model has neat blond hair.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, excited young mad scientist, wild spiky white hair, brass goggles on the forehead, white lab coat, dark shirt, purple rubber gloves. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -220,6 +236,7 @@
         "file": "heapstorm/3d/models3d/uac_goblin_male.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Goblin model. Portrait is a frog with a crown and a red vest.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, smiling bright green frog standing upright, small golden crown, red royal vest with gold buttons, pale belly, long arms with four-finger hands, big webbed feet. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces.",
       "closestExistingModel": "meshy-hooded-frog-ranger (a frog, wearing a hood instead of a crown)"
@@ -233,6 +250,7 @@
         "file": "heapstorm/3d/models3d/uac_pug.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the pug in a suit. Portrait is a penguin with sunglasses.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, cool plump penguin, glossy black back and white belly, black sunglasses, red bow tie, orange beak and feet, flippers shaped like short arms with simple mitten hands. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -245,6 +263,7 @@
         "file": "heapstorm/3d/models3d/uac_goblin_male.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Goblin model. Portrait is a grey raccoon with a blue bandana.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, raccoon bandit standing upright, grey fur, black eye mask, pointed ears, navy blue bandana and small navy vest, big striped ringed tail, dark paws. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -257,6 +276,7 @@
         "file": "heapstorm/3d/models3d/uac_pug.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the same file as Suited Pug (a pug in a black suit). Portrait is an orange Shiba with a red bandana. Mapping kept on purpose.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, happy orange and cream shiba inu dog standing upright, pointed ears, curled fluffy tail, red bandana, blue collar with a gold tag, tongue slightly out, paws shaped like simple hands. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -269,8 +289,10 @@
         "file": "heapstorm/3d/models3d/uac_pug.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the pug in a suit. Portrait is an orange tabby in a purple wizard outfit.",
-      "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, orange tabby cat standing upright, purple pointed wizard hat with golden stars, purple cape with a gold clasp, striped tail, white muzzle and belly, big green eyes, paws shaped like simple hands. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
+      "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, orange tabby cat standing upright, purple pointed wizard hat with golden stars, purple cape with a gold clasp, striped tail, white muzzle and belly, big green eyes, paws shaped like simple hands. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces.",
+      "closestExistingModel": "meshy-whiskerwarden (orange tabby cat, scarf and vest instead of the wizard outfit)"
     },
     {
       "id": "skeleton",
@@ -281,6 +303,7 @@
         "file": "heapstorm/3d/models3d/uac_zombie_male.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the same file as Zombie (green skin, exposed brain, purple shirt). Portrait is a clean white skeleton. Mapping kept on purpose.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, friendly white cartoon skeleton, big round skull with large dark eye sockets and a smile, teal bandana tied on the head, brown leather belt, thick clearly separated bones, solid ribcage. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -293,6 +316,7 @@
         "file": "heapstorm/3d/models3d/uac_cow.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Barnyard Cow model. Portrait is a yellow duck in a captain hat.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, bright yellow duck standing upright, white and navy captain hat with a gold anchor, orange beak and webbed feet, wings shaped like short arms with simple feather fingers. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     },
@@ -305,6 +329,7 @@
         "file": "heapstorm/3d/models3d/uac_goblin_male.glb"
       },
       "status": "stand-in",
+      "clearlyDifferentCharacter": true,
       "why": "Shows the Goblin model. Portrait is a small green dragon with wings.",
       "suggestedMeshyPrompt": "Cute chibi toy-style game character, big head, short body, large friendly dark eyes, baby dragon standing upright, smooth green scales, cream belly plates, small cream horns, tiny orange-green wings, short thick tail, rounded snout, stubby arms with small claws. Full body, standing in a relaxed A-pose with empty open hands, arms slightly away from the body, legs apart, neutral symmetrical stance, front facing, no base, no weapon or prop in hand, single character, clean smooth surfaces."
     }
@@ -319,7 +344,8 @@
         "file": "heapstorm/3d/models3d/uac_pirate_male.glb"
       },
       "status": "matched",
-      "why": "Same idea (dark hat, red bandana, dark coat). Model is much simpler: no skull badge and a near-black face."
+      "clearlyDifferentCharacter": false,
+      "why": "Same idea (dark hat, red bandana, dark coat). Model is much simpler: no skull badge and a plain face."
     },
     {
       "id": "cow",
@@ -330,6 +356,7 @@
         "file": "heapstorm/3d/models3d/uac_cow.glb"
       },
       "status": "matched",
+      "clearlyDifferentCharacter": false,
       "why": "Same animal with black and white markings and a cream shirt front. Portrait has a brown vest and red kerchief that the model lacks."
     },
     {
@@ -341,7 +368,8 @@
         "file": "heapstorm/3d/models3d/uac_cowboy_male.glb"
       },
       "status": "matched",
-      "why": "Brown hat, red neckerchief and brown vest match. Model adds a moustache and has a near-black face."
+      "clearlyDifferentCharacter": false,
+      "why": "Brown hat, red neckerchief and brown vest match. Model adds a moustache."
     },
     {
       "id": "ninja",
@@ -352,6 +380,7 @@
         "file": "heapstorm/3d/models3d/uac_ninja_male.glb"
       },
       "status": "matched",
+      "clearlyDifferentCharacter": false,
       "why": "Dark hooded and masked ninja in both. Model lacks the metal headband and red sash."
     },
     {
@@ -363,6 +392,7 @@
         "file": "heapstorm/3d/models3d/uac_witch.glb"
       },
       "status": "matched",
+      "clearlyDifferentCharacter": false,
       "why": "Pointed witch hat with a buckle band and a dark robe. Model has white hair and a blue hat instead of brown hair and purple."
     },
     {
@@ -374,6 +404,7 @@
         "file": "heapstorm/3d/models3d/uac_goblin_male.glb"
       },
       "status": "matched",
+      "clearlyDifferentCharacter": false,
       "why": "Green goblin with pointed ears and a grumpy face. Model lacks the leather cap."
     }
   ]
