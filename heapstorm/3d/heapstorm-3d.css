@@ -2,15 +2,22 @@
 .hs3d-host{position:fixed;left:0;right:0;bottom:0;top:52px;z-index:3;display:none;overflow:hidden}
 html.hs3d-on .hs3d-host{display:block}
 /* keep the 2D table in the DOM (game logic + click forwarding) but hide its visuals while 3D is on */
-html.hs3d-on .app.game .arena>*:not(.hs3d-host){visibility:hidden!important}
-html.hs3d-on .app.game .arena{background:transparent!important}
+/* z-index:auto on .arena removes its z-index:1 stacking context so center popups (.swap-pick-prompt, .endpanel, .status) render above .hs3d-host (z-index:3) */
+html.hs3d-on .app.game .arena{background:transparent!important;z-index:auto!important;pointer-events:none!important}
+html.hs3d-on .app.game .arena>*:not(.hs3d-host):not(.swap-pick-prompt):not(.endpanel):not(.status){visibility:hidden!important;pointer-events:none!important}
+html.hs3d-on .app.game .arena .swap-pick-prompt,html.hs3d-on .app.game .arena .swap-pick-prompt *{visibility:visible!important;pointer-events:auto!important}
+html.hs3d-on .app.game .arena .swap-pick-prompt{z-index:70!important}
+html.hs3d-on .app.game .arena .endpanel,html.hs3d-on .app.game .arena .endpanel *{visibility:visible!important;pointer-events:auto!important}
+html.hs3d-on .app.game .arena .endpanel{z-index:68!important}
+html.hs3d-on .app.game .arena .status{visibility:visible!important;z-index:20!important;pointer-events:none!important}
+html.hs3d-on .app.game>.roulette-pop{z-index:70!important;pointer-events:auto!important}
+html.hs3d-on .app.game>.modal{z-index:75!important}
 html.hs3d-on .app.game .bottomseat .hand{opacity:0!important;pointer-events:none!important}
 html.hs3d-on .app.game .bottomseat .me-seat{visibility:hidden!important}
 html.hs3d-on .app.game .hud{position:relative;z-index:20}
 html.hs3d-on .app.game .bottomseat .quickacts{position:relative;z-index:20}
-html.hs3d-on .app.game .arena .status{visibility:visible!important;z-index:20}
 html.hs3d-on .app.game .bottomseat{pointer-events:none}
-html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat .quickacts *{pointer-events:auto}
+html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat .quickacts *,html.hs3d-on .app.game .bottomseat .ho-choose,html.hs3d-on .app.game .bottomseat .ho-choose *,html.hs3d-on .app.game .bottomseat .ho-catch,html.hs3d-on .app.game .bottomseat .draw-reveal-chip{pointer-events:auto!important}
 .hs3d-toggle{position:fixed;z-index:60;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px);padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(12,14,24,.86);color:#fff;font:800 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .hs3d-toggle:hover{border-color:#ffe27a}
 @media (max-height:480px) and (orientation:landscape){.hs3d-toggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:8px;padding:6px 10px;font-size:12px}}
