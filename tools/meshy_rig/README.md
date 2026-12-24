@@ -12,7 +12,7 @@ Paths are set at the top of `common.py`; the originals are only read.
 4. `pug_fix.py`: rebuilds the Suited Pug head and smooths the suit on the original skeleton.
 5. `portraits.py`: 256x256 WebP portraits.
 
-`queue.sh <jobs> <threads> <script> [slugs]` runs one Blender per model. `qa/` has the Playwright checks (`contact.cjs`, `seats.cjs` every seat, `tags.cjs` name tag overlaps, `store.cjs` Store wording, `game.cjs`, server `serve.cjs`).
+`queue.sh <jobs> <threads> <script> [slugs]` runs one Blender per model. `qa/` has the Playwright checks (`contact.cjs`, `seats.cjs` every seat, `tags.cjs` name tag overlaps, `store.cjs` Store wording, `buttons.cjs` Emote and Playable buttons stay off the name tags, `game.cjs`, server `serve.cjs`).
 
 `hs` (node extras): `uL lL uR lR` arm directions for the card-holding pose, `under` seat contact height, `shoulder` height, `reach` from fist to fan.
 After replacing any `.glb`, bump `MODEL_V` in `heapstorm/3d/heapstorm-3d.js`.
