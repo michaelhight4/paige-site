@@ -668,11 +668,11 @@
       const h = e.offsetHeight;
       const row = e.querySelector('.endbtns'); if (row && [...row.children].reduce((n, b) => n + b.offsetWidth + 5, 0) > row.clientWidth + 5) continue;   // its buttons need the width
       // round end: at least one score in view, or (tight) only the winner and the buttons, without a strip of cut-off scores
-      const base = title ? h : Math.min(h, pad + (kind === 'end' ? (v === 'r' || v === '2' ? 0 : inside('h3')) + inside('.endbtns') : inside('.spp-title') + 78)), some = kind === 'swap' ? h : Math.min(h, base + 28); let min = base;
+      const base = title ? h : Math.min(h, pad + (kind === 'end' ? (v === 'r' || v === '2' ? 0 : inside('h3')) + inside('.endbtns') : inside('.spp-title') + 78)), rowH = kind === 'end' ? (e.querySelector('.score-row') || e).getBoundingClientRect().height : 0, some = kind === 'end' && h > base + 28 ? h - Math.floor((h - base - 28) / rowH) * rowH : h; let min = base;
       if (kind === 'end') { e.dataset.hsTight = ''; min = Math.min(h, e.offsetHeight); delete e.dataset.hsTight; }
       const grid = kind === 'swap' && !title && e.querySelector('.spp-btns'), cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1, holes = grid ? (cols - grid.childElementCount % cols) % cols : 0;
       if (v === 'c' && out.length && out[out.length - 1].at === w) out[out.length - 1].full = h;   // full: the height with all scores, rows closer together
-      out.push({ w: ow, h, min, some, fs, v, at: w, full: h, row: kind === 'end' ? (e.querySelector('.score-row') || e).offsetHeight + (v ? 0 : 4) : 0, cost: holes * 3 + (kind === 'end' ? [460, 380, 320, 290, 270].indexOf(w) * 4 + 4 + (v === 'c' ? 6 : v ? 14 : 0) : out.length * 4) + (kind === 'swap' ? title ? 0 : (13 - fs) * 3 : (+fs || 0) * 3) });
+      out.push({ w: ow, h, min, some, fs, v, at: w, full: h, row: rowH, cost: holes * 3 + (kind === 'end' ? [460, 380, 320, 290, 270].indexOf(w) * 4 + 4 + (v === 'c' ? 6 : v ? 14 : 0) : out.length * 4) + (kind === 'swap' ? title ? 0 : (13 - fs) * 3 : (+fs || 0) * 3) });
     }
     delete e.dataset.hsV; return out;
   }
@@ -750,7 +750,7 @@
         const max = Math.floor(Math.max(r.bottom - r.top, space())); if (need > max && !e.dataset.hsV) { e.dataset.hsV = 'c'; e.dataset.hsFs = fitScores(e); }   // rows closer together: the buttons stay where they are
         e.style.setProperty('--hsq-h', max + 'px');
       }
-      if (pair.kind === 'end') { const st = room.g.querySelector('.arena > .status'), r = st && st.getBoundingClientRect(); if (st) st.toggleAttribute('data-hs-under', touch(r, pair.e.getBoundingClientRect(), 0)); }
+      if (pair.kind === 'end') { const st = room.g.querySelector('.arena > .status'), r = st && st.getBoundingClientRect(); if (st) st.toggleAttribute('data-hs-under', [pair.e.getBoundingClientRect(), ...room.controls].some(b => touch(r, b, 0))); }
       return;
     }
     room.g.querySelector('.status[data-hs-under]')?.removeAttribute('data-hs-under');

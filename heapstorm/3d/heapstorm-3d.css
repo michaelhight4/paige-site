@@ -349,7 +349,9 @@ html.hs3d-on .app.game .arena>.swap-pick-prompt,html.hs3d-on .app.game .arena>.e
 html.hs3d-on .app.game .arena>.swap-pick-prompt{width:max-content;box-sizing:border-box}   /* wide and low instead of a tall column over the hand */
 html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel){z-index:40;pointer-events:none}
 html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel)>.status{visibility:hidden!important}
-.app.game .arena>.status[data-hs-under]:not(.tv-banner){visibility:hidden}   /* 2D view: half of the line stood out below the round-end panel */
+.app.game .arena>.status[data-hs-under]:not(.tv-banner){visibility:hidden}   /* 2D view: half of the line stood out below the round-end panel or a button */
+/* the table does not shake while a panel is open in it: a transform there moves everything that is placed on the screen, and the panel jumped off the top edge for half a second */
+.app.game .arena:has(>.swap-pick-prompt,>.endpanel){animation:none!important}
 /* low screens: the round-end buttons stay in view while the score list scrolls */
 @media (max-height:520px){.app.game .arena>.endpanel .endbtns{position:sticky;bottom:-16px;margin:4px 0 -16px;padding:4px 0 10px;background:#141a2e}}
 /* Same Room TV: the seat above the banner. Its TURN sign stands beside the card count, so the seat keeps its height; low screens: the seat in one row */
