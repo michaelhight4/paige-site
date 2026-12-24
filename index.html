@@ -199,6 +199,11 @@
 <div>© 2026 Paige Industries · Gary Hight · <a href="/privacy.html">Privacy</a> · <a href="/terms.html">Terms</a> · <a href="/ai-consultation.html">AI Consultation</a> · <a href="/contact.html">Contact</a> · <a href="/portal.html">Previous layout</a></div></div>
 </div></footer>
 <script src="/multimedia-data.js" defer></script>
+<script type="module">
+// Kilumen V2: its own slide in the games rotator, right after the original Kilumen (after multimedia-data.js, before multimedia.js)
+const L=window.MM_GAMES,i=L?L.findIndex(g=>g.id==="kilumen"):-1;
+if(L&&!L.some(g=>g.id==="kilumen-v2"))L.splice(i+1,0,{id:"kilumen-v2",title:"Kilumen V2",sub:"Reworked for PC",tag:"Alpha · PC only, no mobile",img:"kilumen-v2/art/ui/site/kilumen-v2-card.webp",blurb:"Kilumen reworked without support for mobile, to maximize quality for players on PC. It keeps its own saves, so you can play it next to the original.",page:"/games/kilumen-v2.html",play:"/kilumen-v2/"});
+</script>
 <script src="/multimedia.js" defer></script>
 <script src="/v2.js" defer></script>
 </body></html>
