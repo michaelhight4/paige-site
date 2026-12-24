@@ -257,6 +257,34 @@
     const top = hud ? Math.max(0, Math.round(hud.getBoundingClientRect().bottom + 2)) : 0;
     host.style.top = top + 'px';
   }
+  // Tell the table where the page's own controls are, so the fanned hand never sits under them, and fit the Roulette reveal
+  // into the free area between the name tags and the hand.
+  function layoutControls() {
+    const root = document.documentElement;
+    if (!host || !root.classList.contains('hs3d-on')) return;
+    const h = host.getBoundingClientRect(); if (!h.height) return;
+    root.classList.toggle('hs3d-tall', h.width / h.height < 0.9);   // same limit as the upright camera in heapstorm-3d.js
+    if (!view || !view.setControls) return;
+    const els = [...document.querySelectorAll('.app.game .quickacts > *, .hs3d-mycount, .hs3d-toggle')];
+    view.setControls(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.top > h.top + h.height / 2));
+    layoutReveal(h);
+  }
+  function layoutReveal(h) {
+    const ov = document.querySelector('.app.game > .roulette-overlay'); if (!ov) return;
+    const a = view.freeArea(); if (!a) return;
+    const top = Math.round(h.top + a.top + 6), bottom = Math.round(window.innerHeight - h.top - a.bottom + 6);
+    ov.style.top = top + 'px'; ov.style.bottom = bottom + 'px';
+    const head = ov.querySelector('.roulette-head'), cards = ov.querySelector('.roulette-cards'), strip = ov.querySelector('.roulette-strip');
+    if (!head || !cards || !strip) return;
+    // largest card size at which every card of this reveal fits without scrolling (the total is known from the start: "3 / 12")
+    const total = Math.max(1, +((ov.querySelector('.roulette-count') || {}).textContent || '').split('/')[1] || cards.childElementCount);
+    const cs = getComputedStyle(strip), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2, gap = 6;
+    const roomH = window.innerHeight - top - bottom - padY - head.offsetHeight - parseFloat(cs.rowGap || 0) - 8 - 18;   // 8: list padding, 18: MATCH tag
+    const roomW = strip.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
+    let w = 68;
+    while (w > 20 && Math.ceil(total / Math.max(1, Math.floor((roomW + gap) / (w + gap)))) * (w * 1.5 + gap) - gap > roomH) w -= 2;
+    ov.style.setProperty('--hs3d-rc', w + 'px');
+  }
   function ensureHost() {
     const g = gameRoot(); if (!g) return null;
     if (host && host.isConnected && host.parentElement === document.body) { layoutHost(); return host; }
@@ -278,7 +306,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224t1');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -320,6 +348,7 @@
       { const fresh = readState(); if (fresh) st.emotes = fresh.emotes; }
       const sig = JSON.stringify({ ...st, hand: st.hand.map(c => [c.id, c.playable]) });
       if (sig !== lastSig) { lastSig = sig; v.update(st); }
+      layoutControls();
     });
   }
 

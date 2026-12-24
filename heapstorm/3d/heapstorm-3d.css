@@ -55,6 +55,34 @@ html.hs3d-on .app.game .bottomseat .quickacts .emote-open{box-shadow:0 0 0 2px r
 .hs3d-emote{z-index:6}
 html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}
 
-/* A Roulette reveal is laid out in the page flow by the 2D table and pushed the bottom row (Emote, Playable) up onto the name tags.
-   In the table view it stays behind the canvas as before, but no longer takes up room. */
-html.hs3d-on .app.game>.roulette-overlay{position:fixed;inset:0;z-index:1}
+/* Roulette reveal: the 2D table's own panel (who flips, colour, counter, cards, MATCH, Skip / Continue), shown over the middle of the
+   table. The bridge sets top, bottom and card size so it stays between the name tags and the hand. */
+html.hs3d-on .app.game>.roulette-overlay{position:fixed;inset:130px 0 36% 0;z-index:68;padding:0 8px;background:none}
+html.hs3d-on .roulette-overlay .roulette-strip{max-height:100%;box-sizing:border-box;gap:8px;padding:10px 12px}
+html.hs3d-on .roulette-overlay .roulette-head{flex:0 0 auto}
+html.hs3d-on .roulette-overlay .roulette-cards{gap:6px;max-height:none;min-height:0}
+html.hs3d-on .roulette-overlay .roulette-card-slot .card{width:var(--hs3d-rc,48px)!important;height:calc(var(--hs3d-rc,48px)*1.5)!important}
+@media (max-width:699px),(max-height:520px){html.hs3d-on .roulette-overlay .roulette-btn{min-height:44px;min-width:64px}
+html.hs3d-on .roulette-overlay .roulette-strip{gap:5px;padding:6px 10px}
+html.hs3d-on .roulette-overlay .roulette-title{font-size:14px;gap:5px}}
+
+/* Emote, Playable and log buttons never cover the hand. Wide screens: right of the cards. Upright screens (hs3d-tall): in a strip below them.
+   heapstorm-3d.js keeps the fanned cards out of the space these buttons really take (setControls). */
+html.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{position:fixed;z-index:31;right:calc(env(safe-area-inset-right,0px) + 12px);bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+html.hs3d-tall.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{flex-flow:row wrap;justify-content:flex-end;max-width:204px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+html.hs3d-tall.hs3d-on .app.game .quickacts .call{order:-1;min-height:44px}
+/* card count badge: "LAST CARD!" goes on a second line so it never reaches the buttons */
+html.hs3d-tall .hs3d-mycount{flex-wrap:wrap;max-width:104px;box-sizing:border-box}
+@media (max-height:520px) and (orientation:landscape){
+html.hs3d-on .hs3d-mycount{flex-wrap:wrap;max-width:104px;box-sizing:border-box;padding:6px 10px;font-size:13px}
+/* two columns: [Emote | Playable] above [log | 2D View] */
+html.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{display:grid;grid-template-columns:44px minmax(92px,auto);gap:6px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
+html.hs3d-on .app.game .quickacts .call{order:-1;grid-column:1 / -1;min-height:44px}
+html.hs3d-on .hs3d-toggle{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);min-width:92px;height:44px;padding:0 6px}}
+/* touch targets of at least 44px on phones, in both views */
+@media (max-width:699px),(max-height:520px){
+.app.game .quickacts .emote-open{min-width:44px;min-height:44px}
+.app.game .quickacts .sort-toggle{min-height:44px;justify-content:center}
+.app.game .quickacts .mini-log summary{width:44px;height:44px}
+.app.game .mini-log .logbody{bottom:50px}}
+html.hs3d-tall.hs3d-on .app.game .quickacts .sort-toggle{min-height:44px}

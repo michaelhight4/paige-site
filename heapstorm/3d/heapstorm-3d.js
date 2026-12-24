@@ -847,6 +847,42 @@ export function createHeapstorm3D(opts) {
     layoutHand(true);
   }
 
+  // Screen space taken by the page's own controls (Emote, Playable, log, card count), in canvas pixels. Set by the bridge.
+  const insets = { left: 0, right: 0, bottom: 0, sig: '' };
+  function setControls(rects) {
+    if (!canvas || !camera) return;
+    const c = canvas.getBoundingClientRect(), W = c.width, H = c.height; if (!W || !H) return;
+    let left = 0, right = 0, bottom = 0;
+    for (const r of rects) {
+      const l = r.left - c.left, rt = r.right - c.left, tp = r.top - c.top;
+      if (rt <= l || tp >= H) continue;
+      if (camera.aspect < 0.9) bottom = Math.max(bottom, H - tp + 8);      // upright screens: controls sit in a strip below the hand
+      else if ((l + rt) / 2 < W / 2) left = Math.max(left, rt + 10);       // wide screens: controls sit beside the hand
+      else right = Math.max(right, W - l + 10);
+    }
+    const sig = [left, right, bottom].map(Math.round).join();
+    if (sig === insets.sig) return;
+    Object.assign(insets, { left, right, bottom, sig }); layoutHand();
+  }
+  // Pixel box of the fanned hand. rest = true ignores the lift of a hovered or selected card.
+  const _hc = { v: null, e: null, q: null };
+  function handBox(rest) {
+    if (!state.handCards.length || !_hc.v && !(_hc.v = new THREE.Vector3(), _hc.e = new THREE.Euler(), _hc.q = new THREE.Quaternion())) return null;
+    const W = container.clientWidth, H = container.clientHeight, b = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity };
+    for (const m of state.handCards) {
+      const p = m.userData.base, k = m.scale.x, hw = (CARD.w + 0.025) / 2, hh = (CARD.h + 0.025) / 2;   // 0.025: glow around playable cards
+      _hc.q.setFromEuler(_hc.e.set(-0.32, 0, p.ang));
+      for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        _hc.v.set(sx * hw * k, sy * hh * k, 0).applyQuaternion(_hc.q);
+        _hc.v.x += p.x; _hc.v.y += rest ? p.y : m.position.y; _hc.v.z += p.z;
+        _hc.v.applyMatrix4(camera.projectionMatrix);
+        const x = (_hc.v.x * 0.5 + 0.5) * W, y = (0.5 - _hc.v.y * 0.5) * H;
+        if (x < b.left) b.left = x; if (x > b.right) b.right = x; if (y < b.top) b.top = y; if (y > b.bottom) b.bottom = y;
+      }
+    }
+    return b;
+  }
+
   function layoutHand() {
     const n = state.handCards.length; if (!camera) return;
     const aspect = camera.aspect;
@@ -854,18 +890,33 @@ export function createHeapstorm3D(opts) {
     const dist = portrait ? 0.62 : 0.58;           // distance in front of camera
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
     const halfW = halfH * aspect;
-    const spread = Math.min(halfW * (portrait ? 1.42 : 1.7), n * (portrait ? 0.058 : 0.105));
+    let spread = Math.min(halfW * (portrait ? 1.42 : 1.7), n * (portrait ? 0.058 : 0.105)), dx = 0, dy = 0;
     const arcDeg = Math.min(46, 5.5 * n);
-    state.handCards.forEach((m, i) => {
+    const place = () => state.handCards.forEach((m, i) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
       const ang = -t * THREE.MathUtils.degToRad(arcDeg);
-      const x = t * spread;
-      const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06 + (m.userData.lift || 0);
-      m.userData.base = { x, y: -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06, ang, z: -dist + i * 0.002 };
-      m.position.set(x, y, -dist + i * 0.002);
+      const x = t * spread + dx;
+      const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06 + dy;
+      m.userData.base = { x, y, ang, z: -dist + i * 0.002 };
+      m.position.set(x, y + (m.userData.lift || 0), -dist + i * 0.002);
       m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
       m.scale.setScalar(portrait ? 0.43 : 0.56);
     });
+    place();
+    // Keep the cards clear of the controls: raise the fan above a strip, or tighten and nudge it between side controls.
+    // A hand that already fits stays exactly where it was.
+    const W = container.clientWidth, H = container.clientHeight, unit = 2 * halfH / H; if (!n || !W || !H) return;
+    const lo = insets.left || 4, hi = W - (insets.right || 4);
+    for (let k = 0; k < 4; k++) {
+      const b = handBox(true); let moved = false;
+      if (insets.bottom && b.bottom > H - insets.bottom + 0.5) { dy += (b.bottom - H + insets.bottom) * unit; moved = true; }
+      const over = b.right - b.left - (hi - lo);
+      if (over > 0.5 && spread > 0) { spread = Math.max(0, spread - over * unit * 1.02); moved = true; }
+      else if (b.left < lo - 0.5) { dx += (lo - b.left) * unit; moved = true; }
+      else if (b.right > hi + 0.5) { dx -= (b.right - hi) * unit; moved = true; }
+      if (!moved) break;
+      place();
+    }
   }
 
   // ---------- interaction ----------
@@ -1239,7 +1290,8 @@ export function createHeapstorm3D(opts) {
       const bw = localBubble.offsetWidth || 60;
       localBubble.style.right = ''; 
       localBubble.style.left = Math.max(bw + 6, W - 26 - bw) + 'px';
-      localBubble.style.top = Math.max(6, H - 150 - (localBubble.offsetHeight || 40)) + 'px';
+      const hb = handBox(false);   // just above your own cards, never on them
+      localBubble.style.top = Math.max(6, Math.min(H - 150, hb ? hb.top - 8 : H) - (localBubble.offsetHeight || 40)) + 'px';
     } else localBubble.style.display = 'none';
   }
   function paintBubble(b, e) {
@@ -1378,6 +1430,15 @@ export function createHeapstorm3D(opts) {
       ready.then(() => { if (disposed) return; canvas.style.display = visible ? 'block' : 'none'; overlay.style.display = visible ? 'block' : 'none'; if (visible) { resize(); start(); } else stop(); });
     },
     isVisible() { return visible; },
+    setControls,
+    // free area between the name tags and the hand, in canvas pixels (used for the Roulette reveal), plus the hand itself
+    freeArea() {
+      if (!camera || !canvas) return null;
+      const H = container.clientHeight; let top = 0;
+      for (const s of state.seats.values()) if (s.badge && s.badge.offsetHeight) top = Math.max(top, parseFloat(s.badge.style.top) || 0);   // a tag's top style is its bottom edge
+      const hand = handBox(false);
+      return { top, bottom: hand ? Math.min(H, hand.top) : H, hand };
+    },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
     debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
