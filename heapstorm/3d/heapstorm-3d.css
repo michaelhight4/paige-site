@@ -54,3 +54,7 @@ html.hs3d-on .app.game .bottomseat{z-index:30}
 html.hs3d-on .app.game .bottomseat .quickacts .emote-open{box-shadow:0 0 0 2px rgba(255,226,122,.55),0 4px 14px rgba(0,0,0,.6)}
 .hs3d-emote{z-index:6}
 html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}
+
+/* A Roulette reveal is laid out in the page flow by the 2D table and pushed the bottom row (Emote, Playable) up onto the name tags.
+   In the table view it stays behind the canvas as before, but no longer takes up room. */
+html.hs3d-on .app.game>.roulette-overlay{position:fixed;inset:0;z-index:1}
