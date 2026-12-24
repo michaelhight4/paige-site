@@ -54,3 +54,7 @@
 .hs-hbg-preview.hs-hbg-rgb{box-shadow:0 0 0 2px #7a5436,0 0 0 5px #ff3df0aa,0 0 18px 4px #00d4ff88,inset 0 0 30px #000a}
 .table.felt.hs-host-skin-chasing-rgb{background-color:#14161d !important;box-shadow:0 0 0 3px #2a2c34,0 0 0 6px #07080b,inset 0 0 46px #000c,0 0 34px 6px #ff3df066,0 0 80px 14px #00d4ff44 !important}
 @media (max-width:520px){.hs-hbg-skins{grid-template-columns:repeat(3,1fr)}.hs-hbg-panel button.hs-hbg-skin{height:54px}}
+
+/* COD-396: real animal-print texture swatches in the Host Table Background picker */
+.hs-hbg-panel button.hs-hbg-skin{background-size:150px 150px}
+.hs-hbg-preview.hs-hbg-realtex{background-size:300px 300px !important}

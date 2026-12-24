@@ -70,6 +70,41 @@
   }
   function balance() { return Math.max(0, Math.floor(Number(profile().points) || 0) - state().spent - charSpent()); }
 
+  // ---------------- real animal-print textures (COD-396) ----------------
+  var TEX_BASE = '/heapstorm/skins-pack/textures/';
+  var REAL_TEX = {
+    'animal-cheetah': 'cheetah', 'animal-cheetah-pink': 'cheetah-pink', 'animal-cheetah-charcoal': 'cheetah-charcoal',
+    'animal-leopard': 'leopard', 'animal-tiger': 'tiger', 'animal-zebra': 'zebra', 'animal-cowhide': 'cowhide', 'animal-giraffe': 'giraffe',
+    'sleeve-cheetah': 'cheetah', 'sleeve-cheetah-pink': 'cheetah-pink', 'sleeve-cheetah-charcoal': 'cheetah-charcoal',
+    'sleeve-leopard': 'leopard', 'sleeve-tiger': 'tiger', 'sleeve-zebra': 'zebra', 'sleeve-cowhide': 'cowhide', 'sleeve-giraffe': 'giraffe'
+  };
+  var WEDGE_TILE = 300;   // table slice (SVG user units == CSS px on the table)
+  var SLEEVE_TILE = 64;   // card back (viewBox units, card is 100x150)
+  var NATIVE_THUMB_TILE = 64;
+  // Native Store animal slices (Cheetah, Leopard, Tiger, Zebra, Cowhide, Giraffe) are drawn by the app bundle as
+  // SVG <pattern id="...-animal-<name>-an"> blob tiles. Swap the pattern contents for the real texture image.
+  function retileNative() {
+    var pats = document.querySelectorAll('pattern[id$="-an"]');
+    for (var i = 0; i < pats.length; i++) {
+      var pat = pats[i];
+      var m = /(animal-[a-z]+)-an$/.exec(pat.id);
+      if (!m || !REAL_TEX[m[1]]) continue;
+      var img = pat.querySelector(':scope > image[data-hs-real-tex]');
+      if (img && pat.children.length === 1) continue;
+      var thumb = pat.id.indexOf('thumb-') === 0;
+      var ts = thumb ? NATIVE_THUMB_TILE : WEDGE_TILE;
+      pat.setAttribute('width', ts); pat.setAttribute('height', ts);
+      pat.removeAttribute('patternTransform');
+      while (pat.firstChild) pat.removeChild(pat.firstChild);
+      img = document.createElementNS(SVGNS, 'image');
+      img.setAttribute('data-hs-real-tex', REAL_TEX[m[1]]);
+      img.setAttribute('href', TEX_BASE + REAL_TEX[m[1]] + '.webp');
+      img.setAttribute('width', ts); img.setAttribute('height', ts);
+      img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+      pat.appendChild(img);
+    }
+  }
+
   // ---------------- patterns ----------------
   function grain(id) {
     return '<filter id="' + id + '" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>';
@@ -149,8 +184,15 @@
     var d = '<defs>' + grain('hs-sp-grain');
     Object.keys(TILES).forEach(function (id) {
       var t = TILES[id];
-      d += '<pattern id="hs-sp-pat-' + id + '" width="' + t.w + '" height="' + t.h + '" patternUnits="userSpaceOnUse">' + t.body +
-        '<rect width="' + t.w + '" height="' + t.h + '" filter="url(#hs-sp-grain)" opacity="0.10"/></pattern>';
+      var tex = REAL_TEX[id];
+      if (tex) {
+        var ts = id.indexOf('sleeve-') === 0 ? SLEEVE_TILE : WEDGE_TILE;
+        d += '<pattern id="hs-sp-pat-' + id + '" width="' + ts + '" height="' + ts + '" patternUnits="userSpaceOnUse">' +
+          '<image href="' + TEX_BASE + tex + '.webp" width="' + ts + '" height="' + ts + '" preserveAspectRatio="xMidYMid slice"/></pattern>';
+      } else {
+        d += '<pattern id="hs-sp-pat-' + id + '" width="' + t.w + '" height="' + t.h + '" patternUnits="userSpaceOnUse">' + t.body +
+          '<rect width="' + t.w + '" height="' + t.h + '" filter="url(#hs-sp-grain)" opacity="0.10"/></pattern>';
+      }
     });
     d += '<linearGradient id="hs-sp-rgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2d55"/><stop offset=".2" stop-color="#ffe600"/><stop offset=".4" stop-color="#34c759"/><stop offset=".6" stop-color="#00d4ff"/><stop offset=".8" stop-color="#5856d6"/><stop offset="1" stop-color="#ff2fd0"/></linearGradient>';
     svg.innerHTML = d + '</defs>';
@@ -202,6 +244,7 @@
   var urlCache = {};
   function patternDataUrl(id) {
     if (urlCache[id]) return urlCache[id];
+    if (REAL_TEX[id]) return (urlCache[id] = 'url("' + TEX_BASE + REAL_TEX[id] + '.webp")');
     var t = TILES[id];
     var s = '<svg xmlns="http://www.w3.org/2000/svg" width="' + t.w + '" height="' + t.h + '" viewBox="0 0 ' + t.w + ' ' + t.h + '">' + t.body + '</svg>';
     return (urlCache[id] = 'url("data:image/svg+xml;utf8,' + encodeURIComponent(s) + '")');
@@ -436,6 +479,7 @@
   }
   function refresh() {
     ensureDefs();
+    retileNative();
     var st = state();
     applySleeves(st.sleeve);
     applyWedge(st.wedge);

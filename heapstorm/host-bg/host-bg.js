@@ -62,7 +62,15 @@
   }
   var skinUrlCache = {};
   // scale: tile size multiplier (felt uses ~1.6 so spots read well on the big table)
+  // COD-396: real photographic animal-print textures (shared with the Store slices + card sleeves)
+  var FELT_TILE = '420px 420px';
+  var REAL_TEX = {
+    'animal-cheetah': 'cheetah', 'animal-cheetah-pink': 'cheetah-pink', 'animal-cheetah-charcoal': 'cheetah-charcoal',
+    'animal-leopard': 'leopard', 'animal-tiger': 'tiger', 'animal-zebra': 'zebra', 'animal-cowhide': 'cowhide', 'animal-giraffe': 'giraffe'
+  };
+  var TEX_BASE = '/heapstorm/skins-pack/textures/';
   function skinUrl(id, scale) {
+    if (REAL_TEX[id]) return TEX_BASE + REAL_TEX[id] + '.webp';
     var key = id + '@' + scale;
     if (skinUrlCache[key]) return skinUrlCache[key];
     var t = skinTile(id); if (!t) return null;
@@ -81,7 +89,11 @@
       try {
         var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 768;
         var g = cv.getContext('2d');
-        g.fillStyle = g.createPattern(img, 'repeat'); g.fillRect(0, 0, 1024, 768);
+        var pat = g.createPattern(img, 'repeat');
+        if (REAL_TEX[id] && pat.setTransform && img.naturalWidth) {
+          var k = 420 / img.naturalWidth; pat.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+        }
+        g.fillStyle = pat; g.fillRect(0, 0, 1024, 768);
         skinRasterCache[id] = cv.toDataURL('image/png'); cb(skinRasterCache[id]);
       } catch (e) { cb(null); }
     };
@@ -182,7 +194,7 @@
       if (bg) {
         var want, size, repeat;
         if (bg.skin) {
-          want = 'url("' + skinUrl(bg.skin, 1.6) + '")'; size = 'auto'; repeat = 'repeat';
+          want = 'url("' + skinUrl(bg.skin, 1.6) + '")'; size = REAL_TEX[bg.skin] ? FELT_TILE : 'auto'; repeat = 'repeat';
         } else {
           want = 'url("' + bg.url + '")'; size = bg.fit === 'center' ? 'contain' : 'cover'; repeat = 'no-repeat';
         }
@@ -406,7 +418,7 @@
     var pv = q('preview');
     pv.style.backgroundImage = bg ? 'url("' + (bg.skin ? skinUrl(bg.skin, 1) : bg.url) + '")' : '';
     pv.style.backgroundRepeat = bg && bg.skin ? 'repeat' : 'no-repeat';
-    pv.style.backgroundSize = bg && bg.skin ? 'auto' : '';
+    pv.style.backgroundSize = bg && bg.skin ? (REAL_TEX[bg.skin] ? '300px 300px' : 'auto') : '';
     pv.classList.toggle('hs-hbg-has', !!bg);
     pv.classList.toggle('hs-hbg-center', !!bg && !bg.skin && fit === 'center');
     pv.classList.toggle('hs-hbg-rgb', !!bg && bg.skin === 'chasing-rgb');
