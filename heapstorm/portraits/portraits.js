@@ -98,9 +98,10 @@
 
   const ROSTER_MAP = Object.fromEntries(ROSTER.map(c => [c.id, c]));
 
+  const PORTRAIT_V = '?v=20261224r2'; // bump when portrait images are re-rendered under the same file names
   function imgUrl(id) {
     const c = ROSTER_MAP[id];
-    return BASE_DIR + (c && c.file ? c.file : id + '.webp');
+    return BASE_DIR + (c && c.file ? c.file : id + '.webp') + PORTRAIT_V;
   }
 
   function getSelected() {

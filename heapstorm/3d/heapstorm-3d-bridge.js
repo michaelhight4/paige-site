@@ -304,8 +304,7 @@
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
 
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224b3');
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224r1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224r2');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -386,7 +385,7 @@
     CHARACTERS.forEach(c => {
       const owned = cs.owned.includes(c.id), eq = cs.equipped === c.id;
       const card = document.createElement('div'); card.className = 'hs3d-char-card' + (eq ? ' equipped' : ''); card.style.setProperty('--acc', c.accent);
-      card.innerHTML = '<div class="hs3d-char-thumb"><img alt="' + c.name + '" loading="lazy" src="' + (c.thumb ? (c.thumb.startsWith('../') ? BASE + c.thumb.slice(3) : BASE + '3d/' + c.thumb + '?v=20261224r1') : BASE + '3d/models3d/thumb_' + c.file + '.webp') + '"></div>' +
+      card.innerHTML = '<div class="hs3d-char-thumb"><img alt="' + c.name + '" loading="lazy" src="' + (c.thumb ? (c.thumb.startsWith('../') ? BASE + c.thumb.slice(3) + '?v=20261224r2' : BASE + '3d/' + c.thumb + '?v=20261224r2') : BASE + '3d/models3d/thumb_' + c.file + '.webp?v=20261224r2') + '"></div>' +
         '<div class="hs3d-char-name">' + c.name + '</div><div class="hs3d-char-desc">' + c.desc + '</div>';
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hs3d-char-act';
       btn.textContent = eq ? '✓ Equipped' : owned ? 'Equip' : '⚡ ' + c.price;

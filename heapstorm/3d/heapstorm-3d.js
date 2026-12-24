@@ -105,7 +105,7 @@ export const PORTRAIT_TO_3D = {
 };
 const SEAT_Y = 0.46;   // chair seat height
 const CHAR_H = 1.22;   // chibi height in metres
-const MODEL_V = '?v=20261224r1'; // bump when any models3d/*.glb changes, the file names stay the same
+const MODEL_V = '?v=20261224r2'; // bump when any models3d/*.glb changes, the file names stay the same
 const BOT_CYCLE = ['cowboy', 'witch', 'ninja', 'cow', 'pirate', 'chef', 'goblin', 'knight', 'viking', 'shiba', 'wizard', 'samurai', 'detective', 'rogue', 'skeleton', 'farmer', 'madscientist', 'ranger', 'elf', 'monk', 'cleric', 'casual', 'warrior'];
 
 // Table themes keyed by the Store "wedge" id used by the 2D table.
