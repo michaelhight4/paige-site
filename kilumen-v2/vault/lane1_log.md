@@ -51,6 +51,15 @@ Scope: 3D look, world building, colour, interiors.
   - Survey of all maps, 318 views at 1280x800, no page or shader errors (before the last three changes: pebbles, vats, shots tool; those were checked on their own maps). `house_1f_v2` reports a warp timeout only because the map calls itself `house_1f`
   - Tests: new `v2_places` (8). Suite 1087 of 1093 pass; the 6 failures are the same as at the start of this pass: cold boot screen, tod_spread, habitat regeneration, tv/couch check, dev_console_tabs, world graph (missing `ngraph.graph`)
   - Script time per frame median 0.8 to 2.3 ms, p95 at most 3.8 ms on four maps (measured before the pebble and vat changes)
+- **Owner fixes: piers and wall furniture** (Dec 23)
+  - **Piers**: the deck square is planks to its last pixel row; front beam, pilings and shade are drawn in the water square below (`sea.js`, `pier_front_*` in `build_skins.py`). Same for the bog boardwalk, the lagoon jetties and the Brookhollow bridge
+  - **Nobody on water**: audit of every map found no person, trainer, sign or visible item on a water square except the five flagged swimmers in Gullhaven; what looked like it was the pier front. Moved out from behind props: crane worker 36,35 to 35,35; `dock_worker_4` 14,41 to 14,40; `dock_worker_5` 22,41 to 22,40; `dock_fisher_2` 41,38 to 41,37; Revival Heights stroller 34,29 to 35,29 and tree Kilu 24,33 to 23,33
+  - **Wall furniture**: indoors, a piece against the back wall has its base line 30 px in front of the skirting board (was 59) and its body over the wall, with a soft shadow on it; beside a left or right wall it touches that wall, with a contact shade (`placeFurniture` in `stage.js`). Squares, collision and sort line unchanged. Rooms got a thin side wall top to lean on
+  - Ten tall pieces that stood a whole square off the wall (trophy cases, palms, crystal displays, one shelf, one lamp) moved up one row; windows and one painting that ended up half hidden moved along the wall (`snug_walls.py`). Fishing rods in `home_fernwick_c` were hanging on the wall, now on the floor
+  - Old laboratory rooms (`fin_past_wlab_*`): consoles, tanks, jars, beds and plants pushed to the wall too (`Stage.nudge`), tank bubbles follow
+  - New pictures for the last flat V1 props: suggestion box, anchor, ship's wheel, net (standing and wall version), tool rack, ore cart, telescope, luggage (`corner_props.py`)
+  - Tests: new `v2_placement` (5: water, stand squares, walkable water, pier squares, hidden people) and a flush-to-wall test in `v2_furniture`. Suite 1093 of 1099 pass; the 6 failures are the known ones listed above
+  - All indoor maps and all pier maps looked at again; screenshots in `1280`, `1920`, `night`, `before_after` and most of `grid` retaken. Script time per frame at 1920x1080: median 0.9 to 2.2 ms, p95 at most 5.0 ms on 4 maps
 
 ## Decisions
 - [BOT-DECIDED] How to fill any desktop window - integer zoom / smooth CSS scale / 1x canvas with sharp upscale - chose the sharp upscale: fills the screen, pixels stay even.
@@ -91,8 +100,15 @@ Scope: 3D look, world building, colour, interiors.
 - [BOT-DECIDED] Galleria roof surroundings - black / city below - city below.
 - [BOT-DECIDED] Plain shops - new art / existing furniture kit - existing kit.
 - [BOT-DECIDED] Lab vats - new sprite sheet / better drawn in code - code: the rest of that room is drawn there too.
+- [BOT-DECIDED] Centred in the square (vault note 03, 2A) or flush to the wall (Gary, Dec 23) - centre / flush picture, same squares - flush: the newer owner note; footprint and collision stay on whole squares.
+- [BOT-DECIDED] Depth of wall pieces - one per piece / one line for all - one line, 30 px: a row of furniture keeps a straight front. Beds keep their two floor rows.
+- [BOT-DECIDED] Chairs and stools beside a wall - flush / stay - stay: they belong to their table.
+- [BOT-DECIDED] Side walls of rooms - black edge / thin wall top - thin wall top, so side furniture has something to lean on.
+- [BOT-DECIDED] Hidden finds in the Gullhaven sea - move / keep - kept: they are meant to be found while riding the water.
 
 ## For other lanes / integration
+- New for the precache: pictures in `art/world/overworld/v2/` changed again, and about 25 maps.
+- `src/region9/tank_overlays.js` has a small Lane 1 edit (bubbles follow the moved tanks).
 - After changing any 1x sheet `.png`, run `python tools/v2_look/sync_webp.py`: the game loads the `.webp` twin. A test checks this.
 - Lane 3: `#touchpad`, `#rotate`, `landscape.js` and `fullscreen.js` in `index.html` are now dead weight and can be deleted. Lane 1 left the page markup alone.
 - Lane 3: `bugfix_cold_boot_screen` "boot screen is static HTML..." already failed in the V2 base before Lane 1 changed anything.
