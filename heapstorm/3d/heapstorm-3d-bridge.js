@@ -135,7 +135,20 @@
     writeJSON(CHAR_KEY, cs);
     return null;
   }
-  function equipCharacter(id) { const cs = charState(); if (!cs.owned.includes(id)) return; cs.equipped = id; writeJSON(CHAR_KEY, cs); }
+  function equipCharacter(id) { const cs = charState(); if (!cs.owned.includes(id)) return; cs.equipped = id; writeJSON(CHAR_KEY, cs); linkPortrait(id); }
+  // COD-403: equipping a 3D character that has a 2D portrait also equips that portrait on the 2D side
+  function linkPortrait(id) {
+    const P = window.HeapstormPortraits; if (!P || !P.threeDToPortrait || !P.setSelected) return;
+    const pid = P.threeDToPortrait(id);
+    if (pid && P.getSelected() !== pid) P.setSelected(pid, { from3D: true });
+  }
+  // ...and a 2D portrait saved from an earlier visit becomes the 3D character on load when they differ
+  function syncEquipFromPortrait() {
+    const P = window.HeapstormPortraits; if (!P || !P.portraitTo3D) return;
+    const c3 = P.portraitTo3D(P.getSelected()); if (!c3) return;
+    const cs = charState();
+    if (cs.equipped !== c3 && cs.owned.includes(c3)) { cs.equipped = c3; writeJSON(CHAR_KEY, cs); }
+  }
   const modelKey = id => String(id || DEFAULT_CHAR).replace(/^chibi-/, '');
 
   // ---------- helpers ----------
@@ -222,12 +235,24 @@
       const value = kind === 'gif' && img ? img.src : b.textContent;
       emotes.push({ seatId: id, kind, value, at: Date.now() + 60000 }); // DOM controls lifetime
     };
+    // COD-403: fallback bot 3D characters (used only if the 2D portrait engine has not tagged a seat):
+    // shuffled, non-repeating draw from the FULL 3D roster including Gary's custom Meshy models.
+    const botFallback = (() => {
+      const pool = BOT_CHARS.filter(c => modelKey(c) !== modelKey(cs.equipped));
+      const seed = hashStr(opps.map((s, i) => s.getAttribute('data-seat') || ('opp' + i)).join('|') + '|' + opps.length);
+      let a = seed; const rnd = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      // custom Meshy models first so bots visibly use the new roster, classics after
+      return [...pool.filter(c => c.startsWith('meshy-')), ...pool.filter(c => !c.startsWith('meshy-'))].map(modelKey);
+    })();
+    let botFallbackIdx = 0;
+    const usedChars = new Set([modelKey(cs.equipped)]);
     opps.forEach((s, i) => {
       const id = s.getAttribute('data-seat') || ('opp' + i);
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ wedgeId: wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
+      players.push({ wedgeId: wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: (() => { const pid = portraitOf(s); if (pid) { usedChars.add(pid); return pid; } let c = botFallback[botFallbackIdx++ % botFallback.length]; for (let g = 0; usedChars.has(c) && g < botFallback.length; g++) c = botFallback[botFallbackIdx++ % botFallback.length]; usedChars.add(c); return c; })(), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -278,7 +303,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224m1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224b3');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -365,7 +390,7 @@
       btn.textContent = eq ? '✓ Equipped' : owned ? 'Equip' : '⚡ ' + c.price;
       btn.disabled = eq;
       btn.addEventListener('click', () => {
-        if (owned) equipCharacter(c.id); else { const err = buyCharacter(c.id); if (err) { let m = panel.querySelector('.hs3d-char-msg'); if (!m) { m = document.createElement('div'); m.className = 'hs3d-char-msg'; panel.appendChild(m); } m.textContent = err; return; } }
+        if (owned) equipCharacter(c.id); else { const err = buyCharacter(c.id); if (!err) linkPortrait(c.id); if (err) { let m = panel.querySelector('.hs3d-char-msg'); if (!m) { m = document.createElement('div'); m.className = 'hs3d-char-msg'; panel.appendChild(m); } m.textContent = err; return; } }
         renderCharPanel(modal); lastSig = ''; sync();
       });
       card.appendChild(btn); grid.appendChild(card);
@@ -409,6 +434,22 @@
     if (n !== myCountPrev) { myCount.classList.remove('bump'); void myCount.offsetWidth; myCount.classList.add('bump'); myCountPrev = n; }
   }
 
+  // COD-403: permanent WebGL context death -> remount the 3D view once; if it dies again, fall back to 2D with a toast
+  let remounts = 0, lastRemountAt = 0;
+  function toast(msg) {
+    const t = document.createElement('div'); t.className = 'hs3d-toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.classList.add('show'), 20); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 400); }, 5200);
+  }
+  window.addEventListener('hs3d-context-dead', () => {
+    if (mode !== '3d') return;
+    const now = Date.now();
+    if (now - lastRemountAt > 60000) remounts = 0; // a fresh incident later gets its own remount attempt
+    lastRemountAt = now;
+    disposeView();
+    if (remounts < 1) { remounts++; failed = false; lastSig = ''; sync(); }
+    else { setMode('2d'); toast('3D graphics ran out of memory on this device, so the 2D table is shown. Tap the 3D Table button to try 3D again.'); }
+  });
+
   // ---------- boot ----------
   let scheduled = false;
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; ensureToggle(); sync(); syncStore(); }); }
@@ -417,6 +458,7 @@
     window.addEventListener('resize', () => { layoutHost(); schedule(); });
     setInterval(() => { if (mode === '3d') { lastSig = ''; sync(); } }, 700); // catches emote expiry
     schedule();
+    syncEquipFromPortrait();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
   window.Heapstorm3DBridge = { showEmote: pushEmote, get view() { return view; }, setMode, get mode() { return mode; }, readState, charState, reconcile, buyCharacter, equipCharacter, CHARACTERS };

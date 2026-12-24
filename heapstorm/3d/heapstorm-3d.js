@@ -363,6 +363,29 @@ export function createHeapstorm3D(opts) {
 
   function on(el, ev, fn, o) { el.addEventListener(ev, fn, o); listeners.push(() => el.removeEventListener(ev, fn, o)); }
 
+  // COD-403: shared GPU resources. Card geometry + edge material are shared by every card mesh; card face/back
+  // textures are cached by key. Transient meshes are disposed through releaseGroup() instead of leaking.
+  let CARD_GEO = null, CARD_SIDE_MAT = null, GLOW_GEO = null, GLOW_MAT = null;
+  const seatFanCache = new Map(); // handCount -> array of fan card meshes (shared templates are cloned per seat)
+  function releaseObject(root) {
+    root.traverse(o => {
+      if (!o.isMesh && !o.isSprite) return;
+      if (o.geometry && o.geometry !== CARD_GEO && o.geometry !== GLOW_GEO) o.geometry.dispose();
+      const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      for (const m of new Set(mats)) if (m && m !== CARD_SIDE_MAT && m !== GLOW_MAT) m.dispose(); // textures are cached/shared: never disposed here
+    });
+  }
+  function releaseGroup(g) { if (!g) return; for (const c of [...g.children]) { releaseObject(c); g.remove(c); } }
+  function releaseSeatModel(seat) {
+    if (!seat.modelHolder) return;
+    for (const c of [...seat.modelHolder.children]) {
+      c.traverse(o => { if (o.isMesh && o.material) { for (const m of (Array.isArray(o.material) ? o.material : [o.material])) m.dispose(); } }); // geometry + textures belong to the cached GLTF
+      seat.modelHolder.remove(c);
+    }
+    if (seat.mixer) { try { seat.mixer.stopAllAction(); seat.mixer.uncacheRoot(seat.mixer.getRoot()); } catch {} }
+  }
+
+  const IS_MOBILE = (() => { try { return (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) < 1024) || /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent); } catch { return false; } })();
   function build() {
     canvas = document.createElement('canvas');
     canvas.className = 'hs3d-canvas';
@@ -372,9 +395,12 @@ export function createHeapstorm3D(opts) {
     Object.assign(overlay.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden', fontFamily: 'system-ui, sans-serif' });
     if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
     container.appendChild(canvas); container.appendChild(overlay);
+    installContextRecovery(canvas);
+    canvas.__hs3dDebug = () => api.debug();
 
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    // COD-403: lean mobile GPU budget (Gary: white flash / dead [x_x] canvas on Chrome Android = GPU process killed)
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE, alpha: false, powerPreference: IS_MOBILE ? 'default' : 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.5 : 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NoToneMapping;
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -387,7 +413,7 @@ export function createHeapstorm3D(opts) {
     // warm room lighting
     scene.add(new THREE.HemisphereLight('#ffe9cf', '#2a1d16', 1.35));
     const key = new THREE.DirectionalLight('#fff1dc', 1.9); key.position.set(-1.8, 4.2, 2.6); key.castShadow = true;
-    key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -4; key.shadow.camera.right = 4; key.shadow.camera.top = 4; key.shadow.camera.bottom = -4; key.shadow.bias = -0.0008;
+    key.shadow.mapSize.set(IS_MOBILE ? 512 : 1024, IS_MOBILE ? 512 : 1024); key.shadow.camera.left = -4; key.shadow.camera.right = 4; key.shadow.camera.top = 4; key.shadow.camera.bottom = -4; key.shadow.bias = -0.0008;
     scene.add(key);
     const rim = new THREE.DirectionalLight('#9fc4ff', 0.55); rim.position.set(2.5, 2.5, -3.5); scene.add(rim);
     const lamp = new THREE.PointLight('#ffd9a0', 6, 9, 1.6); lamp.position.set(0, 2.6, -0.2); scene.add(lamp);
@@ -487,11 +513,13 @@ export function createHeapstorm3D(opts) {
   const CARD = { w: 0.2, h: 0.3, t: 0.004 };
   const PILE_SCALE = 2.0;
   function makeCardMesh(card, faceUp = true) {
-    const side = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.6 });
+    if (!CARD_SIDE_MAT) CARD_SIDE_MAT = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.6 });
+    const side = CARD_SIDE_MAT;
     const front = new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : backTexture(), roughness: 0.55 });
     const back = new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.55 });
     // BoxGeometry material order: +x, -x, +y, -y, +z, -z
-    const geo = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t);
+    if (!CARD_GEO) CARD_GEO = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t);
+    const geo = CARD_GEO;
     const mesh = new THREE.Mesh(geo, [side, side, side, side, faceUp ? front : back, faceUp ? back : front]);
     mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.userData.card = card;
@@ -519,10 +547,10 @@ export function createHeapstorm3D(opts) {
 
   function rebuildPiles() {
     const s = state.cur;
-    piles.deck.clear();
+    releaseGroup(piles.deck);
     const n = Math.max(1, Math.min(14, Math.ceil(s.drawCount / 6)));
     for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); }
-    piles.discard.clear();
+    releaseGroup(piles.discard);
     const trail = (s.trail || []).slice(-2);
     trail.forEach((c, i) => { const m = makeCardMesh(c, true); m.rotation.x = -Math.PI / 2; m.rotation.z = i === 0 ? 0.22 : -0.14; m.position.set(i === 0 ? -0.02 : 0.02, 0.003 + i * 0.005, i === 0 ? 0.01 : -0.01); piles.discard.add(m); });
     if (s.top) { const m = makeCardMesh(s.top, true); m.rotation.x = -Math.PI / 2; m.rotation.z = 0.05; m.position.set(0, 0.004 + trail.length * 0.005, 0); piles.discard.add(m); }
@@ -575,6 +603,10 @@ export function createHeapstorm3D(opts) {
     const el = document.createElement('div');
     el.className = 'hs3d-badge';
     Object.assign(el.style, { position: 'absolute', transform: 'translate(-50%,-100%)', padding: '4px 10px', borderRadius: '12px', background: 'rgba(10,12,20,.78)', color: '#fff', fontSize: '16px', lineHeight: '1.2', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.18)', textAlign: 'center', boxShadow: '0 4px 14px rgba(0,0,0,.45)' });
+    const ld = document.createElement('div'); // COD-403: thin leader tick from a staggered tag down to its seat
+    ld.className = 'hs3d-leader';
+    Object.assign(ld.style, { position: 'absolute', width: '2px', display: 'none', pointerEvents: 'none', background: 'linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.12))', borderRadius: '1px' });
+    overlay.appendChild(ld); seat.leader = ld;
     overlay.appendChild(el);
     const bub = document.createElement('div');
     bub.className = 'hs3d-emote';
@@ -585,6 +617,16 @@ export function createHeapstorm3D(opts) {
 
   function updateBadge(seat) {
     const p = seat.p; if (!seat.badge) return;
+    seat.badge.dataset.seat = String(p.id);
+    if (seat.charId) { seat.badge.dataset.model = seat.charId; seat.badge.dataset.loaded = seat.model ? '1' : '0'; }
+    if (seat.badge.dataset.compact === '1') {
+      // COD-403 compact pill (5+ opponents): one line, tiny robot glyph, ellipsised long names, tight count chip
+      const st = (p.calledLast ? ' ⛈' : '') + (p.out ? ' KO' : '') + (p.isTurn ? ' ▶' : '');
+      seat.badge.innerHTML = '<span class="hs3d-badge-name">' + (p.bot ? '<i class="hs3d-badge-bot">\u{1F916}</i>' : '') + escapeHtml(p.name) + '</span><span class="hs3d-badge-count' + (p.handCount === 1 && !p.out ? ' last' : '') + '">' + p.handCount + '</span>' + (st ? '<span class="hs3d-badge-st">' + st.trim() + '</span>' : '');
+      seat.badge.style.borderColor = p.isTurn ? '#ffe27a' : 'rgba(255,255,255,.18)';
+      seat.badge.style.opacity = p.out ? '0.5' : '1';
+      return;
+    }
     seat.badge.innerHTML = '<b>' + escapeHtml((p.bot ? '\u{1F916} ' : '') + p.name) + (p.calledLast ? ' \u26C8' : '') + '</b><br><span style="opacity:.85">\u{1F0A0} ' + p.handCount + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6 TURN</span>' : '') + '</span>';
     seat.badge.style.borderColor = p.isTurn ? '#ffe27a' : 'rgba(255,255,255,.18)';
     seat.badge.style.opacity = p.out ? '0.5' : '1';
@@ -595,7 +637,7 @@ export function createHeapstorm3D(opts) {
     if (!scene) return;
     const { out } = seatLayout();
     const keep = new Set(out.map(o => o.p.id));
-    for (const [id, seat] of state.seats) if (!keep.has(id)) { scene.remove(seat.root); seat.badge?.remove(); seat.bubble?.remove(); state.seats.delete(id); }
+    for (const [id, seat] of state.seats) if (!keep.has(id)) { releaseSeatModel(seat); releaseGroup(seat.fan); releaseObject(seat.root); scene.remove(seat.root); seat.badge?.remove(); seat.bubble?.remove(); seat.leader?.remove(); state.seats.delete(id); }
     out.forEach(({ p, a, k }, idx) => {
       let seat = state.seats.get(p.id);
       if (!seat) {
@@ -636,7 +678,7 @@ export function createHeapstorm3D(opts) {
   }
 
   function rebuildSeatFan(seat) {
-    seat.fan.clear();
+    releaseGroup(seat.fan);
     const n = Math.min(12, Math.max(0, seat.p.handCount));
     seat.fanCount = n;
     const arc = Math.min(1.15, 0.13 * n);           // total fan spread in radians
@@ -782,7 +824,7 @@ export function createHeapstorm3D(opts) {
     try {
       const m = await loadModel(cid);
       if (disposed || seat.charId !== cid) return;
-      seat.modelHolder.clear();
+      releaseSeatModel(seat);
       const clone = SkeletonUtils.clone(m.gltf.scene);
       const scale = CHAR_H / m.height;
       clone.scale.setScalar(scale);
@@ -802,19 +844,29 @@ export function createHeapstorm3D(opts) {
       // weapons held in the hands would poke through the card fan: tuck them away
       clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon)/i.test(o.name)) o.visible = false; });
       seat.fanPlaced = false;
-    } catch (e) { console.warn('[heapstorm-3d] model load failed', cid, e); }
+    } catch (e) {
+      // COD-403: a GLB that fails to load (network / decode) falls back to the free starter Warrior
+      // instead of leaving an empty chair. Drop the rejected promise so a later retry can re-fetch.
+      console.warn('[heapstorm-3d] model load failed', cid, e);
+      loaders.models.delete(cid);
+      if (disposed || seat.charId !== cid || cid === 'warrior') return;
+      seat.charId = 'warrior'; seat.fellBackFrom = cid;
+      attachCharacter(seat, 'warrior');
+    }
   }
 
   // ---------- your hand ----------
   function rebuildHand() {
     if (!handGroup) return;
-    handGroup.clear(); state.handCards = [];
+    releaseGroup(handGroup); state.handCards = [];
     const hand = state.cur.hand; const n = hand.length;
     hand.forEach((c, i) => {
       const m = makeCardMesh(c, true);
       m.userData.handIndex = i; m.userData.cardId = c.id; m.userData.playable = c.playable;
       if (c.playable) {
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w + 0.025, CARD.h + 0.025), new THREE.MeshBasicMaterial({ color: '#8dff9a', transparent: true, opacity: 0.55, depthWrite: false }));
+        if (!GLOW_GEO) GLOW_GEO = new THREE.PlaneGeometry(CARD.w + 0.025, CARD.h + 0.025);
+        if (!GLOW_MAT) GLOW_MAT = new THREE.MeshBasicMaterial({ color: '#8dff9a', transparent: true, opacity: 0.55, depthWrite: false });
+        const glow = new THREE.Mesh(GLOW_GEO, GLOW_MAT);
         glow.position.z = -CARD.t; m.add(glow);
       }
       handGroup.add(m); state.handCards.push(m);
@@ -1083,8 +1135,9 @@ export function createHeapstorm3D(opts) {
       const arcLen = Math.abs(a1 - a0) * R;
       // canvas sized to the panel's true physical aspect (arcLen / H) so texels are square on the wall
       let cw, ch;
-      if (arcLen >= H) { ch = 768; cw = Math.round(768 * arcLen / H); if (cw > 2048) { cw = 2048; ch = Math.round(2048 * H / arcLen); } }
-      else { cw = 768; ch = Math.round(768 * H / arcLen); if (ch > 2048) { ch = 2048; cw = Math.round(2048 * arcLen / H); } }
+      const PBASE = IS_MOBILE ? 512 : 768, PMAX = IS_MOBILE ? 1024 : 2048; // COD-403: smaller procedural panel canvases on mobile
+      if (arcLen >= H) { ch = PBASE; cw = Math.round(PBASE * arcLen / H); if (cw > PMAX) { cw = PMAX; ch = Math.round(PMAX * H / arcLen); } }
+      else { cw = PBASE; ch = Math.round(PBASE * H / arcLen); if (ch > PMAX) { ch = PMAX; cw = Math.round(PMAX * arcLen / H); } }
       cw = Math.max(64, cw); ch = Math.max(64, ch);
       const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
       paintPanelCanvas(cv, id, null);
@@ -1236,12 +1289,128 @@ export function createHeapstorm3D(opts) {
     }
   }
 
+  // ---------- COD-403: opponent name-tag layout (no overlaps at any player count / viewport) ----------
+  // 1) 5+ opponents -> compact one-line pills (smaller font/padding, tiny bot glyph, ellipsised names, tight count chip).
+  // 2) Tags are staggered over alternating rows above the avatars: 2 rows for 5-7 opponents, and for 8+ whenever
+  //    two rows cannot fit the widths; otherwise 3 rows (narrow portrait + 8-10 bots).
+  // 3) A 2D spacing pass then pushes any still-overlapping pills apart (left/right within the viewport), and each
+  //    tag that moved off its seat, or sits on an upper row, gets a thin leader tick down toward its own avatar.
+  let badgeModeSig = '';
+  function layoutBadges(anchors) {
+    if (!overlay) return;
+    const W = container.clientWidth, H = container.clientHeight;
+    const n = anchors.length;
+    const compact = n >= 5;
+    const narrow = W < 560;
+    const modeSig = (compact ? 'c' : 'n') + (narrow ? 'N' : 'w');
+    for (const { seat } of anchors) {
+      const b = seat.badge; if (!b) continue;
+      if ((b.dataset.compact === '1') !== compact) {
+        b.dataset.compact = compact ? '1' : '0';
+        b.classList.toggle('compact', compact);
+        b.style.padding = compact ? '' : '4px 10px';
+        b.style.fontSize = compact ? '' : '16px';
+        b.style.borderRadius = compact ? '' : '12px';
+        updateBadge(seat);
+      }
+      b.classList.toggle('narrow', compact && narrow);
+    }
+    badgeModeSig = modeSig;
+    const vis = [];
+    for (const { seat, pr } of anchors) {
+      const b = seat.badge; if (!b) continue;
+      if (pr.behind) { b.style.display = 'none'; if (seat.leader) seat.leader.style.display = 'none'; continue; }
+      b.style.display = compact ? 'flex' : 'block';
+      vis.push({ seat, b, ax: pr.x, ay: pr.y });
+    }
+    if (!vis.length) return;
+    vis.sort((p, q) => p.ax - q.ax);
+    for (const t of vis) { t.w = t.b.offsetWidth || 60; t.h = t.b.offsetHeight || 24; }
+    const gap = compact ? 4 : 6;
+    const baseBottom = Math.min(...vis.map(t => t.ay));
+    // choose row count
+    const fitsRows = (rows) => {
+      for (let r = 0; r < rows; r++) {
+        const row = vis.filter((_, i) => i % rows === r);
+        const need = row.reduce((s, t) => s + t.w, 0) + gap * Math.max(0, row.length - 1);
+        if (need > W - 8) return false;
+      }
+      return true;
+    };
+    let rows = 1;
+    if (n >= 5) rows = fitsRows(2) ? 2 : 3;
+    if (n >= 3 && n < 5 && !fitsRows(1)) rows = 2;
+    if (rows > 1 && !fitsRows(rows) && rows < 3) rows = 3;
+    const rowH = Math.max(...vis.map(t => t.h)) + (compact ? 4 : 6);
+    // keep the whole stack inside the overlay: if the top row would clip, push the base down a little
+    let base = baseBottom;
+    const topNeeded = (rows - 1) * rowH + Math.max(...vis.map(t => t.h)) + 4;
+    if (base < topNeeded) base = topNeeded;
+    vis.forEach((t, i) => {
+      t.row = i % rows;
+      t.cx = Math.max(t.w / 2 + 4, Math.min(W - t.w / 2 - 4, t.ax));
+      t.bottom = base - t.row * rowH;
+    });
+    // spacing pass per row: resolve horizontal overlaps, keep order, stay inside viewport
+    for (let r = 0; r < rows; r++) {
+      const row = vis.filter(t => t.row === r);
+      for (let it = 0; it < 24; it++) {
+        let moved = false;
+        for (let i = 1; i < row.length; i++) {
+          const a = row[i - 1], c = row[i];
+          const overlap = (a.cx + a.w / 2 + gap) - (c.cx - c.w / 2);
+          if (overlap > 0.01) { a.cx -= overlap / 2; c.cx += overlap / 2; moved = true; }
+        }
+        for (const t of row) t.cx = Math.max(t.w / 2 + 4, Math.min(W - t.w / 2 - 4, t.cx));
+        if (!moved) break;
+      }
+      // left-to-right clamp sweep, then right-to-left, in case clamping reintroduced overlaps
+      for (let i = 1; i < row.length; i++) { const minCx = row[i - 1].cx + row[i - 1].w / 2 + gap + row[i].w / 2; if (row[i].cx < minCx) row[i].cx = minCx; }
+      for (let i = row.length - 1; i >= 0; i--) {
+        const maxCx = i === row.length - 1 ? W - row[i].w / 2 - 4 : row[i + 1].cx - row[i + 1].w / 2 - gap - row[i].w / 2;
+        if (row[i].cx > maxCx) row[i].cx = maxCx;
+        row[i].cx = Math.max(row[i].w / 2 + 4, row[i].cx);
+      }
+    }
+    // final safety: if any cross-row pair still overlaps (different heights), lift the upper one
+    for (let it = 0; it < 6; it++) {
+      let any = false;
+      for (let i = 0; i < vis.length; i++) for (let k = i + 1; k < vis.length; k++) {
+        const a = vis[i], c = vis[k];
+        const ox = Math.min(a.cx + a.w / 2, c.cx + c.w / 2) - Math.max(a.cx - a.w / 2, c.cx - c.w / 2);
+        const oy = Math.min(a.bottom, c.bottom) - Math.max(a.bottom - a.h, c.bottom - c.h);
+        if (ox > 0.5 && oy > 0.5 && a.row !== c.row) { const up = a.bottom < c.bottom ? a : c; up.bottom -= oy + 2; any = true; }
+      }
+      if (!any) break;
+    }
+    for (const t of vis) {
+      t.b.style.left = t.cx.toFixed(1) + 'px';
+      t.b.style.top = Math.max(t.h + 2, t.bottom).toFixed(1) + 'px';
+      t.b.dataset.row = String(t.row);
+      const ld = t.seat.leader;
+      if (ld) {
+        const top = t.bottom, endY = t.ay + 2;
+        const dx = t.ax - t.cx, dy = endY - top;
+        if ((t.row > 0 || Math.abs(dx) > 6) && dy > 6) {
+          const len = Math.hypot(dx, dy);
+          ld.style.display = 'block';
+          ld.style.left = t.cx.toFixed(1) + 'px';
+          ld.style.top = top.toFixed(1) + 'px';
+          ld.style.height = len.toFixed(1) + 'px';
+          ld.style.transformOrigin = '50% 0';
+          ld.style.transform = 'translateX(-50%) rotate(' + (-Math.atan2(dx, dy) * 180 / Math.PI).toFixed(2) + 'deg)';
+        } else ld.style.display = 'none';
+      }
+    }
+  }
+
   // ---------- loop ----------
   function frame() {
     if (disposed || !visible) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
     const now = performance.now(); const dt = Math.min(0.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
     const t = clock.t;
+    const badgeAnchors = [];
     for (const seat of state.seats.values()) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
       if (seat.model && seat.arms) {
@@ -1258,17 +1427,11 @@ export function createHeapstorm3D(opts) {
       if (seat.turnRing) { seat.turnRing.material.opacity = on ? 0.65 + pulse * 0.35 : 0; const rs = 1 + pulse * 0.12; seat.turnRing.scale.set(rs, rs, 1); seat.turnRing.rotation.z = t * 0.8; }
       if (seat.badge) { seat.badge.style.boxShadow = on ? '0 0 0 3px #ffd23a, 0 0 22px 6px rgba(255,200,40,.85)' : '0 4px 14px rgba(0,0,0,.45)'; seat.badge.style.background = on ? 'rgba(60,42,4,.92)' : 'rgba(10,12,20,.78)'; }
       if (seat.model) seat.model.traverse(o => { if (o.isMesh && o.material && 'emissive' in o.material === false) {} });
-      // badges
+      // badges (COD-403: anchors are collected here, laid out together after the seat loop)
       const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += SEAT_Y + CHAR_H + 0.12;
       const pr = projectToOverlay(head);
       const W = container.clientWidth, H = container.clientHeight;
-      let bx = pr.x;
-      if (seat.badge) {
-        seat.badge.style.display = pr.behind ? 'none' : 'block';
-        const bw = seat.badge.offsetWidth || 90, bh = seat.badge.offsetHeight || 40;
-        bx = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, pr.x));
-        seat.badge.style.left = bx + 'px'; seat.badge.style.top = Math.max(bh + 4, pr.y) + 'px';
-      }
+      badgeAnchors.push({ seat, pr });
       if (seat.bubble) {
         // COD-398: emote/GIF bubble directly over the top of this opponent's head (stacked above the name badge)
         const bbw = seat.bubble.offsetWidth || 60, bbh = seat.bubble.offsetHeight || 40;
@@ -1283,6 +1446,7 @@ export function createHeapstorm3D(opts) {
       }
       
     }
+    layoutBadges(badgeAnchors);
     // hover lift easing
     updateEmotes();
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
@@ -1292,7 +1456,56 @@ export function createHeapstorm3D(opts) {
     piles.deckGlow.material.opacity = (myTurn && state.cur.canDraw) ? 0.45 + Math.sin(t * 4) * 0.25 : 0;
     renderer.render(scene, camera);
   }
-  function start() { if (!raf && renderer) { clock.last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function start() { if (!raf && renderer && !contextLost) { clock.last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+  // ---------- COD-403: WebGL context loss recovery ----------
+  // Recoverable loss: pause rendering, and on restore re-upload every texture (scene + cached card/felt/backdrop/avatar
+  // maps), rebuild the procedural felt/panels and re-sync the current game state.
+  // Permanent death (no restore within 2.5 s): ask the bridge to remount the 3D view once; if that also dies, the
+  // bridge falls back to 2D View with a toast so nobody is stuck on a white dead canvas.
+  let contextLost = false, restoreTimer = 0, lostCount = 0;
+  function installContextRecovery(cv) {
+    const onLost = (e) => {
+      e.preventDefault();
+      if (disposed) return;
+      contextLost = true; lostCount++; stop();
+      clearTimeout(restoreTimer);
+      restoreTimer = setTimeout(() => {
+        if (disposed || !contextLost) return;
+        window.dispatchEvent(new CustomEvent('hs3d-context-dead', { detail: { lostCount } }));
+      }, 2500);
+    };
+    const onRestored = () => {
+      if (disposed) return;
+      clearTimeout(restoreTimer);
+      contextLost = false;
+      try { recoverGpuResources(); } catch (err) { console.warn('[heapstorm-3d] context recovery failed', err); }
+      if (visible) { resize(); start(); }
+    };
+    cv.addEventListener('webglcontextlost', onLost, false);
+    cv.addEventListener('webglcontextrestored', onRestored, false);
+    listeners.push(() => { cv.removeEventListener('webglcontextlost', onLost, false); cv.removeEventListener('webglcontextrestored', onRestored, false); clearTimeout(restoreTimer); });
+  }
+  function recoverGpuResources() {
+    const seen = new Set();
+    const touch = (t) => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); t.needsUpdate = true; } };
+    const touchMat = (m) => { if (!m) return; for (const k in m) { const v = m[k]; if (v && v.isTexture) touch(v); } if (Array.isArray(m.uniforms)) {} m.needsUpdate = true; };
+    if (scene) scene.traverse(o => {
+      const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+      mats.forEach(touchMat);
+      if (o.isSprite && o.material) touchMat(o.material);
+    });
+    for (const t of faceTexCache.values()) touch(t);
+    touch(backTex); touch(haloTex); touch(felt.tex);
+    for (const pr of loaders.models.values()) Promise.resolve(pr).then(m => { if (disposed || !m || !m.gltf) return; m.gltf.scene.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(touchMat); }); }).catch(() => {});
+    if (scene) { scene.background && scene.background.isTexture && touch(scene.background); scene.environment && touch(scene.environment); }
+    // rebuild procedural surfaces from their source canvases and re-sync the live game state
+    panels.sig = '';
+    applyTheme(state.cur.theme);
+    for (const seat of state.seats.values()) { seat.fanCount = -1; }
+    rebuildSeats(); rebuildHand(); rebuildPiles();
+    if (renderer) { renderer.shadowMap.needsUpdate = true; renderer.resetState(); }
+  }
   function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
 
   // ---------- public API ----------
@@ -1314,11 +1527,11 @@ export function createHeapstorm3D(opts) {
     isVisible() { return visible; },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
-    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
+    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme, mem: renderer ? { ...renderer.info.memory, programs: renderer.info.programs ? renderer.info.programs.length : 0, pixelRatio: renderer.getPixelRatio(), mobile: IS_MOBILE, contextLost } : null }; },
     dispose() {
       disposed = true; visible = false; stop(); listeners.forEach(f => f()); listeners.length = 0;
       window.removeEventListener('hs-host-bg-change', onHostBgChange);
-      for (const seat of state.seats.values()) { seat.badge?.remove(); seat.bubble?.remove(); }
+      for (const seat of state.seats.values()) { seat.badge?.remove(); seat.bubble?.remove(); seat.leader?.remove(); }
       state.seats.clear();
       // release GPU geometries, materials and textures
       if (scene) scene.traverse(o => {

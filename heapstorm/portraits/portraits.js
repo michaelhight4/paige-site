@@ -38,13 +38,69 @@
     { id: 'goblin',       name: 'Grumpy Goblin',  group: 'wild',      accent: '#6f9a3a', tag: 'Pointy ears, arms crossed' },
     { id: 'skeleton',     name: 'Skeleton',       group: 'wild',      accent: '#cfd6e0', tag: 'Friendly waving bones' },
     { id: 'duck',         name: 'Upright Duck',   group: 'wild',      accent: '#f2c230', tag: 'Captain hat quacker' },
-    { id: 'dragon',       name: 'Chibi Dragon',   group: 'wild',      accent: '#3fae6a', tag: 'Tiny wings & smoke puff' }
+    { id: 'dragon',       name: 'Chibi Dragon',   group: 'wild',      accent: '#3fae6a', tag: 'Tiny wings & smoke puff' },
+    // COD-403: Gary's custom 3D characters (52 Meshy + Suited Pug + Zombie) are real equippable 2D portraits too
+    { id: 'suited-pug', name: 'Suited Pug', group: 'custom', accent: '#3a3a44', tag: 'Pug in a black suit and tie', file: '../3d/models3d/portrait_suited_pug.webp' },
+    { id: 'zombie', name: 'Zombie', group: 'custom', accent: '#6f9a3a', tag: 'Green shambling zombie', file: '../3d/models3d/portrait_zombie.webp' },
+    { id: 'meshy-adventurer-model-t-pose', name: "Adventurer", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_adventurer_model_t_pose.webp' },
+    { id: 'meshy-asylum-patient', name: "Asylum Patient", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_asylum_patient.webp' },
+    { id: 'meshy-azure-whiskers-in-a-white-dress', name: "Azure Whiskers", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_azure_whiskers_in_a_white_dress.webp' },
+    { id: 'meshy-burlap-forest-sprite', name: "Burlap Forest Sprite", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_burlap_forest_sprite.webp' },
+    { id: 'meshy-candy-golem', name: "Candy Golem", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_candy_golem.webp' },
+    { id: 'meshy-cartoon-fox', name: "Cartoon Fox", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_cartoon_fox.webp' },
+    { id: 'meshy-chronos-minecraft-boss', name: "Chronos Construct", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_chronos_minecraft_boss.webp' },
+    { id: 'meshy-clover-the-cow-panda', name: "Clover the Cow Panda", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_clover_the_cow_panda.webp' },
+    { id: 'meshy-crimson-aristocrat', name: "Crimson Aristocrat", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_crimson_aristocrat.webp' },
+    { id: 'meshy-crimson-autumn-archer', name: "Crimson Autumn Archer", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_crimson_autumn_archer.webp' },
+    { id: 'meshy-crimson-rift-wraith', name: "Crimson Rift Wraith", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_crimson_rift_wraith.webp' },
+    { id: 'meshy-crimson-shadow-rogue-armor', name: "Crimson Shadow Rogue", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_crimson_shadow_rogue_armor.webp' },
+    { id: 'meshy-crimson-eyed-cat-mystic', name: "Crimson-Eyed Cat Mystic", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_crimson_eyed_cat_mystic.webp' },
+    { id: 'meshy-crystal-hat-mage', name: "Crystal Hat Mage", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_crystal_hat_mage.webp' },
+    { id: 'meshy-crystalhorn-shaman', name: "Crystalhorn Shaman", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_crystalhorn_shaman.webp' },
+    { id: 'meshy-dark-fantasy-ranger', name: "Dark Fantasy Ranger", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_dark_fantasy_ranger.webp' },
+    { id: 'meshy-ember-fox-rogue', name: "Ember Fox Rogue", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_ember_fox_rogue.webp' },
+    { id: 'meshy-ethereal-forest-fairy', name: "Ethereal Forest Fairy", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_ethereal_forest_fairy.webp' },
+    { id: 'meshy-the-faceless-harvest', name: "Faceless Harvest", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_the_faceless_harvest.webp' },
+    { id: 'meshy-frostbite-jack', name: "Frostbite Jack", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_frostbite_jack.webp' },
+    { id: 'meshy-frosthorn-horror', name: "Frosthorn Horror", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_frosthorn_horror.webp' },
+    { id: 'meshy-ghostfigure-8k', name: "Ghost Figure", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_ghostfigure_8k.webp' },
+    { id: 'meshy-gingerbread-bot', name: "Gingerbread Bot", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_gingerbread_bot.webp' },
+    { id: 'meshy-goblin-shadowblade', name: "Goblin Shadowblade", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_goblin_shadowblade.webp' },
+    { id: 'meshy-grinning-nightwalker', name: "Grinning Nightwalker", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_grinning_nightwalker.webp' },
+    { id: 'meshy-haloed-sentinel', name: "Haloed Sentinel", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_haloed_sentinel.webp' },
+    { id: 'meshy-heart-reaper', name: "Heart Reaper", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_heart_reaper.webp' },
+    { id: 'meshy-hooded-feline-rogue', name: "Hooded Feline Rogue", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_hooded_feline_rogue.webp' },
+    { id: 'meshy-hooded-frog-ranger', name: "Hooded Frog Ranger", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_hooded_frog_ranger.webp' },
+    { id: 'meshy-hooded-hazard-operative', name: "Hooded Hazard Operative", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_hooded_hazard_operative.webp' },
+    { id: 'meshy-rpg-rogue', name: "Hooded Rogue", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_rpg_rogue.webp' },
+    { id: 'meshy-kemonoprotogenmodel', name: "Kemono Protogen", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_kemonoprotogenmodel.webp' },
+    { id: 'meshy-lavender-ribbon-seraph', name: "Lavender Ribbon Seraph", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_lavender_ribbon_seraph.webp' },
+    { id: 'meshy-midnight-corsair', name: "Midnight Corsair", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_midnight_corsair.webp' },
+    { id: 'meshy-monster', name: "Monster", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_monster.webp' },
+    { id: 'meshy-mythical-wander', name: "Mythical Wanderer", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_mythical_wander.webp' },
+    { id: 'meshy-patchwork-bunny', name: "Patchwork Bunny", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_patchwork_bunny.webp' },
+    { id: 'meshy-pixel-bunny-mecha', name: "Pixel Bunny Mecha", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_pixel_bunny_mecha.webp' },
+    { id: 'meshy-prismatic-slime-wraith', name: "Prismatic Slime Wraith", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_prismatic_slime_wraith.webp' },
+    { id: 'meshy-radiant-resolve', name: "Radiant Resolve", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_radiant_resolve.webp' },
+    { id: 'meshy-the-ragged-colossus', name: "Ragged Colossus", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_the_ragged_colossus.webp' },
+    { id: 'meshy-rustcap-wanderer', name: "Rustcap Wanderer", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_rustcap_wanderer.webp' },
+    { id: 'meshy-scarab-wraith', name: "Scarab Wraith", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_scarab_wraith.webp' },
+    { id: 'meshy-shadow-wolf-adventurer', name: "Shadow Wolf Adventurer", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_shadow_wolf_adventurer.webp' },
+    { id: 'meshy-sporeveil-enchanter', name: "Sporeveil Enchanter", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_sporeveil_enchanter.webp' },
+    { id: 'meshy-wraith-of-the-tattered-veil', name: "Tattered Veil Wraith", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_wraith_of_the_tattered_veil.webp' },
+    { id: 'meshy-the-watcher', name: "The Watcher", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_the_watcher.webp' },
+    { id: 'meshy-veiled-sentinel', name: "Veiled Sentinel", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_veiled_sentinel.webp' },
+    { id: 'meshy-violet-wraith', name: "Violet Wraith", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_violet_wraith.webp' },
+    { id: 'meshy-whiskerwarden', name: "Whiskerwarden", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_whiskerwarden.webp' },
+    { id: 'meshy-white-eclipse', name: "White Eclipse", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_white_eclipse.webp' },
+    { id: 'meshy-a-lean-white-furred-predator-with', name: "White-Furred Predator", group: 'custom', accent: '#7c5cff', tag: 'Custom 3D character', file: '../3d/models3d/portrait_meshy_a_lean_white_furred_predator_with.webp' },
   ];
 
   const ROSTER_MAP = Object.fromEntries(ROSTER.map(c => [c.id, c]));
 
   function imgUrl(id) {
-    return BASE_DIR + id + '.webp';
+    const c = ROSTER_MAP[id];
+    return BASE_DIR + (c && c.file ? c.file : id + '.webp');
   }
 
   function getSelected() {
@@ -55,9 +111,21 @@
     return 'knight';
   }
 
-  function setSelected(id) {
+  // COD-403: 2D portrait <-> 3D character link. The 3D bridge keeps the equipped 3D character in
+  // hs_3d_characters_v1.equipped; ids shared by both rosters stay in sync both ways.
+  const CHAR3D_KEY = 'hs_3d_characters_v1';
+  // 2D portrait id -> 3D character id (only ids with their own 3D model)
+  const PORTRAIT_3D_IDS = new Set(['knight', 'pirate', 'samurai', 'farmer', 'viking', 'cowboy', 'ninja', 'chef', 'witch', 'detective', 'madscientist', 'cow', 'shiba', 'goblin', 'skeleton', 'suited-pug', 'zombie', ...ROSTER.filter(c => c.group === 'custom').map(c => c.id)]);
+  const portraitTo3D = id => PORTRAIT_3D_IDS.has(id) ? id : (id === 'wizard' ? 'chibi-wizard' : id === 'rogue' ? 'chibi-rogue' : null);
+  const threeDToPortrait = id => { const k = String(id || '').replace(/^chibi-/, ''); return ROSTER_MAP[k] && (PORTRAIT_3D_IDS.has(k) || k === 'wizard' || k === 'rogue') ? k : null; };
+  function link3D(id) {
+    const c3 = portraitTo3D(id); if (!c3) return;
+    try { const s = JSON.parse(localStorage.getItem(CHAR3D_KEY) || '{}') || {}; if (s.equipped !== c3) { s.equipped = c3; localStorage.setItem(CHAR3D_KEY, JSON.stringify(s)); } } catch (_) {}
+  }
+  function setSelected(id, opts) {
     if (!ROSTER_MAP[id]) return;
     try { localStorage.setItem(STORAGE_KEY, id); } catch (_) {}
+    if (!(opts && opts.from3D)) link3D(id);
     applyAll();
     if (modalEl) renderModalGrid();
   }
@@ -69,6 +137,45 @@
       h = Math.imul(h, 16777619);
     }
     return h >>> 0;
+  }
+
+  // COD-403: bots draw from the full roster INCLUDING the custom 3D-character portraits.
+  // One shuffled, non-repeating order per match (seeded by the seat keys) so the same bot keeps its
+  // portrait across re-renders and a 9-bot table shows a diverse mix with no duplicates.
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function shuffled(list, seed) {
+    const rnd = mulberry32(seed), a = list.slice();
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  let botSeed = null;
+  function botPortraitOrder(seatKeys) {
+    // Re-seed only when a genuinely new table appears (seat keys change); keep stable otherwise.
+    const key = seatKeys.join('|');
+    if (botSeed === null || botSeed.key !== key) {
+      if (botSeed === null) {
+        let s = hashStr(key);
+        try { const prev = sessionStorage.getItem('hs_bot_portrait_seed'); if (prev && prev.split(':')[0] === String(hashStr(key))) s = +prev.split(':')[1]; else { s = (Math.random() * 4294967296) >>> 0; sessionStorage.setItem('hs_bot_portrait_seed', hashStr(key) + ':' + s); } } catch (_) {}
+        botSeed = { key, seed: s };
+      } else botSeed = { key, seed: hashStr(key + '|' + botSeed.seed) };
+    }
+    const custom = ROSTER.filter(c => c.group === 'custom');
+    const classic = ROSTER.filter(c => c.group !== 'custom');
+    // [BOT-DECIDED] Bot portrait mix. Q: should bots be all-custom or mixed? Options: (a) uniform over all ~84 portraits (~62% custom), (b) mostly custom. Chose (b): 2 of every 3 bot seats get a custom 3D-character portrait, 1 gets a classic one, so a 9-bot table always shows several custom characters while classics still appear.
+    const cu = shuffled(custom, botSeed.seed), cl = shuffled(classic, botSeed.seed ^ 0x9e3779b9);
+    const order = []; let ci = 0, li = 0;
+    while (ci < cu.length || li < cl.length) {
+      for (let k = 0; k < 2 && ci < cu.length; k++) order.push(cu[ci++]);
+      if (li < cl.length) order.push(cl[li++]);
+    }
+    return order;
   }
 
   function setPortraitOnAvatar(avatarEl, charId, isMe) {
@@ -132,6 +239,7 @@
 
     const pool = ROSTER.filter((c) => c.id !== myId);
     const used = new Set([myId]);
+    const botOrder = botPortraitOrder(otherSeats.map((s, i) => s.getAttribute('data-seat') || ('seat-' + i)));
 
     otherSeats.forEach((seat, idx) => {
       const av = seat.querySelector('.avatar');
@@ -142,14 +250,18 @@
       const isBot = (av.textContent || '').includes('🤖') || /bot/i.test(nameTxt) || /^bot/i.test(seatKey);
 
       let chosen = null;
-      const startIdx = hashStr(seatKey + '|' + nameTxt) % pool.length;
-      // Prefer wild roster or classic mix deterministically without duplicating on the same table
-      for (let step = 0; step < pool.length; step++) {
-        const cand = pool[(startIdx + step) % pool.length];
-        if (!used.has(cand.id)) {
-          // Slight fun bias: first bot often gets robot/alien/cow/chicken/fish
-          chosen = cand;
-          break;
+      if (isBot) {
+        chosen = botOrder.find((c) => !used.has(c.id)) || null;
+      }
+      if (!chosen) {
+        const startIdx = hashStr(seatKey + '|' + nameTxt) % pool.length;
+        // Prefer wild roster or classic mix deterministically without duplicating on the same table
+        for (let step = 0; step < pool.length; step++) {
+          const cand = pool[(startIdx + step) % pool.length];
+          if (!used.has(cand.id)) {
+            chosen = cand;
+            break;
+          }
         }
       }
       if (!chosen) chosen = pool[idx % pool.length];
@@ -266,7 +378,7 @@
         '<div class="hs-char-head">' +
           '<div class="hs-char-title-wrap">' +
             '<h2>Choose Your Character</h2>' +
-            '<p>Pick your pop-out table portrait — classic archetypes &amp; wild characters.</p>' +
+            '<p>Pick your pop-out table portrait — classic archetypes, wild characters &amp; custom 3D characters.</p>' +
           '</div>' +
           '<button type="button" class="hs-char-close" aria-label="Close">✕</button>' +
         '</div>' +
@@ -274,6 +386,7 @@
           '<button type="button" class="hs-char-tab active" data-tab="all">All Characters (' + ROSTER.length + ')</button>' +
           '<button type="button" class="hs-char-tab" data-tab="archetype">Classic Archetypes (' + ROSTER.filter(function (c) { return c.group === 'archetype'; }).length + ')</button>' +
           '<button type="button" class="hs-char-tab" data-tab="wild">Wild Roster (' + ROSTER.filter(function (c) { return c.group === 'wild'; }).length + ')</button>' +
+          '<button type="button" class="hs-char-tab" data-tab="custom">Custom 3D Characters (' + ROSTER.filter(function (c) { return c.group === 'custom'; }).length + ')</button>' +
         '</div>' +
         '<div class="hs-char-grid"></div>' +
       '</div>';
@@ -319,7 +432,19 @@
     syncPickerButtons();
   }
 
+  // COD-403: follow the visual viewport (mobile browser bars showing/hiding, pinch) so the shell matches what is visible
+  function syncVisualViewport() {
+    const vv = window.visualViewport;
+    const root = document.documentElement;
+    if (!vv) return;
+    root.style.setProperty('--hs-vv-h', Math.round(vv.height) + 'px');
+    root.style.setProperty('--hs-vv-top', Math.round(vv.offsetTop) + 'px');
+    if (window.scrollY) window.scrollTo(0, 0);
+  }
   function init() {
+    syncVisualViewport();
+    if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncVisualViewport); window.visualViewport.addEventListener('scroll', syncVisualViewport); }
+    window.addEventListener('resize', syncVisualViewport);
     applyAll();
     const root = document.getElementById('root') || document.body;
     const obs = new MutationObserver(scheduleApply);
@@ -331,6 +456,8 @@
 
   window.HeapstormPortraits = {
     roster: ROSTER,
+    portraitTo3D,
+    threeDToPortrait,
     getSelected,
     setSelected,
     openPicker,

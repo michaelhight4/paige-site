@@ -426,3 +426,20 @@
   nav > .hs-char-nav .hs-char-nav-label { display: none; }
 }
 
+
+/* COD-403 (Gary: "Top gets cut off by address bar"): pin the game shell to the visible viewport so the top bar
+   can never slide under the browser UI, and keep every top-bar button inside a narrow phone's width. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+.app.game { position: fixed !important; left: 0; right: 0; top: var(--hs-vv-top, 0px); height: 100vh !important; height: var(--hs-vv-h, 100dvh) !important; max-height: var(--hs-vv-h, 100dvh); }
+.app.game > .hud { flex: 0 0 auto; position: relative; top: 0; z-index: 20; max-width: 100%; min-width: 0; }
+@media (max-width: 560px) {
+  .app.game > .hud { gap: 4px; padding-left: 4px; padding-right: 4px; }
+  .app.game > .hud .hud-nav { flex-shrink: 1; min-width: 0; gap: 3px; }
+  .app.game > .hud .hud-nav button { flex-shrink: 1; min-width: 0; padding-left: 6px; padding-right: 6px; }
+  /* [BOT-DECIDED] Fitting the top bar on narrow phones. Q: how to fit every top-bar button in 390px? Options: (a) shrink/clip button labels, (b) hide the non-interactive left status pill (logo + "Hand N" text), since the hand count is already shown by the bottom "N cards" badge. Chose (b): buttons keep full labels and stay fully visible and clickable. */
+  .app.game > .hud .hud-pill { display: none; }
+}
+@media (max-width: 400px) {
+  .app.game > .hud .hs-hbg-btn-hud { font-size: 12px; }
+  .app.game > .hud .hud-nav button { padding-left: 5px; padding-right: 5px; font-size: 12px; }
+}
