@@ -1,7 +1,7 @@
 /* Heapstorm: No Quarter — 3D first-person table bridge (modular, no bundle edits).
    Adds a 2D/3D toggle, mounts the Three.js seated-at-the-table view over the 2D arena,
    mirrors the live 2D table (read from the DOM) into 3D, forwards 3D card/draw taps to the
-   real 2D controls, and adds a "3D Characters" tab to the Store. Leaves portraits.js alone. */
+   real 2D controls, and adds a "Characters" tab to the Store. Leaves portraits.js alone. */
 (function () {
   'use strict';
   if (window.__hs3dBridge) return; window.__hs3dBridge = true;
@@ -23,79 +23,79 @@
   const DEFAULT_CHAR = 'chibi-warrior';
   // 3D roster matched to the 2D pop-out portraits (Quaternius CC0 models). price 0 = free to equip for everyone.
   const PORTRAIT_CHARS = [
-    { id: 'knight',       name: 'Knight',        price: 0, thumb: '../portraits/knight.webp',       desc: 'Golden-armoured knight. 3D version of the Knight portrait.', accent: '#d4af37' },
-    { id: 'pirate',       name: 'Pirate',        price: 0, thumb: '../portraits/pirate.webp',       desc: 'Tricorn swashbuckler. 3D version of the Pirate portrait.', accent: '#d94b4b' },
-    { id: 'samurai',      name: 'Samurai',       price: 0, thumb: '../portraits/samurai.webp',      desc: 'Kimono warrior. 3D stand-in for the Samurai portrait.', accent: '#c93b44' },
-    { id: 'farmer',       name: 'Farmer',        price: 0, thumb: '../portraits/farmer.webp',       desc: 'Straw-hat farmhand. 3D version of the Farmer portrait.', accent: '#e39a2b' },
-    { id: 'viking',       name: 'Viking',        price: 0, thumb: '../portraits/viking.webp',       desc: 'Horned-helm raider. 3D version of the Viking portrait.', accent: '#d97236' },
-    { id: 'cowboy',       name: 'Cowboy',        price: 0, thumb: '../portraits/cowboy.webp',       desc: 'Hat, bandana and vest. 3D version of the Cowboy portrait.', accent: '#b5763a' },
-    { id: 'ninja',        name: 'Ninja',         price: 0, thumb: '../portraits/ninja.webp',        desc: 'Shadow shinobi. 3D version of the Ninja portrait.', accent: '#3c4666' },
-    { id: 'chef',         name: 'Chef',          price: 0, thumb: '../portraits/chef.webp',         desc: 'Tall chef hat. 3D version of the Chef portrait.', accent: '#e8e2d0' },
-    { id: 'witch',        name: 'Witch',         price: 0, thumb: '../portraits/witch.webp',        desc: 'Pointed hat spellcaster. 3D version of the Witch portrait.', accent: '#7b4fd6' },
-    { id: 'detective',    name: 'Detective',     price: 0, thumb: '../portraits/detective.webp',    desc: 'Suited sleuth. 3D stand-in for the Detective portrait.', accent: '#a8895a' },
-    { id: 'madscientist', name: 'Mad Scientist', price: 0, thumb: '../portraits/madscientist.webp', desc: 'Lab-coated scientist. 3D stand-in for the Mad Scientist portrait.', accent: '#5fd36b' },
-    { id: 'cow',          name: 'Barnyard Cow',  price: 0, thumb: '../portraits/cow.webp',          desc: 'Upright cow. 3D version of the Barnyard Cow portrait.', accent: '#9c6b4e' },
-    { id: 'shiba',        name: 'Shiba Dog',     price: 0, thumb: '../portraits/shiba.webp',        desc: 'Upright pup. 3D stand-in for the Shiba Dog portrait.', accent: '#e0a04a' },
-    { id: 'goblin',       name: 'Grumpy Goblin', price: 0, thumb: '../portraits/goblin.webp',       desc: 'Pointy-eared goblin. 3D version of the Grumpy Goblin portrait.', accent: '#6f9a3a' },
-    { id: 'skeleton',     name: 'Skeleton',      price: 0, thumb: '../portraits/skeleton.webp',     desc: 'Shambling bones. 3D stand-in for the Skeleton portrait.', accent: '#cfd6e0' },
+    { id: 'knight',       name: 'Knight',        price: 0, thumb: '../portraits/knight.webp',       desc: 'Golden-armoured knight.', accent: '#d4af37' },
+    { id: 'pirate',       name: 'Pirate',        price: 0, thumb: '../portraits/pirate.webp',       desc: 'Tricorn swashbuckler.', accent: '#d94b4b' },
+    { id: 'samurai',      name: 'Samurai',       price: 0, thumb: '../portraits/samurai.webp',      desc: 'Kimono warrior.', accent: '#c93b44' },
+    { id: 'farmer',       name: 'Farmer',        price: 0, thumb: '../portraits/farmer.webp',       desc: 'Straw-hat farmhand.', accent: '#e39a2b' },
+    { id: 'viking',       name: 'Viking',        price: 0, thumb: '../portraits/viking.webp',       desc: 'Horned-helm raider.', accent: '#d97236' },
+    { id: 'cowboy',       name: 'Cowboy',        price: 0, thumb: '../portraits/cowboy.webp',       desc: 'Hat, bandana and vest.', accent: '#b5763a' },
+    { id: 'ninja',        name: 'Ninja',         price: 0, thumb: '../portraits/ninja.webp',        desc: 'Shadow shinobi.', accent: '#3c4666' },
+    { id: 'chef',         name: 'Chef',          price: 0, thumb: '../portraits/chef.webp',         desc: 'Tall chef hat.', accent: '#e8e2d0' },
+    { id: 'witch',        name: 'Witch',         price: 0, thumb: '../portraits/witch.webp',        desc: 'Pointed hat spellcaster.', accent: '#7b4fd6' },
+    { id: 'detective',    name: 'Detective',     price: 0, thumb: '../portraits/detective.webp',    desc: 'Suited sleuth.', accent: '#a8895a' },
+    { id: 'madscientist', name: 'Mad Scientist', price: 0, thumb: '../portraits/madscientist.webp', desc: 'Lab-coated scientist.', accent: '#5fd36b' },
+    { id: 'cow',          name: 'Barnyard Cow',  price: 0, thumb: '../portraits/cow.webp',          desc: 'Upright cow.', accent: '#9c6b4e' },
+    { id: 'shiba',        name: 'Shiba Dog',     price: 0, thumb: '../portraits/shiba.webp',        desc: 'Upright pup.', accent: '#e0a04a' },
+    { id: 'goblin',       name: 'Grumpy Goblin', price: 0, thumb: '../portraits/goblin.webp',       desc: 'Pointy-eared goblin.', accent: '#6f9a3a' },
+    { id: 'skeleton',     name: 'Skeleton',      price: 0, thumb: '../portraits/skeleton.webp',     desc: 'Shambling bones.', accent: '#cfd6e0' },
     { id: 'elf',          name: 'Elf',           price: 0, thumb: 'models3d/thumb_elf.webp',         desc: 'Pointy-eared elf in green.', accent: '#3f8f5a' },
     { id: 'casual',       name: 'Casual Guy',    price: 0, thumb: 'models3d/thumb_casual.webp',      desc: 'Everyday card-night regular.', accent: '#4f86f7' },
     // [BOT-DECIDED] Split mismatched stand-ins into their own characters. Q: should Shiba Dog / Skeleton lose their 3D stand-in? Options: (a) keep the stand-in until a matching 3D model exists, (b) remove it. Chose (a): Shiba Dog and Skeleton keep their 2D portrait + name unchanged; the pug and zombie ALSO appear as their own 'Suited Pug' and 'Zombie' entries with rendered portraits.
     { id: 'suited-pug',   name: 'Suited Pug',    price: 0, thumb: 'models3d/portrait_suited_pug.webp', desc: 'Pug in a black suit and tie.', accent: '#3a3a44' },
     { id: 'zombie',       name: 'Zombie',        price: 0, thumb: 'models3d/portrait_zombie.webp',    desc: 'Green shambling zombie with an exposed brain.', accent: '#6f9a3a' },
     // Gary's custom Meshy 3D characters (own rendered portraits)
-    { id: 'meshy-adventurer-model-t-pose', name: "Adventurer", price: 0, thumb: 'models3d/portrait_meshy_adventurer_model_t_pose.webp', desc: "Custom Meshy 3D character: Adventurer.", accent: '#7c5cff' },
-    { id: 'meshy-asylum-patient', name: "Asylum Patient", price: 0, thumb: 'models3d/portrait_meshy_asylum_patient.webp', desc: "Custom Meshy 3D character: Asylum Patient.", accent: '#7c5cff' },
-    { id: 'meshy-azure-whiskers-in-a-white-dress', name: "Azure Whiskers", price: 0, thumb: 'models3d/portrait_meshy_azure_whiskers_in_a_white_dress.webp', desc: "Custom Meshy 3D character: Azure Whiskers.", accent: '#7c5cff' },
-    { id: 'meshy-burlap-forest-sprite', name: "Burlap Forest Sprite", price: 0, thumb: 'models3d/portrait_meshy_burlap_forest_sprite.webp', desc: "Custom Meshy 3D character: Burlap Forest Sprite.", accent: '#7c5cff' },
-    { id: 'meshy-candy-golem', name: "Candy Golem", price: 0, thumb: 'models3d/portrait_meshy_candy_golem.webp', desc: "Custom Meshy 3D character: Candy Golem.", accent: '#7c5cff' },
-    { id: 'meshy-cartoon-fox', name: "Cartoon Fox", price: 0, thumb: 'models3d/portrait_meshy_cartoon_fox.webp', desc: "Custom Meshy 3D character: Cartoon Fox.", accent: '#7c5cff' },
-    { id: 'meshy-chronos-minecraft-boss', name: "Chronos Construct", price: 0, thumb: 'models3d/portrait_meshy_chronos_minecraft_boss.webp', desc: "Custom Meshy 3D character: Chronos Construct.", accent: '#7c5cff' },
-    { id: 'meshy-clover-the-cow-panda', name: "Clover the Cow Panda", price: 0, thumb: 'models3d/portrait_meshy_clover_the_cow_panda.webp', desc: "Custom Meshy 3D character: Clover the Cow Panda.", accent: '#7c5cff' },
-    { id: 'meshy-crimson-aristocrat', name: "Crimson Aristocrat", price: 0, thumb: 'models3d/portrait_meshy_crimson_aristocrat.webp', desc: "Custom Meshy 3D character: Crimson Aristocrat.", accent: '#7c5cff' },
-    { id: 'meshy-crimson-autumn-archer', name: "Crimson Autumn Archer", price: 0, thumb: 'models3d/portrait_meshy_crimson_autumn_archer.webp', desc: "Custom Meshy 3D character: Crimson Autumn Archer.", accent: '#7c5cff' },
-    { id: 'meshy-crimson-rift-wraith', name: "Crimson Rift Wraith", price: 0, thumb: 'models3d/portrait_meshy_crimson_rift_wraith.webp', desc: "Custom Meshy 3D character: Crimson Rift Wraith.", accent: '#7c5cff' },
-    { id: 'meshy-crimson-shadow-rogue-armor', name: "Crimson Shadow Rogue", price: 0, thumb: 'models3d/portrait_meshy_crimson_shadow_rogue_armor.webp', desc: "Custom Meshy 3D character: Crimson Shadow Rogue.", accent: '#7c5cff' },
-    { id: 'meshy-crimson-eyed-cat-mystic', name: "Crimson-Eyed Cat Mystic", price: 0, thumb: 'models3d/portrait_meshy_crimson_eyed_cat_mystic.webp', desc: "Custom Meshy 3D character: Crimson-Eyed Cat Mystic.", accent: '#7c5cff' },
-    { id: 'meshy-crystal-hat-mage', name: "Crystal Hat Mage", price: 0, thumb: 'models3d/portrait_meshy_crystal_hat_mage.webp', desc: "Custom Meshy 3D character: Crystal Hat Mage.", accent: '#7c5cff' },
-    { id: 'meshy-crystalhorn-shaman', name: "Crystalhorn Shaman", price: 0, thumb: 'models3d/portrait_meshy_crystalhorn_shaman.webp', desc: "Custom Meshy 3D character: Crystalhorn Shaman.", accent: '#7c5cff' },
-    { id: 'meshy-dark-fantasy-ranger', name: "Dark Fantasy Ranger", price: 0, thumb: 'models3d/portrait_meshy_dark_fantasy_ranger.webp', desc: "Custom Meshy 3D character: Dark Fantasy Ranger.", accent: '#7c5cff' },
-    { id: 'meshy-ember-fox-rogue', name: "Ember Fox Rogue", price: 0, thumb: 'models3d/portrait_meshy_ember_fox_rogue.webp', desc: "Custom Meshy 3D character: Ember Fox Rogue.", accent: '#7c5cff' },
-    { id: 'meshy-ethereal-forest-fairy', name: "Ethereal Forest Fairy", price: 0, thumb: 'models3d/portrait_meshy_ethereal_forest_fairy.webp', desc: "Custom Meshy 3D character: Ethereal Forest Fairy.", accent: '#7c5cff' },
-    { id: 'meshy-the-faceless-harvest', name: "Faceless Harvest", price: 0, thumb: 'models3d/portrait_meshy_the_faceless_harvest.webp', desc: "Custom Meshy 3D character: Faceless Harvest.", accent: '#7c5cff' },
-    { id: 'meshy-frostbite-jack', name: "Frostbite Jack", price: 0, thumb: 'models3d/portrait_meshy_frostbite_jack.webp', desc: "Custom Meshy 3D character: Frostbite Jack.", accent: '#7c5cff' },
-    { id: 'meshy-frosthorn-horror', name: "Frosthorn Horror", price: 0, thumb: 'models3d/portrait_meshy_frosthorn_horror.webp', desc: "Custom Meshy 3D character: Frosthorn Horror.", accent: '#7c5cff' },
-    { id: 'meshy-ghostfigure-8k', name: "Ghost Figure", price: 0, thumb: 'models3d/portrait_meshy_ghostfigure_8k.webp', desc: "Custom Meshy 3D character: Ghost Figure.", accent: '#7c5cff' },
-    { id: 'meshy-gingerbread-bot', name: "Gingerbread Bot", price: 0, thumb: 'models3d/portrait_meshy_gingerbread_bot.webp', desc: "Custom Meshy 3D character: Gingerbread Bot.", accent: '#7c5cff' },
-    { id: 'meshy-goblin-shadowblade', name: "Goblin Shadowblade", price: 0, thumb: 'models3d/portrait_meshy_goblin_shadowblade.webp', desc: "Custom Meshy 3D character: Goblin Shadowblade.", accent: '#7c5cff' },
-    { id: 'meshy-grinning-nightwalker', name: "Grinning Nightwalker", price: 0, thumb: 'models3d/portrait_meshy_grinning_nightwalker.webp', desc: "Custom Meshy 3D character: Grinning Nightwalker.", accent: '#7c5cff' },
-    { id: 'meshy-haloed-sentinel', name: "Haloed Sentinel", price: 0, thumb: 'models3d/portrait_meshy_haloed_sentinel.webp', desc: "Custom Meshy 3D character: Haloed Sentinel.", accent: '#7c5cff' },
-    { id: 'meshy-heart-reaper', name: "Heart Reaper", price: 0, thumb: 'models3d/portrait_meshy_heart_reaper.webp', desc: "Custom Meshy 3D character: Heart Reaper.", accent: '#7c5cff' },
-    { id: 'meshy-hooded-feline-rogue', name: "Hooded Feline Rogue", price: 0, thumb: 'models3d/portrait_meshy_hooded_feline_rogue.webp', desc: "Custom Meshy 3D character: Hooded Feline Rogue.", accent: '#7c5cff' },
-    { id: 'meshy-hooded-frog-ranger', name: "Hooded Frog Ranger", price: 0, thumb: 'models3d/portrait_meshy_hooded_frog_ranger.webp', desc: "Custom Meshy 3D character: Hooded Frog Ranger.", accent: '#7c5cff' },
-    { id: 'meshy-hooded-hazard-operative', name: "Hooded Hazard Operative", price: 0, thumb: 'models3d/portrait_meshy_hooded_hazard_operative.webp', desc: "Custom Meshy 3D character: Hooded Hazard Operative.", accent: '#7c5cff' },
-    { id: 'meshy-rpg-rogue', name: "Hooded Rogue", price: 0, thumb: 'models3d/portrait_meshy_rpg_rogue.webp', desc: "Custom Meshy 3D character: Hooded Rogue.", accent: '#7c5cff' },
-    { id: 'meshy-kemonoprotogenmodel', name: "Kemono Protogen", price: 0, thumb: 'models3d/portrait_meshy_kemonoprotogenmodel.webp', desc: "Custom Meshy 3D character: Kemono Protogen.", accent: '#7c5cff' },
-    { id: 'meshy-lavender-ribbon-seraph', name: "Lavender Ribbon Seraph", price: 0, thumb: 'models3d/portrait_meshy_lavender_ribbon_seraph.webp', desc: "Custom Meshy 3D character: Lavender Ribbon Seraph.", accent: '#7c5cff' },
-    { id: 'meshy-midnight-corsair', name: "Midnight Corsair", price: 0, thumb: 'models3d/portrait_meshy_midnight_corsair.webp', desc: "Custom Meshy 3D character: Midnight Corsair.", accent: '#7c5cff' },
-    { id: 'meshy-monster', name: "Monster", price: 0, thumb: 'models3d/portrait_meshy_monster.webp', desc: "Custom Meshy 3D character: Monster.", accent: '#7c5cff' },
-    { id: 'meshy-mythical-wander', name: "Mythical Wanderer", price: 0, thumb: 'models3d/portrait_meshy_mythical_wander.webp', desc: "Custom Meshy 3D character: Mythical Wanderer.", accent: '#7c5cff' },
-    { id: 'meshy-patchwork-bunny', name: "Patchwork Bunny", price: 0, thumb: 'models3d/portrait_meshy_patchwork_bunny.webp', desc: "Custom Meshy 3D character: Patchwork Bunny.", accent: '#7c5cff' },
-    { id: 'meshy-pixel-bunny-mecha', name: "Pixel Bunny Mecha", price: 0, thumb: 'models3d/portrait_meshy_pixel_bunny_mecha.webp', desc: "Custom Meshy 3D character: Pixel Bunny Mecha.", accent: '#7c5cff' },
-    { id: 'meshy-prismatic-slime-wraith', name: "Prismatic Slime Wraith", price: 0, thumb: 'models3d/portrait_meshy_prismatic_slime_wraith.webp', desc: "Custom Meshy 3D character: Prismatic Slime Wraith.", accent: '#7c5cff' },
-    { id: 'meshy-radiant-resolve', name: "Radiant Resolve", price: 0, thumb: 'models3d/portrait_meshy_radiant_resolve.webp', desc: "Custom Meshy 3D character: Radiant Resolve.", accent: '#7c5cff' },
-    { id: 'meshy-the-ragged-colossus', name: "Ragged Colossus", price: 0, thumb: 'models3d/portrait_meshy_the_ragged_colossus.webp', desc: "Custom Meshy 3D character: Ragged Colossus.", accent: '#7c5cff' },
-    { id: 'meshy-rustcap-wanderer', name: "Rustcap Wanderer", price: 0, thumb: 'models3d/portrait_meshy_rustcap_wanderer.webp', desc: "Custom Meshy 3D character: Rustcap Wanderer.", accent: '#7c5cff' },
-    { id: 'meshy-scarab-wraith', name: "Scarab Wraith", price: 0, thumb: 'models3d/portrait_meshy_scarab_wraith.webp', desc: "Custom Meshy 3D character: Scarab Wraith.", accent: '#7c5cff' },
-    { id: 'meshy-shadow-wolf-adventurer', name: "Shadow Wolf Adventurer", price: 0, thumb: 'models3d/portrait_meshy_shadow_wolf_adventurer.webp', desc: "Custom Meshy 3D character: Shadow Wolf Adventurer.", accent: '#7c5cff' },
-    { id: 'meshy-sporeveil-enchanter', name: "Sporeveil Enchanter", price: 0, thumb: 'models3d/portrait_meshy_sporeveil_enchanter.webp', desc: "Custom Meshy 3D character: Sporeveil Enchanter.", accent: '#7c5cff' },
-    { id: 'meshy-wraith-of-the-tattered-veil', name: "Tattered Veil Wraith", price: 0, thumb: 'models3d/portrait_meshy_wraith_of_the_tattered_veil.webp', desc: "Custom Meshy 3D character: Tattered Veil Wraith.", accent: '#7c5cff' },
-    { id: 'meshy-the-watcher', name: "The Watcher", price: 0, thumb: 'models3d/portrait_meshy_the_watcher.webp', desc: "Custom Meshy 3D character: The Watcher.", accent: '#7c5cff' },
-    { id: 'meshy-veiled-sentinel', name: "Veiled Sentinel", price: 0, thumb: 'models3d/portrait_meshy_veiled_sentinel.webp', desc: "Custom Meshy 3D character: Veiled Sentinel.", accent: '#7c5cff' },
-    { id: 'meshy-violet-wraith', name: "Violet Wraith", price: 0, thumb: 'models3d/portrait_meshy_violet_wraith.webp', desc: "Custom Meshy 3D character: Violet Wraith.", accent: '#7c5cff' },
-    { id: 'meshy-whiskerwarden', name: "Whiskerwarden", price: 0, thumb: 'models3d/portrait_meshy_whiskerwarden.webp', desc: "Custom Meshy 3D character: Whiskerwarden.", accent: '#7c5cff' },
-    { id: 'meshy-white-eclipse', name: "White Eclipse", price: 0, thumb: 'models3d/portrait_meshy_white_eclipse.webp', desc: "Custom Meshy 3D character: White Eclipse.", accent: '#7c5cff' },
-    { id: 'meshy-a-lean-white-furred-predator-with', name: "White-Furred Predator", price: 0, thumb: 'models3d/portrait_meshy_a_lean_white_furred_predator_with.webp', desc: "Custom Meshy 3D character: White-Furred Predator.", accent: '#7c5cff' },
+    { id: 'meshy-adventurer-model-t-pose', name: "Adventurer", price: 0, thumb: 'models3d/portrait_meshy_adventurer_model_t_pose.webp', desc: "Custom character: Adventurer.", accent: '#7c5cff' },
+    { id: 'meshy-asylum-patient', name: "Asylum Patient", price: 0, thumb: 'models3d/portrait_meshy_asylum_patient.webp', desc: "Custom character: Asylum Patient.", accent: '#7c5cff' },
+    { id: 'meshy-azure-whiskers-in-a-white-dress', name: "Azure Whiskers", price: 0, thumb: 'models3d/portrait_meshy_azure_whiskers_in_a_white_dress.webp', desc: "Custom character: Azure Whiskers.", accent: '#7c5cff' },
+    { id: 'meshy-burlap-forest-sprite', name: "Burlap Forest Sprite", price: 0, thumb: 'models3d/portrait_meshy_burlap_forest_sprite.webp', desc: "Custom character: Burlap Forest Sprite.", accent: '#7c5cff' },
+    { id: 'meshy-candy-golem', name: "Candy Golem", price: 0, thumb: 'models3d/portrait_meshy_candy_golem.webp', desc: "Custom character: Candy Golem.", accent: '#7c5cff' },
+    { id: 'meshy-cartoon-fox', name: "Cartoon Fox", price: 0, thumb: 'models3d/portrait_meshy_cartoon_fox.webp', desc: "Custom character: Cartoon Fox.", accent: '#7c5cff' },
+    { id: 'meshy-chronos-minecraft-boss', name: "Chronos Construct", price: 0, thumb: 'models3d/portrait_meshy_chronos_minecraft_boss.webp', desc: "Custom character: Chronos Construct.", accent: '#7c5cff' },
+    { id: 'meshy-clover-the-cow-panda', name: "Clover the Cow Panda", price: 0, thumb: 'models3d/portrait_meshy_clover_the_cow_panda.webp', desc: "Custom character: Clover the Cow Panda.", accent: '#7c5cff' },
+    { id: 'meshy-crimson-aristocrat', name: "Crimson Aristocrat", price: 0, thumb: 'models3d/portrait_meshy_crimson_aristocrat.webp', desc: "Custom character: Crimson Aristocrat.", accent: '#7c5cff' },
+    { id: 'meshy-crimson-autumn-archer', name: "Crimson Autumn Archer", price: 0, thumb: 'models3d/portrait_meshy_crimson_autumn_archer.webp', desc: "Custom character: Crimson Autumn Archer.", accent: '#7c5cff' },
+    { id: 'meshy-crimson-rift-wraith', name: "Crimson Rift Wraith", price: 0, thumb: 'models3d/portrait_meshy_crimson_rift_wraith.webp', desc: "Custom character: Crimson Rift Wraith.", accent: '#7c5cff' },
+    { id: 'meshy-crimson-shadow-rogue-armor', name: "Crimson Shadow Rogue", price: 0, thumb: 'models3d/portrait_meshy_crimson_shadow_rogue_armor.webp', desc: "Custom character: Crimson Shadow Rogue.", accent: '#7c5cff' },
+    { id: 'meshy-crimson-eyed-cat-mystic', name: "Crimson-Eyed Cat Mystic", price: 0, thumb: 'models3d/portrait_meshy_crimson_eyed_cat_mystic.webp', desc: "Custom character: Crimson-Eyed Cat Mystic.", accent: '#7c5cff' },
+    { id: 'meshy-crystal-hat-mage', name: "Crystal Hat Mage", price: 0, thumb: 'models3d/portrait_meshy_crystal_hat_mage.webp', desc: "Custom character: Crystal Hat Mage.", accent: '#7c5cff' },
+    { id: 'meshy-crystalhorn-shaman', name: "Crystalhorn Shaman", price: 0, thumb: 'models3d/portrait_meshy_crystalhorn_shaman.webp', desc: "Custom character: Crystalhorn Shaman.", accent: '#7c5cff' },
+    { id: 'meshy-dark-fantasy-ranger', name: "Dark Fantasy Ranger", price: 0, thumb: 'models3d/portrait_meshy_dark_fantasy_ranger.webp', desc: "Custom character: Dark Fantasy Ranger.", accent: '#7c5cff' },
+    { id: 'meshy-ember-fox-rogue', name: "Ember Fox Rogue", price: 0, thumb: 'models3d/portrait_meshy_ember_fox_rogue.webp', desc: "Custom character: Ember Fox Rogue.", accent: '#7c5cff' },
+    { id: 'meshy-ethereal-forest-fairy', name: "Ethereal Forest Fairy", price: 0, thumb: 'models3d/portrait_meshy_ethereal_forest_fairy.webp', desc: "Custom character: Ethereal Forest Fairy.", accent: '#7c5cff' },
+    { id: 'meshy-the-faceless-harvest', name: "Faceless Harvest", price: 0, thumb: 'models3d/portrait_meshy_the_faceless_harvest.webp', desc: "Custom character: Faceless Harvest.", accent: '#7c5cff' },
+    { id: 'meshy-frostbite-jack', name: "Frostbite Jack", price: 0, thumb: 'models3d/portrait_meshy_frostbite_jack.webp', desc: "Custom character: Frostbite Jack.", accent: '#7c5cff' },
+    { id: 'meshy-frosthorn-horror', name: "Frosthorn Horror", price: 0, thumb: 'models3d/portrait_meshy_frosthorn_horror.webp', desc: "Custom character: Frosthorn Horror.", accent: '#7c5cff' },
+    { id: 'meshy-ghostfigure-8k', name: "Ghost Figure", price: 0, thumb: 'models3d/portrait_meshy_ghostfigure_8k.webp', desc: "Custom character: Ghost Figure.", accent: '#7c5cff' },
+    { id: 'meshy-gingerbread-bot', name: "Gingerbread Bot", price: 0, thumb: 'models3d/portrait_meshy_gingerbread_bot.webp', desc: "Custom character: Gingerbread Bot.", accent: '#7c5cff' },
+    { id: 'meshy-goblin-shadowblade', name: "Goblin Shadowblade", price: 0, thumb: 'models3d/portrait_meshy_goblin_shadowblade.webp', desc: "Custom character: Goblin Shadowblade.", accent: '#7c5cff' },
+    { id: 'meshy-grinning-nightwalker', name: "Grinning Nightwalker", price: 0, thumb: 'models3d/portrait_meshy_grinning_nightwalker.webp', desc: "Custom character: Grinning Nightwalker.", accent: '#7c5cff' },
+    { id: 'meshy-haloed-sentinel', name: "Haloed Sentinel", price: 0, thumb: 'models3d/portrait_meshy_haloed_sentinel.webp', desc: "Custom character: Haloed Sentinel.", accent: '#7c5cff' },
+    { id: 'meshy-heart-reaper', name: "Heart Reaper", price: 0, thumb: 'models3d/portrait_meshy_heart_reaper.webp', desc: "Custom character: Heart Reaper.", accent: '#7c5cff' },
+    { id: 'meshy-hooded-feline-rogue', name: "Hooded Feline Rogue", price: 0, thumb: 'models3d/portrait_meshy_hooded_feline_rogue.webp', desc: "Custom character: Hooded Feline Rogue.", accent: '#7c5cff' },
+    { id: 'meshy-hooded-frog-ranger', name: "Hooded Frog Ranger", price: 0, thumb: 'models3d/portrait_meshy_hooded_frog_ranger.webp', desc: "Custom character: Hooded Frog Ranger.", accent: '#7c5cff' },
+    { id: 'meshy-hooded-hazard-operative', name: "Hooded Hazard Operative", price: 0, thumb: 'models3d/portrait_meshy_hooded_hazard_operative.webp', desc: "Custom character: Hooded Hazard Operative.", accent: '#7c5cff' },
+    { id: 'meshy-rpg-rogue', name: "Hooded Rogue", price: 0, thumb: 'models3d/portrait_meshy_rpg_rogue.webp', desc: "Custom character: Hooded Rogue.", accent: '#7c5cff' },
+    { id: 'meshy-kemonoprotogenmodel', name: "Kemono Protogen", price: 0, thumb: 'models3d/portrait_meshy_kemonoprotogenmodel.webp', desc: "Custom character: Kemono Protogen.", accent: '#7c5cff' },
+    { id: 'meshy-lavender-ribbon-seraph', name: "Lavender Ribbon Seraph", price: 0, thumb: 'models3d/portrait_meshy_lavender_ribbon_seraph.webp', desc: "Custom character: Lavender Ribbon Seraph.", accent: '#7c5cff' },
+    { id: 'meshy-midnight-corsair', name: "Midnight Corsair", price: 0, thumb: 'models3d/portrait_meshy_midnight_corsair.webp', desc: "Custom character: Midnight Corsair.", accent: '#7c5cff' },
+    { id: 'meshy-monster', name: "Monster", price: 0, thumb: 'models3d/portrait_meshy_monster.webp', desc: "Custom character: Monster.", accent: '#7c5cff' },
+    { id: 'meshy-mythical-wander', name: "Mythical Wanderer", price: 0, thumb: 'models3d/portrait_meshy_mythical_wander.webp', desc: "Custom character: Mythical Wanderer.", accent: '#7c5cff' },
+    { id: 'meshy-patchwork-bunny', name: "Patchwork Bunny", price: 0, thumb: 'models3d/portrait_meshy_patchwork_bunny.webp', desc: "Custom character: Patchwork Bunny.", accent: '#7c5cff' },
+    { id: 'meshy-pixel-bunny-mecha', name: "Pixel Bunny Mecha", price: 0, thumb: 'models3d/portrait_meshy_pixel_bunny_mecha.webp', desc: "Custom character: Pixel Bunny Mecha.", accent: '#7c5cff' },
+    { id: 'meshy-prismatic-slime-wraith', name: "Prismatic Slime Wraith", price: 0, thumb: 'models3d/portrait_meshy_prismatic_slime_wraith.webp', desc: "Custom character: Prismatic Slime Wraith.", accent: '#7c5cff' },
+    { id: 'meshy-radiant-resolve', name: "Radiant Resolve", price: 0, thumb: 'models3d/portrait_meshy_radiant_resolve.webp', desc: "Custom character: Radiant Resolve.", accent: '#7c5cff' },
+    { id: 'meshy-the-ragged-colossus', name: "Ragged Colossus", price: 0, thumb: 'models3d/portrait_meshy_the_ragged_colossus.webp', desc: "Custom character: Ragged Colossus.", accent: '#7c5cff' },
+    { id: 'meshy-rustcap-wanderer', name: "Rustcap Wanderer", price: 0, thumb: 'models3d/portrait_meshy_rustcap_wanderer.webp', desc: "Custom character: Rustcap Wanderer.", accent: '#7c5cff' },
+    { id: 'meshy-scarab-wraith', name: "Scarab Wraith", price: 0, thumb: 'models3d/portrait_meshy_scarab_wraith.webp', desc: "Custom character: Scarab Wraith.", accent: '#7c5cff' },
+    { id: 'meshy-shadow-wolf-adventurer', name: "Shadow Wolf Adventurer", price: 0, thumb: 'models3d/portrait_meshy_shadow_wolf_adventurer.webp', desc: "Custom character: Shadow Wolf Adventurer.", accent: '#7c5cff' },
+    { id: 'meshy-sporeveil-enchanter', name: "Sporeveil Enchanter", price: 0, thumb: 'models3d/portrait_meshy_sporeveil_enchanter.webp', desc: "Custom character: Sporeveil Enchanter.", accent: '#7c5cff' },
+    { id: 'meshy-wraith-of-the-tattered-veil', name: "Tattered Veil Wraith", price: 0, thumb: 'models3d/portrait_meshy_wraith_of_the_tattered_veil.webp', desc: "Custom character: Tattered Veil Wraith.", accent: '#7c5cff' },
+    { id: 'meshy-the-watcher', name: "The Watcher", price: 0, thumb: 'models3d/portrait_meshy_the_watcher.webp', desc: "Custom character: The Watcher.", accent: '#7c5cff' },
+    { id: 'meshy-veiled-sentinel', name: "Veiled Sentinel", price: 0, thumb: 'models3d/portrait_meshy_veiled_sentinel.webp', desc: "Custom character: Veiled Sentinel.", accent: '#7c5cff' },
+    { id: 'meshy-violet-wraith', name: "Violet Wraith", price: 0, thumb: 'models3d/portrait_meshy_violet_wraith.webp', desc: "Custom character: Violet Wraith.", accent: '#7c5cff' },
+    { id: 'meshy-whiskerwarden', name: "Whiskerwarden", price: 0, thumb: 'models3d/portrait_meshy_whiskerwarden.webp', desc: "Custom character: Whiskerwarden.", accent: '#7c5cff' },
+    { id: 'meshy-white-eclipse', name: "White Eclipse", price: 0, thumb: 'models3d/portrait_meshy_white_eclipse.webp', desc: "Custom character: White Eclipse.", accent: '#7c5cff' },
+    { id: 'meshy-a-lean-white-furred-predator-with', name: "White-Furred Predator", price: 0, thumb: 'models3d/portrait_meshy_a_lean_white_furred_predator_with.webp', desc: "Custom character: White-Furred Predator.", accent: '#7c5cff' },
   ];
   CHARACTERS.push(...PORTRAIT_CHARS);
   const BOT_CHARS = ['chibi-rogue', 'chibi-wizard', 'chibi-monk', 'chibi-ranger', 'chibi-cleric', ...PORTRAIT_CHARS.map(c => c.id)];
@@ -278,7 +278,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224r1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s1');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -343,7 +343,7 @@
     updateToggle();
   }
 
-  // ---------- Store: 3D Characters tab ----------
+  // ---------- Store: Characters tab ----------
   let storeTab = 'native';
   function renderCharPanel(modal) {
     let panel = modal.querySelector('.hs3d-char-panel');
@@ -353,13 +353,13 @@
     if (panel.dataset.sig === sig && panel.childElementCount) { panel.style.display = storeTab === 'chars' ? '' : 'none'; return; }
     panel.innerHTML = '';
     const head = document.createElement('div'); head.className = 'hs3d-char-head';
-    head.innerHTML = '<b>3D Chibi Characters</b><span>Sit at the 3D table as your chibi. Available: ⚡ ' + available + '</span>';
+    head.innerHTML = '<b>Chibi Characters</b><span>Sit at the table as your chibi. Available: ⚡ ' + available + '</span>';
     panel.appendChild(head);
     const grid = document.createElement('div'); grid.className = 'hs3d-char-grid';
     CHARACTERS.forEach(c => {
       const owned = cs.owned.includes(c.id), eq = cs.equipped === c.id;
       const card = document.createElement('div'); card.className = 'hs3d-char-card' + (eq ? ' equipped' : ''); card.style.setProperty('--acc', c.accent);
-      card.innerHTML = '<div class="hs3d-char-thumb"><img alt="' + c.name + '" loading="lazy" src="' + (c.thumb ? (c.thumb.startsWith('../') ? BASE + c.thumb.slice(3) : BASE + '3d/' + c.thumb + '?v=20261224r1') : BASE + '3d/models3d/thumb_' + c.file + '.webp') + '"></div>' +
+      card.innerHTML = '<div class="hs3d-char-thumb"><img alt="' + c.name + '" loading="lazy" src="' + (c.thumb ? (c.thumb.startsWith('../') ? BASE + c.thumb.slice(3) : BASE + '3d/' + c.thumb + '?v=20261224s1') : BASE + '3d/models3d/thumb_' + c.file + '.webp') + '"></div>' +
         '<div class="hs3d-char-name">' + c.name + '</div><div class="hs3d-char-desc">' + c.desc + '</div>';
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hs3d-char-act';
       btn.textContent = eq ? '✓ Equipped' : owned ? 'Equip' : '⚡ ' + c.price;
@@ -380,7 +380,7 @@
     const tabs = modal.querySelector('.store-tabs');
     let t = tabs.querySelector('.hs3d-store-tab');
     if (!t) {
-      t = document.createElement('button'); t.type = 'button'; t.className = 'hs3d-store-tab'; t.textContent = '3D Characters';
+      t = document.createElement('button'); t.type = 'button'; t.className = 'hs3d-store-tab'; t.textContent = 'Characters';
       t.addEventListener('click', e => { e.stopPropagation(); storeTab = 'chars'; syncStore(); });
       tabs.appendChild(t);
       tabs.querySelectorAll('button:not(.hs3d-store-tab)').forEach(b => b.addEventListener('click', () => { storeTab = 'native'; setTimeout(syncStore, 0); }));
