@@ -814,35 +814,83 @@ export function createHeapstorm3D(opts) {
     layoutBuzzers(); // COD-411
   }
 
-  // ---------- COD-411: chunky 3D emote buzzers on the felt in front of every seat ----------
-  // Game-show style: dark brushed-metal bevelled base ring + glossy glowing dome cap with a canvas-drawn
-  // smiley + speech-bubble icon. Your own buzzer (near felt, in front of your seat) opens the Emote picker;
-  // any seat's buzzer presses down + flashes when that player emotes.
-  const buzz = { group: null, items: new Map(), local: null, geo: null, mats: null, tex: null, iconTex: null, hover: false, seen: new Map(), presses: 0, lastPress: null };
-  function buzzerIconTexture() {
-    const S = 256, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
-    c.clearRect(0, 0, S, S);
-    // glossy dome base tint
-    const g = c.createRadialGradient(S * 0.38, S * 0.32, S * 0.05, S * 0.5, S * 0.5, S * 0.52);
-    g.addColorStop(0, '#ff8a70'); g.addColorStop(0.45, '#f0362a'); g.addColorStop(1, '#9c120c'); c.fillStyle = g; c.fillRect(0, 0, S, S);
-    // speech bubble
-    c.save(); c.translate(S / 2, S / 2 - 4);
-    c.fillStyle = '#fffdf4'; c.strokeStyle = '#3a0a08'; c.lineWidth = 9; c.lineJoin = 'round';
-    rr(c, -84, -70, 168, 118, 34); c.fill(); c.stroke();
-    c.beginPath(); c.moveTo(-40, 40); c.lineTo(-62, 82); c.lineTo(-6, 44); c.closePath(); c.fillStyle = '#fffdf4'; c.fill();
-    c.beginPath(); c.moveTo(-40, 42); c.lineTo(-62, 82); c.lineTo(-6, 42); c.strokeStyle = '#3a0a08'; c.stroke();
-    c.fillStyle = '#fffdf4'; c.fillRect(-38, 36, 34, 12);
-    // smiley face
-    c.fillStyle = '#2a1a10';
-    c.beginPath(); c.arc(-30, -22, 11, 0, Math.PI * 2); c.fill();
-    c.beginPath(); c.arc(30, -22, 11, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = '#2a1a10'; c.lineWidth = 11; c.lineCap = 'round';
-    c.beginPath(); c.arc(0, -8, 42, Math.PI * 0.18, Math.PI * 0.82); c.stroke();
+  // ---------- COD-411: 3D emote buzzers on the felt, centred in front of every seat ----------
+  // Gary (Dec 24): yellow dome with a laughing face WRAPPED around the curved dome (not a stamped decal), seated in a
+  // sleek dark-metal/chrome bezel ring, slightly smaller than the first red version, and centred in front of every player
+  // including yourself. Your own buzzer (near felt, dead centre) opens the Emote picker; any seat's buzzer presses down +
+  // flashes when that player emotes.
+  const buzz = { group: null, items: new Map(), local: null, geo: null, mats: null, tex: null, faceTex: null, hover: false, seen: new Map(), presses: 0, lastPress: null };
+  // High-res laughing-emoji texture. It is projected onto the dome from above (planar XZ UVs), so the drawing follows the
+  // dome's curvature: features toward the rim bend around the slope and the lower part of the face foreshortens on the
+  // near slope, exactly like a face printed on a curved button.
+  function buzzerFaceTexture() {
+    const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+    const cx = S / 2, cy = S / 2;
+    // glossy yellow emoji body: bright highlight upper-left, warm golden rim
+    const g = c.createRadialGradient(S * 0.40, S * 0.33, S * 0.04, cx, cy, S * 0.52);
+    g.addColorStop(0, '#fff4a0'); g.addColorStop(0.28, '#ffd93b'); g.addColorStop(0.62, '#f7b916'); g.addColorStop(0.86, '#e0950a'); g.addColorStop(1, '#b86f04');
+    c.fillStyle = g; c.fillRect(0, 0, S, S);
+    // subtle warm shading on the lower rim (curved depth)
+    const sh = c.createRadialGradient(cx, cy, S * 0.36, cx, cy, S * 0.5);
+    sh.addColorStop(0, 'rgba(150,80,0,0)'); sh.addColorStop(1, 'rgba(120,60,0,.28)'); c.fillStyle = sh; c.fillRect(0, 0, S, S);
+    const ink = '#4a2a06';
+    // rosy cheeks
+    for (const sx of [-1, 1]) {
+      const bx = cx + sx * S * 0.285, by = cy + S * 0.085;
+      const bl = c.createRadialGradient(bx, by, 4, bx, by, S * 0.085);
+      bl.addColorStop(0, 'rgba(255,120,60,.55)'); bl.addColorStop(1, 'rgba(255,120,60,0)'); c.fillStyle = bl;
+      c.beginPath(); c.ellipse(bx, by, S * 0.09, S * 0.06, 0, 0, Math.PI * 2); c.fill();
+    }
+    // happy squinting crescent eyes (^ ^): thick upward arcs with rounded ends
+    c.strokeStyle = ink; c.lineWidth = S * 0.058; c.lineCap = 'round';
+    for (const sx of [-1, 1]) {
+      const ex = cx + sx * S * 0.175, ey = cy - S * 0.07;
+      c.beginPath(); c.arc(ex, ey + S * 0.06, S * 0.095, Math.PI * 1.15, Math.PI * 1.85); c.stroke();
+    }
+    // wide open laughing mouth: rounded D-shape, dark inside, teeth band on top, tongue at the bottom
+    c.save();
+    const mw = S * 0.235, mTop = cy + S * 0.045, mBot = cy + S * 0.33;
+    c.beginPath();
+    c.moveTo(cx - mw, mTop);
+    c.quadraticCurveTo(cx, mTop - S * 0.035, cx + mw, mTop);
+    c.bezierCurveTo(cx + mw * 1.02, mBot, cx - mw * 1.02, mBot, cx - mw, mTop);
+    c.closePath();
+    c.fillStyle = '#5a1d08'; c.fill();
+    c.clip();
+    // teeth
+    c.fillStyle = '#fffaf0';
+    c.beginPath(); c.moveTo(cx - mw * 1.2, mTop - S * 0.05); c.lineTo(cx + mw * 1.2, mTop - S * 0.05); c.lineTo(cx + mw * 1.2, mTop + S * 0.055);
+    c.quadraticCurveTo(cx, mTop + S * 0.085, cx - mw * 1.2, mTop + S * 0.055); c.closePath(); c.fill();
+    // tongue
+    c.fillStyle = '#ff6b5a';
+    c.beginPath(); c.ellipse(cx, mBot - S * 0.005, mw * 0.62, S * 0.075, 0, Math.PI, Math.PI * 2); c.fill();
     c.restore();
-    // gloss highlight
-    const hl = c.createRadialGradient(S * 0.34, S * 0.2, 2, S * 0.34, S * 0.2, S * 0.26);
-    hl.addColorStop(0, 'rgba(255,255,255,.55)'); hl.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = hl; c.fillRect(0, 0, S, S);
+    // (re-trace the mouth outline; the current path after the tongue fill is the tongue ellipse)
+    c.beginPath();
+    c.moveTo(cx - mw, mTop);
+    c.quadraticCurveTo(cx, mTop - S * 0.035, cx + mw, mTop);
+    c.bezierCurveTo(cx + mw * 1.02, mBot, cx - mw * 1.02, mBot, cx - mw, mTop);
+    c.closePath();
+    c.lineWidth = S * 0.022; c.strokeStyle = ink; c.stroke();
+    // glossy specular highlight (soft oval upper-left + small crisp glint)
+    c.save(); c.translate(S * 0.33, S * 0.2); c.rotate(-0.55);
+    const hl = c.createRadialGradient(0, 0, 2, 0, 0, S * 0.16);
+    hl.addColorStop(0, 'rgba(255,255,255,.85)'); hl.addColorStop(0.6, 'rgba(255,255,255,.28)'); hl.addColorStop(1, 'rgba(255,255,255,0)');
+    c.scale(1.25, 0.7); c.fillStyle = hl; c.beginPath(); c.arc(0, 0, S * 0.16, 0, Math.PI * 2); c.fill(); c.restore();
+    const gl = c.createRadialGradient(S * 0.27, S * 0.27, 1, S * 0.27, S * 0.27, S * 0.035);
+    gl.addColorStop(0, 'rgba(255,255,255,.95)'); gl.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gl; c.fillRect(0, 0, S, S);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+  }
+  // planar top-down projection UVs so the canvas art wraps over the dome cap instead of following the sphere's polar UVs
+  const FACE_SHIFT = 0.18; // push the face slightly toward the near slope so the eyes sit on the visible crown, not the far rim
+  function projectDomeUVs(geo, radius) {
+    const pos = geo.attributes.position, uv = geo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      // flipY canvas textures: v = 1 is the canvas top. Canvas top should face away from the camera (-z) so the face is upright.
+      uv.setXY(i, 0.5 + x / (2 * radius), 0.5 - z / (2 * radius) + FACE_SHIFT);
+    }
+    uv.needsUpdate = true;
   }
   function buzzerMetalTexture() {
     const W = 256, H = 64, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
@@ -853,19 +901,19 @@ export function createHeapstorm3D(opts) {
   }
   function buildBuzzers() {
     buzz.group = new THREE.Group(); scene.add(buzz.group);
-    buzz.tex = buzzerMetalTexture(); buzz.iconTex = buzzerIconTexture();
+    buzz.tex = buzzerMetalTexture(); buzz.faceTex = buzzerFaceTexture();
     buzz.geo = {
       foot: new THREE.CylinderGeometry(1.0, 1.08, 0.05, 48),
       ring: new THREE.TorusGeometry(0.9, 0.12, 14, 48),
       well: new THREE.CylinderGeometry(0.8, 0.8, 0.05, 40),
-      dome: new THREE.SphereGeometry(0.74, 40, 20, 0, Math.PI * 2, 0, Math.PI * 0.5),
+      dome: new THREE.SphereGeometry(0.74, 64, 32, 0, Math.PI * 2, 0, Math.PI * 0.5),
       skirt: new THREE.CylinderGeometry(0.74, 0.76, 0.09, 40),
-      icon: new THREE.CircleGeometry(0.6, 40),
       glow: new THREE.RingGeometry(1.02, 1.3, 48),
       hit: new THREE.CylinderGeometry(1.15, 1.15, 0.5, 24),
     };
+    projectDomeUVs(buzz.geo.dome, 0.74);
     buzz.mats = {
-      metal: new THREE.MeshStandardMaterial({ color: '#6d7280', map: buzz.tex, metalness: 0.85, roughness: 0.38 }),
+      metal: new THREE.MeshStandardMaterial({ color: '#8a909c', map: buzz.tex, metalness: 0.95, roughness: 0.28 }),
       well: new THREE.MeshStandardMaterial({ color: '#15171d', metalness: 0.6, roughness: 0.6 }),
     };
   }
@@ -875,18 +923,17 @@ export function createHeapstorm3D(opts) {
     const ring = new THREE.Mesh(buzz.geo.ring, buzz.mats.metal); ring.rotation.x = Math.PI / 2; ring.position.y = 0.07; ring.castShadow = true; root.add(ring);
     const well = new THREE.Mesh(buzz.geo.well, buzz.mats.well); well.position.y = 0.05; root.add(well);
     const cap = new THREE.Group(); root.add(cap);
-    const domeMat = new THREE.MeshPhysicalMaterial({ color: '#e8261c', roughness: 0.2, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.1, emissive: '#ff2a1a', emissiveIntensity: 0.28 });
-    const dome = new THREE.Mesh(buzz.geo.dome, domeMat); dome.position.y = 0.1; dome.scale.y = 0.62; dome.castShadow = true; cap.add(dome);
-    const skirt = new THREE.Mesh(buzz.geo.skirt, domeMat); skirt.position.y = 0.075; cap.add(skirt);
-    // crisp icon on the dome crown (slightly above the dome surface so it never z-fights)
-    const icon = new THREE.Mesh(buzz.geo.icon, new THREE.MeshBasicMaterial({ map: buzz.iconTex, transparent: true, toneMapped: false }));
-    icon.rotation.x = -Math.PI / 2; icon.position.y = 0.1 + 0.74 * 0.62 + 0.004; cap.add(icon); // just above the dome crown (was inside the dome, slicing the icon)
-    const glow = new THREE.Mesh(buzz.geo.glow, new THREE.MeshBasicMaterial({ color: local ? '#ffd36a' : '#ff6a4a', transparent: true, opacity: local ? 0.42 : 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    // yellow glossy emoji dome: the laughing face is the dome's own surface texture (wrapped), not a separate decal
+    const domeMat = new THREE.MeshPhysicalMaterial({ color: '#ffffff', map: buzz.faceTex, roughness: 0.24, metalness: 0.0, clearcoat: 1.0, clearcoatRoughness: 0.08, emissive: '#ffffff', emissiveMap: buzz.faceTex, emissiveIntensity: 0.18 });
+    const dome = new THREE.Mesh(buzz.geo.dome, domeMat); dome.position.y = 0.1; dome.scale.y = 0.7; dome.castShadow = true; cap.add(dome);
+    const skirtMat = new THREE.MeshPhysicalMaterial({ color: '#d9920a', roughness: 0.3, metalness: 0.0, clearcoat: 0.8, clearcoatRoughness: 0.12, emissive: '#c9850a', emissiveIntensity: 0.18 });
+    const skirt = new THREE.Mesh(buzz.geo.skirt, skirtMat); skirt.position.y = 0.075; cap.add(skirt);
+    const glow = new THREE.Mesh(buzz.geo.glow, new THREE.MeshBasicMaterial({ color: '#ffd75a', transparent: true, opacity: local ? 0.42 : 0.22, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
     glow.rotation.x = -Math.PI / 2; glow.position.y = 0.004; root.add(glow);
     const hit = new THREE.Mesh(buzz.geo.hit, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
     hit.position.y = 0.2; hit.userData.buzzer = true; hit.userData.local = local; root.add(hit);
     buzz.group.add(root);
-    const b = { id, local, root, cap, domeMat, glow, hit, press: -1, flash: 0, hoverAmt: 0 };
+    const b = { id, local, root, cap, domeMat, skirtMat, glow, hit, press: -1, flash: 0, hoverAmt: 0 };
     hit.userData.b = b;
     return b;
   }
@@ -905,7 +952,7 @@ export function createHeapstorm3D(opts) {
     const keep = new Set(out.map(o => String(o.p.id)));
     for (const [id, b] of buzz.items) if (!keep.has(id)) { buzz.group.remove(b.root); buzz.items.delete(id); }
     const n = Math.max(2, state.cur.players.length);
-    const oppScale = (portrait ? 0.19 : 0.21) * (n > 7 ? 0.85 : 1);
+    const oppScale = (portrait ? 0.148 : 0.164) * (n > 7 ? 0.85 : 1); // ~22% smaller (Gary, Dec 24)
     const k = portrait ? 0.70 : 0.72;
     out.forEach(({ p, a }) => {
       const id = String(p.id);
@@ -916,12 +963,10 @@ export function createHeapstorm3D(opts) {
     });
     if (!buzz.local) { buzz.local = makeBuzzer(String(state.cur.youId), true); }
     buzz.local.id = String(state.cur.youId);
-    // [BOT-DECIDED] Your buzzer sits on the near felt LEFT of centre instead of dead centre. Q: where does your buzzer go?
-    // Options: (a) centred in front of your seat, (b) left of centre, (c) right of centre. Chose (b): the centred "Your turn"
-    // status pill sits on the near felt (low in the current build, lifted toward the middle once the bold-prompt pass lands),
-    // and the right side holds the colour disc / Playable + log buttons, so left of centre stays clear of all of them.
-    buzz.local.root.position.set(portrait ? -0.62 : -0.66, TABLE.top, portrait ? 0.84 : 0.86);
-    buzz.local.root.scale.setScalar(portrait ? 0.22 : 0.25);
+    // Gary (Dec 24): your buzzer is centred in front of you, dead centre on the near felt (replaces the earlier left-of-centre spot).
+    buzz.local.root.position.set(0, TABLE.top, portrait ? 0.84 : 0.86);
+    // Gary (Dec 24): slightly smaller than the first chunky version (~22% down), still comfortably clickable/tappable
+    buzz.local.root.scale.setScalar(portrait ? 0.172 : 0.195);
   }
   function updateBuzzers(dt, t) {
     const all = [...buzz.items.values()]; if (buzz.local) all.push(buzz.local);
@@ -942,7 +987,8 @@ export function createHeapstorm3D(opts) {
       b.cap.position.y = -0.045 * down + 0.012 * b.hoverAmt;
       b.flash = Math.max(0, b.flash - dt * 1.6);
       const idle = b.local ? 0.28 + 0.08 * Math.sin(t * 2.4) : 0.22;
-      b.domeMat.emissiveIntensity = idle + b.flash * 2.2 + b.hoverAmt * 0.35;
+      b.domeMat.emissiveIntensity = idle + b.flash * 1.6 + b.hoverAmt * 0.3;
+      if (b.skirtMat) b.skirtMat.emissiveIntensity = idle + b.flash * 1.6 + b.hoverAmt * 0.3;
       b.glow.material.opacity = (b.local ? 0.4 : 0.2) + b.flash * 0.6 + b.hoverAmt * 0.25;
       const gs = 1 + b.flash * 0.12; b.glow.scale.set(gs, gs, 1);
     }
