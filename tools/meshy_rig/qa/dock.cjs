@@ -59,7 +59,7 @@ const SIZES = [[320, 568, 4, 1], [320, 568, 4, 0], [360, 640, 3, 0], [568, 320, 
         r.f.forEach(x => fails.push(m + ': ' + x)); r.note.forEach(x => notes.add(m + ': ' + x)); if (out) await p.screenshot({ path: `${out}/${tag}_${m.replace(/ /g, '_')}.png` });
       };
       const Q = (f, a) => p.evaluate(([f, a]) => window.QA[f](a), [f, a]), at = q => p.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left, r.top].map(Math.round).join(); }, q);
-      const clean = async m => { await p.waitForTimeout(400); const l = await p.evaluate(() => document.querySelectorAll('[data-hs-dock],[data-hs-aside],[data-hs-pick],[data-hs-two],[data-hs-q]').length); if (l) fails.push(m + ': seats did not go back ' + l); };
+      const clean = async m => { await p.waitForTimeout(400); const l = await p.evaluate(() => document.querySelectorAll('[data-hs-dock],[data-hs-aside],[data-hs-pick],[data-hs-two],[data-hs-q],[data-hs-mini],[data-hs-wait]').length); if (l) fails.push(m + ': seats did not go back ' + l); };
       for (const v of ['2D', '3D']) {
         if (v === '3D') { await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(2500); }
         // picker first, then the reveal; the reveal closes; GIF tab; reveal first, then the picker
@@ -77,6 +77,10 @@ const SIZES = [[320, 568, 4, 1], [320, 568, 4, 0], [360, 640, 3, 0], [568, 320, 
         await Q('reveal', 14); await Q('end', 1); await Q('bub', 1); await check(v + ' round end, reveal and bubbles', { end: 1, bub: 1 }); await Q('bub', 0); await Q('reveal', 0); await Q('end', 0); await clean(v + ' bubbles gone');
         await Q('end', 1); await check(v + ' round end alone', { end: 1 }); await Q('end', 0); await clean(v + ' round end gone');
         for (const k of [3, 14, 25]) { await Q('reveal', k); await Q('end', 1); await check(v + ' round end and reveal ' + k, { end: 1 }); const was = await at('.endbtns .big'); await Q('reveal', 0); await check(v + ' round end after reveal ' + k, { end: 1 }); if (await at('.endbtns .big') !== was) fails.push(v + ' Next Hand moved when the reveal closed'); await Q('end', 0); await clean(v + ' next hand'); }
+        if (v === '3D') {   // long names at the table too
+          await Q('names', 1); await p.evaluate(() => { const v = window.Heapstorm3DBridge.view, u = v.update.bind(v), L = ['Captain Longname', 'Stormbringer Max', 'Maximilian Storm', 'Wilhelmina Thunder']; v.update = s => u({ ...s, players: s.players.map((q, i) => i ? { ...q, name: L[(i - 1) % 4] } : q) }); }); await p.waitForTimeout(1600);
+          await Q('end', 1); await check('3D long names round end', { end: 1 }); await Q('end', 0); await Q('swap', 1); await check('3D long names swap', { swap: 1 }); await Q('reveal', 14); await check('3D long names swap and reveal', { swap: 1 }); await Q('swap', 0); await Q('reveal', 25); await check('3D long names reveal'); await Q('reveal', 0); await clean('3D long names'); await Q('names', 0);
+        }
         if (v === '2D') { await Q('names', 1); await Q('reveal', 18); await check('2D long names'); await Q('swap', 1); await check('2D long names swap', { swap: 1 }); await Q('swap', 0); await Q('reveal', 0); await Q('names', 0); await clean('names'); }
       }
       if (errs.length) fails.push('errors ' + errs.slice(0, 2));

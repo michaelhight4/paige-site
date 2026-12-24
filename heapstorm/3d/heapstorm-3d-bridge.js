@@ -315,7 +315,7 @@
   // top bar (left to right as they sit) and go back when the panel closes. The names are whole there, also those that the table itself has to shorten.
   // [BOT-DECIDED] Name tags under the swap or round-end panel in the table view? Options: leave them (lane 10), hide them, move each to a free spot, or close them up.
   // Close up: in most sizes the single spots did not suffice for all of them, and a hidden name is a lost name. It also makes the reveal's cards larger.
-  let tagDock = null;   // { w, h, sig, home, low }
+  let tagDock = null;   // { w, h, sig, home }: home = where each tag belongs
   const badges = () => host ? [...host.querySelectorAll('.hs3d-badge')].filter(e => e.offsetWidth) : [];
   const tagSig = room => [innerWidth, innerHeight, ...room.controls.map(r => [r.left, r.top, r.right, r.bottom].map(Math.round))].join('|') + badges().map(e => e.textContent).join('|');
   function tagRows(room) {   // the places, in the order of room.plates; null when there is no room
@@ -336,7 +336,7 @@
   function dockTags(room, rows) {
     const h = host.getBoundingClientRect(), home = tagDock ? tagDock.home : new Map(room.plates.map(q => [q.e, q.base]));
     room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = ''; q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
-    tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home, low: Math.max(...rows.map(r => r.bottom)) }; room.tags = room.names = room.seats = rows;
+    tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home }; room.tags = room.names = room.seats = rows;
   }
   function undockTags(room) {
     if (!tagDock) return; const { home } = tagDock; tagDock = null;
@@ -774,7 +774,7 @@
       ov.style.setProperty('--hs3d-lap', (best.lap || 0).toFixed(1) + 'px'); ov.style.setProperty('--hs3d-rh', best.fits || best.mini || !best.list ? 'none' : best.list + 'px');
     }
     ov.classList.toggle('hs-side', !!ov.hsPlace.side); ov.classList.toggle('hs-duo', !!ov.hsPlace.duo); ov.classList.toggle('hs-noverb', !!ov.hsPlace.duo && !ov.hsPlace.verb); ov.classList.toggle('hs-tall', !!ov.hsPlace.tall);
-    if (ov.hsWho !== ov.hsPlace) { ov.hsWho = ov.hsPlace; ov.style.setProperty('--hs3d-side', (ov.hsPlace.col || SIDE) + 'px'); fitWho(ov); }
+    const who = title.textContent; if (ov.hsWho !== ov.hsPlace || ov.hsWhoText !== who) { ov.hsWho = ov.hsPlace; ov.hsWhoText = who; ov.style.setProperty('--hs3d-side', (ov.hsPlace.col || SIDE) + 'px'); fitWho(ov); }
     ov.classList.toggle('hs-pair', !!pair); ov.classList.toggle('hs-lap', !!ov.hsPlace.lap); ov.classList.toggle('hs-mini', !!ov.hsPlace.mini); ov.classList.toggle('hs-scroll', !ov.hsPlace.fits && !ov.hsPlace.mini);
     if (cards.dataset.n !== String(cards.childElementCount)) { cards.dataset.n = cards.childElementCount; cards.scrollTop = cards.scrollHeight; }
     if (!ov.hsPlace.fits) {   // a list that scrolls says how many cards are above
