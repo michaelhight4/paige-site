@@ -266,7 +266,7 @@ export function normalizeState(s = {}) {
   return {
     theme: s.theme || 'slate',
     youId: s.youId ?? null,
-    players: players.map((p, i) => ({ id: p.id ?? String(i), name: p.name ?? 'Player', handCount: p.handCount ?? 0, isTurn: !!p.isTurn, out: !!p.out, bot: !!p.bot, characterId: p.characterId || null, score: p.score ?? 0, calledLast: !!p.calledLast })),
+    players: players.map((p, i) => ({ id: p.id ?? String(i), name: p.name ?? 'Player', handCount: p.handCount ?? 0, isTurn: !!p.isTurn, out: !!p.out, bot: !!p.bot, characterId: p.characterId || null, wedgeId: p.wedgeId || null, score: p.score ?? 0, calledLast: !!p.calledLast })),
     hand: (s.hand || []).map(c => ({ ...c, playable: c.playable !== false })),
     top: s.top || null,
     trail: s.trail || [],
@@ -339,6 +339,7 @@ export function createHeapstorm3D(opts) {
     buildRoom();
     buildTable();
     buildPiles();
+    buildRimFx(); buildDirFx();
     handGroup = new THREE.Group(); camera.add(handGroup); scene.add(camera);
 
     tmpV = new THREE.Vector3(); raycaster.rc = new THREE.Raycaster(); raycaster.ndc = new THREE.Vector2();
@@ -565,7 +566,7 @@ export function createHeapstorm3D(opts) {
         makeBadge(seat);
         scene.add(seat.root); state.seats.set(p.id, seat);
       }
-      seat.p = p;
+      seat.p = p; seat.angle = a;
       // position: just outside the rail
       const rx = TABLE.rx + TABLE.railW + 0.36, rz = TABLE.rz + TABLE.railW + 0.34;
       seat.root.position.set(Math.sin(a) * rx, 0, Math.cos(a) * rz);
@@ -577,6 +578,7 @@ export function createHeapstorm3D(opts) {
       rebuildSeatFan(seat);
       updateBadge(seat);
     });
+    rebuildPanels();
   }
 
   function rebuildSeatFan(seat) {
@@ -658,6 +660,47 @@ export function createHeapstorm3D(opts) {
     aimBone(b.L.lower, b.L.hand, _hold.lowerL.clone().applyQuaternion(mq), 1);
     aimBone(b.R.upper, b.R.lower, _hold.upperR.clone().applyQuaternion(mq), 0.92);
     aimBone(b.R.lower, b.R.hand, _hold.lowerR.clone().applyQuaternion(mq), 1);
+    applySitPose(seat, mq);
+  }
+  // ---------- seated legs ----------
+  // Swing the thighs forward (~85 deg from straight down) and bend the knees so the shins hang down (~83 deg),
+  // so the character actually sits in the chair with legs running forward under the table.
+  const LEG_NAMES = {
+    L: { upper: ['UpperLegL', 'UpperLeg.L', 'LeftUpLeg', 'thigh_l', 'UpperLeg_L'], lower: ['LowerLegL', 'LowerLeg.L', 'LeftLeg', 'shin_l', 'LowerLeg_L'], foot: ['FootL', 'Foot.L', 'LeftFoot', 'foot_l', 'Foot_L'] },
+    R: { upper: ['UpperLegR', 'UpperLeg.R', 'RightUpLeg', 'thigh_r', 'UpperLeg_R'], lower: ['LowerLegR', 'LowerLeg.R', 'RightLeg', 'shin_r', 'LowerLeg_R'], foot: ['FootR', 'Foot.R', 'RightFoot', 'foot_r', 'Foot_R'] },
+  };
+  function findLegBones(root) {
+    const out = {};
+    for (const side of ['L', 'R']) {
+      const upper = findBone(root, LEG_NAMES[side].upper), lower = findBone(root, LEG_NAMES[side].lower);
+      let foot = findBone(root, LEG_NAMES[side].foot);
+      if (!foot && lower) foot = lower.children.find(c => c.isBone) || null;
+      if (!upper || !lower || !foot) return null;
+      out[side] = { upper, lower, foot };
+    }
+    return out;
+  }
+  function applySitPose(seat, mq) {
+    const lg = seat.legs; if (!lg) return;
+    const thigh = new THREE.Vector3(0, -Math.cos(THREE.MathUtils.degToRad(85)), Math.sin(THREE.MathUtils.degToRad(85))).normalize().applyQuaternion(mq);
+    const shin = new THREE.Vector3(0, -Math.sin(THREE.MathUtils.degToRad(83)), Math.cos(THREE.MathUtils.degToRad(83)) * 0.35).normalize().applyQuaternion(mq);
+    for (const side of ['L', 'R']) {
+      aimBone(lg[side].upper, lg[side].lower, thigh, 1);
+      aimBone(lg[side].lower, lg[side].foot, shin, 1);
+    }
+    alignChestToTable(seat);
+  }
+  // normalise chest/shoulder height relative to the table rim (taller/shorter rigs may shift vertically)
+  const CHEST_TARGET_Y = TABLE.top + 0.36;
+  function alignChestToTable(seat) {
+    const chest = seat.arms && seat.arms.chest; if (!chest || !seat.model) return;
+    if (seat.baseModelY == null) seat.baseModelY = seat.model.position.y;
+    seat.model.position.y = seat.baseModelY;
+    seat.model.updateWorldMatrix(true, true);
+    chest.getWorldPosition(_v1);
+    const dy = CHEST_TARGET_Y - _v1.y;
+    seat.model.position.y = seat.baseModelY + Math.max(-0.35, Math.min(0.35, dy));
+    seat.model.updateWorldMatrix(true, true);
   }
   function placeHeldFan(seat, t) {
     const b = seat.arms;
@@ -668,8 +711,10 @@ export function createHeapstorm3D(opts) {
     _v3.addVectors(_v1, _v2).multiplyScalar(0.5);
     // push slightly toward the table centre so the fan sits in front of the fists, not inside them
     const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(seat.root.getWorldQuaternion(new THREE.Quaternion()));
-    _v3.addScaledVector(fwd, 0.07);
-    _v3.y += 0.05 + Math.sin(t * 1.6 + seat.phase) * 0.006;
+    // COD-398: push the fan well forward of the fists (toward the table centre) and drop it a little so the
+    // hands grip the bottom/back edge from behind and no finger or wrist pokes through the card faces
+    _v3.addScaledVector(fwd, 0.25);
+    _v3.y += 0.045 + Math.sin(t * 1.6 + seat.phase) * 0.006;
     seat.root.worldToLocal(_v3);
     seat.fan.position.copy(_v3);
     seat.fan.quaternion.identity();
@@ -696,6 +741,7 @@ export function createHeapstorm3D(opts) {
       seat.mixer = mixer; seat.clips = clips;
       
       seat.arms = findArmBones(clone);
+      seat.legs = findLegBones(clone); seat.baseModelY = null;
       // weapons held in the hands would poke through the card fan: tuck them away
       clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon)/i.test(o.name)) o.visible = false; });
       seat.fanPlaced = false;
@@ -876,6 +922,187 @@ export function createHeapstorm3D(opts) {
     renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand();
   }
 
+
+  // ---------- COD-398: personal background panels on the curved backdrop wall ----------
+  const WALL_R = 11;
+  const PANEL_TEX_BASE = assetBase.replace(/3d\/$/, '') + 'skins-pack/textures/';
+  // all real animal prints incl. the COD-399 pink / charcoal variants; each is stretched once over its panel (never tiled)
+  const ANIMAL_TEX = (() => {
+    const m = {};
+    for (const an of ['cheetah', 'leopard', 'tiger', 'zebra', 'cowhide', 'giraffe']) { m['animal-' + an] = an; for (const v of ['pink', 'charcoal']) m['animal-' + an + '-' + v] = an + '-' + v; }
+    return m;
+  })();
+  const Q_ART = { 'q-belltowers': ['quaternius/wedge-belltowers.webp', '#1d3a28'], 'q-treasure': ['quaternius/wedge-treasure.webp', '#0a2f44'], 'q-cult': ['quaternius/wedge-cult.webp', '#4a3418'], 'q-seamonster': ['quaternius/wedge-seamonster.webp', '#0a3a38'] };
+  // gradient slices (centre, edge) brightened a little so the panels read crisply on the dark wall
+  const SLICE_GRAD = {
+    slate: ['#4a5a8c', '#232c4e'], crimson: ['#a8263a', '#4a0e18'], indigo: ['#4a46c8', '#1e1b5c'], emerald: ['#22a066', '#0c4428'],
+    solar: ['#d8a02c', '#7a5210'], cyber: ['#12a0a8', '#064044'], underwater: ['#1c98b4', '#0a4a60'], desert: ['#d8a860', '#8a5e28'],
+    volcanic: ['#5a4448', '#22181a'], void: ['#4a3a90', '#140f36'], forest: ['#4a9a50', '#1c4a22'],
+  };
+  const BOT_SLICE_DEFAULTS = ['animal-cheetah', 'animal-leopard', 'indigo', 'animal-tiger', 'crimson', 'animal-zebra', 'emerald', 'animal-giraffe', 'solar', 'animal-cowhide', 'void', 'animal-cheetah-pink'];
+  const panelImgCache = new Map();
+  function loadPanelImage(url) {
+    if (panelImgCache.has(url)) return panelImgCache.get(url);
+    const pr = new Promise(res => { const im = new Image(); im.crossOrigin = 'anonymous'; im.onload = () => res(im); im.onerror = () => res(null); im.src = url; });
+    panelImgCache.set(url, pr); return pr;
+  }
+  const panels = { group: null, sig: '', items: [], rgb: [] };
+  function sliceFor(p, idx) {
+    if (p.wedgeId) return p.wedgeId;
+    return BOT_SLICE_DEFAULTS[(hashStr(String(p.id)) + idx) % BOT_SLICE_DEFAULTS.length];
+  }
+  function paintPanelCanvas(cv, id, img) {
+    const W = cv.width, H = cv.height, ctx = cv.getContext('2d');
+    ctx.clearRect(0, 0, W, H);
+    if (img) {
+      // single full-cover stretch: the whole texture exactly once, no tiling
+      ctx.drawImage(img, 0, 0, img.naturalWidth || img.width, img.naturalHeight || img.height, 0, 0, W, H);
+    } else if (id === 'chasing-rgb') {
+      const g = ctx.createLinearGradient(0, 0, W, H);
+      ['#ff2d55', '#ff9500', '#ffe600', '#34c759', '#00d4ff', '#5856d6', '#ff2fd0', '#ff2d55'].forEach((c, i, arr) => g.addColorStop(i / (arr.length - 1), c));
+      ctx.fillStyle = '#14161d'; ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 0.85; ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+    } else {
+      const [c0, c1] = SLICE_GRAD[id] || SLICE_GRAD.slate;
+      const g = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.05, W * 0.5, H * 0.5, W * 0.75);
+      g.addColorStop(0, c0); g.addColorStop(1, c1); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    // soft edge shading + subtle top/bottom frame so panels read as inset wall sections
+    const eg = ctx.createLinearGradient(0, 0, W, 0);
+    eg.addColorStop(0, 'rgba(0,0,0,.38)'); eg.addColorStop(0.08, 'rgba(0,0,0,0)'); eg.addColorStop(0.92, 'rgba(0,0,0,0)'); eg.addColorStop(1, 'rgba(0,0,0,.38)');
+    ctx.fillStyle = eg; ctx.fillRect(0, 0, W, H);
+  }
+  function rebuildPanels() {
+    if (!scene) return;
+    const list = [...state.seats.values()].map(st => ({ st, a: st.angle ?? Math.PI }));
+    // unwrap angles into a continuous arc (opponents sit on the far side, around pi)
+    list.forEach(o => { while (o.a < 0) o.a += Math.PI * 2; while (o.a >= Math.PI * 2) o.a -= Math.PI * 2; if (o.a < Math.PI / 2) o.a += Math.PI * 2; });
+    list.sort((x, y) => x.a - y.a);
+    const sig = list.map((o, i) => o.st.p.id + ':' + sliceFor(o.st.p, i) + ':' + o.a.toFixed(3)).join('|');
+    if (sig === panels.sig && panels.group) return;
+    panels.sig = sig;
+    if (panels.group) { scene.remove(panels.group); panels.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+    panels.group = new THREE.Group(); panels.items = []; panels.rgb = [];
+    scene.add(panels.group);
+    const n = list.length; if (!n) return;
+    let bounds = [];
+    if (n === 1) { const half = THREE.MathUtils.degToRad(62); bounds = [list[0].a - half, list[0].a + half]; }
+    else {
+      const gaps = []; for (let i = 1; i < n; i++) gaps.push(list[i].a - list[i - 1].a);
+      const avg = gaps.reduce((s, v) => s + v, 0) / gaps.length;
+      bounds.push(list[0].a - avg / 2);
+      for (let i = 1; i < n; i++) bounds.push((list[i - 1].a + list[i].a) / 2);
+      bounds.push(list[n - 1].a + avg / 2);
+    }
+    const y0 = 0.62, y1 = 4.25, H = y1 - y0;
+    const seam = THREE.MathUtils.degToRad(1.1);
+    for (let i = 0; i < n; i++) {
+      const a0 = bounds[i] + seam / 2, a1 = bounds[i + 1] - seam / 2;
+      const id = sliceFor(list[i].st.p, i);
+      const arcLen = (a1 - a0) * (WALL_R - 0.12);
+      const cw = 768, ch = Math.max(256, Math.min(1024, Math.round(cw * H / Math.max(0.5, arcLen))));
+      const cv = document.createElement('canvas'); cv.width = cw; cv.height = ch;
+      paintPanelCanvas(cv, id, null);
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.repeat.set(1, 1); tex.anisotropy = 8;
+      const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, toneMapped: false });
+      const geo = new THREE.CylinderGeometry(WALL_R - 0.12, WALL_R - 0.12, H, Math.max(8, Math.ceil((a1 - a0) * 24)), 1, true, a0, a1 - a0);
+      const mesh = new THREE.Mesh(geo, mat); mesh.position.y = (y0 + y1) / 2; panels.group.add(mesh);
+      panels.items.push({ id, cv, tex, seatId: list[i].st.p.id, name: list[i].st.p.name, a: list[i].a, x: list[i].st.root.position.x, bounds: [a0, a1] });
+      const url = ANIMAL_TEX[id] ? PANEL_TEX_BASE + ANIMAL_TEX[id] + '.webp' : Q_ART[id] ? assetBase.replace(/3d\/$/, '') + Q_ART[id][0] : null;
+      if (url) loadPanelImage(url).then(img => { if (disposed || !img || panels.sig !== sig) return; paintPanelCanvas(cv, id, img); tex.needsUpdate = true; });
+    }
+    // dark seam pillars between panels and at the outer ends
+    const pillarMat = new THREE.MeshStandardMaterial({ color: '#0c0908', roughness: 0.8 });
+    for (let i = 0; i <= n; i++) {
+      const a = bounds[i];
+      const pil = new THREE.Mesh(new THREE.BoxGeometry(0.16, H + 0.3, 0.22), pillarMat);
+      pil.position.set(Math.sin(a) * (WALL_R - 0.2), (y0 + y1) / 2, Math.cos(a) * (WALL_R - 0.2)); pil.rotation.y = a; panels.group.add(pil);
+      const trim = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.08, 0.26), new THREE.MeshStandardMaterial({ color: '#6a4a2a', roughness: 0.5 }));
+      trim.position.set(Math.sin(a) * (WALL_R - 0.2), y1 + 0.12, Math.cos(a) * (WALL_R - 0.2)); trim.rotation.y = a; panels.group.add(trim);
+    }
+    // top + bottom rails framing the panel band
+    const railMat = new THREE.MeshStandardMaterial({ color: '#3a2618', roughness: 0.6 });
+    for (const yy of [y0 - 0.04, y1 + 0.04]) {
+      const rg = new THREE.CylinderGeometry(WALL_R - 0.08, WALL_R - 0.08, 0.1, Math.max(8, n * 16), 1, true, bounds[0] - 0.02, bounds[n] - bounds[0] + 0.04);
+      const rm = new THREE.Mesh(rg, railMat); rm.material = railMat.clone(); rm.material.side = THREE.BackSide; rm.position.y = yy; panels.group.add(rm);
+    }
+  }
+
+  // ---------- COD-398: card-colour reactive glowing table rim (unless Chasing RGB is active) ----------
+  const RIM_COLORS = { coral: '#ef4444', amber: '#facc15', violet: '#22c55e', teal: '#38bdf8' };
+  const rimFx = {};
+  function buildRimFx() {
+    const mk = (extra, y, opacity) => {
+      const s = ellipseShape(TABLE.rx + TABLE.railW + extra, TABLE.rz + TABLE.railW + extra);
+      const h = new THREE.Path(); h.absellipse(0, 0, TABLE.rx + TABLE.railW + 0.005, TABLE.rz + TABLE.railW + 0.005, 0, Math.PI * 2, true, 0); s.holes.push(h);
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(s, 128), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      m.rotation.x = -Math.PI / 2; m.position.y = y; scene.add(m); return m;
+    };
+    rimFx.band = mk(0.034, TABLE.top - 0.079 + 0.0, 0.95);
+    rimFx.band.position.y = TABLE.top + TABLE.railH - 0.03 + 0.012;
+    rimFx.glow = mk(0.2, TABLE.top - 0.07, 0.32);
+    rimFx.cur = new THREE.Color('#38bdf8'); rimFx.target = new THREE.Color('#38bdf8');
+  }
+  function rgbRimActive() {
+    const th = TABLE_THEMES[state.cur.theme];
+    return hostBg.skin === 'chasing-rgb' || !!(th && th.rgb) || !!(felt.rgb && felt.rgb.visible);
+  }
+  function updateRimFx(dt, t) {
+    if (!rimFx.band) return;
+    const rgb = rgbRimActive();
+    rimFx.band.visible = !rgb; rimFx.glow.visible = !rgb;
+    if (rgb) return;
+    const ac = state.cur.activeColor;
+    const hex = ac && RIM_COLORS[ac] ? RIM_COLORS[ac] : '#c4b5fd';
+    rimFx.target.set(hex);
+    rimFx.cur.lerp(rimFx.target, reduced ? 1 : Math.min(1, dt * 4.5));
+    const pulse = reduced ? 1 : 0.86 + 0.14 * Math.sin(t * 2.4);
+    rimFx.band.material.color.copy(rimFx.cur).multiplyScalar(1.25 * pulse);
+    rimFx.glow.material.color.copy(rimFx.cur);
+    rimFx.glow.material.opacity = 0.34 * pulse;
+  }
+
+  // ---------- COD-398: direction arrows orbiting the outer edge of the felt ----------
+  const dirFx = { group: null, arrows: [], phase: 0, flip: 1 };
+  function arrowShape() {
+    const s = new THREE.Shape();
+    // chevron arrow pointing along +X (direction of travel)
+    s.moveTo(0.17, 0); s.lineTo(-0.05, 0.11); s.lineTo(-0.05, 0.045); s.lineTo(-0.17, 0.045); s.lineTo(-0.17, -0.045); s.lineTo(-0.05, -0.045); s.lineTo(-0.05, -0.11); s.closePath();
+    return s;
+  }
+  function buildDirFx() {
+    if (piles.dir) piles.dir.visible = false; // old centre ring removed: arrows now circle the outer rim
+    dirFx.group = new THREE.Group(); scene.add(dirFx.group);
+    const sh = arrowShape();
+    const geo = new THREE.ShapeGeometry(sh, 4);
+    for (let i = 0; i < 8; i++) {
+      const glow = new THREE.Mesh(new THREE.ShapeGeometry(sh, 4), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.35, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      glow.scale.setScalar(1.45);
+      const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#fff1b0', transparent: true, opacity: 0.95, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      const g = new THREE.Group(); g.add(glow); g.add(m); g.rotation.x = -Math.PI / 2;
+      dirFx.group.add(g); dirFx.arrows.push(g);
+    }
+  }
+  function updateDirFx(dt) {
+    if (!dirFx.group) return;
+    const d = state.cur.direction === -1 ? -1 : 1;
+    dirFx.flip = d;
+    dirFx.phase += (reduced ? 0 : dt) * 0.22 * d;
+    const ax = TABLE.rx - 0.11, az = TABLE.rz - 0.11;
+    const N = dirFx.arrows.length;
+    dirFx.arrows.forEach((g, i) => {
+      const th = dirFx.phase + (i / N) * Math.PI * 2;
+      const x = Math.cos(th) * ax, z = Math.sin(th) * az;
+      g.position.set(x, TABLE.top + 0.003, z);
+      // tangent in direction of increasing theta: (-ax sin th, az cos th); flip for reverse
+      const tx = -ax * Math.sin(th) * d, tz = az * Math.cos(th) * d;
+      // shape lies in local XY; after rotation.x=-90 local +X stays world +X and local +Y maps to world -Z
+      const ang = Math.atan2(-tz, tx);
+      g.rotation.set(-Math.PI / 2, 0, ang);
+    });
+  }
+
   // ---------- overlay projection ----------
   let tmpV = null;
   function projectToOverlay(v) {
@@ -884,9 +1111,33 @@ export function createHeapstorm3D(opts) {
     return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, behind: tmpV.z > 1 };
   }
 
+  let localBubble = null;
+  function updateLocalEmote(list, now) {
+    if (!overlay) return;
+    if (!localBubble || !localBubble.isConnected) {
+      localBubble = document.createElement('div'); localBubble.className = 'hs3d-emote hs3d-emote-local';
+      Object.assign(localBubble.style, { position: 'absolute', display: 'none', padding: '6px 10px', borderRadius: '16px', background: '#fff', color: '#111', fontSize: '30px', boxShadow: '0 6px 18px rgba(0,0,0,.4)', border: '2px solid #1b2031', zIndex: '7', transformOrigin: '100% 100%' });
+      overlay.appendChild(localBubble);
+    }
+    const e = [...list].reverse().find(x => x.seatId === state.cur.youId);
+    if (e && (!e.at || now - e.at < 3500)) {
+      paintBubble(localBubble, e);
+      localBubble.style.display = 'block';
+      const W = container.clientWidth, H = container.clientHeight;
+      const bw = localBubble.offsetWidth || 60;
+      localBubble.style.right = ''; 
+      localBubble.style.left = Math.max(bw + 6, W - 26 - bw) + 'px';
+      localBubble.style.top = Math.max(6, H - 150 - (localBubble.offsetHeight || 40)) + 'px';
+    } else localBubble.style.display = 'none';
+  }
+  function paintBubble(b, e) {
+    if (e.kind === 'gif') { if (b.dataset.v !== e.value) { b.innerHTML = ''; const img = document.createElement('img'); img.src = e.value; img.alt = 'Reaction GIF'; img.style.cssText = 'display:block;max-width:140px;max-height:110px;border-radius:10px'; img.onerror = () => { b.textContent = '\u{1F602}'; }; b.appendChild(img); b.dataset.v = e.value; } b.style.padding = '4px'; }
+    else { if (b.dataset.v !== e.value) { b.textContent = e.value; b.dataset.v = e.value; } b.style.padding = e.kind === 'quip' ? '6px 12px' : '6px 10px'; b.style.fontSize = e.kind === 'quip' ? '18px' : '30px'; b.style.fontWeight = '800'; }
+  }
   function updateEmotes() {
     const now = Date.now();
     const list = state.cur.emotes || [];
+    updateLocalEmote(list, now);
     for (const seat of state.seats.values()) {
       const e = [...list].reverse().find(x => x.seatId === seat.p.id);
       const b = seat.bubble; if (!b) continue;
@@ -932,20 +1183,24 @@ export function createHeapstorm3D(opts) {
         seat.badge.style.left = bx + 'px'; seat.badge.style.top = Math.max(bh + 4, pr.y) + 'px';
       }
       if (seat.bubble) {
-        const bbw = seat.bubble.offsetWidth || 60;
-        // keep bubbles away from the top-right toggle corner and inside the viewport
-        let ux = bx + 46; const avoidRight = W - 150, avoidTop = 110;
-        let uy = pr.y - 44;
-        if (ux + bbw / 2 > avoidRight && uy < avoidTop) ux = bx - 46 - bbw;
-        ux = Math.max(bbw / 2 + 4, Math.min(W - bbw / 2 - 4, ux));
-        seat.bubble.style.left = ux + 'px'; seat.bubble.style.top = Math.max((seat.bubble.offsetHeight || 40) + 4, uy) + 'px';
+        // COD-398: emote/GIF bubble directly over the top of this opponent's head (stacked above the name badge)
+        const bbw = seat.bubble.offsetWidth || 60, bbh = seat.bubble.offsetHeight || 40;
+        const badgeH = seat.badge && seat.badge.style.display !== 'none' ? (seat.badge.offsetHeight || 40) : 0;
+        const ux = Math.max(bbw / 2 + 6, Math.min(W - bbw / 2 - 6, pr.x));
+        let uy = pr.y - badgeH - 10;
+        if (uy - bbh < 4) uy = pr.y + bbh + 6; // no room above: tuck just under the head anchor instead of leaving the viewport
+        uy = Math.max(bbh + 4, Math.min(H - 4, uy));
+        seat.bubble.style.left = ux + 'px'; seat.bubble.style.top = uy + 'px';
+        if (pr.behind) seat.bubble.style.display = 'none';
+        seat.bubble.style.zIndex = '6';
       }
       
     }
     // hover lift easing
     updateEmotes();
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
-    piles.dir.rotation.z += dt * 0.25 * (state.cur.direction === 1 ? -1 : 1);
+    updateDirFx(dt);
+    updateRimFx(dt, t);
     const myTurn = state.cur.players.find(p => p.id === state.cur.youId)?.isTurn;
     piles.deckGlow.material.opacity = (myTurn && state.cur.canDraw) ? 0.45 + Math.sin(t * 4) * 0.25 : 0;
     renderer.render(scene, camera);
@@ -970,7 +1225,7 @@ export function createHeapstorm3D(opts) {
     isVisible() { return visible; },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
-    debug() { return { seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
+    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
     dispose() {
       disposed = true; stop(); listeners.forEach(f => f()); window.removeEventListener('hs-host-bg-change', onHostBgChange);
       for (const seat of state.seats.values()) { seat.badge?.remove(); seat.bubble?.remove(); }

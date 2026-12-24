@@ -47,3 +47,10 @@ html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat
 @media (max-width:699px){.hs3d-mycount{padding:6px 10px;font-size:13px}.hs3d-mycount b{font-size:17px}}
 .hs3d-char-msg{margin:8px 4px 0;color:#ffb4a6;font-weight:700}
 .store-tabs{flex-wrap:wrap}
+
+/* COD-398: the 3D canvas host (z-index 3, appended to <body>) covered the bottom-seat quick actions.
+   Lift the bottom seat above it in 3D so the Emote / GIF button and its picker are visible and clickable. */
+html.hs3d-on .app.game .bottomseat{z-index:30}
+html.hs3d-on .app.game .bottomseat .quickacts .emote-open{box-shadow:0 0 0 2px rgba(255,226,122,.55),0 4px 14px rgba(0,0,0,.6)}
+.hs3d-emote{z-index:6}
+html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}

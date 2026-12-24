@@ -116,6 +116,34 @@
   let view = null, viewLoading = null, host = null, toggle = null, failed = false;
   const emoteSeen = new Map(); // seatId -> {sig, at}
 
+  function prof0Wedge() { const pk = readJSON('hs_skins_pack_v1', {}); return pk.wedge || readJSON(PROFILE_KEY, {}).wedgeId || 'slate'; }
+
+  // ---------- COD-398: emotes in 3D (bots occasionally emote; test hook) ----------
+  const BOT_EMOJIS = ['😂', '😱', '🔥', '💀', '😈', '👑', '😭', '👏'];
+  const BOT_QUIPS = ['NO WAY', 'RIP', 'PAYBACK', 'TOO EASY'];
+  const synthEmotes = []; // {seatId, kind, value, at}
+  let nextBotEmoteAt = 0;
+  function pushEmote(seatId, kind, value) {
+    synthEmotes.push({ seatId, kind: kind || 'emoji', value: value || '😂', at: Date.now() });
+    if (synthEmotes.length > 20) synthEmotes.splice(0, synthEmotes.length - 20);
+    lastSig = ''; sync();
+  }
+  function botEmotes(st) {
+    const now = Date.now();
+    for (let i = synthEmotes.length - 1; i >= 0; i--) if (now - synthEmotes[i].at > 3600) synthEmotes.splice(i, 1);
+    const bots = st.players.filter(p => p.bot && !p.out);
+    if (bots.length) {
+      if (!nextBotEmoteAt) nextBotEmoteAt = now + 3500;
+      if (now >= nextBotEmoteAt) {
+        nextBotEmoteAt = now + 7000 + Math.random() * 6000;
+        const b = bots[Math.floor(Math.random() * bots.length)];
+        const quip = Math.random() < 0.25;
+        synthEmotes.push({ seatId: b.id, kind: quip ? 'quip' : 'emoji', value: quip ? BOT_QUIPS[Math.floor(Math.random() * BOT_QUIPS.length)] : BOT_EMOJIS[Math.floor(Math.random() * BOT_EMOJIS.length)], at: now });
+      }
+    }
+    return synthEmotes;
+  }
+
   function gameRoot() { return document.querySelector('.app.game'); }
   function isTableScreen() { const g = gameRoot(); return !!(g && (g.classList.contains('table-screen') || !g.querySelector('.hand'))); }
 
@@ -125,7 +153,9 @@
     const youId = (me && me.getAttribute('data-seat')) || 'me';
     const cs = charState();
     const players = [];
-    players.push({ id: youId, name: (me && me.querySelector('.oname') && me.querySelector('.oname').textContent.replace(/\s*⛈\s*$/, '')) || 'You', handCount: g.querySelectorAll('.hand .hcard').length, isTurn: !!(me && me.classList.contains('turn')), characterId: modelKey(cs.equipped) });
+    // COD-398: personal background slices (2D wedge renderer rotates the seat list so the local player is first)
+    const wedgeIds = [...document.querySelectorAll('svg.table-wedges > g.wedge-slice')].map(gg => { const m = /(?:^|\s)wedge-([a-z0-9-]+?)(?=\s|$)/.exec((gg.getAttribute('class') || '').replace(/wedge-slice/, '')); return m ? m[1] : null; });
+    players.push({ id: youId, wedgeId: wedgeIds[0] || prof0Wedge(), name: (me && me.querySelector('.oname') && me.querySelector('.oname').textContent.replace(/\s*⛈\s*$/, '')) || 'You', handCount: g.querySelectorAll('.hand .hcard').length, isTurn: !!(me && me.classList.contains('turn')), characterId: modelKey(cs.equipped) });
     const opps = [...g.querySelectorAll('.seat.opp')];
     const emotes = [];
     const collectEmote = (seatEl, id) => {
@@ -141,7 +171,7 @@
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
+      players.push({ wedgeId: wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -157,7 +187,7 @@
     const pending = /Take \+/.test(deckTxt);
     return {
       theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
-      pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes,
+      pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
     };
   }
 
@@ -184,7 +214,7 @@
     if (view || failed) return view;
     if (!viewLoading) viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261223r2');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224a');
         const h = ensureHost(); if (!h) return null;
         view = mod.createHeapstorm3D({
           container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,
@@ -211,6 +241,8 @@
       if (!v || mode !== '3d') return;
       v.setVisible(true);
       const st = readState(); if (!st) return;
+      botEmotes(st); st.emotes = st.emotes.concat([]);
+      { const fresh = readState(); if (fresh) st.emotes = fresh.emotes; }
       const sig = JSON.stringify({ ...st, hand: st.hand.map(c => [c.id, c.playable]) });
       if (sig !== lastSig) { lastSig = sig; v.update(st); }
     });
@@ -312,5 +344,5 @@
     schedule();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
-  window.Heapstorm3DBridge = { setMode, get mode() { return mode; }, readState, charState, reconcile, buyCharacter, equipCharacter, CHARACTERS };
+  window.Heapstorm3DBridge = { showEmote: pushEmote, get view() { return view; }, setMode, get mode() { return mode; }, readState, charState, reconcile, buyCharacter, equipCharacter, CHARACTERS };
 })();
