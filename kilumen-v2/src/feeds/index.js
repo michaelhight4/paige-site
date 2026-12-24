@@ -68,11 +68,11 @@ export function attachFeeds(scene, { query, systems, speciesInfo = () => null, n
     { const own = L.FRUIT_IDS.filter((id) => L.fruitCount(bag(), id) > 0); bg = createBackdrop(own.length >= 3 ? { fruits: own } : {}); ov.__fxbg = bg; }
     keyH = (e) => { e.stopPropagation(); if (e.type === 'keydown' && e.key === 'Escape') close(); };
     for (const ty of ['keydown', 'keyup']) window.addEventListener(ty, keyH, true);
-    render(); timer = setInterval(() => { if (st.tab === 'grow') render(); }, 1000);
+    feedSfx('open'); render(); timer = setInterval(() => { if (st.tab === 'grow' && !ov?.matches(':active')) render(); }, 1000); // never redraw under a held mouse button: the click would be lost
     return true;
   }
   function close() {
-    if (!st.open) return;
+    if (!st.open) return; feedSfx('close');
     for (const ty of ['keydown', 'keyup']) window.removeEventListener(ty, keyH, true);
     clearInterval(timer); bg?.stop(); bg = null; ov?.remove(); ov = null; st.open = false; scene.timescale = savedTs; scene._dirty = true; // saved by the next normal save
   }
@@ -126,13 +126,13 @@ export function attachFeeds(scene, { query, systems, speciesInfo = () => null, n
     }
     ov.innerHTML = `<div class="fd-box">${tabs}${body}</div>`;
     { const sg = ov.querySelector('.fx-stage'); if (sg && bg) { sg.classList.add('has-bg'); bg.mount(sg); } else bg?.stop(); }
-    ov.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { st.tab = b.dataset.tab; st.msg = null; render(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
+    ov.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { if (st.tab !== b.dataset.tab) feedSfx('tab'); st.tab = b.dataset.tab; st.msg = null; render(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     ov.querySelector('[data-a=close]').onclick = close; // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     ov.querySelectorAll('[data-mon]').forEach((b) => (b.onclick = () => { if (st.busy) return; st.sel = +b.dataset.mon; st.react = null; st.msg = null; st.quip = null; feedSfx('pick'); render(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     ov.querySelectorAll('[data-fruit]').forEach((b) => { b.onclick = () => { if (st.busy) return; st.fruit = b.dataset.fruit; st.react = null; st.msg = null; feedSfx('pick'); render(); }; b.onpointerenter = () => feedSfx('hover'); }); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     ov.querySelector('[data-a=feed]')?.addEventListener('click', () => doFeed(c)); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
-    ov.querySelectorAll('[data-plant]').forEach((b) => (b.onclick = () => { const [i, id] = b.dataset.plant.split(':'); L.plant(fs(), bag(), +i, id, now()); st.msg = null; render(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
-    ov.querySelectorAll('[data-harvest]').forEach((b) => (b.onclick = () => { const r = L.harvest(fs(), bag(), +b.dataset.harvest, now()); if (r) st.msg = ft('feeds.plot_harvested', { n: r.n, fruit: FS[`feeds.fruit.${r.fruit}.name`] }) + (r.seedling ? ' ' + FS['feeds.plot_seedling'] : ''); render(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
+    ov.querySelectorAll('[data-plant]').forEach((b) => (b.onclick = () => { const [i, id] = b.dataset.plant.split(':'); if (L.plant(fs(), bag(), +i, id, now())) feedSfx('plant'); st.msg = null; render(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
+    ov.querySelectorAll('[data-harvest]').forEach((b) => (b.onclick = () => { const r = L.harvest(fs(), bag(), +b.dataset.harvest, now()); if (r) feedSfx('harvest'); if (r) st.msg = ft('feeds.plot_harvested', { n: r.n, fruit: FS[`feeds.fruit.${r.fruit}.name`] }) + (r.seedling ? ' ' + FS['feeds.plot_seedling'] : ''); render(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
   }
   const fmt = (ms) => { const m = Math.ceil(ms / 60000), h = Math.floor(m / 60); return h ? `${h}h ${m % 60}m` : `${m}m`; };
   /** One feed with the full picnic moment (look, arc, chew + crumbs, reaction, bars pop, cap fanfare). -> Promise<result> */

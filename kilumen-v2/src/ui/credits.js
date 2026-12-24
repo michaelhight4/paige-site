@@ -61,7 +61,7 @@ export function creditsHtml(t, record) {
   }).join('');
   const block = (arr, cls = '') => `<section class="cr-sec ${cls}"><h3>${esc(arr[0])}</h3>${arr.slice(1).map((l) => `<p>${esc(l)}</p>`).join('')}</section>`;
   return [
-    `<section class="cr-sec cr-title"><h1>KILUMEN</h1>${t.open.map((l) => `<p>${esc(l)}</p>`).join('')}</section>`,
+    `<section class="cr-sec cr-title"><h1>KILUMEN V2</h1>${t.open.map((l) => `<p>${esc(l)}</p>`).join('')}</section>`,
     team ? `<section class="cr-sec"><h2>${esc(t.team_head)}</h2><div class="cr-team">${team}</div></section>` : '',
     `<section class="cr-sec"><h2>${esc(t.coins_head)}</h2><ol class="cr-coins">${TOWNS.map((n, i) => `<li style="--d:${i * 0.2}s"><span class="cr-coin">${i + 1}</span>${esc(n)}</li>`).join('')}</ol></section>`,
     block(t.ron), block(t.rita), block(t.bin, 'cr-small'),
@@ -72,15 +72,15 @@ export function creditsHtml(t, record) {
 }
 
 const CSS = `
-.cr-wrap{position:fixed;inset:0;z-index:9000;overflow:hidden;background:radial-gradient(ellipse at 50% 120%,#1d3b3a 0%,#0c1420 55%,#05070c 100%);color:#f3ecd8;font-family:inherit;opacity:0;transition:opacity .9s;touch-action:none;user-select:none}
+.cr-wrap{position:fixed;inset:0;z-index:9000;overflow:hidden;background:radial-gradient(ellipse at 50% 120%,#1d3b3a 0%,#0c1420 55%,#05070c 100%);color:#f3ecd8;font-family:var(--ui-family, ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif);opacity:0;transition:opacity .9s;touch-action:none;user-select:none}
 .cr-wrap.on{opacity:1}
 .cr-roll{position:absolute;left:50%;top:0;width:min(560px,90vw);transform:translate(-50%,100vh);text-align:center;will-change:transform}
-.cr-sec{margin:0 0 22vh}.cr-sec h1{font-size:clamp(40px,9vw,76px);letter-spacing:.18em;margin:0 0 .4em;color:#ffe9a8;text-shadow:0 0 18px #ffcf5a88}
+.cr-sec{margin:0 0 22vh}.cr-sec h1{font-size:clamp(40px,9vw,76px);letter-spacing:.14em;white-space:nowrap;margin-inline:-20vw!important;margin:0 0 .4em;color:#ffe9a8;text-shadow:0 0 18px #ffcf5a88}
 .cr-sec h2{font-size:clamp(20px,4.4vw,30px);color:#ffe2a0;margin:0 0 .7em}.cr-sec h3{font-size:clamp(22px,5vw,32px);margin:0 0 .3em;color:#bfe8ff}
 .cr-sec p{font-size:clamp(16px,3.6vw,21px);margin:.25em 0;opacity:.92}.cr-small p{font-size:clamp(14px,3vw,18px);opacity:.75}
 .cr-team{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 18px}
-.cr-mon{margin:0;width:120px;animation:cr-bob 2.4s ease-in-out infinite;animation-delay:var(--d)}
-.cr-mon img{width:112px;height:112px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 6px 6px #0008)}
+.cr-mon{margin:0;width:136px;animation:cr-bob 2.4s ease-in-out infinite;animation-delay:var(--d)}
+.cr-mon img{width:128px;height:128px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 6px 6px #0008)}
 .cr-mon figcaption{font-size:17px}.cr-mon small{display:block;font-size:13px;opacity:.7}
 .cr-coins{list-style:none;padding:0;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;width:fit-content;text-align:left}
 .cr-coins li{font-size:clamp(15px,3.4vw,19px);display:flex;align-items:center;gap:10px}
@@ -88,7 +88,7 @@ const CSS = `
 .cr-crew{display:grid;grid-template-columns:auto auto;gap:6px 18px;justify-content:center;margin:0}.cr-crew dt{text-align:right;opacity:.7}.cr-crew dd{margin:0;text-align:left}.cr-note{margin-top:1.2em!important;font-size:clamp(13px,2.8vw,16px)!important;opacity:.7!important}
 .cr-end{margin-bottom:45vh}.cr-end h2{font-size:clamp(24px,5vw,36px)}
 .cr-skip{position:absolute;right:max(14px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));z-index:2;background:#ffffff1a;color:#f3ecd8;border:1px solid #ffffff40;border-radius:999px;padding:8px 16px;font:inherit;font-size:15px;cursor:pointer}
-.cr-hint.arm{opacity:.95;color:#ffe2a0}.cr-hint{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));font-size:12px;opacity:.45;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.35)}
+.cr-hint.arm{opacity:.95;color:#ffe2a0}.cr-hint{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(10px,env(safe-area-inset-bottom));font-size:14px;opacity:.8;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.35)}
 .cr-fly{position:absolute;width:5px;height:5px;border-radius:50%;background:#fff6a6;box-shadow:0 0 10px 3px #ffe66d99;opacity:0;animation:cr-fly var(--t) ease-in-out infinite;animation-delay:var(--d)}
 @keyframes cr-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 @keyframes cr-glint{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}
@@ -119,7 +119,7 @@ export function runCredits(scene, record, opts = {}) {
   const hint = doc.createElement('div'); hint.className = 'cr-hint'; hint.textContent = hintTxt; wrap.appendChild(hint);
   doc.body.appendChild(wrap);
   const raf = opts.raf || globalThis.requestAnimationFrame?.bind(globalThis) || ((f) => setTimeout(() => f(Date.now()), 16));
-  scene?.audio?.music?.('title');
+  scene?.audio?.music?.(scene.audio.v2 ? 'credits' : 'title'); // audio.js follow() holds it while .cr-wrap is up
   return new Promise((resolve) => {
     let y = 0, last = 0, fast = false, done = false, prevB = false;
     const vh = () => globalThis.innerHeight || 800;
@@ -134,7 +134,8 @@ export function runCredits(scene, record, opts = {}) {
     const t0 = Date.now(); let armed = 0;
     const trySkip = () => {
       if (Date.now() - t0 < 1200) return;
-      if (armed && Date.now() - armed < 2500) return finish(true);
+      if (armed && Date.now() - armed < 2500) { scene?.audio?.sfx?.('back'); return finish(true); }
+      scene?.audio?.sfx?.('cursor');
       armed = Date.now(); hint.textContent = 'Press again to skip'; hint.classList.add('arm');
       setTimeout(() => { if (Date.now() - armed >= 2400) { armed = 0; hint.textContent = hintTxt; hint.classList.remove('arm'); } }, 2500);
     };
@@ -145,7 +146,7 @@ export function runCredits(scene, record, opts = {}) {
     };
     const onKeyUp = (e) => { if (['Space', 'KeyZ', 'ArrowDown'].includes(e.code)) fast = false; };
     addEventListener('keydown', onKey, true); addEventListener('keyup', onKeyUp, true);
-    skip.addEventListener('click', (e) => { e.stopPropagation(); finish(true); }); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
+    skip.addEventListener('click', (e) => { e.stopPropagation(); if (!done) scene?.audio?.sfx?.('back'); finish(true); }); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     wrap.addEventListener('pointerdown', (e) => { if (e.target !== skip) fast = true; }); // touch-ok: hold to fast-forward the credits; no activation
     for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) wrap.addEventListener(ev, () => { fast = false; }); // touch-ok: release / cancel bookkeeping or game control, never opens a menu item
     raf(() => wrap.classList.add('on'));

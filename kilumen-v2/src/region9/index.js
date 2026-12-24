@@ -270,18 +270,18 @@ export function attachRegion9(scene, { systems } = {}) {
   /** Clouds part, light, shake: the towering Ondravel (summit_fx.js). Runs every visit (short after the first). */
   async function summitReveal() {
     const c = fx.centre(); if (!c) return;
-    const first = !has('fin_summit_seen'); fx.active = true; fx.row = 0;
+    const first = !has('fin_summit_seen'); fx.active = true; fx.grown = false; fx.preload(); fx.row = 0;
     try {
       fx.cloud = 1; if (first) await say('fin.summit.clouds', narr);
       await fx.pan(c, first ? 1600 : 700);
-      const shake = fx.shake(first ? 1400 : 600, first ? 9 : 5);
+      fx.sfx('cloud_part', { gain: first ? 1 : 0.6 }); const shake = fx.shake(first ? 1400 : 600, first ? 9 : 5);
       await fx.tween(first ? 2400 : 900, (e) => { fx.cloud = 1 - e; fx.light = e; }); await shake;
       fx.row = 1; if (first) await say('fin.summit.reveal', narr);
-      await fx.flashOut('200,160,255', 140, 700); fx.row = 2; await fx.shake(500, 6);
+      await fx.flashOut('200,160,255', 140, 700, 'guardian', () => { fx.grown = true; fx.row = 2; scene.camFocus = fx.centre(); }); await fx.shake(500, 6);
       if (first) await say('fin.summit.flare', narr);
       if (first) { // short face-off: the player, then the Guardian, eye to eye, before the light takes you back
         const p = scene.player?.pixel?.(); if (p) await fx.pan({ x: p.px + 32, y: p.py + 32 }, 900);
-        fx.row = 1; await say('fin.summit.faceoff', narr); await fx.pan(c, 700); await fx.shake(400, 4); }
+        fx.row = 1; await say('fin.summit.faceoff', narr); await fx.pan(fx.centre(), 700); await fx.shake(400, 4); }
       set('fin_summit_seen');
     } finally { fx.cloud = 0; fx.active = false; await fx.release(700); }
   }
@@ -326,7 +326,7 @@ export function attachRegion9(scene, { systems } = {}) {
       await say('fin.guardian_plea_1', narr); await say('fin.guardian_plea_2', narr); await say('fin.guardian_plea_3', narr);
       if (!(await ask('fin.guardian_plea_ask'))) return;
       set('fin_timeslip');
-      fx.row = 2; await fx.flashOut('190,140,255', 400, 300);
+      fx.row = 2; await fx.flashOut('190,140,255', 400, 300, 'time_slip');
       await say('fin.timeslip', narr);
       fx.row = null; fx.light = 0; fx.flash = 0; scene.camFocus = null;
       await warp(to('fin_past_station_m', '_arrive_past_m'), 'ending');
@@ -382,7 +382,7 @@ export function attachRegion9(scene, { systems } = {}) {
       } catch { /* a missing sprite never blocks the scene */ } });
       await say('fin.report.arrive', narr);
       set('field_team_home'); // Ending 2 only, after fin_reported_rt
-      await scene.r9fx?.flashOut?.('232,228,244', 1400, 2400); // the memory fades: the River motif swells, then cuts
+      await scene.r9fx?.flashOut?.('232,228,244', 1400, 2400, 'memory_fade'); // the memory fades: the River motif swells, then cuts
       set('fin_memory_lost');
       await say('fin.report.greeting', { name: 'Teo' });
       await say('fin.report.teo_list', narr);

@@ -135,14 +135,15 @@ export function attachRail(scene, { systems } = {}) {
     let sel = Math.max(0, rows.findIndex((r) => r.ok));
     const ov = document.createElement('div'); ov.id = 'rail-ov'; document.body.appendChild(ov);
     return new Promise((resolve) => {
-      const done = (v) => { window.removeEventListener('keydown', key, true); ov.remove(); st.open = false; resolve(v); };
+      const snd = (id) => scene.audio?.sfx?.(id); snd('open');
+      const done = (v) => { snd(v ? 'select' : 'back'); window.removeEventListener('keydown', key, true); ov.remove(); st.open = false; resolve(v); };
       const draw = () => {
         ov.innerHTML = `<div class="box"><h2>${esc(FB.menu_title)}</h2><div class="sub">Every 20 minutes, give or take. Pass holders ride free.</div><ol>${rows.map((r, i) => `<li data-i="${i}" class="${r.here ? 'here' : r.ok ? '' : 'off'} ${i === sel && r.ok ? 'sel' : ''}"><span>${esc(r.name)}</span><span class="tag">${esc(r.here ? FB.here : r.ok ? '' : FB.why[r.why] || '')}</span></li>`).join('')}</ol><div class="row"><button class="alt" data-a="x">${esc(FB.cancel)}</button><button data-a="go" ${rows[sel]?.ok ? '' : 'disabled'}>${esc(FB.go)}</button></div></div>`;
-        ov.querySelectorAll('li').forEach((li) => onTap(li, null, () => { const i = +li.dataset.i; if (!rows[i].ok) return; if (i === sel) done(rows[i].id); else { sel = i; draw(); } })); // touch standard: a drag / hold over the stop list never picks
+        ov.querySelectorAll('li').forEach((li) => onTap(li, null, () => { const i = +li.dataset.i; if (!rows[i].ok) return; if (i === sel) done(rows[i].id); else { sel = i; snd('cursor'); draw(); } })); // touch standard: a drag / hold over the stop list never picks
         onTap(ov.querySelector('[data-a=x]'), null, () => done(null));
         onTap(ov.querySelector('[data-a=go]'), null, () => rows[sel]?.ok && done(rows[sel].id));
       };
-      const move = (d) => { for (let k = 1; k <= rows.length; k++) { const i = (sel + d * k + rows.length * 9) % rows.length; if (rows[i].ok) { sel = i; break; } } draw(); };
+      const move = (d) => { const was = sel; for (let k = 1; k <= rows.length; k++) { const i = (sel + d * k + rows.length * 9) % rows.length; if (rows[i].ok) { sel = i; break; } } if (sel !== was) snd('cursor'); draw(); };
       const key = (e) => { e.stopPropagation(); e.preventDefault();
         if (['ArrowUp', 'w', 'W'].includes(e.key)) move(-1); else if (['ArrowDown', 's', 'S'].includes(e.key)) move(1);
         else if ([' ', 'Enter', 'z', 'Z', 'f', 'F'].includes(e.key)) { if (rows[sel]?.ok) done(rows[sel].id); }
@@ -158,10 +159,10 @@ export function attachRail(scene, { systems } = {}) {
     const wrap = document.createElement('div'); wrap.id = 'rail-ride'; const cv = document.createElement('canvas'); cv.width = 640; cv.height = 360; wrap.appendChild(cv); document.body.appendChild(wrap);
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false;
     const train = sheet('lumen_train'), steam = sheet('station_steam'), night = (scene.clock?.hour ?? 12) >= 19 || (scene.clock?.hour ?? 12) < 6;
-    scene.audio?.sfx?.('door');
+    scene.audio?.sfx?.('door'); scene.fx2?.sfx('train_ride', { delay: 0.1 });
     return new Promise((resolve) => {
       const t0 = performance.now(); let end = false;
-      const stop = () => { if (end) return; end = true; wrap.remove(); st.riding = false; resolve(); };
+      const stop = () => { if (end) return; end = true; scene.audio?.hush?.('train_ride'); wrap.remove(); st.riding = false; resolve(); };
       wrap.addEventListener('pointerdown', stop); const kh = (e) => { if (['Enter', ' ', 'Escape', 'z', 'x'].includes(e.key)) { e.stopPropagation(); stop(); } }; // touch-ok: skip the rail ride animation (full-screen, not scrollable)
       window.addEventListener('keydown', kh, true);
       const frame = (now) => {

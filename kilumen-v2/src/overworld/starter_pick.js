@@ -31,7 +31,7 @@ const CSS = `
 .sp-wrap{position:fixed;inset:0;z-index:30;pointer-events:none}
 .sp-wrap[hidden]{display:none}
 .sp-panel{position:fixed;pointer-events:auto;box-sizing:border-box;background:#1c1626;color:#f4ead2;border:3px solid #f4ead2;border-radius:16px;
-  box-shadow:0 0 0 3px #1a1226,0 10px 30px rgba(0,0,0,.5);padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-family:inherit;
+  box-shadow:0 0 0 3px #1a1226,0 10px 30px rgba(0,0,0,.5);padding:14px 18px;display:flex;flex-direction:column;gap:10px;font-family:var(--ui-family, ui-rounded, "Nunito", "Trebuchet MS", system-ui, sans-serif);
   font-size:clamp(14px,1.6vh,20px)}
 .sp-title{margin:0;font-size:1.05em;font-weight:800;letter-spacing:.02em}
 .sp-tabs{display:flex;gap:8px;margin:0;padding:0;list-style:none}
@@ -55,6 +55,8 @@ const CSS = `
 .sp-panel.compact .sp-blurb{font-size:.92em}
 .sp-panel.compact .sp-tab{min-height:40px;padding:2px 6px}
 `;
+
+const snd = (id) => globalThis.kilumen?.audio?.sfx?.(id);
 
 export class StarterPicker {
   /** @param {Document} doc  @param {object} [opt] {mobile: bool (touch hint text)} */
@@ -163,10 +165,10 @@ export class StarterPicker {
     const c = this.cur; if (!c) return;
     const tap = this._tap; this._tap = null;
     if (tap?.pick != null && tap.pick >= 0 && tap.pick < c.cards.length) {
-      if (tap.pick === c.sel) a = true; else { c.sel = tap.pick; this._render(); return; }
+      if (tap.pick === c.sel) a = true; else { c.sel = tap.pick; this._render(); snd('cursor'); return; }
     } else if (tap?.a) a = true;
-    const finish = (v) => { const r = c.resolve; this._close(); r(v); };
-    if (dirEdge) { const n = moveSel(c.sel, dirEdge, c.cards.length); if (n !== c.sel) { c.sel = n; this._render(); } }
+    const finish = (v) => { const r = c.resolve; snd(v == null ? 'back' : 'select'); if (v != null) globalThis.kilumen?.fx?.cry?.(c.cards[v].species, { delay: 0.12 }); this._close(); r(v); }; // the one you pick answers
+    if (dirEdge) { const n = moveSel(c.sel, dirEdge, c.cards.length); if (n !== c.sel) { c.sel = n; this._render(); snd('cursor'); } }
     else if (a) finish(c.sel);
     else if (bEdge) finish(null);
   }

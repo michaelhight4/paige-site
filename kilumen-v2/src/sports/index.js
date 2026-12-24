@@ -88,9 +88,8 @@ export function attachSports(scene, { query, systems } = {}) {
   (scene.saveGuards ||= []).push(() => (st.open ? (st.phase === 'race' ? 'sports_race' : 'sports_menu') : null));
   const style = document.createElement('style'); style.textContent = CSS; document.head.appendChild(style);
   let ov = null, padT = 0, keyH = null, savedTs = 1;
-  // snappy UI sounds (tiny WebAudio blips; silent if audio is locked or muted)
-  let ac = null;
-  const blip = (f = 660, d = 0.06, type = 'square', v = 0.05) => { try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), gn = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, ac.currentTime); o.frequency.exponentialRampToValueAtTime(f * 1.5, ac.currentTime + d); gn.gain.setValueAtTime(v, ac.currentTime); gn.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + d); o.connect(gn).connect(ac.destination); o.start(); o.stop(ac.currentTime + d); } catch (e) { /* no audio */ } };
+  // UI sounds: the game's own cues, so the Effects volume and mute apply (these used to open a second AudioContext that ignored both)
+  const blip = (f = 660) => { try { (scene.audio || window.kilumen?.audio)?.sfx?.(f >= 880 ? 'cursor' : f < 500 ? 'back' : 'select'); } catch (e) { /* no audio */ } };
     const wireUi = () => { if (!ov) return; ov.querySelectorAll('button').forEach((b) => { if (b._sfx) return; b._sfx = 1; b.addEventListener('pointerenter', () => blip(880, 0.03, 'triangle', 0.025)); b.addEventListener('click', () => blip(b.dataset.a === 'close' ? 440 : 700, 0.08)); }); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     ov.querySelectorAll('.mon').forEach((m) => { if (!m._sfx) { m._sfx = 1; m.addEventListener('pointerenter', () => blip(990, 0.03, 'triangle', 0.02)); } }); };
   if (query?.get?.('sports') === '1') { const btn = document.createElement('button'); btn.id = 'sports-btn'; btn.textContent = S.menu_button; document.body.appendChild(btn); btn.addEventListener('click', () => openVenue()); } // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter

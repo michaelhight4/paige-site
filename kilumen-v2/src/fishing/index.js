@@ -151,7 +151,7 @@ export function installFishing(scene, { ui = () => globalThis.window?.kilumen?.u
     scene.log?.push({ tick: scene.tick, type: 'fish_cast', map: scene.map.name, x: cell.x, y: cell.y, bite: plan.bite, species: plan.fish?.species || null, rarity: plan.fish?.rarity || null, bait: baitId, rod: rod.id });
     await wait(fx.dfx ? DERBY_CAST_MS : TIMING.CAST);
     fx.press = null; // presses during the swing do not count
-    fx.phase = 'wait'; fx.tLand = now(); scene.audio?.sfx?.('blip');
+    fx.phase = 'wait'; fx.tLand = now(); scene.audio?.sfx?.('plop');
     let baitOut = false; // one bait is used when the line lands, bite or not (design §4)
     if (baitId && sys.bag.remove(baitId, 1)) { st.baitUsed++; fx.bait = baitId; baitOut = sys.bag.count(baitId) === 0; scene._dirty = true; }
     let result = null;
@@ -159,7 +159,7 @@ export function installFishing(scene, { ui = () => globalThis.window?.kilumen?.u
       await frame();
       const t = now() - fx.tLand;
       const pressedAt = fx.press == null ? null : fx.press - fx.tLand;
-      if (plan.bite && t >= plan.waitMs && fx.phase === 'wait') { fx.phase = 'bite'; fx.tBite = now(); fx.prompt = promptFor(fx); scene.audio?.sfx?.('grass'); onBite(fx, plan); }
+      if (plan.bite && t >= plan.waitMs && fx.phase === 'wait') { fx.phase = 'bite'; fx.tBite = now(); fx.prompt = promptFor(fx); scene.audio?.sfx?.('land_water'); onBite(fx, plan); }
       if (plan.empty && t > 900) result = 'no_table';
       else if (pressedAt != null) result = judgePress(plan, pressedAt, true, fx.touch) || 'early';
       else if (!plan.bite && t >= plan.waitMs + TIMING.WINDOW) result = 'nothing';

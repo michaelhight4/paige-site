@@ -130,7 +130,7 @@ export function installRtBenefitsScreen(ui, rt) {
     const resetFlow = async () => { // reset (respec): free, confirm first
       if (ui.modal) return;
       const back = rt.ledger().refundable;
-      if (back <= 0) { ui.note(tx('toast.reset_none'), 2200); return; }
+      if (back <= 0) { ui.note(tx('toast.reset_none'), 2200); ui.scene.audio?.sfx?.('error'); return; }
       const k = await ui.ask('rt_benefits', [tx('confirm_reset', { points: back })], [tx('labels.reset_go'), tx('labels.cancel')], { pat: 'chevron' });
       if (k !== 0) { ui.rerender(); return; }
       const r = rt.respec();
@@ -140,7 +140,7 @@ export function installRtBenefitsScreen(ui, rt) {
     const buyFlow = async (n) => {
       if (!n || ui.modal) return;
       const s = rt.state(n.id);
-      if (s.state !== 'available') { ui.note(tx('toast.not_yet', { reason: why(s) }), 2200); return; }
+      if (s.state !== 'available') { ui.note(tx('toast.not_yet', { reason: why(s) }), 2200); ui.scene.audio?.sfx?.('error'); return; }
       const name = nodeName(n.id), rank = ROMAN[s.rank + 1];
       const k = await ui.ask('rt_benefits', [tx('confirm', { cost: s.cost, node: name, rank })], [tx('labels.buy', { rank }), tx('labels.cancel')], { pat: 'chevron' });
       if (k !== 0) { ui.rerender(); return; }
@@ -148,7 +148,7 @@ export function installRtBenefitsScreen(ui, rt) {
       if (r.ok) {
         ui.note(tx('toast.bought', { node: name, rank: ROMAN[r.rank] }), 2400);
         try { const b = ui.root.getBoundingClientRect(); ui.sparkle(b.width / 2, b.height / 3, 12); } catch { /* fx only */ }
-        ui.scene.audio?.sfx?.('select');
+        ui.scene.audio?.sfx?.('skill_new');
       }
       ui.rerender();
     };

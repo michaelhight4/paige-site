@@ -31,6 +31,7 @@ export const FEED_SFX = {
 let zz = null;
 export function feedSfx(id) {
   try {
+    const fx2 = globalThis.kilumen?.fx; if (fx2?.feed) return fx2.feed(id); // V2: same mixer, limiter and mute as everything else
     const a = globalThis.kilumen?.audio, s = a?.state?.();
     if (!s || !s.unlocked || s.muted || !(s.sfx > 0) || !FEED_SFX[id]) return false;
     const go = (Z) => { Z.volume = 0.3 * (s.master ?? 1) * (s.sfx ?? 1); Z.play(...FEED_SFX[id]); };

@@ -58,14 +58,14 @@ export function attachSeaport(scene, { systems = scene.systems, rng = Math.rando
     holdClock(); dirty();
     if (!sys.bag?.count?.('fishing_rod') && !sys.bag?.count?.('rod_good') && !sys.bag?.count?.('rod_super')) sys.bag?.add?.('fishing_rod', 1); // loaner, as the clerk's Text Bot line says
     bindFishing(await ensureFishing());
-    await say('derby.start');
+    scene.fx2?.games?.derby('start'); await say('derby.start');
   }
   async function endRun({ forfeit = false, speaker } = {}) {
     const run = st.run; if (!run) return null;
     const { result, record } = D.finishRun(rec(), run, { forfeit });
     sys.state.derby = record; st.run = null; st.nextFeatured = null; releaseClock();
-    if (forfeit) { setScale(null); await say('derby.forfeit', {}, speaker); dirty(); return result; }
-    setScale({ mode: 'board', run, result, t0: Date.now() }); dirty();
+    if (forfeit) { scene.fx2?.games?.derby('forfeit'); setScale(null); await say('derby.forfeit', {}, speaker); dirty(); return result; }
+    setScale({ mode: 'board', run, result, t0: Date.now() }); dirty(); scene.fx2?.games?.derby('board', result.tier);
     await say(result.tier ? 'derby.turn_in' : 'derby.no_tier', { score: result.score, tier: D.tierName(result.tier) }, speaker);
     if (result.newBest) await say('derby.new_best');
     if (result.prize) sys.bag?.add?.(result.prize.item, result.prize.n);
@@ -88,7 +88,7 @@ export function attachSeaport(scene, { systems = scene.systems, rng = Math.rando
     async useCrystal() { if (!D.useCrystal(st.run)) { await say('derby.no_crystal'); return false; } rec().active.crystals = st.run.crystals; dirty(); return true; },
     async onCatch(fish) {
       const c = D.addCatch(st.run, fish, rng(), rec().records);
-      setScale({ mode: 'catch', c, t0: Date.now() }); dirty();
+      setScale({ mode: 'catch', c, t0: Date.now() }); dirty(); scene.fx2?.games?.derby('catch', c);
       await say(c.points.featured ? 'derby.catch_featured' : 'derby.catch', { species: name(c.species), kg: c.kg, points: c.points.total });
       if (c.points.record) await say('derby.record');
       setScale(null); dirty();

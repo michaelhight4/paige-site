@@ -75,7 +75,7 @@ export async function attachProgression(scene, ui, { query = null, platform = nu
         pg.lastAward = r;
         const said = scene._entryFor?.(who.map, { id: who.id })?._coinLine; // Text Bot coin_handover already said it
         if (f.hall.zone !== 'fernwick' && !said) scene.toast?.(`${r.coin} received! (placeholder coin name)`); // Fernwick keeps its live text
-        if (coinArtOn()) showCoinAward(f.hall.zone, r.coin); // v2 badges: in-place coin spin + shine card (no full-screen zoom)
+        scene.fx2?.jingle?.('badge'); if (coinArtOn()) showCoinAward(f.hall.zone, r.coin); // v2 badges: in-place coin spin + shine card (no full-screen zoom)
       }
       return won;
     };
@@ -226,7 +226,7 @@ export async function attachProgression(scene, ui, { query = null, platform = nu
       }
       if (r.money && sys?.wallet) sys.wallet.add(r.money);
       for (const f of r.flags) if (!scene.flags.has(f)) scene.setFlag(f);
-      if (!quiet) scene.toast?.(tx(ui, 'system_tasks.toast_complete', 'Task complete: {task}', { task: q.title }));
+      if (!quiet) scene.fx2?.sfx('task_done'); if (!quiet) scene.toast?.(tx(ui, 'system_tasks.toast_complete', 'Task complete: {task}', { task: q.title }));
       save();
     };
     const keyPages = (k) => { let v = scene.lines; for (const p of String(k).split('.')) v = v?.[p]; return Array.isArray(v) && v.length ? v : null; }; // Underground (Oct 30 2026): Text Bot key first, quests.json text as fallback
@@ -245,7 +245,7 @@ export async function attachProgression(scene, ui, { query = null, platform = nu
       const acts = qb.update({ flags: scene.flags, map: scene.map.name, x: scene.player.x, y: scene.player.y });
       const show = [];
       for (const a of acts) {
-        if (a.type === 'start') { scene.setFlag(QFLAG.on(a.q.id)); if (!quiet && a.q.type === 'main') scene.toast?.(tx(ui, 'system_tasks.toast_new', 'New task: {task}', { task: a.q.title })); }
+        if (a.type === 'start') { scene.setFlag(QFLAG.on(a.q.id)); if (!quiet && a.q.type === 'main') { scene.fx2?.sfx('task_new'); scene.toast?.(tx(ui, 'system_tasks.toast_new', 'New task: {task}', { task: a.q.title })); } }
         else if (a.type === 'set') scene.setFlag(a.flag);
         else if (a.type === 'step' && !quiet) show.push(...qb.lines(a.q, 'step', a.step.id));
         else if (a.type === 'complete') fin(a.q, quiet);
@@ -293,7 +293,7 @@ export async function attachProgression(scene, ui, { query = null, platform = nu
       if (!act) return talk(n, def);
       const q = act.q;
       scene.script(async () => {
-        if (act.type === 'give') { await sayLines(qb.lines(q, 'start'), n); scene.setFlag(QFLAG.on(q.id)); scene.toast?.(tx(ui, 'system_tasks.toast_new', 'New task: {task}', { task: q.title })); }
+        if (act.type === 'give') { await sayLines(qb.lines(q, 'start'), n); scene.setFlag(QFLAG.on(q.id)); scene.fx2?.sfx('task_new'); scene.toast?.(tx(ui, 'system_tasks.toast_new', 'New task: {task}', { task: q.title })); }
         else if (act.type === 'nudge') await sayLines(qb.lines(q, 'in_progress'), n);
         else { const last = qb.required(q).at(-1); if (last?.flag && qb.owns(q, last.flag)) scene.setFlag(last.flag); await sayLines(qb.lines(q, 'turn_in'), n); fin(q, false); }
         save(); hud?.update();
@@ -375,7 +375,7 @@ function celebrate(ui, { m, tier }, done) {
   el.innerHTML = `<span class="medal" aria-hidden="true">${medal}</span><span>${escH(tx(ui, 'system_tasks.milestones.pop_title', 'Milestone reached!'))}<small>${escH(tx(ui, `system_tasks.milestones.${m.id}.title`, m.title))} · ${escH(tx(ui, `system_tasks.milestones.tier_${tier}`, TIER_NAMES[tier] || ''))}${boardPointsFor(tier) ? ` · <b class="pts">${escH(tx(ui, 'system_tasks.reward_board_points', '+{n} Benefits Board pt', { n: boardPointsFor(tier) }))}</b>` : ''}</small></span>` +
     Array.from({ length: 14 }, (_, i) => `<i style="background:${['#ffc928', '#ff7ad2', '#7ad25a', '#6ec8ff'][i % 4]};--dx:${Math.round(Math.cos(i / 14 * 6.28) * 110)}px;--dy:${Math.round(Math.sin(i / 14 * 6.28) * 70 - 30)}px"></i>`).join('');
   document.body.appendChild(el);
-  ui?.scene?.audio?.sfx?.('select');
+  const fx2 = ui?.scene?.fx2; if (fx2) fx2.jingle('race_record'); else ui?.scene?.audio?.sfx?.('select');
   setTimeout(() => { el.remove(); done(); }, 2900);
   return el;
 }
@@ -486,14 +486,14 @@ function installQuestLog(ui, scene, sys, qb, mb, save, pg, hud) {
     };
     const claim = (id) => {
       const rw = mb.claim(id, pg.milestoneData()); if (!rw) return;
-      give(rw); save(); scene.audio?.sfx?.('select');
+      give(rw); save(); scene.audio?.sfx?.(scene.fx2 ? 'coin' : 'select');
       scene.toast?.(T('milestones.claimed', 'Claimed: {reward}', { reward: rewardText(ui, rw) }));
       ui.rerender?.();
     };
     const claimAll = () => {
       const all = mb.claimAll(pg.milestoneData()); if (!all.length) return;
       for (const rw of all) give(rw);
-      save(); scene.audio?.sfx?.('select');
+      save(); scene.audio?.sfx?.(scene.fx2 ? 'coin' : 'select');
       scene.toast?.(T('milestones.claimed_all', 'Claimed {n} rewards', { n: all.length }));
       ui.rerender?.();
     };

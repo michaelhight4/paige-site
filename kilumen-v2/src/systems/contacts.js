@@ -325,7 +325,7 @@ export async function attachContacts(scene, opts = {}) {
     book.add(key, metaFor(key, e));
     scene.log?.push({ tick: scene.tick, type: 'contactAdded', npc: def.id });
     await scene.say(T(key, 'swap_yes').pages, sp);
-    scene.audio?.sfx?.('select');
+    if (!scene.fx2) scene.audio?.sfx?.('select'); // V2 pings from the log entry (src/fx/v2_dispatch.js)
     await sys(T(key, 'added', { trainer: nameOf(key) }).pages);
   };
   const talk = scene.talk.bind(scene);
@@ -380,7 +380,7 @@ export async function attachContacts(scene, opts = {}) {
         notePing(state.ping, now()); // after script()'s checkpoint: the pre-ping state is on disk, the end-of-script save has this
         if (pick.kind === 'rematch') book.setReady(key, gameMin());
         book.note(key, pick.kind, msg.pages, gameMin());
-        scene.audio?.sfx?.('select');
+        if (!scene.fx2) scene.audio?.sfx?.('select');
         await sys(T(key, 'ping', { trainer }).pages);
         await scene.say(msg.pages, { name: trainer, portrait: null, battle: null });
       } finally { watch.delivering = false; }

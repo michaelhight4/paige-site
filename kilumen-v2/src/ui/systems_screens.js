@@ -116,7 +116,7 @@ export async function installSystemsScreens(ui, sys) {
   const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   /** Little creature reaction: it hops, the item pops onto it, an emote bubble shows. Reduced motion: no hop, just a fade. */
   const react = (c, kind) => {
-    if (typeof document === 'undefined' || !c) return;
+    if (typeof document === 'undefined' || !c) return; sys.scene?.fx2?.menu(kind === 'take' ? 'take' : 'hold');
     const host = ui.root || document.body; host.querySelector?.('.sys-react')?.remove();
     const el = document.createElement('div');
     el.className = `sys-react k-${kind}${reduced() ? ' still' : ''}`; el.setAttribute('aria-hidden', 'true');

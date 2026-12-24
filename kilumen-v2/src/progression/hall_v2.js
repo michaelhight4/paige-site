@@ -153,7 +153,7 @@ export function attachHallV2(scene, ui, pg) {
     const c = hv.cur; if (!c || b === c.bits) return;
     const was = c.bits; c.bits = b; (store.puzzles ||= {})[bitsKey(c.json)] = { bits: b }; hv.apply();
     gateNews(c, was, b);
-    scene.audio?.sfx?.('select'); scene.log?.push({ tick: scene.tick, type: 'hall_bits', bits: b });
+    scene.audio?.sfx?.('plate'); scene.log?.push({ tick: scene.tick, type: 'hall_bits', bits: b });
   };
   // visible cause and effect: say which way a gate opened (it may be off-screen) and how the tide stands
   const gateNews = (c, was, b) => {
@@ -163,7 +163,7 @@ export function attachHallV2(scene, ui, pg) {
     const dir = opened ? (Math.abs(opened[1] - p.y) >= Math.abs(opened[0] - p.x) ? (opened[1] < p.y ? 'north' : 'south') : (opened[0] < p.x ? 'west' : 'east')) : '';
     const tide = z === 'tidewater_coast' ? ((b & 1) ? 'The tide rises. ' : 'The tide falls. ') : '';
     const msg = opened ? text('gate_open', ['{tide}A gate opened to the {dir}.']) : closed ? text('gate_shut', ['{tide}A gate closed.']) : [];
-    if (msg.length) { scene.toast?.(fillv(msg, { tide, dir }).join(' ').trim()); if (opened) scene.audio?.sfx?.('warp'); scene.log?.push({ tick: scene.tick, type: 'hall_gate_news', opened, closed }); }
+    if (msg.length) { scene.toast?.(fillv(msg, { tide, dir }).join(' ').trim()); if (opened) scene.audio?.sfx?.('gate'); scene.log?.push({ tick: scene.tick, type: 'hall_gate_news', opened, closed }); }
   };
   const startChain = () => { const c = hv.cur; if (c && !c.release) { c.release = scene.lockSave ? scene.lockSave('hall_slide') : () => {}; scene.player.locked = true; } };
   const endChain = () => { const c = hv.cur; if (c?.release) { const r = c.release; c.release = null; scene.player.locked = !!(scene.busy || scene.fade); r(); } };
@@ -195,7 +195,7 @@ export function attachHallV2(scene, ui, pg) {
   hv.leave = (fx, fy) => {
     const c = hv.cur, a = c?.json.hall_v2.anim; if (!c || !a?.slab || !hallAnimOn() || !tileOk(a.slab_tile)) return;
     if (!a.slab.some(([x, y]) => x === fx && y === fy) || c.sunk.has(`${fx},${fy}`)) return;
-    c.sunk.add(`${fx},${fy}`); scene.rustles?.set(`${fx},${fy}`, scene.ms);
+    c.sunk.add(`${fx},${fy}`); scene.rustles?.set(`${fx},${fy}`, scene.ms); scene.fx2?.world?.sink?.(fx, fy);
     const map = scene.map;
     c.timers.push(setTimeout(() => { if (scene.map !== map) return; map.setTile('ground', fx, fy, 'water'); map.layers.collision[fy][fx] = 3; scene.rustles?.delete(`${fx},${fy}`); scene._dirty = true; }, a.slab_ms || 880));
   };
@@ -218,8 +218,8 @@ export function attachHallV2(scene, ui, pg) {
     const was = c.model.beamOpen(c.bits), nb = c.model.turn(x, y, c.bits);
     c.bits = nb; (store.puzzles ||= {})[bitsKey(c.json)] = { bits: nb }; hv.apply();
     const i = c.model.pi.get(`${x},${y}`), now = c.model.beamOpen(nb);
-    scene.audio?.sfx?.('select'); scene.log?.push({ tick: scene.tick, type: 'hall_prism', at: [x, y], facing: 'URDL'[c.model.facing(i, nb)], open: now });
-    if (now && !was) { scene.audio?.sfx?.('warp'); scene.toast?.(text('prism_open', ['The crystal door hums open.']).join(' ')); /* Text Bot key system_halls.prism_open */ }
+    scene.audio?.sfx?.('prism'); scene.log?.push({ tick: scene.tick, type: 'hall_prism', at: [x, y], facing: 'URDL'[c.model.facing(i, nb)], open: now });
+    if (now && !was) { scene.audio?.sfx?.('gate'); scene.toast?.(text('prism_open', ['The crystal door hums open.']).join(' ')); /* Text Bot key system_halls.prism_open */ }
     return { facing: 'URDL'[c.model.facing(i, nb)], open: now };
   };
   /** F on a shut gate / crystal (tester Oct 30 2026, Tidewater: "F does nothing, no hint"): say which plate swaps it, and the

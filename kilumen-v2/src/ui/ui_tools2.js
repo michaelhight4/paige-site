@@ -27,7 +27,7 @@ export const MENU_ICONS = { team: 'users', pack: 'backpack', kilindex: 'book-ope
 export const POCKET_ICONS = { care: 'heart', feeds: 'leaf', gear: 'tools', crystals: 'diamond-gem', key: 'key', logs: 'notebook' };
 export const EMPTY_ICONS = { team: 'users', pack: 'backpack', shop: 'shopping-cart', tasks: 'clipboard-note', contacts: 'contact' };
 export const OPTION_ICONS = { 'Cloud shadows': 'cloud', 'Ambient life': 'tree', Wind: 'cloud', 'Depth shadows': 'sun', 'Menu motion': 'speed-medium', Sound: 'volume-3',
-  Volume: 'volume-3', 'Music volume': 'music', 'Effects volume': 'audio-waveform', 'Screen previews (dev build)': 'gamepad', 'Wild battles': 'zap' };
+  Volume: 'volume-3', 'Music volume': 'music', 'Effects volume': 'audio-waveform', 'Ambience volume': 'cloud', 'Screen shake': 'zap', 'Reduce flashing': 'sun', 'Screen previews (dev build)': 'gamepad', 'Wild battles': 'zap' };
 export const hasPx = (n) => !!PXI[n];
 export const pxi = (name, cls = 'pxi', color = '') => (PXI[name] ? `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor"${color ? ` style="color:${color}"` : ''} shape-rendering="crispEdges" aria-hidden="true" focusable="false" data-icon="pixelarticons:${name}">${PXI[name]}</svg>` : '');
 

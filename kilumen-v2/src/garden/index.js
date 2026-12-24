@@ -76,17 +76,17 @@ export function attachGarden(scene, { sys, sstate }) {
       if (!seeds.length) { await say(gt('garden.empty')); await say(gt('garden.plant_none')); return; }
       const k = await ask(`${gt('garden.empty')} ${gt('garden.plant_ask')}`, [...seeds.map((s) => `${nm(s)} ×${b.count(s)}`), gt('garden.cancel')]);
       if (k == null || k < 0 || k >= seeds.length) return;
-      const r = plant(G, pl.id, seeds[k], d, b); if (r.ok) await say(gt('garden.planted', { crop: cropName(r.crop) }));
+      const r = plant(G, pl.id, seeds[k], d, b); if (r.ok) scene.fx2?.sfx('dig'); if (r.ok) await say(gt('garden.planted', { crop: cropName(r.crop) }));
       scene._dirty = true; return;
     }
     const crop = cropName(st.crop);
     if (stage === 'ready') {
       const k = await ask(gt('garden.ready', { crop }), [gt('garden.harvest_yes'), gt('garden.cancel')]); if (k !== 0) return;
-      const r = harvest(G, pl.id, d, b);
+      const r = harvest(G, pl.id, d, b); scene.fx2?.sfx(r.ok ? 'pickup' : 'error');
       await say(r.ok ? gt('garden.harvested', { n: r.n, crop }) : gt('garden.bag_full', { crop })); scene._dirty = true; return;
     }
     const k = await ask(`${gt(`garden.stage.${stage}`, { crop })} ${gt('garden.water_ask')}`, [gt('garden.water_yes'), gt('garden.cancel')]); if (k !== 0) return;
-    const r = water(G, pl.id, d, b);
+    const r = water(G, pl.id, d, b); if (r.ok) scene.fx2?.sfx('pour');
     await say(r.ok ? gt(CANS[r.can].instant ? 'garden.watered_merit' : 'garden.watered', { crop }) : r.reason === 'no_can' ? gt('garden.no_can') : gt('garden.watered_done'));
     scene._dirty = true;
   }
@@ -136,7 +136,7 @@ export function attachGarden(scene, { sys, sstate }) {
           const n = max === 1 ? 1 : await U.qty({ name: it.name, price: it.price, unit: '★' }, max); if (!n) return;
           const k = await U.ask('shop', [gt('merit.shop.confirm', { item: it.name, count: n, total: it.price * n })], [gt('merit.shop.confirm_yes'), gt('merit.shop.confirm_no')], { pat: 'awning' });
           if (k !== 0) return;
-          const r = buyMerit(sstate(), bag(), it.id, n, day());
+          const r = buyMerit(sstate(), bag(), it.id, n, day()); scene.fx2?.sfx(r.ok ? 'coin' : 'error');
           U.note(r.ok ? gt('merit.shop.bought') : r.reason === 'short' ? gt('merit.shop.short', { short: r.short }) : r.reason === 'owned' ? gt('merit.shop.already') : gt('merit.shop.bag_full'));
           scene._dirty = true; U.rerender();
         },

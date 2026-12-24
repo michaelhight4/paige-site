@@ -193,6 +193,9 @@ if (q.get('sports') !== '0') window.kilumen.ready.then(() => import('./sports/in
 if (q.get('feeds') !== '0' && globalThis.KILUMEN_FEEDS !== false) window.kilumen.ready.then(() => Promise.all([import('./feeds/index.js?v=v0.2.115-alpha'), import('./ui/data.js?v=v0.2.115-alpha')])).then(([m, d]) => { window.kilumen.feeds = m.attachFeeds(scene, { query: q, systems: scene.systems, speciesInfo: (id) => d.speciesById(id) }); }).catch((e) => console.error('feeds:', e)); // [feeds hook] fruit feeds, OFF by default (src/feeds/flags.js); on only by globalThis.KILUMEN_FEEDS = true (tests/dev; the alpha build strips ?feeds=1)
 if (q.get('contacts') !== '0') window.kilumen.ready.then(() => Promise.all([import('./systems/contacts.js?v=v0.2.115-alpha'), import('./ui/data.js?v=v0.2.115-alpha'), import('./systems/items.js?v=v0.2.115-alpha')])).then(([m, d, it]) => m.attachContacts(scene, { query: q, ui: () => window.kilumen.ui, speciesName: (id) => d.speciesById(id).name, itemName: (id) => scene.lines?.items?.[id]?.name || it.BATTLE_ITEMS[id]?.name || id })).then((c) => { window.kilumen.contacts = c; }).catch((e) => console.error('contacts:', e)); // [contacts hook] DEFAULT ON (Gary 12:42 PM CT Oct 23 2026: ship in region 1); ?contacts=0 turns off (src/systems/contacts.js)
 
+// Kilumen V2 FX (lane 2): particles, footsteps, battle juice, transitions and the hooks that give each its sound (src/fx/)
+window.kilumen.ready.then(() => import('./fx/v2_fx.js?v=v0.2.115-alpha')).then((m) => { window.kilumen.fx = m.attachV2Fx(scene); }).catch((e) => console.error('v2 fx:', e));
+
 // Audio (libs pass, Oct 22, 2026): howler music + ZzFX effects, placeholder tones. Mounted beside the world (not
 // awaited); nothing is created until the first gesture. Hooks: scene.audio (grass, door), dialog.onPage (blips), UI.
 if (q.get('audio') !== '0') {

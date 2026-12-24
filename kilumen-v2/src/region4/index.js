@@ -126,10 +126,10 @@ export function attachRegion4(scene, { systems, data } = {}) {
     const snow = im('frost_snow_sheet'), far = im('skylift/lift_far'), mid = im('skylift/lift_mid_loop'), cab = im('skylift/lift_cabin');
     const hr = scene.clock?.hour ?? scene.hour ?? 12, night = hr >= 19 || hr < 6;
     const ok = (i) => i.complete && i.naturalWidth;
-    scene.audio?.sfx?.('door');
+    scene.audio?.sfx?.('door'); scene.fx2?.sfx('lift_ride', { delay: 0.12 });
     return new Promise((res) => {
       const t0 = performance.now(); let end = false;
-      const stop = () => { if (end) return; end = true; wrap.remove(); res(); };
+      const stop = () => { if (end) return; end = true; scene.audio?.hush?.('lift_ride'); wrap.remove(); res(); };
       wrap.addEventListener('pointerdown', stop); // touch-ok: skip a cutscene overlay (full-screen, not scrollable)
       const frame = (now) => {
         if (end) return; const t = Math.min(1, (now - t0) / ms), k = up ? t : 1 - t;
@@ -155,7 +155,7 @@ export function attachRegion4(scene, { systems, data } = {}) {
     if (typeof document === 'undefined') return Promise.resolve();
     const sh = Object.assign(new Image(), { src: 'art/fx/region4/promotion_burst_sheet.png' });
     const c = document.createElement('canvas'); c.width = c.height = 192; c.style.cssText = 'position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);z-index:9002;width:288px;height:288px;image-rendering:pixelated;pointer-events:none'; document.body.appendChild(c);
-    const g = c.getContext('2d'); scene.audio?.sfx?.('levelup');
+    const g = c.getContext('2d'); if (scene.fx2) scene.fx2.jingle('levelup'); else scene.audio?.sfx?.('levelup');
     return new Promise((res) => { const t0 = performance.now(); const fr = (now) => { const t = (now - t0) / ms; g.clearRect(0, 0, 192, 192); if (sh.complete && sh.naturalWidth) { const n = Math.max(1, Math.floor(sh.naturalWidth / sh.naturalHeight)), f = Math.min(n - 1, Math.floor(t * n)); g.drawImage(sh, f * sh.naturalHeight, 0, sh.naturalHeight, sh.naturalHeight, 0, 0, 192, 192); } if (t >= 1) { c.remove(); res(); } else requestAnimationFrame(fr); }; requestAnimationFrame(fr); });
   }
   async function ride(spawn, kind, orig) {

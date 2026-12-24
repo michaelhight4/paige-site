@@ -23,7 +23,7 @@ export function attachSide(scene) {
     const id = sp.side, a = ACTIVITIES[id];
     if (!a) return false;
     if (a.kind === 'collect') {
-      const r = collectStep(id, sp.id, scene.flags);
+      const r = collectStep(id, sp.id, scene.flags); if (r.set.some((f) => f !== doneFlag(id))) scene.fx2?.sfx(id === 'frost_lamps' ? 'lamp_on' : 'pickup');
       for (const k of r.say) await scene.say(T(k));
       for (const f of r.set) scene.setFlag(f);
       await reward(id, r.reward);
@@ -42,11 +42,11 @@ export function attachSide(scene) {
       let right = 0;
       for (let r = 0; r < a.rounds; r++) {
         const w = oreWeight(seed, r), k = await scene.ask(T(`side.${id}.ask`), a.weights.map((x) => `${x} kg`));
-        if (a.weights[k] === w) { right++; await scene.say(T(`side.${id}.right`)); } else await scene.say(T(`side.${id}.wrong`));
+        if (a.weights[k] === w) { right++; scene.fx2?.sfx('game_good'); await scene.say(T(`side.${id}.right`)); } else { scene.fx2?.sfx('game_bad'); await scene.say(T(`side.${id}.wrong`)); }
       }
       pass = right >= a.need;
     }
-    if (!pass) { await scene.say(T(`side.${id}.fail`)); return true; }
+    if (!pass) { scene.fx2?.sfx('game_bad'); await scene.say(T(`side.${id}.fail`)); return true; }
     if (done) { await scene.say(T(`side.${id}.done_again`) || T(`side.${id}.pass`)); return true; }
     await scene.say(T(`side.${id}.pass`)); scene.setFlag(doneFlag(id)); await reward(id, a.reward);
     return true;
