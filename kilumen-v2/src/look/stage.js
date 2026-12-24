@@ -17,8 +17,10 @@ import { multiTileObjects, roofRows, TALL_TOP } from './base_collision.js?v=v0.2
 
 const BASE = { tree_base: 'leaf', gh_tree_base: 'palm', gh_tree_base_inner: 'palm', treed_base: 'dark', snowpine_base: 'snow' };
 const TOPS = /^(tree_top|treed_top|snowpine_top|gh_tree_top)$/, PINE2 = /^x_pine_snow(_small)?_(\d)_(\d)$/;
-/** Regions with their own forest (pure): Cindervale's trees glow like its forges. The map tiles stay the same. */
-export const regionKind = (map = '', kind) => (kind === 'leaf' && /cindervale/.test(map) ? 'ember' : kind);
+/** Regions with their own forest (pure): Cindervale's trees glow like its forges, Mirefen stands in one dark wood. The map tiles stay the same. */
+export const regionKind = (map = '', kind) => (kind === 'leaf' ? (/cindervale/.test(map) ? 'ember' : /^mirefen/.test(map) ? 'dark' : kind) : kind);
+/** A pine below the snow line carries no snow (pure): green ground under it. */
+export const pineKind = (ground = '') => (/^(x_thaw_)?grass/.test(ground) ? 'pine' : 'snow');
 export const isTreeTile = (n = '') => n in BASE || TOPS.test(n) || PINE2.test(n) || /^lm_big_tree_/.test(n);
 /** Solid decoration that lies flat or is part of the terrain: no thrown shadow. */
 const FLAT = /(ledge|cliff|track|bridge|boardwalk|rail|reeds_water|_mat|^mat_|barrier|tall_|fern|^gate_|plate_|stairs|crystal_grass|thicket|dock|pool|crop|garden_patch|cave_entrance|net$|ar_cloud|lava)/;
@@ -44,6 +46,7 @@ export function placeTrees(map, byId) {
     const n = byId.get(map.tile('decoration', x, y))?.name; if (!n) continue;
     const p2 = PINE2.exec(n); let kind = regionKind(map.name, BASE[n]), cols = 1;
     if (p2) { if (+p2[2] !== 1 || +p2[3] !== 0) continue; kind = 'snow'; cols = p2[1] ? 1 : 2; }
+    if (kind === 'snow') kind = pineKind(byId.get(map.tile('ground', x, y))?.name);
     if (n === 'lm_big_tree_1_0') { kind = 'grand'; cols = 2; } // landmark oak (V1 showed water tiles here)
     if (!kind) continue;
     if (p2 && cols === 2 && (front.has(x + ',' + y) || front.has(x + 1 + ',' + y))) { for (const a of [x, x + 1]) out.push({ x: a, y, cols: 1, kind, big: false, low: true, pick: pickOf(a, y), dx: 0, dy: 0, foot: (y + 1) * TILE }); continue; } // a wide pine becomes two low ones
@@ -78,16 +81,81 @@ export function joinedName(m, byId, n, x, y) {
 /** Pieces that belong to the terrain or a puzzle: they keep the middle of their square even beside a wall. */
 const LOOSE = /chair|stool|rock|^crystal$|barrier|gate|cave_entrance|stairs|bush|tree|fence|lamp$|pillar/;
 /** Depth (px) of a piece pushed against the back wall: its base line lies this far in front of the skirting board. */
+/** Single-row wall-hung decor drawn from map tiles or furniture.json (clocks, paintings, photos, corkboards, posters, boards, signs, nets). */
+export const WALL_DECOR = /^(kit_clock|kit_wall_art|kit_photos|kit_cork|i_poster_|i_notice_board|i_net$|club_missing_marta|club_note_slot|club_poster_|x_sign_restricted)/;
+/** Eye-level hanging band clearances on a 2-row indoor wall (128 px): clear of upper trim (>=16 px) and baseboard (>=24 px above floor). */
+export const WALL_TOP_CLEAR = 16, WALL_BOT_CLEAR = 24, WALL_EYE_CENTER = 58;
+/** Visible vertical pixel bounds [top, bot] inside a 64x64 tile for tile-drawn wall-hung decor. */
+export const WALL_DECOR_BOUNDS = {
+  kit_clock3_worn_brown_0_0: [5, 51],
+  kit_wall_art_worn_teal_0_0: [2, 54],
+  kit_photos_worn_teal_0_0: [2, 61],
+  kit_cork3_worn_brown_0_0: [7, 54],
+  i_poster_care: [6, 60],
+  i_poster_join: [6, 60],
+  i_poster_safety: [6, 60],
+  i_poster_trail: [8, 56],
+  i_notice_board_0_0: [6, 58],
+  i_notice_board_0_1: [6, 58],
+  i_net: [6, 57],
+  club_missing_marta: [8, 59],
+  club_note_slot: [18, 24],
+  club_poster_firefly: [6, 59],
+  club_poster_names: [4, 62],
+  club_poster_notes: [6, 59],
+  club_poster_stage: [6, 59],
+  x_sign_restricted_0_0: [5, 57],
+  x_sign_restricted_0_1: [5, 57],
+};
+/** True when a ground tile name is an indoor wall face row (excludes cave walls and upper wall cap/top trim rows). */
+export const isWallFace = (n = '') => WALLISH.test(n) && !n.includes('cavewall') && !/wall_cap|wall_top/i.test(n);
+/** Compute eye-level target top Y (in native px) for a wall-hung item of visible height artH on a 2-row wall [yTop..yBot]. */
+export function eyeLevelTop(artH, yTop, yBot, belowBlocked = false) {
+  const wallTopY = yTop * TILE, floorY = (yBot + 1) * TILE;
+  const minTop = wallTopY + WALL_TOP_CLEAR;
+  const maxTop = floorY - WALL_BOT_CLEAR - artH;
+  if (maxTop < minTop) return Math.round((wallTopY + floorY - artH) / 2);
+  const desired = belowBlocked ? wallTopY + 18 : Math.round(wallTopY + WALL_EYE_CENTER - artH / 2);
+  return Math.max(minTop, Math.min(maxTop, desired));
+}
+/** Pixel shift [dx, dy] for a tile-drawn wall-hung decor item on an indoor 2-row wall (pure, null if not applicable). */
+export function wallDecorOffset(m, byId, x, y) {
+  const n = byId.get(m.tile('decoration', x, y))?.name || '';
+  if (!WALL_DECOR.test(n)) return null;
+  const wf = (a, b) => m.inBounds(a, b) && isWallFace(byId.get(m.tile('ground', a, b))?.name || '');
+  if (!wf(x, y)) return null;
+  let yTop = y, yBot = y;
+  while (wf(x, yTop - 1)) yTop--;
+  while (wf(x, yBot + 1)) yBot++;
+  if (yBot - yTop < 1) return null;
+  const [topLocal, botLocal] = WALL_DECOR_BOUNDS[n] || [6, 58];
+  const artH = botLocal - topLocal;
+  const below = y < yBot ? (byId.get(m.tile('decoration', x, y + 1))?.name || '') : '';
+  const belowBlocked = Boolean(below && !WALL_DECOR.test(below));
+  const targetTop = eyeLevelTop(artH, yTop, yBot, belowBlocked);
+  const dy = targetTop - (y * TILE + topLocal);
+  return dy ? [0, dy] : null;
+}
 export const SNUG = 30;
 /** Where one piece of furniture stands (pure): sprite name, left edge and base line in native px.
  *  room = {width} of an indoor map: a piece beside a wall is pushed flush against it. Its squares, collision and sort line do not change.
  *  back = y of the wall line behind it (0 = stands free), side = -1 / 1 when it touches the left / right wall. */
-export function placeFurniture(o, furn, isWall, style = '', room = null) {
+export function placeFurniture(o, furn, isWall, style = '', room = null, wallFace = null) {
   let name = o.name; const f = furn[name], low = furn[name + '~low'];
   if (f.wall && low && !isWall(o.x, o.y + o.h - 2)) name += '~low'; // a kitchen block away from the wall has no hanging cupboard
   if (furn[name + '~hang'] && isWall(o.x, o.y + o.h - 1)) name += '~hang'; // the same thing on the wall itself has no legs
   if (style && furn[`${name}~${style}`]) name += '~' + style; // a cave mouth wears the ground it stands on
   const s = furn[name], r = { name, s, X: o.x * TILE + (o.w * TILE - s.w) / 2, foot: (o.y + o.h) * TILE - (s.flat || s.hang ? Math.max(0, (o.h * TILE - s.h) / 2) : 5), back: 0, side: 0 };
+  if (room && s.hang) {
+    const wf = wallFace || isWall;
+    if (wf(o.x, o.y)) {
+      let yTop = o.y, yBot = o.y + o.h - 1;
+      while (wf(o.x, yTop - 1)) yTop--;
+      while (wf(o.x, yBot + 1)) yBot++;
+      if (yBot - yTop >= 1) r.foot = eyeLevelTop(s.h, yTop, yBot, false) + s.h;
+    }
+    return r;
+  }
   if (!room || s.flat || s.hang || LOOSE.test(name)) return r;
   let y0 = o.y, y1 = o.y + o.h - 1; while (y0 < y1 && isWall(o.x, y0)) y0++; // first floor row it stands on
   const cols = Array.from({ length: o.w }, (_, i) => o.x + i), rows = Array.from({ length: y1 - y0 + 1 }, (_, i) => y0 + i);
@@ -135,7 +203,7 @@ export class Stage {
       const set = this.meta[t.kind + (t.low ? '_low' : t.big ? '_l' : '_s')] || this.meta[t.kind + '_s'], s = set[Math.floor(t.pick * set.length)];
       objs.push({ tree: true, t, s, X: t.x * TILE + (t.cols * TILE - s.w) / 2 + t.dx, Y: t.foot - s.h - 3 + t.dy, w: s.w, h: s.h, foot: t.foot });
     }
-    const all = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name)), multi = all.filter((o) => !this.furnName(o.t) && !this.terrain(o.t)), wall = (x, y) => { const n = m.inBounds(x, y) && byId.get(m.tile('ground', x, y))?.name || ''; return WALLISH.test(n) && !n.includes('cavewall'); }, room = isIndoor(m.name) ? m : null;
+    const all = multiTileObjects(m, byId).filter((o) => !isTreeTile(o.cells[0] && byId.get(o.cells[0].id)?.name)), multi = all.filter((o) => !this.furnName(o.t) && !this.terrain(o.t)), wall = (x, y) => { const n = m.inBounds(x, y) && byId.get(m.tile('ground', x, y))?.name || ''; return WALLISH.test(n) && !n.includes('cavewall'); }, wallFace = (x, y) => m.inBounds(x, y) && isWallFace(byId.get(m.tile('ground', x, y))?.name || ''), room = isIndoor(m.name) ? m : null;
     const pieces = all.filter((o) => this.furnName(o.t) && !this.furn[this.furnName(o.t)].flat);
     if (this.furn) {
       for (const layer of ['decoration', 'overlay']) for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) { const t = byId.get(m.tile(layer, x, y)); if (t && this.furn[t.name] && partOf(t.name) === t.name) pieces.push({ name: (layer === 'decoration' && joinedName(m, byId, t.name, x, y)) || t.name, x, y, w: 1, h: 1, t, cells: [] }); }
@@ -149,11 +217,12 @@ export class Stage {
         let w = 1, h = 1; while (is(x + w, y)) w++; while (is(x, y + h)) h++; for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) done.add('c' + (x + a) + ',' + (y + b)); pieces.push({ name: 'i_rug_violet', x, y, w, h, cells: [], rug: true }); }
       pieces.push(...rug.values());
     }
-    for (const o of pieces) { const n = placeFurniture(o, this.furn, wall, o.name === 'cave_entrance' ? groundStyle(byId.get(m.tile('ground', o.x + 1, Math.min(m.height - 1, o.y + o.h)))?.name) : '', room), b = o.rug ? { furn: true, o, s: n.s, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE } : { furn: true, o, s: n.s, X: n.X, Y: n.foot - n.s.h, w: n.s.w, h: n.s.h }; Object.assign(b, { foot: (o.y + o.h) * TILE, at: n.foot, back: n.back, side: n.side }); if (o.cells.length > 1) b.foot = (o.y + o.h) * TILE; objs.push(b); }
+    for (const o of pieces) { const n = placeFurniture(o, this.furn, wall, o.name === 'cave_entrance' ? groundStyle(byId.get(m.tile('ground', o.x + 1, Math.min(m.height - 1, o.y + o.h)))?.name) : '', room, wallFace), b = o.rug ? { furn: true, o, s: n.s, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE } : { furn: true, o, s: n.s, X: n.X, Y: n.foot - n.s.h, w: n.s.w, h: n.s.h }; Object.assign(b, { foot: (o.y + o.h) * TILE, at: n.foot, back: n.back, side: n.side }); if (o.cells.length > 1) b.foot = (o.y + o.h) * TILE; objs.push(b); }
     for (const o of multi) { const rows = roofRows(o) || (TALL_TOP.test(o.name + '_0_0') ? o.h - 1 : 0);
       if (rows) objs.push({ o, X: o.x * TILE, Y: o.y * TILE, w: o.w * TILE, h: o.h * TILE, foot: (o.y + o.h) * TILE }); }
     for (const b of objs) for (let cy = Math.floor(b.Y / TILE); cy * TILE < b.Y + b.h; cy++) for (let cx = Math.floor(b.X / TILE); cx * TILE < b.X + b.w; cx++) { const k = cx + ',' + cy; let l = at.get(k); if (!l) at.set(k, l = []); l.push(b); }
-    m._v2tall = new Set(objs.filter((b) => b.back && b.h >= 96).flatMap((b) => Array.from({ length: b.o.w }, (_, i) => b.o.x + i))); // wall columns behind tall furniture (tiles.js blindWall)
+    m._v2tall = new Set(objs.filter((b) => (b.back && b.h >= 96) || b.s?.hang).flatMap((b) => Array.from({ length: b.o.w }, (_, i) => b.o.x + i))); // wall columns behind tall furniture or wall-hung decor (tiles.js blindWall)
+    if (room) for (let y = 0; y < m.height; y++) for (let x = 0; x < m.width; x++) if (wallFace(x, y) && WALL_DECOR.test(byId.get(m.tile('decoration', x, y))?.name || '')) m._v2tall.add(x);
     const furn = objs.filter((b) => b.furn), flats = furn.filter((b) => b.s.flat), hang = furn.filter((b) => b.s.hang), stand = furn.filter((b) => !b.s.flat && !b.s.hang).sort((p, q) => p.foot - q.foot);
     for (const b of flats) for (const l of at.values()) { const i = l.indexOf(b); if (i >= 0) l.splice(i, 1); } // rugs never cover anyone
     const rows = new Map(); for (const b of objs) if (b.tree) { const r = b.t.y; if (!rows.has(r)) rows.set(r, []); rows.get(r).push(b); }
@@ -268,7 +337,9 @@ export class Stage {
 
   /** Tile-drawn lab equipment of the old laboratories (no picture of its own in the kit): px to push it against its wall, [dx, dy]. */
   nudge(m, byId, x, y) {
-    const n = byId.get(m.tile('decoration', x, y))?.name || ''; if (!OLD_LAB.test(n)) return null; const k = y * 4096 + x, c = (m._v2nudge ||= new Map()); if (c.has(k)) return c.get(k);
+    const n = byId.get(m.tile('decoration', x, y))?.name || '';
+    if (WALL_DECOR.test(n)) { const k = y * 4096 + x, c = (m._v2nudge ||= new Map()); if (c.has(k)) return c.get(k); const r = wallDecorOffset(m, byId, x, y); c.set(k, r); return r; }
+    if (!OLD_LAB.test(n)) return null; const k = y * 4096 + x, c = (m._v2nudge ||= new Map()); if (c.has(k)) return c.get(k);
     const wall = (a, b) => /wall/.test(byId.get(m.tile('ground', a, b))?.name || ''), p = /_(\d)_(\d)$/.exec(n), bed = /bed/.test(n), head = p ? y - +p[/^wl_tank/.test(n) ? 2 : 1] : y; // (tanks are numbered column_row) first row it stands on
     const dy = !wall(x, head) && wall(x, head - 1) ? (bed ? -10 : -28) : 0, dx = !/console|plant/.test(n) || wall(x, y) ? 0 : wall(x - 1, y) && !wall(x + 1, y) ? -5 : wall(x + 1, y) && !wall(x - 1, y) ? 5 : 0, r = dx || dy ? [dx, dy] : null; c.set(k, r); return r;
   }
