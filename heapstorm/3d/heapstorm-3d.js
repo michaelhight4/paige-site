@@ -20,10 +20,36 @@ export const CHIBI_CHARACTERS = [
   { id: 'rogue',   name: 'Rogue',    file: 'models3d/chibi_rogue.glb',   idle: ['Idle'] },
   { id: 'monk',    name: 'Monk',     file: 'models3d/chibi_monk.glb',    idle: ['Idle'] },
   { id: 'cleric',  name: 'Cleric',   file: 'models3d/chibi_cleric.glb',  idle: ['Idle'] },
+  // Quaternius Ultimate Animated Characters (CC0), matched to the 2D pop-out portrait roster
+  { id: 'knight',       name: 'Knight',        file: 'models3d/uac_knight_golden_male.glb', idle: ['Idle'], portrait: 'knight' },
+  { id: 'pirate',       name: 'Pirate',        file: 'models3d/uac_pirate_male.glb',        idle: ['Idle'], portrait: 'pirate' },
+  { id: 'samurai',      name: 'Samurai',       file: 'models3d/uac_kimono_male.glb',        idle: ['Idle'], portrait: 'samurai' },
+  { id: 'farmer',       name: 'Farmer',        file: 'models3d/uac_worker_male.glb',        idle: ['Idle'], portrait: 'farmer' },
+  { id: 'viking',       name: 'Viking',        file: 'models3d/uac_viking_male.glb',        idle: ['Idle'], portrait: 'viking' },
+  { id: 'cowboy',       name: 'Cowboy',        file: 'models3d/uac_cowboy_male.glb',        idle: ['Idle'], portrait: 'cowboy' },
+  { id: 'ninja',        name: 'Ninja',         file: 'models3d/uac_ninja_male.glb',         idle: ['Idle'], portrait: 'ninja' },
+  { id: 'chef',         name: 'Chef',          file: 'models3d/uac_chef_male.glb',          idle: ['Idle'], portrait: 'chef' },
+  { id: 'witch',        name: 'Witch',         file: 'models3d/uac_witch.glb',              idle: ['Idle'], portrait: 'witch' },
+  { id: 'detective',    name: 'Detective',     file: 'models3d/uac_suit_male.glb',          idle: ['Idle'], portrait: 'detective' },
+  { id: 'madscientist', name: 'Mad Scientist', file: 'models3d/uac_doctor_male_young.glb',  idle: ['Idle'], portrait: 'madscientist' },
+  { id: 'cow',          name: 'Barnyard Cow',  file: 'models3d/uac_cow.glb',                idle: ['Idle'], portrait: 'cow' },
+  { id: 'shiba',        name: 'Shiba Dog',     file: 'models3d/uac_pug.glb',                idle: ['Idle'], portrait: 'shiba' },
+  { id: 'goblin',       name: 'Grumpy Goblin', file: 'models3d/uac_goblin_male.glb',        idle: ['Idle'], portrait: 'goblin' },
+  { id: 'skeleton',     name: 'Skeleton',      file: 'models3d/uac_zombie_male.glb',        idle: ['Idle'], portrait: 'skeleton' },
+  { id: 'elf',          name: 'Elf',           file: 'models3d/uac_elf.glb',                idle: ['Idle'] },
+  { id: 'casual',       name: 'Casual Guy',    file: 'models3d/uac_casual_male.glb',        idle: ['Idle'] },
 ];
+// 2D portrait ids -> 3D model ids (portraits without a rigged 3D match yet fall back to a close archetype)
+export const PORTRAIT_TO_3D = {
+  knight: 'knight', pirate: 'pirate', samurai: 'samurai', farmer: 'farmer', wizard: 'wizard', viking: 'viking', rogue: 'rogue',
+  cowboy: 'cowboy', ninja: 'ninja', chef: 'chef', witch: 'witch', detective: 'detective', madscientist: 'madscientist',
+  cow: 'cow', shiba: 'shiba', goblin: 'goblin', skeleton: 'skeleton',
+  lumberjack: 'farmer', astronaut: 'casual', jester: 'elf', alien: 'elf', robot: 'cleric',
+  chicken: 'cow', fish: 'cow', frog: 'goblin', penguin: 'shiba', raccoon: 'goblin', wizardcat: 'shiba', duck: 'cow', dragon: 'goblin',
+};
 const SEAT_Y = 0.46;   // chair seat height
 const CHAR_H = 1.22;   // chibi height in metres
-const BOT_CYCLE = ['rogue', 'wizard', 'monk', 'ranger', 'cleric', 'warrior'];
+const BOT_CYCLE = ['cowboy', 'witch', 'ninja', 'cow', 'pirate', 'chef', 'goblin', 'knight', 'viking', 'shiba', 'wizard', 'samurai', 'detective', 'rogue', 'skeleton', 'farmer', 'madscientist', 'ranger', 'elf', 'monk', 'cleric', 'casual', 'warrior'];
 
 // Table themes keyed by the Store "wedge" id used by the 2D table.
 export const TABLE_THEMES = {
@@ -469,7 +495,11 @@ export function createHeapstorm3D(opts) {
   }
 
   function characterFor(p, idx) {
-    if (p.characterId && CHIBI_CHARACTERS.some(c => c.id === p.characterId)) return p.characterId;
+    if (p.characterId) {
+      const raw = String(p.characterId).replace(/^chibi-/, '');
+      if (CHIBI_CHARACTERS.some(c => c.id === raw)) return raw;
+      if (PORTRAIT_TO_3D[raw]) return PORTRAIT_TO_3D[raw];
+    }
     return BOT_CYCLE[(hashStr(String(p.id)) + idx) % BOT_CYCLE.length];
   }
 
@@ -551,15 +581,99 @@ export function createHeapstorm3D(opts) {
 
   function rebuildSeatFan(seat) {
     seat.fan.clear();
-    const n = Math.min(7, Math.max(0, seat.p.handCount));
+    const n = Math.min(12, Math.max(0, seat.p.handCount));
+    seat.fanCount = n;
+    const arc = Math.min(1.15, 0.13 * n);           // total fan spread in radians
+    const step = n > 1 ? Math.min(0.05, 0.42 / (n - 1)) : 0;
     for (let i = 0; i < n; i++) {
-      const m = makeCardMesh(null, false); m.scale.setScalar(0.62);
+      const m = makeCardMesh(null, false); m.scale.setScalar(0.5);
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
-      m.rotation.x = -Math.PI / 2 + 0.95; // tilted up toward the opponent, backs facing the viewer
-      m.rotation.z = -t * 0.55;
-      m.position.set(t * 0.26, 0.07, Math.abs(t) * 0.03);
+      // upright in the hands: card back (+Z of the mesh) faces the table centre / camera, face toward the character
+      m.rotation.x = -0.18;
+      m.rotation.z = -t * arc;
+      m.position.set(t * step * (n - 1), -Math.abs(t) * 0.025, i * 0.0015);
       seat.fan.add(m);
     }
+  }
+
+  // ---------- card-holding pose ----------
+  // After the Idle mixer step, aim the upper arms / forearms forward so both hands meet in front of the chest,
+  // like a person holding a fan of cards at the table. Works for Quaternius rigs (UpperArm.L / LowerArm.L / Fist.L)
+  // and Mixamo/Meshy rigs (LeftArm / LeftForeArm / LeftHand, mixamorigLeftArm ...).
+  const ARM_NAMES = {
+    L: { upper: ['UpperArmL', 'UpperArm.L', 'LeftArm', 'upperarm_l', 'UpperArm_L'], lower: ['LowerArmL', 'LowerArm.L', 'LeftForeArm', 'lowerarm_l', 'LowerArm_L'], hand: ['FistL', 'Fist.L', 'LeftHand', 'hand_l', 'Hand_L'] },
+    R: { upper: ['UpperArmR', 'UpperArm.R', 'RightArm', 'upperarm_r', 'UpperArm_R'], lower: ['LowerArmR', 'LowerArm.R', 'RightForeArm', 'lowerarm_r', 'LowerArm_R'], hand: ['FistR', 'Fist.R', 'RightHand', 'hand_r', 'Hand_R'] },
+  };
+  function findBone(root, names) {
+    let hit = null;
+    root.traverse(o => {
+      if (hit || !o.isBone) return;
+      const nm = o.name.replace(/^mixamorig[:_]?/i, '');
+      if (names.includes(o.name) || names.includes(nm)) hit = o;
+    });
+    return hit;
+  }
+  function findArmBones(root) {
+    const out = {};
+    for (const side of ['L', 'R']) {
+      const upper = findBone(root, ARM_NAMES[side].upper), lower = findBone(root, ARM_NAMES[side].lower), hand = findBone(root, ARM_NAMES[side].hand);
+      if (!upper || !lower || !hand) return null;
+      out[side] = { upper, lower, hand };
+    }
+    const chest = findBone(root, ['Torso', 'Spine2', 'Spine1', 'Spine', 'UpperChest', 'Chest']);
+    return { ...out, chest };
+  }
+  let _v1, _v2, _v3, _q1, _q2, _q3, _hold = null;
+  function ensureTmp() {
+    if (_v1) return;
+    _v1 = new THREE.Vector3(); _v2 = new THREE.Vector3(); _v3 = new THREE.Vector3();
+    _q1 = new THREE.Quaternion(); _q2 = new THREE.Quaternion(); _q3 = new THREE.Quaternion();
+    _hold = {
+      upperL: new THREE.Vector3(-0.20, -0.45, 0.87).normalize(), lowerL: new THREE.Vector3(-0.50, 0.30, 0.80).normalize(),
+      upperR: new THREE.Vector3(0.20, -0.45, 0.87).normalize(), lowerR: new THREE.Vector3(0.50, 0.30, 0.80).normalize(),
+    };
+  }
+  // rotate `bone` so the direction bone->child points along worldDir (blended by w)
+  function aimBone(bone, child, worldDir, w = 1) {
+    bone.updateWorldMatrix(true, false);
+    bone.getWorldPosition(_v1); child.getWorldPosition(_v2);
+    _v3.subVectors(_v2, _v1); if (_v3.lengthSq() < 1e-10) return; _v3.normalize();
+    _q1.setFromUnitVectors(_v3, worldDir);
+    if (w < 1) _q1.slerp(new THREE.Quaternion(), 0);
+    bone.getWorldQuaternion(_q2);
+    _q3.copy(_q1).multiply(_q2);               // desired world rotation
+    bone.parent.getWorldQuaternion(_q2);
+    const target = _q2.invert().multiply(_q3);  // to parent space
+    if (w >= 1) bone.quaternion.copy(target); else bone.quaternion.slerp(target, w);
+    bone.updateWorldMatrix(false, true);
+  }
+  function applyHoldPose(seat) {
+    const b = seat.arms; if (!b || !seat.model) return;
+    ensureTmp();
+    // directions are in the character's model space (faces +Z); convert to world through the model holder
+    seat.model.updateWorldMatrix(true, false);
+    seat.model.getWorldQuaternion(_q3);
+    const mq = _q3.clone();
+    aimBone(b.L.upper, b.L.lower, _hold.upperL.clone().applyQuaternion(mq), 0.92);
+    aimBone(b.L.lower, b.L.hand, _hold.lowerL.clone().applyQuaternion(mq), 1);
+    aimBone(b.R.upper, b.R.lower, _hold.upperR.clone().applyQuaternion(mq), 0.92);
+    aimBone(b.R.lower, b.R.hand, _hold.lowerR.clone().applyQuaternion(mq), 1);
+  }
+  function placeHeldFan(seat, t) {
+    const b = seat.arms;
+    if (!b || !seat.model) return;
+    ensureTmp();
+    seat.root.updateWorldMatrix(true, true);
+    b.L.hand.getWorldPosition(_v1); b.R.hand.getWorldPosition(_v2);
+    _v3.addVectors(_v1, _v2).multiplyScalar(0.5);
+    // push slightly toward the table centre so the fan sits in front of the fists, not inside them
+    const fwd = new THREE.Vector3(0, 0, 1).applyQuaternion(seat.root.getWorldQuaternion(new THREE.Quaternion()));
+    _v3.addScaledVector(fwd, 0.07);
+    _v3.y += 0.05 + Math.sin(t * 1.6 + seat.phase) * 0.006;
+    seat.root.worldToLocal(_v3);
+    seat.fan.position.copy(_v3);
+    seat.fan.quaternion.identity();
+    // face the fan toward the table centre: seat.root already looks at the centre, so local +Z is toward the camera side
   }
 
   async function attachCharacter(seat, cid) {
@@ -571,7 +685,7 @@ export function createHeapstorm3D(opts) {
       const scale = CHAR_H / m.height;
       clone.scale.setScalar(scale);
       clone.position.y = SEAT_Y - m.minY * scale; // seated: hips on chair seat
-      clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); } } });
+      clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); if (o.material.isMeshStandardMaterial && !o.material.map) { o.material.emissive = o.material.color.clone(); o.material.emissiveIntensity = 0.38; } } } });
       // Quaternius RPG characters face +Z in glTF; seat.root.lookAt faces its +Z toward the centre.
       seat.modelHolder.add(clone);
       seat.model = clone;
@@ -580,6 +694,10 @@ export function createHeapstorm3D(opts) {
       const idle = clips.find(c => c.name === 'Idle') || clips.find(c => /idle/i.test(c.name));
       if (idle) { const act = mixer.clipAction(idle); act.play(); act.time = Math.random() * idle.duration; }
       seat.mixer = mixer; seat.clips = clips;
+      seat.arms = findArmBones(clone);
+      // weapons held in the hands would poke through the card fan: tuck them away
+      clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon)/i.test(o.name)) o.visible = false; });
+      seat.fanPlaced = false;
     } catch (e) { console.warn('[heapstorm-3d] model load failed', cid, e); }
   }
 
@@ -607,7 +725,7 @@ export function createHeapstorm3D(opts) {
     const dist = portrait ? 0.62 : 0.58;           // distance in front of camera
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
     const halfW = halfH * aspect;
-    const spread = Math.min(halfW * 1.7, n * (portrait ? 0.075 : 0.105));
+    const spread = Math.min(halfW * (portrait ? 1.42 : 1.7), n * (portrait ? 0.058 : 0.105));
     const arcDeg = Math.min(46, 5.5 * n);
     state.handCards.forEach((m, i) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
@@ -617,7 +735,7 @@ export function createHeapstorm3D(opts) {
       m.userData.base = { x, y: -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06, ang, z: -dist + i * 0.002 };
       m.position.set(x, y, -dist + i * 0.002);
       m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
-      m.scale.setScalar(portrait ? 0.5 : 0.56);
+      m.scale.setScalar(portrait ? 0.43 : 0.56);
     });
   }
 
@@ -718,9 +836,9 @@ export function createHeapstorm3D(opts) {
     camera.fov = portrait ? 76 : 60;
     // eye just behind the near rail, ~45 cm above the felt: natural seated eye height
     const eyeZ = TABLE.rz + TABLE.railW + (portrait ? 1.7 : 1.55);
-    camera.position.set(0, TABLE.top + (portrait ? 0.5 : 0.46), eyeZ);
-    // look across the felt toward the far players, only slightly downward
-    camera.lookAt(0, TABLE.top + (portrait ? 0.2 : 0.34), -TABLE.rz * 0.9);
+    // raised seated camera, angled down toward the centre discard pile so the played card reads clearly above your hand
+    camera.position.set(0, TABLE.top + (portrait ? 0.92 : 0.80), eyeZ);
+    camera.lookAt(0.06, TABLE.top + (portrait ? -0.02 : 0.0), -0.62);
     camera.updateProjectionMatrix();
   }
 
@@ -760,6 +878,10 @@ export function createHeapstorm3D(opts) {
     const t = clock.t;
     for (const seat of state.seats.values()) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
+      if (seat.model && seat.arms) {
+        applyHoldPose(seat);
+        if (!seat.p.out) placeHeldFan(seat, t); else seat.fan.position.set(0, TABLE.top + 0.004, -0.5);
+      }
       // subtle breathing + idle sway
       if (seat.modelHolder && !reduced) { seat.modelHolder.scale.y = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05; }
       const on = seat.p.isTurn && !seat.p.out;

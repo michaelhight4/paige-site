@@ -1,0 +1,3 @@
+Quaternius "Ultimate Animated Character Pack" (Nov 2019), https://quaternius.com/packs/ultimatedanimatedcharacter.html
+License: CC0 1.0 (public domain), free for personal and commercial use, no attribution required.
+Files uac_*.glb: converted to GLB with Blender 5.3, Idle animation only, opaque materials.

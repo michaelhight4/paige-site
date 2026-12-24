@@ -21,14 +21,35 @@
     { id: 'chibi-cleric',  name: 'Cleric',  price: 250, file: 'cleric',  desc: 'Silver-haired holy knight in pale plate with a staff.', accent: '#e6e2d6' },
   ];
   const DEFAULT_CHAR = 'chibi-warrior';
-  const BOT_CHARS = ['chibi-rogue', 'chibi-wizard', 'chibi-monk', 'chibi-ranger', 'chibi-cleric'];
+  // 3D roster matched to the 2D pop-out portraits (Quaternius CC0 models). price 0 = free to equip for everyone.
+  const PORTRAIT_CHARS = [
+    { id: 'knight',       name: 'Knight',        price: 0, thumb: '../portraits/knight.webp',       desc: 'Golden-armoured knight. 3D version of the Knight portrait.', accent: '#d4af37' },
+    { id: 'pirate',       name: 'Pirate',        price: 0, thumb: '../portraits/pirate.webp',       desc: 'Tricorn swashbuckler. 3D version of the Pirate portrait.', accent: '#d94b4b' },
+    { id: 'samurai',      name: 'Samurai',       price: 0, thumb: '../portraits/samurai.webp',      desc: 'Kimono warrior. 3D stand-in for the Samurai portrait.', accent: '#c93b44' },
+    { id: 'farmer',       name: 'Farmer',        price: 0, thumb: '../portraits/farmer.webp',       desc: 'Straw-hat farmhand. 3D version of the Farmer portrait.', accent: '#e39a2b' },
+    { id: 'viking',       name: 'Viking',        price: 0, thumb: '../portraits/viking.webp',       desc: 'Horned-helm raider. 3D version of the Viking portrait.', accent: '#d97236' },
+    { id: 'cowboy',       name: 'Cowboy',        price: 0, thumb: '../portraits/cowboy.webp',       desc: 'Hat, bandana and vest. 3D version of the Cowboy portrait.', accent: '#b5763a' },
+    { id: 'ninja',        name: 'Ninja',         price: 0, thumb: '../portraits/ninja.webp',        desc: 'Shadow shinobi. 3D version of the Ninja portrait.', accent: '#3c4666' },
+    { id: 'chef',         name: 'Chef',          price: 0, thumb: '../portraits/chef.webp',         desc: 'Tall chef hat. 3D version of the Chef portrait.', accent: '#e8e2d0' },
+    { id: 'witch',        name: 'Witch',         price: 0, thumb: '../portraits/witch.webp',        desc: 'Pointed hat spellcaster. 3D version of the Witch portrait.', accent: '#7b4fd6' },
+    { id: 'detective',    name: 'Detective',     price: 0, thumb: '../portraits/detective.webp',    desc: 'Suited sleuth. 3D stand-in for the Detective portrait.', accent: '#a8895a' },
+    { id: 'madscientist', name: 'Mad Scientist', price: 0, thumb: '../portraits/madscientist.webp', desc: 'Lab-coated scientist. 3D stand-in for the Mad Scientist portrait.', accent: '#5fd36b' },
+    { id: 'cow',          name: 'Barnyard Cow',  price: 0, thumb: '../portraits/cow.webp',          desc: 'Upright cow. 3D version of the Barnyard Cow portrait.', accent: '#9c6b4e' },
+    { id: 'shiba',        name: 'Shiba Dog',     price: 0, thumb: '../portraits/shiba.webp',        desc: 'Upright pup. 3D stand-in for the Shiba Dog portrait.', accent: '#e0a04a' },
+    { id: 'goblin',       name: 'Grumpy Goblin', price: 0, thumb: '../portraits/goblin.webp',       desc: 'Pointy-eared goblin. 3D version of the Grumpy Goblin portrait.', accent: '#6f9a3a' },
+    { id: 'skeleton',     name: 'Skeleton',      price: 0, thumb: '../portraits/skeleton.webp',     desc: 'Shambling bones. 3D stand-in for the Skeleton portrait.', accent: '#cfd6e0' },
+    { id: 'elf',          name: 'Elf',           price: 0, thumb: 'models3d/thumb_elf.webp',         desc: 'Pointy-eared elf in green.', accent: '#3f8f5a' },
+    { id: 'casual',       name: 'Casual Guy',    price: 0, thumb: 'models3d/thumb_casual.webp',      desc: 'Everyday card-night regular.', accent: '#4f86f7' },
+  ];
+  CHARACTERS.push(...PORTRAIT_CHARS);
+  const BOT_CHARS = ['chibi-rogue', 'chibi-wizard', 'chibi-monk', 'chibi-ranger', 'chibi-cleric', ...PORTRAIT_CHARS.map(c => c.id)];
 
   // ---------- storage ----------
   const readJSON = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v && typeof v === 'object' ? v : d; } catch { return d; } };
   const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
   function charState() {
     const s = readJSON(CHAR_KEY, {});
-    const owned = new Set([DEFAULT_CHAR, ...(Array.isArray(s.owned) ? s.owned : [])]);
+    const owned = new Set([DEFAULT_CHAR, ...PORTRAIT_CHARS.filter(c => c.price === 0).map(c => c.id), ...(Array.isArray(s.owned) ? s.owned : [])]);
     const equipped = owned.has(s.equipped) && CHARACTERS.some(c => c.id === s.equipped) ? s.equipped : DEFAULT_CHAR;
     return { owned: [...owned], equipped, ledger: s.ledger && typeof s.ledger === 'object' ? s.ledger : {} };
   }
@@ -62,6 +83,8 @@
   const modelKey = id => String(id || DEFAULT_CHAR).replace(/^chibi-/, '');
 
   // ---------- helpers ----------
+  // match the 3D model to the opponent's 2D pop-out portrait when it has one
+  const portraitOf = seatEl => { const img = seatEl.querySelector('.avatar img.hs-portrait-img, img.hs-portrait-img'); return img && img.dataset.charId ? img.dataset.charId : null; };
   const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const LABEL_COLOR = { Red: 'coral', Blue: 'teal', Green: 'violet', Yellow: 'amber' };
   const LABEL_KIND = [
@@ -118,7 +141,7 @@
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
+      players.push({ id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -158,7 +181,7 @@
     if (view || failed) return view;
     if (!viewLoading) viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261223r1');
         const h = ensureHost(); if (!h) return null;
         view = mod.createHeapstorm3D({
           container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,
@@ -226,7 +249,7 @@
     CHARACTERS.forEach(c => {
       const owned = cs.owned.includes(c.id), eq = cs.equipped === c.id;
       const card = document.createElement('div'); card.className = 'hs3d-char-card' + (eq ? ' equipped' : ''); card.style.setProperty('--acc', c.accent);
-      card.innerHTML = '<div class="hs3d-char-thumb"><img alt="' + c.name + '" loading="lazy" src="' + BASE + '3d/models3d/thumb_' + c.file + '.webp"></div>' +
+      card.innerHTML = '<div class="hs3d-char-thumb"><img alt="' + c.name + '" loading="lazy" src="' + (c.thumb ? (c.thumb.startsWith('../') ? BASE + c.thumb.slice(3) : BASE + '3d/' + c.thumb) : BASE + '3d/models3d/thumb_' + c.file + '.webp') + '"></div>' +
         '<div class="hs3d-char-name">' + c.name + '</div><div class="hs3d-char-desc">' + c.desc + '</div>';
       const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hs3d-char-act';
       btn.textContent = eq ? '✓ Equipped' : owned ? 'Equip' : '⚡ ' + c.price;
