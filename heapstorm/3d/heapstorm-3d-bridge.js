@@ -449,7 +449,7 @@
       if (sig !== asideSig || room.plates.some(q => !aside.seen.has(q.e))) { asideSig = sig; aside = findPlaces(room, panels); aside.seen = new Set(room.plates.map(q => q.e)); }
       room.plates.forEach(q => { const d = aside.to.get(q.e) || null; shift(q.e, d); pointer(q.e, d); });
     }
-    layoutBubbles(room, panels);
+    layoutBubbles(room, [...panels, ...boxes('.arena > .swap-pick-prompt, .arena > .endpanel', room.g)]);
     room.tags = room.plates.map(q => q.e.getBoundingClientRect());
   }
   // Emote bubbles keep clear of an open reveal or picker too: beside the name they belong to, smaller when there is little room.
@@ -457,7 +457,7 @@
   // [BOT-DECIDED] Many players emote at once? Options: shrink the bubbles (lane 9: down to half size), let them overlap, one after the other, or a compact bubble. Compact bubble:
   // less padding and 12 px (words) or 22 px (emoji) print, in free space or on the player's own small card. The usual bubble shrinks to 80% at most.
   // On its own card an emoji lies over the picture and words over the points (on the narrowest cards also the count), for the 3.5 seconds they last.
-  let crowd = false;   // bubbles would lie on each other without any pop-up: they are spread as well
+  let spread = false, crowd = false;   // bubbles would lie on each other without any pop-up: they are spread as well
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   function layoutBubbles(room, panels) {
     const all = [...(room.three ? host : room.g).querySelectorAll(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble')], done = [], list = [];
@@ -474,12 +474,14 @@
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
     }
     crowd = !panels.length && list.length > 1 && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => list.some((b, j) => j > i && touch(a.at, b.at, 0))));
-    if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
+    spread = false; if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
-    const place = room.three ? names : room.seats, seatKey = place.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join();
+    const place = room.three ? names : room.seats, seatKey = [...place, ...panels].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
     for (const q of list) {
-      const { e, w, h, at } = q, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
-      const key = [asideSig, seatKey, w, h, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
+      const { e, w, h } = q, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
+      // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
+      const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
+      const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
       if (e.hsKey !== key) {
         e.hsKey = key; let to = null, k = 1, small = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
@@ -496,13 +498,16 @@
           for (const z of [0.7, 0.6, 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
         }
         if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub;
-        // centre of the bubble = its layout centre + translate + scale * its own transform (table view: -50%, -100%)
-        if (to) { const P = (e.offsetParent || room.g).getBoundingClientRect(), m = q.tag ? k : 0, w = e.offsetWidth, h = e.offsetHeight; e.style.transformOrigin = '50% 50%'; e.style.scale = k < 1 ? k.toFixed(2) : ''; shift(e, [(to.left + to.right) / 2 - (P.left + e.offsetLeft + w / 2 - m * w / 2), (to.top + to.bottom) / 2 - (P.top + e.offsetTop + h / 2 - m * h)]); }
-        else { shift(e, null); e.style.scale = ''; }
-        e.hsBox = to || at;
+        e.hsBox = to || at; e.hsTo = to && { to, k };
       }
+      if (e.hsTo) {   // every frame, because its own top can change
+        const { to, k } = e.hsTo;
+        // centre of the bubble = its layout centre + translate + scale * its own transform (table view: -50%, -100%)
+        const P = (e.offsetParent || room.g).getBoundingClientRect(), m = q.tag ? k : 0, w = e.offsetWidth, h = e.offsetHeight; e.style.transformOrigin = '50% 50%'; e.style.scale = k < 1 ? k.toFixed(2) : ''; shift(e, [(to.left + to.right) / 2 - (P.left + e.offsetLeft + w / 2 - m * w / 2), (to.top + to.bottom) / 2 - (P.top + e.offsetTop + h / 2 - m * h)]);
+      } else { shift(e, null); e.style.scale = ''; }
       done.push(e.hsBox);
     }
+    spread = list.some(q => q.e.hsShift);
   }
 
   // Roulette reveal: largest cards that fit. The heading goes above the cards, or beside them where that makes the cards larger (low screens).
@@ -811,7 +816,7 @@
   function layoutPopups() {
     const room = readRoom(); if (!room) { dropPair(); undock(); return handOnlyEffects(); }
     checkDock(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutAside(room); const fx = layoutEffects(room);
-    if (!popRaf && (fx || pair || crowd || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
+    if (!popRaf && (fx || pair || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
   }
   function ensureHost() {
     const g = gameRoot(); if (!g) return null;
