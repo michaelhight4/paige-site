@@ -32,7 +32,7 @@ test('a see-through ground tile lies on real floor, never on wall or on another 
   assert.ok(n > 0);
 });
 test('house walls keep one window in three, other walls are untouched', () => {
-  const kept = [...Array(30).keys()].filter((x) => !blindWall('iwall_upper_house', x)); assert.equal(kept.length, 10); assert.equal(blindWall('iwall_face_house', 0), null);
+  assert.equal(blindWall('iwall_upper_office', 1, true), 'wall+'); assert.equal(blindWall('iwall_upper_house', 1, true), 'wall+'); const kept = [...Array(30).keys()].filter((x) => !blindWall('iwall_upper_house', x)); assert.equal(kept.length, 10); assert.equal(blindWall('iwall_face_house', 0), null);
 });
 test('cave mouths: a rock style for the ground in front, 3 squares wide, door is the only way in, nothing left inside the rock', () => {
   let n = 0;

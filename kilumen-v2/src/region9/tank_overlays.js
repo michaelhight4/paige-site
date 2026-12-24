@@ -46,8 +46,9 @@ export function makeTankOverlays({ phone } = {}) {
     const z = v.zoom, ms = v.ms || 0; ctx.save(); ctx.imageSmoothingEnabled = false;
     for (const it of list) {
       const e = get(it.ovl); if (!e.meta || !e.img?.complete || !e.img.naturalWidth) continue;
+      const nu = v.stage?.ready && v.stage.nudge?.(m, v.tileset.byId, it.x, it.y) || [0, 0]; // V2: tanks stand against the wall
       const f = frameFor(e.meta, ms, it.x, it.y), [sx, sy, sw, sh] = srcRect(e.meta, f, it.slice, isPhone);
-      ctx.drawImage(e.img, sx, sy, sw, sh, Math.round((it.x * T - v.cam.x) * z), Math.round((it.y * T - v.cam.y) * z), e.meta.frame_w * z, e.meta.frame_h * z);
+      ctx.drawImage(e.img, sx, sy, sw, sh, Math.round((it.x * T + nu[0] - v.cam.x) * z), Math.round((it.y * T + nu[1] - v.cam.y) * z), e.meta.frame_w * z, e.meta.frame_h * z);
     }
     ctx.restore();
   };

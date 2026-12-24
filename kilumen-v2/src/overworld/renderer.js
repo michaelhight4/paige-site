@@ -61,11 +61,12 @@ export class Renderer {
     const y1 = Math.min(m.height - 1, Math.floor((cam.y + H / z - 1) / TILE));
 
     const st = v.stage?.ready ? v.stage : null, outdoor = v.outdoor !== false; // V2 depth stage (src/look/stage.js)
+    const pushed = []; // V2: old lab equipment that leans on a wall is drawn after the wall's skirting board and shade
     for (const layer of ['ground', 'decoration']) {
-      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && id && layer === 'ground') { const t = v.tileset.byId.get(id), u = t && st.underId(m, v.tileset.byId, t, x, y); if (u) this.tile(v, u, x, y, undefined, true); } if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; this.tile(v, id, x, y, undefined, layer === 'ground'); }
+      for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { let id = m.tile(layer, x, y); if (st && id && layer === 'ground' && !outdoor) id = st.floorId(v.tileset.byId.get(id) || { id, name: '' }, m); if (st && id && layer === 'ground') { const t = v.tileset.byId.get(id), u = t && st.underId(m, v.tileset.byId, t, x, y); if (u) this.tile(v, u, x, y, undefined, true); } if (st && layer === 'decoration' && id && st.owns(v.tileset.byId.get(id))) continue; const nu = st && !outdoor && layer === 'decoration' && id ? st.nudge(m, v.tileset.byId, x, y) : null; if (nu) { pushed.push([id, x + nu[0] / TILE, y + nu[1] / TILE]); continue; } this.tile(v, id, x, y, undefined, layer === 'ground'); }
       if (st && layer === 'ground') { st.drawScatter(ctx, v); st.drawShadows(ctx, v); } // on the ground, under everything that stands
     }
-    st?.drawFacades(ctx, v); st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); st?.drawTrees(ctx, v, Math.floor(cam.y / TILE), Math.floor((cam.y + H / z - 1) / TILE));
+    st?.drawFacades(ctx, v); st?.drawTerrain(ctx, v); st?.drawFurniture(ctx, v); for (const [id, x, y] of pushed) this.tile(v, id, x, y); st?.drawTrees(ctx, v, Math.floor(cam.y / TILE), Math.floor((cam.y + H / z - 1) / TILE));
     v.r9fx?.decorationFx?.(ctx, v); // decoration_fx: Wellspire lab tank particle overlays (src/region9/tank_overlays.js), before characters; Ondravel (r9fx.draw) above
     if (!st) v.ixlight?.draw(ctx, v, 'lower'); // Interiors v2: cached plane lighting on redrawn furniture + floor light spill
     if (!st) v.depth?.drawStatic(ctx, v); // depth pass: contact shadows under furniture/decoration + wall-base shading (cached per map)
@@ -187,7 +188,7 @@ export class Renderer {
     if (!img) return;
     const D = TILE * v.zoom;
     let sx = (idx % ts.columns) * S, sy = Math.floor(idx / ts.columns) * S;
-    const rc = !wc && S === TILE && v.look !== false ? blindWall(t.name, x) || tileClass(t, v.map.name) : null;
+    const rc = !wc && S === TILE && v.look !== false ? blindWall(t.name, x, !!v.map._v2tall?.has(x)) || tileClass(t, v.map.name) : null;
     if (rc) { img = rampTile((graded ? v.tileset1x : v.tileset).images.get(t.sheet), sx, sy, rc, v.grade); sx = sy = 0; }
     if (wc) { // recolour the native cell first, then grade it like any tile (binary alpha, palette colours)
       let c = variantTile(img, (idx % ts.columns) * S, Math.floor(idx / ts.columns) * S, S, familyOf(t.name), wc, edgeMask(v.map, x, y, wc));

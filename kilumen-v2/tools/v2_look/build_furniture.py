@@ -479,6 +479,8 @@ from boats import kit
 for n, (s_, k) in kit(S, R, mx, hx).items(): A[n] = (s_.im, k)
 from ridge import kit as ridge_kit
 for n, im_ in ridge_kit().items(): A[n] = (im_, {})
+from corner_props import kit as corner_kit
+for n, (im_, k) in corner_kit(S, R, mx, hx).items(): A[n] = (im_, k)
 # identical pictures share one place on the sheet; every sprite is trimmed at the top only
 seen, items, js = {}, [], {}
 for n, (im, k) in A.items():
@@ -494,5 +496,6 @@ for i in order:
 sheet = Image.new('RGBA', (SW, y + rowh)); [sheet.alpha_composite(items[i], pos[i]) for i in order]; os.makedirs(OUT, exist_ok=True); sheet.save(OUT + '/furniture.png', optimize=True)
 def base(im):  # left / right edge of what touches the ground
     b = im.crop((0, max(0, im.height - 14), im.width, im.height)).getbbox(); return [b[0], b[2]]
-json.dump({n: dict(b=base(items[i]), x=pos[i][0], y=pos[i][1], w=items[i].width, h=items[i].height, **k) for n, (i, k) in js.items()}, open(OUT + '/furniture.json', 'w', newline='\n'), indent=0, sort_keys=True)
+json.dump({n: dict(b=base(items[i]), v=[items[i].getbbox()[0], items[i].getbbox()[2]],  # v = left / right edge of the whole picture
+     x=pos[i][0], y=pos[i][1], w=items[i].width, h=items[i].height, **k) for n, (i, k) in js.items()}, open(OUT + '/furniture.json', 'w', newline='\n'), indent=0, sort_keys=True)
 print(sheet.size, len(items), 'pictures', len(js), 'names')

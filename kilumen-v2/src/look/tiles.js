@@ -9,8 +9,9 @@ const classOf = new WeakMap(); // tile object -> class | null
 
 export function tileClass(t, map = '') { let c = classOf.get(t); if (c === undefined) classOf.set(t, c = rampClass(t.name)); return map ? regionClass(map, c) : c; }
 
-/** V1 painted a tiny window on every square of these walls: keep one in three (offices one in two), the squares between are plain wall. */
-export function blindWall(name, x) { return /^iwall_upper_house\d?$/.test(name) ? (((x % 3) + 3) % 3 === 1 ? null : 'wall+') : name === 'iwall_upper_office' ? (x & 1 ? null : 'wall+') : null; }
+/** V1 painted a tiny window on every square of these walls: keep one in three (offices one in two), the squares between are plain wall.
+ *  hidden = a tall piece stands in front: no window half behind it. */
+export function blindWall(name, x, hidden = false) { return hidden && /^iwall_upper_(house\d?|office)$/.test(name) ? 'wall+' : /^iwall_upper_house\d?$/.test(name) ? (((x % 3) + 3) % 3 === 1 ? null : 'wall+') : name === 'iwall_upper_office' ? (x & 1 ? null : 'wall+') : null; }
 /** Paper over the painted window with the clean strip left of it. */
 function paperOver(a) { for (let y = 16; y < TILE; y++) for (let x = 8; x < 58; x++) { const s = (y * TILE + (x & 7)) * 4, d = (y * TILE + x) * 4; for (let i = 0; i < 4; i++) a[d + i] = a[s + i]; } }
 
