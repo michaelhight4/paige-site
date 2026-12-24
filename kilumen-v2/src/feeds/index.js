@@ -68,7 +68,7 @@ export function attachFeeds(scene, { query, systems, speciesInfo = () => null, n
     { const own = L.FRUIT_IDS.filter((id) => L.fruitCount(bag(), id) > 0); bg = createBackdrop(own.length >= 3 ? { fruits: own } : {}); ov.__fxbg = bg; }
     keyH = (e) => { e.stopPropagation(); if (e.type === 'keydown' && e.key === 'Escape') close(); };
     for (const ty of ['keydown', 'keyup']) window.addEventListener(ty, keyH, true);
-    feedSfx('open'); render(); timer = setInterval(() => { if (st.tab === 'grow') render(); }, 1000);
+    feedSfx('open'); render(); timer = setInterval(() => { if (st.tab === 'grow' && !ov?.matches(':active')) render(); }, 1000); // never redraw under a held mouse button: the click would be lost
     return true;
   }
   function close() {

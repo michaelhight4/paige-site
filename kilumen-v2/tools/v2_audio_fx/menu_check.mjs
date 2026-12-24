@@ -10,7 +10,7 @@ const more = (p, id, was = 0, ms = 6000) => p.until((id, was) => (kilumen.audio.
 const at = (name, map, x, y, o, f) => (!only || name === only) && jobs.push(async () => { const br = await launch(); try { const p = await openGame(br, sv.url, { map, x, y, ...o }); await p.evaluate('kilumen.scene.hooks.onEncounterTile=null'); await f(p, name); ok(!p.errors.length, name + ': no console errors', p.errors.slice(0, 3)); } catch (e) { ok(false, name, e.message); } finally { await br.close(); } });
 /** The game's own menus, with the choice boxes answered by label. */
 const PICK = "window._pick=[];kilumen.ui.ask=async(s,t,c)=>{const w=_pick.shift(),i=w==null?-1:c.findIndex(x=>new RegExp(w,'i').test(x));(window._asked||=[]).push([t,c,i]);return i<0?c.length-1:i}";
-const act = async (p, scr, i, picks) => { await p.evaluate((scr, i, picks) => { if (kilumen.ui.top?.scr !== scr) { kilumen.ui.closeAll(); kilumen.ui.open(scr); } _pick = picks; return Promise.resolve(kilumen.ui.top.onA(i)); }, scr, i, picks); await sleep(200); };
+const act = async (p, scr, i, picks) => { await p.until((scr) => typeof kilumen.ui['scr_' + scr] === 'function' || kilumen.ui.top?.scr === scr, 9000, scr); /* some screens are added a moment after the game is ready */ await p.evaluate((scr, i, picks) => { if (kilumen.ui.top?.scr !== scr) { kilumen.ui.closeAll(); kilumen.ui.open(scr); } _pick = picks; return Promise.resolve(kilumen.ui.top.onA(i)); }, scr, i, picks); await sleep(200); };
 const step = async (p, name, cue, f) => { const was = await N(p, cue); await f(); ok(await more(p, cue, was, 2500), name, { cue, v: await V(p), asked: await p.evaluate('window._asked') }); };
 const TWO = [{ species: 'rillop', level: 12 }, { species: 'cindrip', level: 12 }];
 
