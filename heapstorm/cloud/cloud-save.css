@@ -1,0 +1,18 @@
+/* Heapstorm account cloud saves (COD-404) */
+.hs-cloud-btn{white-space:nowrap}
+.hs-cloud-btn[data-status="synced"]{color:#9ff0c0}
+.hs-cloud-btn[data-status="error"],.hs-cloud-btn[data-status="offline"]{color:#ffd27a}
+.hs-cloud-modal{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;background:rgba(4,6,12,.72);padding:16px}
+.hs-cloud-panel{position:relative;width:min(92vw,380px);max-height:88dvh;overflow:auto;text-align:left}
+.hs-cloud-panel h2{margin:0 0 8px;font-size:20px}
+.hs-cloud-x{position:absolute;top:8px;right:8px;width:34px;height:34px;padding:0;border-radius:50%}
+.hs-cloud-email{margin:0 0 6px;font-weight:700;word-break:break-all}
+.hs-cloud-status{margin:0 0 8px;font-size:13px;opacity:.9}
+.hs-cloud-status[data-status="synced"]{color:#9ff0c0}
+.hs-cloud-note{font-size:13px;line-height:1.4}
+.hs-cloud-form{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.hs-cloud-form input{padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.35);color:#fff;font:inherit}
+.hs-cloud-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.hs-cloud-msg{min-height:18px;margin:4px 0 0;font-size:13px}
+.hs-cloud-msg.err{color:#ff9a9a}
+.hs-cloud-portal{display:inline-block;margin-top:10px;font-size:12px;color:#bcd0ff}

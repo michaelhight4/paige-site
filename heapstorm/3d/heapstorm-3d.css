@@ -76,3 +76,17 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .hs3d-badge{z-index:2}
 .hs3d-toast{position:fixed;z-index:90;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translate(-50%,12px);max-width:min(92vw,460px);padding:10px 14px;border-radius:12px;background:rgba(12,14,24,.94);border:1px solid rgba(255,226,122,.5);color:#fff;font:700 13px/1.35 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.5);opacity:0;transition:opacity .3s,transform .3s;pointer-events:none}
 .hs3d-toast.show{opacity:1;transform:translate(-50%,0)}
+/* COD-404: COD-403 pins .app.game with position:fixed, which makes it a stacking context (level 0) painted UNDER
+   .hs3d-host (z-index 3). Modals (.modal, Storm Store incl. .hs3d-store-tab) inside it were covered by the 3D canvas.
+   Lift the game shell above the canvas but let taps on empty areas fall through to the 3D canvas; interactive
+   children (hud, modal, quick actions, popups) keep their own pointer-events. */
+html.hs3d-on #root{pointer-events:none}
+html.hs3d-on .app.game{z-index:4;pointer-events:none}
+html.hs3d-on .app.game>.hud,html.hs3d-on .app.game>.hud *,
+html.hs3d-on .app.game>.modal,html.hs3d-on .app.game>.modal *,
+html.hs3d-on .app.game>.roulette-pop,html.hs3d-on .app.game>.roulette-pop *,
+html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat .quickacts *,
+html.hs3d-on .app.game .bottomseat .ho-choose,html.hs3d-on .app.game .bottomseat .ho-choose *,
+html.hs3d-on .app.game .bottomseat .ho-catch,html.hs3d-on .app.game .bottomseat .draw-reveal-chip,
+html.hs3d-on .app.game .arena .swap-pick-prompt,html.hs3d-on .app.game .arena .swap-pick-prompt *,
+html.hs3d-on .app.game .arena .endpanel,html.hs3d-on .app.game .arena .endpanel *{pointer-events:auto}
