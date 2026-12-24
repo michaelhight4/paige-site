@@ -902,16 +902,16 @@
    "x": 6,
    "y": 10,
    "to": "r9_cairnfold",
-   "tx": 17,
-   "ty": 26,
+   "tx": 20,
+   "ty": 13,
    "facing": "down"
   },
   {
    "x": 7,
    "y": 10,
    "to": "r9_cairnfold",
-   "tx": 17,
-   "ty": 26,
+   "tx": 20,
+   "ty": 13,
    "facing": "down"
   },
   {
