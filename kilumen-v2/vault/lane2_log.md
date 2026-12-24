@@ -184,6 +184,35 @@ The lane list was already complete. This pass worked through what pass 4 listed 
 - [BOT-DECIDED] Skipped rides - let the sound finish / stop it - stop it.
 - [BOT-DECIDED] Commit messages - AI co-author line / Ruleset 9 forbids it - followed the ruleset.
 
+## QA + polish pass 7: credits, choice boxes, first screens, feeder (Dec 23, 2026, eighth session)
+
+The lane list was already complete. This pass looked for screens outside the main menu loop that were silent or broken.
+
+**Fixed**
+- The credits asked for the title song, but the music follower switched back to the map's song within half a second, so the ending rolled over the tense hall loop. They now have their own song until they close.
+- Every pop-up choice box in the menus (use item, held item, shop amounts and so on) was silent. Moving, choosing and cancelling are heard, by keys and mouse.
+- Silent until now: starter pick (the one you choose calls out), name and model choice, train destination list, feeder tabs / planting / harvest, rests without the machine (arena, tower top, "rest and go"), the companion joining.
+- Feeder, Grow tab: a click was lost when the once-a-second redraw fell inside it (0 of 3 worked in a forced test, now 3 of 3).
+- Credits and starter pick used a plain serif font; now the game font. Credits creatures are drawn at their real 128 px (they were squeezed to 112), the title reads KILUMEN V2, and the credits and feeder hints are readable.
+**Added:** song "credits" (original, F major, 100 BPM, -17.4 LUFS). `node tools/v2_audio_fx/screens_check.mjs` (about 25 s). `node tools/v2_audio_fx/check_all.mjs` runs every live check in safe pairs, just under three minutes. `games_check` only saves screenshots with `--shots`.
+
+**Checks:** 950 tests, 925 pass, 25 fail: the same 25 by name as before this session. `check_all`: 263 live checks pass (59 + 50 + 43 + 14 + 51 + 46), no console errors, soak 97-144 fps at 1920x1080. Loudness spread 1.7 LU over 18 tracks. The podium's reduced flash was measured in the browser for the first time. Evidence: `shots/v2_audio_fx/credits_*`, `starter_pick_*` at 1280x800 and 1920x1080.
+- Earlier runs this session had failures. Three causes were in the checks (blind key presses at a timing bar, polling for a short music layer, opening Storage before it had loaded) and one was the feeder bug above.
+- One is unexplained: the name screen did not close within 5 s, once. 56 more tries under load all closed. The check now prints the screen's state if it happens again.
+
+**Still not checked:** nobody has listened to any of it, including the new song (it is on the soundboard: `listen.mjs`). No real gamepad, no person playing for 10 minutes. The arena rest and the companion joining were triggered through their log entries, not by playing to them. The credits were opened directly, not by finishing the game.
+
+**For Lane 3:** at 1920x1080 the dark layer behind a choice box stops short of the screen edges on this branch. Start on a gamepad still does not open the menu here.
+
+**Merging (dry run with `git merge-tree`, nothing merged):** the same two conflicts as pass 6, no new ones: `src/battle/ui_sd.js` (Lane 1) and `src/sports/town_ui.js` (Lane 3). `sw.js` still has to be rebuilt after the merge.
+
+- [BOT-DECIDED] Credits music - town theme / new song - new song in the town's key and tempo, so the ending feels like coming home.
+- [BOT-DECIDED] Choice box sounds - edit `ui.js` / hook from `v2_fx.js` - hook: Lane 3 is changing `ui.js`.
+- [BOT-DECIDED] Starter calls - on every look / only the chosen one - only the chosen one, so browsing stays calm.
+- [BOT-DECIDED] Credits title - KILUMEN / KILUMEN V2 - KILUMEN V2, the locked name of this game.
+- [BOT-DECIDED] Presses held over 300 ms in the feeder - accept / ignore - still ignored (Gary's rule, Oct 30 2026).
+- [BOT-DECIDED] Commit messages - AI co-author line / Ruleset 9 forbids it - followed the ruleset.
+
 ## Decisions
 
 - [BOT-DECIDED] How to upgrade the approved music? - rewrite the tunes / re-record / keep the recordings and add synced stems - kept the recordings as lead + stems (identity, keys and tempos cannot drift).
