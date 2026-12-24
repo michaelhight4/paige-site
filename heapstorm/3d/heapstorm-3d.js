@@ -447,17 +447,17 @@ export function createHeapstorm3D(opts) {
   function buildPiles() {
     piles.group = new THREE.Group(); scene.add(piles.group);
     // draw deck stack (face down)
-    piles.deck = new THREE.Group(); piles.deck.scale.setScalar(PILE_SCALE); piles.deck.position.set(-0.5, TABLE.top, -0.66); piles.group.add(piles.deck);
+    piles.deck = new THREE.Group(); piles.deck.scale.setScalar(PILE_SCALE); piles.deck.position.set(-0.27, TABLE.top, 0);; piles.group.add(piles.deck);
     piles.deckHit = new THREE.Mesh(new THREE.BoxGeometry((CARD.w + 0.16) * PILE_SCALE, 0.14, (CARD.h + 0.16) * PILE_SCALE), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-    piles.deckHit.position.set(-0.5, TABLE.top + 0.05, -0.66); piles.deckHit.userData.draw = true; piles.group.add(piles.deckHit);
+    piles.deckHit.position.set(-0.27, TABLE.top + 0.05, 0); piles.deckHit.userData.draw = true; piles.group.add(piles.deckHit);
     piles.deckGlow = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.21, 40), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.0, side: THREE.DoubleSide }));
-    piles.deckGlow.rotation.x = -Math.PI / 2; piles.deckGlow.scale.set(PILE_SCALE, 1.35 * PILE_SCALE, 1); piles.deckGlow.position.set(-0.5, TABLE.top + 0.002, -0.66); piles.group.add(piles.deckGlow);
+    piles.deckGlow.rotation.x = -Math.PI / 2; piles.deckGlow.scale.set(PILE_SCALE, 1.35 * PILE_SCALE, 1); piles.deckGlow.position.set(-0.27, TABLE.top + 0.002, 0); piles.group.add(piles.deckGlow);
     // discard pile
-    piles.discard = new THREE.Group(); piles.discard.scale.setScalar(PILE_SCALE); piles.discard.position.set(0.18, TABLE.top, -0.64); piles.group.add(piles.discard);
+    piles.discard = new THREE.Group(); piles.discard.scale.setScalar(PILE_SCALE); piles.discard.position.set(0.27, TABLE.top, 0);; piles.group.add(piles.discard);
     // active colour disc
     piles.colorMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, emissive: '#000000' });
     piles.color = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 40), piles.colorMat);
-    piles.color.scale.setScalar(1.4); piles.color.position.set(0.74, TABLE.top + 0.006, -0.60); piles.group.add(piles.color);
+    piles.color.scale.setScalar(1.4); piles.color.position.set(0.80, TABLE.top + 0.006, 0); piles.group.add(piles.color);
     // direction ring
     piles.dir = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.66, 64, 1, 0, Math.PI * 1.7), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, side: THREE.DoubleSide }));
     piles.dir.rotation.x = -Math.PI / 2; piles.dir.scale.y = 0.7; piles.dir.scale.set(1.35, 0.7 * 1.35, 1); piles.dir.position.set(-0.14, TABLE.top + 0.0015, -0.65); piles.group.add(piles.dir);
@@ -910,9 +910,11 @@ export function createHeapstorm3D(opts) {
     // eye just behind the near rail, ~45 cm above the felt: natural seated eye height
     // high seated camera with a steep ~34 degree downward pitch onto the centre felt, so the discard pile,
     // draw deck and played card are seen from above (large and readable) and sit clear above your own hand
-    const eyeZ = TABLE.rz + TABLE.railW + (portrait ? 1.25 : 1.05);
-    camera.position.set(0, TABLE.top + (portrait ? 2.75 : 2.15), eyeZ);
-    camera.lookAt(0.06, TABLE.top - (portrait ? 0.05 : 0.0), -0.55);
+    // COD-398 (Gary: "way too high"): natural seated eye-level height, gentle ~18-22 degree downward pitch, so opponents
+    // sit face-on across the table while the centre felt and discard pile stay visible above your own hand
+    const eyeZ = TABLE.rz + TABLE.railW + (portrait ? 1.55 : 1.45);
+    camera.position.set(0, TABLE.top + (portrait ? 1.55 : 1.25), eyeZ);
+    camera.lookAt(0.0, TABLE.top + (portrait ? -0.05 : 0.02), -0.35);
     camera.updateProjectionMatrix();
   }
 
