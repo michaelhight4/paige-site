@@ -200,10 +200,16 @@ export async function installSystemsScreens(ui, sys) {
         <ul class="sys-skills">${(c.skills || []).map((s, k) => { const d = skillDef(s); return `<li style="flex-wrap:wrap"><span>${esc(d?.name || prettyId(s))}</span><span class="soft">${esc(S.energy_short || 'En')} ${en[k] ?? 0}/${em[k] ?? 0}</span><span class="soft sys-small" style="flex-basis:100%;text-transform:none">${esc(skillDesc(toID(String(s || "")), d))}</span></li>`; }).join('')}</ul>${statGrid(c)}
         <div class="soft sys-small">${esc(S.met || 'Met in')}: ${esc(metIn(c))}${c.held ? ` · ${esc(S.held || 'Holding')}: ${esc(itemName(c.held))}` : ''}</div></div>`;
     };
+  /** V2: what the Summary page shows, from the creature itself (it used the made-up numbers of the first menu build). */
+  ui.creatureFacts = (o) => {
+    const c = o.uid ? o : deserialise({ ...o, level: o.level || statsFor(o).level }), en = energyOf(c), em = maxEnergy(c), base = xpForLevel(c.level), next = xpForLevel(c.level + 1);
+    return { level: c.level, hp: c.hp, hpMax: maxHp(c), xp: c.level >= 100 ? 100 : Math.round(Math.max(0, Math.min(1, (c.xp - base) / Math.max(1, next - base))) * 100), met: metIn(c), held: c.held ? itemName(c.held) : null, status: statusChip(c),
+      skills: (c.skills || []).map((s, k) => { const d = skillDef(s); return { name: d?.name || prettyId(s), el: String(d?.type || 'normal').toLowerCase(), desc: skillDesc(toID(String(s || '')), d), en: en[k] ?? 0, enMax: em[k] ?? 0 }; }) };
+  };
   ui.scr_sys_party = function () {
     const L = T('system_party.menu.labels', {}), S = T('system_party.summary_labels.labels', {});
     const card = (c, i) => `<div class="ui-card sys-card ${i === 0 ? 'lead' : ''} ${isFainted(c) ? 'out' : ''}" data-i="${i}" data-k="${esc(c.uid)}">${iconHtml(c, cfg)}
-      <div class="nm">${nameHtml(c)}<span class="lv">Lv.${c.level}</span>${i === 0 ? '<span class="sys-lead" title="Trail Buddy">Lead</span>' : ''}${statusChip(c)}${heldBadge(c)}</div><div>${bars(c, S)}</div></div>`;
+      <div class="nm">${nameHtml(c)}<span class="lv">Lv.${c.level}</span>${i === 0 ? '<span class="sys-lead" title="Trail Buddy">Lead</span>' : ''}${statusChip(c)}${c.held ? heldBadge(c) : ''}</div><div>${bars(c, S)}</div></div>`;
     const scr = { scr: 'team', pat: 'dots', title: T('system_phone.menu.labels.team', 'Team'), glyph: 'team', sel: 0, cols: 1, count: () => party().length,
       chips: () => `<span class="ui-chip dark">${party().length}/${partyMax()}</span>`,
       render: () => {
@@ -224,10 +230,11 @@ export async function installSystemsScreens(ui, sys) {
       onA: async (i) => {
         const c = party()[i]; if (!c) return;
         const usable = sys.bag.pocket('care').filter((it) => sys.bag.canUse(it.id, c).ok || sys.bag.canUse(it.id, c).reason === 'rest_only');
-        const opts = [...(i > 0 ? [['lead', L.move || 'Move']] : []), ...(usable.length ? [['item', 'Use item']] : []), ...(isDemo() ? [] : [['held', 'Held item']]), ...(isDemo() ? [] : [['rename', 'Rename']]), ...(typeof ui.scr_qolc_stats === 'function' && !isDemo() ? [['stats', 'Stats and growth']] : []), ...(isDemo() ? [] : (ui.qolTeamOpts?.(c) || []).map(([t, go]) => [go, t])), ['back', L.back || 'Back']]; // QoL #5/#6 rows (src/qol/skills_menu.js)
+        const opts = [['summary', L.summary || 'Summary'], ...(i > 0 ? [['lead', L.move || 'Move']] : []), ...(usable.length ? [['item', 'Use item']] : []), ...(isDemo() ? [] : [['held', 'Held item']]), ...(isDemo() ? [] : [['rename', 'Rename']]), ...(typeof ui.scr_qolc_stats === 'function' && !isDemo() ? [['stats', 'Stats and growth']] : []), ...(isDemo() ? [] : (ui.qolTeamOpts?.(c) || []).map(([t, go]) => [go, t])), ['back', L.back || 'Back']]; // QoL #5/#6 rows (src/qol/skills_menu.js)
         const k = await ui.ask('team', [displayName(c)], opts.map((o) => o[1]), { pat: 'dots' });
         const act = opts[k]?.[0];
         if (typeof act === 'function') { await act(); ui.rerender(); return; }
+        if (act === 'summary') { ui.open('summary', i); return; }
         if (act === 'lead' && isDemo()) { await demoOrder([i, ...party().map((_, k) => k).filter((k) => k !== i)], i); return; }
         if (act === 'lead') {
           sys.party.setLead(i); scr.sel = 0;

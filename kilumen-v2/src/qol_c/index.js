@@ -68,7 +68,7 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
       const k = await ui.ask('summary', [displayName(c)], [...o.map((x) => x[1]), T('back', 'Back')], { pat: 'dots' });
       const act = o[k]?.[0];
       if (act === 'stats') ui.open('qolc_stats', scr.idx);
-      else if (act === 'rename') { api.rename(c); ui.rerender(); }
+      else if (act === 'rename') { const v = await ui.askText('summary', 'New name. Leave it empty to use the species name.', c.nickname || '', api.cfg.nameMax); if (v !== null) api.rename(c, v); ui.rerender(); } // V2: typed in the game
     };
     void oHint;
     return scr;

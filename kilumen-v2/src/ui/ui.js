@@ -603,16 +603,16 @@ export class GameUI {
     const scr = { scr: 'summary', pat: 'chevron', title: 'Summary', glyph: 'kilindex', sel: 0, cols: 1, idx: i, count: () => 0,
       render: () => {
         const c = party[scr.idx]; if (!c) return '<div class="plate ui-empty">No creature.</div>';
-        const sp = speciesById(c.species), st = statsFor(c, scr.idx), f = st.hp / st.hpMax;
-        const info = `<dl class="ui-kv"><dt>${esc(K.catalogue_id || 'Catalogue ID')}</dt><dd>${esc(c.rt || 'RT-????')}</dd><dt>${esc(K.called || 'Called')}</dt><dd>${esc(c.nickname || '—')}</dd>
+        const sp = speciesById(c.species), st = this.creatureFacts?.(c) || { ...statsFor(c, scr.idx), skills: skillsFor(c.species) }, f = st.hp / st.hpMax, no = SPECIES.findIndex((s) => s.id === c.species) + 1;
+        const info = `<dl class="ui-kv"><dt>${esc(K.catalogue_id || 'Catalogue ID')}</dt><dd>${esc(c.rt || `No.${String(no).padStart(3, '0')}`)}</dd><dt>${esc(K.called || 'Called')}</dt><dd>${esc(c.nickname || sp.name)} ${st.status || ''}</dd>
           <dt>${esc(L.element || 'Element')}</dt><dd>${sp.el.map(elChip).join(' ')}</dd><dt>${esc(L.warmth || 'Crystal')}</dt><dd><i class="ui-gem" style="--gem:${gemFor(c)}"></i></dd>${Number.isFinite(c.weight_kg) ? `<dt>${esc(L.weight || 'Weight')}</dt><dd>${c.weight_kg} kg</dd>` : ''}
-          <dt>${esc(L.met || 'Met in')}</dt><dd>${esc(sp.found.split(',')[0] || '—')}</dd></dl>
+          <dt>${esc(L.met || 'Met in')}</dt><dd>${esc(st.met || sp.found.split(',')[0] || '—')}</dd>${st.held ? `<dt>${esc(L.held || 'Holding')}</dt><dd>${esc(st.held)}</dd>` : ''}</dl>
           <div class="bar-row" style="margin-top:10px"><b>HP</b><div class="bar" data-lvl="${lvlOf(f)}"><i style="width:${f * 100}%"></i></div><span>${st.hp}/${st.hpMax}</span></div>
           <div class="bar-row" style="margin-top:6px"><b>XP</b><div class="bar xp"><i style="width:${st.xp}%"></i></div><span>${st.xp}%</span></div>${sp.blurb ? `<p class="sum-blurb">${esc(sp.blurb)}</p>` : ''}`;
-        const skills = `<ul class="ui-list">${skillsFor(c.species).map((s) => `<li class="ui-row" data-el="${s.el}" data-pat="stripes" style="padding-left:12px"${tipAttr(s.name, `${ELEMENT_LABEL(s.el)} skill · Power ${s.power ?? '?'} · ${L.energy || 'Energy'} ${s.en}/${s.enMax}`)}><span class="plate" style="padding:0 10px">${esc(s.name)}</span><span class="ui-spacer"></span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(L.energy || 'Energy')} ${s.en}/${s.enMax}</span></li>`).join('')}</ul>`;
+        const skills = `<ul class="ui-list">${st.skills.map((s) => `<li class="ui-row" data-el="${s.el}" data-pat="stripes" style="padding-left:12px"${tipAttr(s.name, s.desc || `${ELEMENT_LABEL(s.el)} skill · Power ${s.power ?? '?'}`)}><span class="plate" style="padding:0 10px">${esc(s.name)}</span>${s.desc ? `<span class="soft sum-sd">${esc(s.desc)}</span>` : ''}<span class="ui-spacer"></span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(L.energy || 'Energy')} ${s.en}/${s.enMax}</span></li>`).join('')}</ul>`;
         return `<div class="ui-body"><div class="ui-col ui-grow"><div class="ui-stagebox ui-grow sum-stage" data-el="${sp.el[0]}" data-pat="waves" data-scroll>
           <img class="ui-sprite idle" src="${front(c.species)}" alt="${esc(sp.name)}"></div>
-          <div class="plate ui-pad" style="display:flex;gap:10px;align-items:center"><span class="grow" style="font-size:1.2em">${esc(c.nickname || sp.name)}${c.variant ? ' ✦' : ''}</span><span class="lv">${esc(L.level || 'Lv.')}${st.level}</span><span class="soft">${esc(sp.name)}</span></div></div>
+          <div class="plate ui-pad" style="display:flex;gap:10px;align-items:center"><span class="grow" style="font-size:1.2em">${esc(c.nickname || sp.name)}${c.variant ? ' ✦' : ''}</span><span class="lv">${esc(L.level || 'Lv.')}${st.level}</span>${c.nickname ? `<span class="soft">${esc(sp.name)}</span>` : ''}</div></div>
           <div class="ui-col ui-grow"><div class="plate ui-pad ui-grow ui-scroll">${info}<h3 class="sum-h">Skills</h3><div class="sum-skills">${skills}</div></div></div></div>`;
       },
       hint: () => this.hintText([...(party.length > 1 ? [['◀▶', 'Creature']] : []), ['B', 'Back']]),
