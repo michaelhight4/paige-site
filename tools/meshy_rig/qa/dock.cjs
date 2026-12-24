@@ -1,8 +1,8 @@
 // node dock.cjs <port> [outdir] : awkward combinations, in the 2D and the table view. A reveal together with the picker, with the choice of a player to swap with and
 // with the end of a round; the phone turned while they are open; long names. No panel may lie on another one, on the hand, on the buttons or (2D) on a seat, every
-// button has to answer to a tap, and the layout has to come to rest. ONLY=320x568 : only this size. The panels are the game's own markup on a running match.
+// button has to answer to a tap, and the layout has to come to rest. ONLY=320x568,844x390 : only these sizes. The panels are the game's own markup on a running match.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
-const SIZES = [[320, 568, 4, 1], [320, 568, 4, 0], [360, 640, 3, 0], [568, 320, 3, 1], [390, 844, 5, 1], [844, 390, 9, 1], [430, 932, 9, 0], [768, 1024, 6, 0], [1366, 768, 6, 0]].filter(s => !process.env.ONLY || process.env.ONLY === s[0] + 'x' + s[1]);
+const SIZES = [[320, 568, 4, 1], [320, 568, 4, 0], [360, 640, 3, 0], [568, 320, 3, 1], [390, 844, 5, 1], [844, 390, 9, 1], [430, 932, 9, 0], [768, 1024, 6, 0], [1366, 768, 6, 0]].filter(s => !process.env.ONLY || process.env.ONLY.split(',').includes(s[0] + 'x' + s[1]));
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
   const run = async ([W, H, n, safe]) => {

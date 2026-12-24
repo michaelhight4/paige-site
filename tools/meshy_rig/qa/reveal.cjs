@@ -7,7 +7,7 @@ const L = process.argv[5] ? J.filter(j => j[3] === process.argv[5] || `${j[0]}x$
   let bad = 0;
   const run = async ([W, H, n, mode]) => {
     const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });   // one browser per match
-    const mob = Math.min(W, H) < 600, errs = [], fails = new Set(), seen = {}; let prev = [], reveals = 0, acts = 0, last = '', games = 0, calm = ''; const fxSeen = {};
+    const mob = Math.min(W, H) < 600, errs = [], fails = new Set(), seen = {}; let prev = [], reveals = 0, acts = 0, last = '', games = 0, calm = '', calmRow = 0; const fxSeen = {};
     const c = await b.newContext({ viewport: { width: W, height: H }, hasTouch: mob, isMobile: mob, deviceScaleFactor: mob ? 2 : 1 }); const tag = `${W}x${H}_${mode}`;
     try {
       const p = await c.newPage(); p.setDefaultTimeout(20000);
@@ -33,7 +33,7 @@ const L = process.argv[5] ? J.filter(j => j[3] === process.argv[5] || `${j[0]}x$
           let hand = null; if (three) { const v = window.Heapstorm3DBridge.view, a = v && v.freeArea(), h = document.querySelector('.hs3d-host'); if (a && a.hand && h) { const t = R(h).top; hand = { left: a.hand.left, right: a.hand.right, top: a.hand.top + t, bottom: a.hand.bottom + t }; } }
           if (hand && btn.some(r => hit(r, hand))) o.f.push('button on hand'); if (tags.some((a, i) => tags.slice(i + 1).some(z => hit(a, z)))) o.f.push('tags overlap'); if (tags.some(t => btn.some(r => hit(t, r)))) o.f.push('button on tag');
           // table and bottom row of the 2D page must stay where they are; effects must be cut out around tags, prompts and hand
-          const at = ['.table.felt', '.bottomseat'].map(q => { const e = document.querySelector(q); return e ? Math.round(e.offsetTop) : 0; }).join(); o.at = at; o.reveal0 = !!strip;
+          const at = ['.table.felt', '.bottomseat'].map(q => { const e = document.querySelector(q); return e ? Math.round(e.offsetTop) : 0; }).join(); o.at = at; o.row = document.querySelector('.bottomseat')?.offsetHeight;   // the game's own hand row changes its height by 2 to 18 px, also without a reveal o.reveal0 = !!strip;
           for (const [k, e] of [['card effects', document.querySelector('.app.game>.fxlayer')], ['flying card', document.querySelector('body>.fly-layer')], ['storm', document.querySelector('#hs-storm-vfx.on')], ['KO or win text', document.querySelector('.app.game>.celebrate')]]) if (e && (k !== 'card effects' || e.childElementCount)) { (o.fx = o.fx || []).push(k);
             if (three) for (const s of e.querySelectorAll('.fx-skip')) { const r = R(s), m = { left: r.left + r.width * .4, right: r.right - r.width * .4, top: r.top + r.height * .4, bottom: r.bottom - r.height * .4 }; if (tags.some(t => hit(m, t))) o.f.push('skip sign centred on a tag'); } }
           if (!three && strip) { const h = R(document.querySelector('.bottomseat .hand')), r = R(strip); if (hit(r, h)) o.f.push('2D reveal on hand'); if (btn.some(t => hit(r, t))) o.f.push('2D reveal on button');
@@ -46,7 +46,7 @@ const L = process.argv[5] ? J.filter(j => j[3] === process.argv[5] || `${j[0]}x$
           if (e) { tap(e); o.act = 1; } return o;
         }, Object.keys(seen));
         /* a fault counts when two samples in a row show it */ s.f.forEach(x => prev.includes(x) && fails.add(x)); prev = s.f; if (s.act) acts++; (s.fx || []).forEach(k => fxSeen[k] = (fxSeen[k] || 0) + 1);
-        if (s.reveal0 && calm && mode === '2d' && s.at !== calm) fails.add('page moved by the reveal: ' + calm + ' > ' + s.at); if (!s.reveal0) calm = s.at;
+        if (s.reveal0 && calm && mode === '2d' && s.at !== calm && s.row === calmRow) fails.add('page moved by the reveal: ' + calm + ' > ' + s.at); if (!s.reveal0) { calm = s.at; calmRow = s.row; }
         if (s.prompt) { if (!(s.prompt in seen)) { seen[s.prompt] = s.promptShown; await p.screenshot({ path: `${out}/${tag}_prompt_${s.prompt}.png` }).catch(() => {}); } else seen[s.prompt] = seen[s.prompt] || s.promptShown; if (s.prompt === 'end') { if (!s.promptShown) fails.add('round-end panel hidden');   // go on with the panel's own button
           await p.locator('.endpanel .endbtns button', { hasText: /Next Hand|New Match/ }).first().click({ timeout: 8000 }); await p.waitForFunction(() => !document.querySelector('.endpanel') && document.querySelector('.hand .hcard'), null, { timeout: 15000 }); games++; } }
         if (s.reveal) { if (s.reveal !== last) console.log('   ', tag, s.reveal); last = s.reveal; if (s.done) { reveals++; await p.screenshot({ path: `${out}/${tag}_reveal${reveals}.png` }).catch(() => {}); await p.waitForFunction(() => !document.querySelector('.roulette-strip'), null, { timeout: 8000 }).catch(() => fails.add('reveal does not close')); } }

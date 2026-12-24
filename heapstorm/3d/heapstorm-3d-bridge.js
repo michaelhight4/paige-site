@@ -316,7 +316,8 @@
   // all largest empty boxes between the obstacles
   function freeBoxes(room, obstacles, gap, min = 60) {
     const { L, E, floor } = edges(room);
-    const obs = obstacles.filter(Boolean).map(r => box(r.left - gap, r.top - gap, r.right + gap, r.bottom + gap));
+    const list = obstacles.filter(Boolean), inside = (a, b) => a.left >= b.left && a.right <= b.right && a.top >= b.top && a.bottom <= b.bottom;
+    const obs = list.filter((r, i) => !list.some((o, j) => j !== i && inside(r, o) && (j < i || !inside(o, r)))).map(r => box(r.left - gap, r.top - gap, r.right + gap, r.bottom + gap));
     const xs = [L, ...obs.map(r => r.right)].filter(x => x >= L), xe = [innerWidth - E, ...obs.map(r => r.left)].filter(x => x <= innerWidth - E), out = [];
     for (const l of new Set(xs)) for (const r of new Set(xe)) {
       if (r - l < min) continue;
@@ -556,7 +557,7 @@
   }
   function dropPair() {
     if (!pair) return; const { e, kind } = pair; pair = null;
-    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; for (const k of ['x', 'y', 'b', 'w', 'h']) e.style.removeProperty('--hsq-' + k); }
+    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; e.removeAttribute('data-hs-cut'); for (const k of ['x', 'y', 'b', 'w', 'h']) e.style.removeProperty('--hsq-' + k); }
   }
   // the sizes a panel can take: { w, h, min (it scrolls below h), cost }
   function pairSizes(room, q) {
@@ -588,7 +589,7 @@
           else if (dir === 'left') { part = box(b.left, b.top, b.left + s.w, b.bottom); rest = box(part.right + G, b.top, b.right, b.bottom); }
           else { part = box(b.right - s.w, b.top, b.right, b.bottom); rest = box(b.left, b.top, part.left - G, b.bottom); }
           if (rest.right - rest.left < 60 || rest.bottom - rest.top < 40) continue; const f = fit(rest); if (!f) continue;
-          const v = 1000 + (f.mini ? -150 : (f.fits ? 100 : 70 * f.seen / rv.total - 20) + Math.min(f.w, 40) * 3 - Math.max(0, 28 - f.w) * 6) - s.cost - (kind === 'swap' ? 250 : 60) * (1 - h / s.h) - (h < s.some ? 40 : 0);
+          const v = 1000 + (f.mini ? -150 : (f.fits ? 100 : 70 * f.seen / rv.total - 20) + Math.min(f.w, 40) * 3 - Math.max(0, 28 - f.w) * 6) - s.cost - (kind === 'swap' ? 500 : 60) * (1 - h / s.h) - (h < s.some ? 40 : 0);
           if (!best || v > best.v) best = { v, s, f, at: seatIn(part, s.w, h, picker ? innerWidth : c.x, kind === 'end' || picker ? b.bottom : across ? c.y : b.top), show: seatIn(rest, f.width, f.height, c.x, c.y) };
         }
       }
@@ -608,6 +609,8 @@
     else {
       const set = (k, v) => e.style.setProperty('--hsq-' + k, v + 'px'); set('w', best.s.w); set('h', Math.floor(a.bottom - a.top)); set('x', a.left);
       if (kind === 'end') set('b', innerHeight - a.bottom); else set('y', a.top);
+      const cut = () => e.toggleAttribute('data-hs-cut', e.scrollTop + e.clientHeight < e.scrollHeight - 6); cut();   // more below: faded edge
+      if (!e.hsCut) { e.hsCut = true; e.addEventListener('scroll', cut, { passive: true }); }
     }
     return { ...best.f, at: best.show, level };
   }
@@ -631,7 +634,7 @@
     // [BOT-DECIDED] A reveal that is still open when the round ends? Options: close it, wait, or move it. Moved off the round-end panel, or, where there is no room
     // beside it, off its buttons: "Next Hand" works at once and the last cards can still be seen.
     const fixed = [room.hand, ...room.controls, ...room.endBtns], inWay = l => [...fixed, ...l].filter(Boolean);
-    if (!old || old.sig !== sig || inWay(old.level === 0 ? room.seats : []).some(r => touch(r, old.at, 0))) {
+    if (!old || old.sig !== sig || old.retry && performance.now() > old.retry || inWay(old.level === 0 ? room.seats : []).some(r => touch(r, old.at, 0))) {
       ov.classList.remove('hs-side', 'hs-duo', 'hs-noverb', 'hs-mini'); ov.classList.add('hs-measure');
       const cs = getComputedStyle(strip), px = v => parseFloat(v) || 0, badge = meta.querySelector('.roulette-badge') ? 0 : 56;   // room for the HIT or KO sign that comes last
       const pad = { x: px(cs.paddingLeft) + px(cs.paddingRight) + 2, y: px(cs.paddingTop) + px(cs.paddingBottom) + 2, gap: px(cs.rowGap) }; pad.s = Math.min(pad.y, 8);   // 3 px above and below with the heading at the side (CSS)
@@ -669,7 +672,7 @@
         const sizes = freeBoxes(room, inWay([]), 6).map(b => fitReveal(b, total, hd, pad)).filter(Boolean).map(f => ({ w: f.width, h: f.height, cost: (f.fits ? 0 : 1500) + (68 - f.w) * 6, f })), at = leastHiding(room, sizes, c.x, c.y);
         if (at) best = { ...at.s.f, at, level: 2 };
       }
-      if (!best) { const at = box(8, room.top + 4, innerWidth - 8, Math.max(room.top + 120, (room.hand ? room.hand.top : innerHeight) - 6)); best = { w: 24, side: false, fits: false, at, level: 2 }; }
+      if (!best) { const at = box(8, room.top + 4, innerWidth - 8, Math.max(room.top + 120, (room.hand ? room.hand.top : innerHeight) - 6)); best = { w: 24, side: false, fits: false, at, level: 2, retry: old && old.tries > 8 ? 0 : performance.now() + 300, tries: (old && old.tries || 0) + 1 }; }   // hand and tags can still be moving, for example after the phone was turned: look again
       ov.hsPlace = { ...best, sig }; cards.dataset.n = '';   // scroll to the newest card again
       const a = best.at;
       Object.assign(ov.style, { top: Math.floor(a.top) + 'px', bottom: Math.floor(innerHeight - a.bottom) + 'px', left: Math.floor(a.left) + 'px', right: Math.floor(innerWidth - a.right) + 'px' });
