@@ -20,7 +20,25 @@
     { id: 'robot',   name: 'Robot',         group: 'wild',      accent: '#30b5c9', tag: 'Glowing visor bot' },
     { id: 'chicken', name: 'Chicken',       group: 'wild',      accent: '#e85a4f', tag: 'Bandana barnyard boss' },
     { id: 'fish',    name: 'Standing Fish', group: 'wild',      accent: '#2898e0', tag: 'Upright sailor fin' },
-    { id: 'cow',     name: 'Barnyard Cow',  group: 'wild',      accent: '#9c6b4e', tag: 'Spotted vest & kerchief' }
+    { id: 'cow',     name: 'Barnyard Cow',  group: 'wild',      accent: '#9c6b4e', tag: 'Spotted vest & kerchief' },
+    { id: 'cowboy',       name: 'Cowboy',         group: 'archetype', accent: '#b5763a', tag: 'Hat, bandana & spurs' },
+    { id: 'ninja',        name: 'Ninja',          group: 'archetype', accent: '#3c4666', tag: 'Shadow shinobi mask' },
+    { id: 'chef',         name: 'Chef',           group: 'archetype', accent: '#e8e2d0', tag: 'Tall hat & wooden spoon' },
+    { id: 'astronaut',    name: 'Astronaut',      group: 'archetype', accent: '#d8dde8', tag: 'Puffy white spacesuit' },
+    { id: 'jester',       name: 'Jester',         group: 'archetype', accent: '#e0487a', tag: 'Jingling three-point hat' },
+    { id: 'witch',        name: 'Witch',          group: 'archetype', accent: '#7b4fd6', tag: 'Pointed hat & broom' },
+    { id: 'lumberjack',   name: 'Lumberjack',     group: 'archetype', accent: '#c0392b', tag: 'Plaid shirt & axe' },
+    { id: 'detective',    name: 'Detective',      group: 'archetype', accent: '#a8895a', tag: 'Trench coat & magnifier' },
+    { id: 'madscientist', name: 'Mad Scientist',  group: 'archetype', accent: '#5fd36b', tag: 'Wild hair & green flask' },
+    { id: 'frog',         name: 'Standing Frog',  group: 'wild',      accent: '#4cbf4a', tag: 'Tiny crown & royal vest' },
+    { id: 'penguin',      name: 'Cool Penguin',   group: 'wild',      accent: '#3a4a6b', tag: 'Sunglasses & red bowtie' },
+    { id: 'raccoon',      name: 'Raccoon Bandit', group: 'wild',      accent: '#6d7488', tag: 'Bandana & loot sack' },
+    { id: 'shiba',        name: 'Shiba Dog',      group: 'wild',      accent: '#e0a04a', tag: 'Red bandana & collar' },
+    { id: 'wizardcat',    name: 'Wizard Cat',     group: 'wild',      accent: '#8a5cf0', tag: 'Starry hat & cape' },
+    { id: 'goblin',       name: 'Grumpy Goblin',  group: 'wild',      accent: '#6f9a3a', tag: 'Pointy ears, arms crossed' },
+    { id: 'skeleton',     name: 'Skeleton',       group: 'wild',      accent: '#cfd6e0', tag: 'Friendly waving bones' },
+    { id: 'duck',         name: 'Upright Duck',   group: 'wild',      accent: '#f2c230', tag: 'Captain hat quacker' },
+    { id: 'dragon',       name: 'Chibi Dragon',   group: 'wild',      accent: '#3fae6a', tag: 'Tiny wings & smoke puff' }
   ];
 
   const ROSTER_MAP = Object.fromEntries(ROSTER.map(c => [c.id, c]));
@@ -253,9 +271,9 @@
           '<button type="button" class="hs-char-close" aria-label="Close">✕</button>' +
         '</div>' +
         '<div class="hs-char-tabs">' +
-          '<button type="button" class="hs-char-tab active" data-tab="all">All Characters (12)</button>' +
-          '<button type="button" class="hs-char-tab" data-tab="archetype">Classic Archetypes (7)</button>' +
-          '<button type="button" class="hs-char-tab" data-tab="wild">Wild Roster (5)</button>' +
+          '<button type="button" class="hs-char-tab active" data-tab="all">All Characters (' + ROSTER.length + ')</button>' +
+          '<button type="button" class="hs-char-tab" data-tab="archetype">Classic Archetypes (' + ROSTER.filter(function (c) { return c.group === 'archetype'; }).length + ')</button>' +
+          '<button type="button" class="hs-char-tab" data-tab="wild">Wild Roster (' + ROSTER.filter(function (c) { return c.group === 'wild'; }).length + ')</button>' +
         '</div>' +
         '<div class="hs-char-grid"></div>' +
       '</div>';
