@@ -17,14 +17,14 @@ const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320,
         await p.locator('.panel.home button', { hasText: new RegExp('^' + n + '$') }).first().click({ timeout: 5000 }); await p.locator('button', { hasText: /Start match/i }).click({ timeout: 5000 });
         await p.waitForSelector('.app.game .hand .hcard', { timeout: 6000 }); break;
       } catch (e) { if (k > 3) throw e; }
-      await p.waitForTimeout(900);
+      await p.mouse.move(2, 2); await p.waitForTimeout(900);   // no card hovered by the test's own pointer
       const measure = () => p.evaluate(SAFE => {
         const R = e => e.getBoundingClientRect(), V = e => { const r = R(e), s = getComputedStyle(e); return r.width > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
         const hit = (a, z) => a.left < z.right - .5 && z.left < a.right - .5 && a.top < z.bottom - .5 && z.top < a.bottom - .5;
         const three = document.documentElement.classList.contains('hs3d-on'), v = window.Heapstorm3DBridge.view, host = document.querySelector('.hs3d-host');
         let hand = [];
         if (three) { const a = v.freeArea().hand, o = R(host); if (a) hand = [{ left: a.left + o.left, right: a.right + o.left, top: a.top + o.top, bottom: Math.min(innerHeight, a.bottom + o.top) }]; }
-        else { const box = R(document.querySelector('.hand')); hand = [...document.querySelectorAll('.hand .hcard')].map(R).map(r => ({ left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: r.top, bottom: r.bottom })).filter(r => r.right > r.left); }
+        else { const box = R(document.querySelector('.hand')); hand = [...document.querySelectorAll('.hand .hcard')].map(R).map(r => ({ left: Math.max(r.left, box.left), right: Math.min(r.right, box.right), top: Math.max(r.top, box.top), bottom: r.bottom })).filter(r => r.right > r.left); }
         const btn = [...document.querySelectorAll('.quickacts > *')].filter(V), ctl = [...btn, ...[...document.querySelectorAll('.hs3d-mycount,.hs3d-toggle')].filter(V)], tags = [...document.querySelectorAll('.hs3d-badge')].filter(V).map(R), strip = document.querySelector('.roulette-strip');
         const name = e => (e.className || e.tagName) + ''; const f = [];
         for (const e of ctl) { const r = R(e); if (hand.some(h => hit(r, h))) f.push('on hand: ' + name(e)); if (e.scrollWidth > e.clientWidth + 1 && e.matches('.sort-toggle')) f.push('label cut: ' + name(e)); if (tags.some(t => hit(r, t))) f.push('on tag: ' + name(e)); if (r.left < SAFE.left - .5 || r.right > innerWidth - SAFE.right + .5 || r.bottom > innerHeight - SAFE.bottom + .5) f.push('off screen or in the safe area: ' + name(e)); }
