@@ -362,8 +362,6 @@ export function createHeapstorm3D(opts) {
     floor.rotation.x = -Math.PI / 2; floor.position.y = -0.02; floor.receiveShadow = true; scene.add(floor);
     const wall = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 7, 48, 1, true), new THREE.MeshStandardMaterial({ color: '#1a1410', roughness: 1, side: THREE.BackSide }));
     wall.position.y = 3.4; scene.add(wall);
-    // warm wall sconces glow
-    for (const a of [-2.2, -0.8, 0.8, 2.2]) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffc978' })); s.position.set(Math.sin(a) * 10.6, 2.6, -Math.cos(a) * 10.6); scene.add(s); }
   }
 
   function ellipseShape(rx, rz, hole) {
