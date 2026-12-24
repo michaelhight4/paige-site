@@ -39,8 +39,10 @@ export const MID_FLAGS = ['job_briefed', 'open2_active', 'open2_done', 'flg_prom
 
 export async function start() {
   const sv = await serve(), base = `http://127.0.0.1:${sv.address().port}`, browser = await chromium();
+  // a crashed tab says why. 0xc0000005 at the end of a run started with Git Bash `timeout` is not the game: timeout kills the browsers first (a blank page does it too)
+  const cdp = await browser.newBrowserCDPSession().catch(() => null); cdp?.on('Target.targetCrashed', (e) => console.log('TAB CRASHED', e.status, '0x' + (e.errorCode >>> 0).toString(16))); await cdp?.send('Target.setDiscoverTargets', { discover: true }).catch(() => {});
   const close = async () => { await browser.close(); sv.close(); };
-  /** Open the game at w x h. opts: {title: keep the title open, lead, hour, context}. */
+  /** Open the game at w x h. opts: {title: keep the title open, enc: wild battles on, lead, hour, context}. */
   const open = async (w = 1280, h = 800, o = {}) => {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, ...(o.context || {}) }), page = await ctx.newPage(), errors = [];
     // off-site requests (ads, analytics, cloud) stay off: this harness only ever talks to the local server
@@ -48,7 +50,7 @@ export async function start() {
     page.on('pageerror', (e) => errors.push('pageerror ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errors.push(m.text() + ' ' + (m.location()?.url || '')); });
     await page.addInitScript((t) => { try { localStorage.setItem('kilumenv2::kilumen_alpha_notice_seen.v1', '1'); } catch { /* */ } if (!t) window.kilumenDev = {}; }, !!o.title);
-    await page.goto(`${base}/kilumen-v2/?sw=0&enc=0&cv=0${o.query ? '&' + o.query : ''}`);
+    await page.goto(`${base}/kilumen-v2/?sw=0${o.enc ? '' : '&enc=0'}&cv=0${o.query ? '&' + o.query : ''}`);
     await page.waitForFunction(() => window.kilumen?.uiReady, null, { timeout: 60000 });
     if (!o.title) {
       await page.evaluate(({ fl, lead, hour }) => { const s = kilumen.scene; for (const f of fl) s.flags.add(f); s.timescale = 0; s.setHour(hour);
