@@ -13,14 +13,13 @@ html.hs3d-on .app.game .bottomseat{pointer-events:none}
 html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat .quickacts *{pointer-events:auto}
 .hs3d-toggle{position:fixed;z-index:60;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px);padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(12,14,24,.86);color:#fff;font:800 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
 .hs3d-toggle:hover{border-color:#ffe27a}
-@media (max-height:480px) and (orientation:landscape){.hs3d-toggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:8px;padding:6px 10px;font-size:12px}}
-@media (max-width:699px) and (orientation:portrait){.hs3d-toggle{top:calc(env(safe-area-inset-top,0px) + 50px);right:6px;padding:7px 10px;font-size:12px}}
+@media (max-height:480px) and (orientation:landscape){.hs3d-toggle{top:calc(env(safe-area-inset-top,0px) + 46px);right:calc(env(safe-area-inset-right,0px) + 8px);padding:8px 10px;font-size:12px}}
+@media (max-width:699px) and (orientation:portrait){.hs3d-toggle{top:calc(env(safe-area-inset-top,0px) + 52px);right:6px;padding:10px 12px;font-size:12px}}
 
-.hs3d-store-tab{margin-left:6px}
 .hs3d-store-tab.on{background:linear-gradient(180deg,#ffd86b,#e0a526)!important;color:#1a1200!important;border-color:#ffe9a8!important}
 .store-modal.hs3d-chars-open > .store-grid{display:none!important}
 .store-modal.hs3d-chars-open > .hs3d-char-panel{flex:1 1 auto;min-height:0}
-.modal.hs3d-chars-open .store-tabs button.on:not(.hs3d-store-tab){opacity:.7}
+.store-modal.hs3d-chars-open .store-tabs button.on:not(.hs3d-store-tab){background:#1e2336;border-color:#353f5e;color:#cbd5f5}
 .hs3d-char-panel{padding:6px 2px 4px;overflow:auto;max-height:62vh}
 .hs3d-char-head{display:flex;flex-direction:column;gap:2px;margin:4px 4px 10px;color:#fff}
 .hs3d-char-head span{opacity:.8;font-size:13px}
@@ -32,8 +31,8 @@ html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat
 .hs3d-char-thumb img{max-width:100%;max-height:100%;object-fit:contain}
 .hs3d-char-name{font-weight:900;font-size:15px}
 .hs3d-char-desc{font-size:12px;opacity:.8;min-height:2.6em}
-.hs3d-char-act{margin-top:auto;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:#2a3350;color:#fff;font-weight:800;cursor:pointer}
-.hs3d-char-act:disabled{background:#3d6b3a;cursor:default}
+.hs3d-char-act{margin-top:auto;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:#2a3350;color:#fff;font-weight:800;cursor:pointer}
+.hs3d-char-act:disabled{background:#2f5f2d;color:#fff;opacity:1;cursor:default}
 
 /* local player's own live card-count badge (3D mode) */
 .hs3d-mycount{position:fixed;z-index:25;left:calc(env(safe-area-inset-left,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(10,12,20,.86);border:2px solid rgba(255,255,255,.25);color:#fff;font:800 15px/1 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.5);pointer-events:none}
@@ -46,7 +45,6 @@ html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat
 @keyframes hs3d-last{0%,100%{box-shadow:0 0 0 0 rgba(255,90,60,.7)}50%{box-shadow:0 0 0 8px rgba(255,90,60,0)}}
 @media (max-width:699px){.hs3d-mycount{padding:6px 10px;font-size:13px}.hs3d-mycount b{font-size:17px}}
 .hs3d-char-msg{margin:8px 4px 0;color:#ffb4a6;font-weight:700}
-.store-tabs{flex-wrap:wrap}
 
 /* COD-398: the 3D canvas host (z-index 3, appended to <body>) covered the bottom-seat quick actions.
    Lift the bottom seat above it in 3D so the Emote / GIF button and its picker are visible and clickable. */
@@ -54,3 +52,15 @@ html.hs3d-on .app.game .bottomseat{z-index:30}
 html.hs3d-on .app.game .bottomseat .quickacts .emote-open{box-shadow:0 0 0 2px rgba(255,226,122,.55),0 4px 14px rgba(0,0,0,.6)}
 .hs3d-emote{z-index:6}
 html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}
+
+/* ---------- view switching ---------- */
+/* the toggle belongs to the table: never float over an open dialog */
+html:has(.app.game>.modal) .hs3d-toggle,html:has(.app.game>.modal) .hs3d-mycount{visibility:hidden}
+/* while the table loads show a calm placeholder instead of a black screen, then fade the scene in */
+.hs3d-host{background:radial-gradient(ellipse at 50% 60%,#1c2540,#0a0d17 70%)}
+.hs3d-host:not(:has(.hs3d-canvas))::before{content:"Setting the table…";position:absolute;inset:0;display:grid;place-items:center;color:#ffe7a8;font:800 17px system-ui,sans-serif}
+.hs3d-canvas{animation:hs3d-in .3s ease-out}
+@keyframes hs3d-in{from{opacity:0}to{opacity:1}}
+/* quick actions sit in the bottom-right corner, clear of the hand */
+html.hs3d-on .app.game .bottomseat .quickacts{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 6px);left:auto;top:auto;margin:0;transform:none}
+@media (prefers-reduced-motion:reduce){.hs3d-canvas{animation:none}}

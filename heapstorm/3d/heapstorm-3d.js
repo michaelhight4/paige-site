@@ -426,7 +426,13 @@ export function createHeapstorm3D(opts) {
   }
   let backTex = null; let haloTex = null;
   function makeHaloTexture() { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'); const g = c.createRadialGradient(128,128,10,128,128,126); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.35,'rgba(255,220,90,.75)'); g.addColorStop(0.7,'rgba(255,170,30,.25)'); g.addColorStop(1,'rgba(255,150,0,0)'); c.fillStyle = g; c.fillRect(0,0,256,256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
-  function backTexture() { if (!backTex) backTex = cardTexture(ctx => drawCardBack(ctx)); return backTex; }
+  function backTexture() { if (!backTex) { backTex = cardTexture(ctx => drawCardBack(ctx)); wearSleeve(); } return backTex; }
+  // Equipped Store sleeve on every card back (skins-pack.js supplies the art; null = default back)
+  function wearSleeve() {
+    const sp = window.HSSkinsPack; if (!backTex || !sp || !sp.sleeveImage) return;
+    sp.sleeveImage(img => { if (!backTex) return; const c = backTex.image.getContext('2d'); c.clearRect(0, 0, 256, 384); drawCardBack(c, 256, 384, img); backTex.needsUpdate = true; });
+  }
+  on(window, 'hs-sleeve-change', wearSleeve);
 
   const CARD = { w: 0.2, h: 0.3, t: 0.004 };
   const PILE_SCALE = 2.0;
