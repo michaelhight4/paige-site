@@ -1,6 +1,6 @@
 // Kilumen overworld: debug overlay (toggle F3 / ` / pad L3 / ?debug=1).
 // Colours match World Design's previews/<map>_debug.png where they overlap (block red, water blue, door green).
-import { TILE, Col } from './constants.js?v=v0.2.115-alpha';
+import { TILE, Col, FOOT_INSET } from './constants.js?v=v0.2.115-alpha';
 import { isToCome } from './map.js?v=v0.2.115-alpha';
 
 export const DEBUG_COLORS = {
@@ -68,10 +68,16 @@ export function drawDebug(ctx, v, r) {
     if (c0) label(ctx, `${g.id} [${g.flag}]${cleared ? ' cleared' : ''}`, Math.min(sx(c0.x), (m.width * TILE - cam.x) * z - 340), sy(c0.y) + T + 2, '#d9a3ff');
   }
   for (const [k] of m._noDismount) { const [x, y] = k.split(',').map(Number); ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(sx(x) + T / 2 - 3 * z, sy(y) + T / 2 - 3 * z, 6 * z, 6 * z); }
+  const was = m.builtCollision; // squares opened by base-only collision (behind roofs and tall pieces): dashed cyan
+  if (was) for (let y = r.y0; y <= r.y1; y++) for (let x = r.x0; x <= r.x1; x++) if (was[y]?.[x] === Col.BLOCK && m.code(x, y) === Col.WALK) { ctx.strokeStyle = '#7dffea'; ctx.lineWidth = Math.max(2, z); ctx.setLineDash([6 * z, 4 * z]); ctx.strokeRect(sx(x) + 3, sy(y) + 3, T - 6, T - 6); ctx.setLineDash([]); }
+  for (const a of v.actors || []) { // the square an actor belongs to, and its feet
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(1, z); ctx.strokeRect((a.px - cam.x) * z + 1, (a.py - cam.y) * z + 1, T - 2, T - 2);
+    ctx.fillStyle = '#ff2050'; ctx.fillRect((a.px + TILE / 2 - 3 - cam.x) * z, (a.py + TILE - FOOT_INSET - 3 - cam.y) * z, 6 * z, 6 * z); }
   for (const n of m.npcs) marker(ctx, sx(n.x), sy(n.y), T, '#ffffff', 'NPC ' + n.id);
   for (const s of m.signs) marker(ctx, sx(s.x), sy(s.y), T, '#ffd84a', 'sign');
   for (const it of m.items) marker(ctx, sx(it.x), sy(it.y), T, '#ff4ad8', it.hidden ? 'hidden item' : 'item');
 
+  if (v.debug === 'grid') return; // QA shots: squares only, no text panel
   // HUD panel
   const p = v.player;
   const lines = [

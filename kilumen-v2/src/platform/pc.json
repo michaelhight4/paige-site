@@ -1,49 +1,43 @@
 {
  "id": "pc",
  "zoom": {
-  "zoom1440p": 3,
+  "_note": "Kilumen V2: about 20 x 11-12 tiles on every desktop size. Whole or half steps of screen px per native px; half steps are drawn at the next whole zoom and scaled once by the browser (platform.js viewPlan). Heights are canvas device px (window height x DPR).",
   "breakpoints": [
    {
     "minHeight": 0,
     "zoom": 1
    },
    {
-    "minHeight": 600,
+    "minHeight": 930,
+    "zoom": 1.5
+   },
+   {
+    "minHeight": 1260,
     "zoom": 2
    },
    {
-    "minHeight": 1440,
-    "zoom": "zoom1440p"
+    "minHeight": 1620,
+    "zoom": 2.5
    },
    {
-    "minHeight": 1920,
+    "minHeight": 1980,
+    "zoom": 3
+   },
+   {
+    "minHeight": 2700,
     "zoom": 4
    },
    {
-    "minHeight": 2400,
+    "minHeight": 3400,
     "zoom": 5
    },
    {
-    "minHeight": 2880,
+    "minHeight": 4000,
     "zoom": 6
-   },
-   {
-    "minHeight": 3360,
-    "zoom": 7
-   },
-   {
-    "minHeight": 3840,
-    "zoom": 8
-   },
-   {
-    "minHeight": 4320,
-    "zoom": 9
    }
   ]
  },
  "camera": {
-  "alwaysCentre": true,
-  "centreSmallMaps": true,
   "follow": "player_tile_centre",
   "deadzonePx": {
    "x": 0,
@@ -67,8 +61,6 @@
   }
  },
  "controls": {
-  "touch": false,
-  "orientation": "any",
   "inputs": [
    "keyboard",
    "mouse",
@@ -130,17 +122,17 @@
    "inset-left": "6vw",
    "inset-right": "6vw",
    "inset-bottom": "4vh",
-   "max-w": "1360px",
+   "max-w": "min(max(1680px, 146vh), 92vw)",
    "gap": "14px",
    "pad": "16px",
    "row-h": "48px",
    "hit": "44px",
-   "tile-h": "clamp(110px, 17vh, 200px)",
-   "badge": "clamp(56px, 8vh, 96px)",
+   "tile-h": "clamp(110px, calc(27vh - 80px), 300px)",
+   "badge": "clamp(64px, 10vh, 128px)",
    "icon": "64px",
-   "app-cols": "4",
+   "app-cols": "5",
    "team-cols": "2",
-   "card-h": "clamp(92px, 13vh, 150px)",
+   "card-h": "clamp(92px, 11.6vh, 300px)",
    "dex-cols": "4",
    "dex-h": "clamp(96px, 12vh, 140px)",
    "dex-sprite": "1",
@@ -150,7 +142,7 @@
    "hud-edge": "16px",
    "banner-font": "1.15em",
    "banner-max": "40vw",
-   "b-plate-w": "clamp(320px, 26vw, 460px)",
+   "b-plate-w": "clamp(333px, 24vw, 700px)",
    "b-bottom-h": "24%"
   },
   "spriteScale": [
@@ -165,6 +157,18 @@
    {
     "minHeight": 1000,
     "scale": 3
+   },
+   {
+    "minHeight": 1340,
+    "scale": 4
+   },
+   {
+    "minHeight": 1700,
+    "scale": 5
+   },
+   {
+    "minHeight": 2020,
+    "scale": 6
    }
   ],
   "menuKeys": [
@@ -173,7 +177,6 @@
   ],
   "menuPadButton": 9,
   "menuButton": "chip",
-  "hideTouchDuringUI": [],
   "titleOnBoot": true,
   "locationBanner": true,
   "bannerMs": 2600,
@@ -183,8 +186,7 @@
    "npc": "Talk",
    "sign": "Read",
    "object": "Check"
-  },
-  "haptics": false
+  }
  },
  "audio": {
   "master": 0.8,
@@ -198,8 +200,7 @@
   "unlockOn": [
    "pointerup",
    "mousedown",
-   "keydown",
-   "touchend"
+   "keydown"
   ],
   "pauseWhenHidden": true
  },

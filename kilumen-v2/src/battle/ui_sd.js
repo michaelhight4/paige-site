@@ -179,7 +179,7 @@ export function makeSdBattle(ui, opts, h) {
           feet[k] = [r.left + r.width / 2 - b.left, r.bottom - b.top]; below[k] = pr ? Math.max(0, pr.bottom - r.bottom) : 0; } }
       if (biomeArt.art) {
         const cs = getComputedStyle(bgEl), frac = (v) => (/%$/.test(v) ? parseFloat(v) / 100 : 0.5); bgEl.style.backgroundSize = ''; bgEl.style.backgroundPosition = '';
-        const sol = solveBattleLayout({ view: { w: b.width, h: b.height }, obstacles, sprites, art: { ax: frac(cs.backgroundPositionX), ay: frac(cs.backgroundPositionY), spots: biomeArt.spots, keep: biomeArt.keep } });
+        const deck = loc(root.querySelector('.b-bottom')), sol = solveBattleLayout({ view: { w: b.width, h: b.height }, floor: deck ? deck.t - 10 : b.height, edge: -b.width * 0.04, obstacles, sprites, art: { ax: frac(cs.backgroundPositionX), ay: frac(cs.backgroundPositionY), spots: biomeArt.spots, keep: biomeArt.keep } });
         bgEl.style.backgroundSize = `${sol.bg.w}px ${sol.bg.h}px`; bgEl.style.backgroundPosition = `${sol.bg.x}px ${sol.bg.y}px`;
         if (life) Object.assign(life.style, { inset: 'auto', left: `${sol.bg.x}px`, top: `${sol.bg.y}px`, width: `${sol.bg.w}px`, height: `${sol.bg.h}px`, objectFit: 'fill' });
         for (const [k, el] of Object.entries(box)) { el.style.left = `${sol.feet[k][0] + b.left - f.left}px`; el.style.top = `${sol.feet[k][1] + b.top - f.top}px`; }
@@ -476,9 +476,15 @@ export function makeSdBattle(ui, opts, h) {
     mode = m; list = items; scr.sel = 0; const box = $('#b-cmds'); box.hidden = false;
     box.classList.toggle('skills', m !== 'cmd');
     Object.assign(box.style, items.length > 4 ? { gridTemplateRows: 'none', gridAutoRows: 'minmax(48px, auto)', overflowY: 'auto' } : { gridTemplateRows: '', gridAutoRows: '', overflowY: '' });
+    showList.label = label || showList.label || ''; scr.onSel = (i) => detail(list[i]);
     box.innerHTML = items.map((it, i) => `<div class="b-cmd" data-i="${i}" data-el="${it.el || 'light'}" data-pat="${['stripes', 'dots', 'chevron', 'lattice'][i % 4]}"${it.off ? ' style="opacity:.55"' : ''}><span class="t">${it.hi != null ? heldIconHtml(it.hi, { size: 'sm' }) + ' ' : ''}${esc(it.t)}</span>${it.s ? `<span class="s">${esc(it.s)}</span>` : ''}</div>`).join('');
     if (label) $('#b-msg').textContent = label;
-    ui._markSel();
+    ui._markSel(); detail(items[0]);
+  };
+  /** V2: the message box describes the highlighted skill (type, power, energy, effect), so nothing pops up over the field. */
+  const detail = (it) => {
+    const box = $('#b-msg'); if (!it?.info) { if (mode === 'skills' || box.querySelector('.b-info')) box.textContent = showList.label; return; }
+    const f = it.info; box.innerHTML = `<div class="b-info"><div class="b-info-top"><b>${esc(it.t)}</b>${f.el ? `<span class="el-chip" data-el="${f.el}" data-pat="stripes">${esc(ELEMENT_LABEL(f.el))}</span>` : ''}</div><dl>${f.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${f.text ? `<p>${esc(f.text)}</p>` : ''}</div>`;
   };
   const whoName = () => kb.p1.active[0]?.name || '';
   const showCmds = () => showList('cmd', [{ t: 'Skills', el: 'fire', go: showSkills }, { t: 'Pack', el: 'earth', go: showPack },
@@ -513,7 +519,7 @@ export function makeSdBattle(ui, opts, h) {
     const r = kb.request();
     showList('skills', r.moves.map((m, i) => { const mv = kb.battle.dex.moves.get(m.id); const el = mv.type.toLowerCase();
       let tag = ''; try { tag = skillTag(kb, m.id, qol); } catch { tag = ''; } // QoL #7 (flags matchup / dmgPreview)
-      return { t: m.move, s: `${ELEMENT_LABEL(el)} · En ${m.pp}/${m.maxpp}${tag ? ' · ' + tag : ''}`, el, go: async () => {
+      return { t: m.move, s: `${ELEMENT_LABEL(el)} · En ${m.pp}/${m.maxpp}${tag ? ' · ' + tag : ''}`, el, info: { el, rows: [['Power', mv.basePower ? String(mv.basePower) : 'None'], ['Accuracy', mv.accuracy === true ? 'Always hits' : `${mv.accuracy}%`], ['Energy', `${m.pp}/${m.maxpp}`]], text: tag }, go: async () => {
         if (m.pp <= 0) {
           const k = await ui.ask('battle', ui.P('system_skills.energy_out', ['{skill} is out of energy. Use it anyway?'], { skill: m.move, creature: whoName() }),
             ui.T('system_skills.energy_out.choices', ['Use anyway', 'Pick another']));
@@ -609,8 +615,7 @@ export function makeSdBattle(ui, opts, h) {
   };
   scr.modeSwitch = doSwitch; // tests / play-checks
   const mountModeSwitch = () => {
-    const touch = !document.getElementById('touchpad')?.hidden;
-    const btn = modeButton('rt', { touch }); btn.id = 'b-mode'; root.appendChild(btn);
+    const btn = modeButton('rt'); btn.id = 'b-mode'; root.appendChild(btn);
     btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); doSwitch(); }); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
     btn.addEventListener('pointerdown', (e) => e.stopPropagation()); // never also advances the message box underneath // touch-ok: stopPropagation guard only
     const kd = (e) => {

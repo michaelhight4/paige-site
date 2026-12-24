@@ -1,23 +1,26 @@
-// Kilumen: platform profiles (DRAFT, local only, Oct 22, 2026). Gary: "make coder have a mobile and pc set up independtly".
-// The platform is picked ONCE at start-up and never changes while the page is open:
-//   mobile if (pointer: coarse) or the device is touch-capable, otherwise pc.
-//   Overrides: ?platform=pc|mobile (wins), ?touch=1 (alias for mobile), ?touch=0 (alias for pc).
-// Each platform has its OWN data file (src/platform/pc.json, src/platform/mobile.json): zoom table, camera rules,
-// HUD/dialogue layout and controls. Nothing here shares a value between them, so tuning one never changes the other.
-// The pure helpers below have no DOM use, so tests/platform.test.mjs can import them in Node.
+// Kilumen V2: platform profile. PC and web only (Gary, Dec 23 2026: mobile support is cut from V2), so there is exactly one
+// profile, src/platform/pc.json: zoom table, camera rules, HUD / dialogue layout, controls and audio defaults.
+// The pure helpers below have no DOM use, so tests can import them in Node.
 
-export const PLATFORM_IDS = Object.freeze(['pc', 'mobile']);
+export const PLATFORM_IDS = Object.freeze(['pc']);
 export const PROFILE_URL = (id) => new URL(`./platform/${id}.json`, import.meta.url).href;
 
+/** Always the PC profile. A touch-screen laptop is a PC here: no touch layout, no rotate gate. */
+export function choosePlatform() { return { id: 'pc', reason: 'Kilumen V2 is PC and web only' }; }
+
 /**
- * @param {{search?: string, coarse?: boolean, touchCapable?: boolean}} env
- * @returns {{id: 'pc'|'mobile', reason: string}}
+ * Desktop view plan for a canvas height in device px: {view, render}.
+ *   view   = screen px per native px. It may be a half step (1.5 at 1080p) so every desktop size shows about 20 x 11 tiles.
+ *   render = the whole-number zoom the world canvas is really drawn at (>= view). The backing store is render / view times the
+ *            screen and the browser scales it down once, so tiles, sprites and FX always blit on whole pixels: no seams, no
+ *            uneven pixel columns, no shimmer while the camera moves.
  */
-export function choosePlatform() { // V2 is PC and web only (Gary): touch pads, the turn-sideways gate and phone shortcuts never start
-  return { id: 'pc', reason: 'V2 is PC only' };
+export function viewPlan(zoom, canvasH) {
+  const view = zoomFromTable(zoom, canvasH);
+  return { view, render: Math.ceil(view) };
 }
 
-/** Integer zoom for a canvas height (device px) from a profile's zoom block. Never fractional, never below 1. */
+/** View zoom for a canvas height (device px) from a profile's zoom block: whole or half steps, never below 1. */
 export function zoomFromTable(zoom, canvasH) {
   const rows = [...(zoom?.breakpoints || [])].sort((a, b) => a.minHeight - b.minHeight);
   let z = 1;
@@ -27,7 +30,7 @@ export function zoomFromTable(zoom, canvasH) {
 
 function resolveZoom(zoom, v) {
   const n = typeof v === 'string' ? zoom[v] : v;
-  if (!Number.isInteger(n) || n < 1) throw new Error(`platform zoom: bad value ${JSON.stringify(v)}`);
+  if (!Number.isInteger(n * 2) || n < 1) throw new Error(`platform zoom: bad value ${JSON.stringify(v)}`);
   return n;
 }
 
@@ -47,8 +50,8 @@ export function hudOffsetFor(hud, key, fallback, matches = () => false) {
 }
 
 /**
- * Which prompt set to word dialogue controls with: the last device used if the profile has prompts for it (pc: keyboard or
- * controller; mobile: touch), else the first of profile.controls.inputs that has a prompt set (pc keyboard, mobile touch).
+ * Which prompt set to word dialogue controls with: the last device used if the profile has prompts for it (keyboard or
+ * controller), else the first of profile.controls.inputs that has a prompt set (keyboard).
  */
 export function promptScheme(profile, lastDevice = null) {
   const prompts = profile?.controls?.prompts || {};
@@ -75,10 +78,8 @@ export function promptVars(profile, scheme, fallback = {}) {
 
 /** CSS custom properties for a profile (dialogue bottom resolved with `matches(media)`). */
 export function cssVarsFor(profile, matches = () => false) {
-  const hud = profile.hud || {}, c = profile.controls || {};
-  const sa = c.safeArea || {};
+  const hud = profile.hud || {};
   const vars = {
-    '--safe-top': sa.top || '0px', '--safe-right': sa.right || '0px', '--safe-bottom': sa.bottom || '0px', '--safe-left': sa.left || '0px',
     '--dlg-bottom': dialogBottomFor(hud, matches),
     '--dlg-portrait-bottom': hudOffsetFor(hud, 'dialogPortraitBottom', '4vh', matches),
     '--toast-bottom': hudOffsetFor(hud, 'toastBottom', DEFAULT_TOAST_BOTTOM, matches),
@@ -88,37 +89,22 @@ export function cssVarsFor(profile, matches = () => false) {
   if (hud.dialogPortraitHeight) vars['--dlg-portrait-height'] = hud.dialogPortraitHeight;
   if (hud.dialogPortraitMaxWidth) vars['--dlg-portrait-max-w'] = hud.dialogPortraitMaxWidth;
   if (hud.dialogPadLeft) vars['--dlg-pad-left'] = hud.dialogPadLeft; // box left padding beside the portrait (pc: CSS default)
-  if (c.dialogFadeMs != null) vars['--tp-fade'] = `${c.dialogFadeMs}ms`; // touch controls hidden during dialogue fade this long
   const td = hud.toastDuringDialog || {};
   if (td.fontSize) vars['--toast-dlg-font'] = td.fontSize;
   if (td.padding) vars['--toast-dlg-pad'] = td.padding;
-  const t = c.touchLayout;
-  if (c.touch && t) {
-    Object.assign(vars, {
-      '--tp-dpad-size': `${t.dpad.size}px`, '--tp-dpad-cell': `${t.dpad.size / 3}px`,
-      '--tp-dpad-left': `${t.dpad.left}px`, '--tp-dpad-bottom': `${t.dpad.bottom}px`,
-      '--tp-btns-right': `${t.buttons.right}px`, '--tp-btns-bottom': `${t.buttons.bottom}px`, '--tp-btns-gap': `${t.buttons.gap}px`,
-      '--tp-ab-size': `${t.ab.size}px`, '--tp-small-w': `${t.small.width}px`, '--tp-small-h': `${t.small.height}px`,
-    });
-  }
   return vars;
 }
 
 /**
- * Browser start-up: pick the platform once, load its profile, set body.platform-<id> and the CSS variables,
- * and keep the dialogue bottom rule in step with the viewport (media rules come from the profile).
- * Memoised: landscape.js and main.js share one result.
+ * Browser start-up: load the profile, set body.platform-pc and the CSS variables, and keep the media rules in step with the window.
+ * Memoised: every caller shares one result.
  */
 let started = null;
 export function startPlatform(win = window) {
   if (started) return started;
-  const choice = choosePlatform({
-    search: win.location.search,
-    coarse: win.matchMedia('(pointer: coarse)').matches,
-    touchCapable: (win.navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in win,
-  });
+  const choice = choosePlatform();
   const body = win.document.body;
-  for (const id of PLATFORM_IDS) body.classList.toggle(`platform-${id}`, id === choice.id);
+  body.classList.add('platform-pc');
   started = fetch(PROFILE_URL(choice.id)).then((r) => {
     if (!r.ok) throw new Error(`platform profile ${choice.id}: HTTP ${r.status}`);
     return r.json();
@@ -131,8 +117,6 @@ export function startPlatform(win = window) {
     apply();
     const media = new Set(['dialogBottomRules', 'toastBottomRules', 'battleBottomRules', 'dialogPortraitBottomRules'].flatMap((k) => (profile.hud?.[k] || []).map((r) => r.media)));
     for (const m of media) win.matchMedia(m).addEventListener?.('change', apply);
-    body.classList.toggle('landscape-only', profile.controls?.orientation === 'landscape');
-    body.classList.toggle('touch-ui', !!profile.controls?.touch);
     return Object.freeze({ id: choice.id, reason: choice.reason, profile: deepFreeze(profile) });
   });
   return started;

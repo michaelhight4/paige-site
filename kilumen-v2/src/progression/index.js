@@ -382,12 +382,10 @@ function celebrate(ui, { m, tier }, done) {
 
 // ---- quest HUD tracker (DOM; per platform position, PC and phone tuned separately here) -----------------------------
 function questHud(scene, ui, qb, platform) {
-  const mobile = platform?.id === 'mobile';
   const el = document.createElement('div'); el.id = 'pg-quest-hud';
   // Oct 29 2026 (WD r78 review): moved off the top-left (it hid signs / doors there) to a slim strip at the top centre,
   // smaller on both platforms; phone sits under the notch and clear of the d-pad (bottom-left) and menu (top-right).
-  const pos = mobile ? 'top:calc(6px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);max-width:44vw;font-size:11px;padding:3px 8px'
-    : 'top:10px;left:50%;transform:translateX(-50%);max-width:min(340px,28vw);font-size:clamp(12px,1.25vh,17px);padding:4px 10px';
+  const pos = 'top:10px;left:50%;transform:translateX(-50%);max-width:min(520px,34vw);font-size:clamp(15px,1.6vh,22px);padding:5px 14px';
   el.style.cssText = `position:fixed;${pos};z-index:2;pointer-events:none;background:rgba(28,22,34,.82);color:#f4ead2;border:2px solid #f4ead2;border-radius:10px;line-height:1.2;opacity:.9;text-align:center;font-family:ui-rounded,"Nunito","Trebuchet MS",system-ui,sans-serif;box-shadow:0 2px 0 rgba(0,0,0,.35)`;
   document.body.appendChild(el);
   const update = () => {
@@ -521,7 +519,7 @@ function installQuestLog(ui, scene, sys, qb, mb, save, pg, hud) {
   if (typeof document !== 'undefined' && !document.getElementById('pg-tasks-css')) {
     const st = document.createElement('style'); st.id = 'pg-tasks-css';
     st.textContent = `.pg-tasks{--pg-purple:#6c4cf0}/* brand violet = theme.css [data-scr=phone] --sc-a (5.6:1 on --plate) */
-.pg-tasks .pg-head{list-style:none;color:var(--pg-purple);font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.78em;opacity:.75;margin:10px 4px 2px}
+.pg-tasks .pg-head{list-style:none;color:var(--on-night,#fff);background:var(--night,#2a2238);width:max-content;padding:2px 12px;border-radius:999px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;font-size:.8em;margin:12px 4px 4px}
 .pg-goal .pg-step{display:block}.pg-tasks .ui-row{align-items:center;gap:8px;min-height:44px;line-height:1.3}.pg-tasks .pg-goal{border:2px solid var(--pg-purple);background:rgba(108,76,240,.1)}
 .pg-tasks .pg-next{font-weight:700;color:var(--pg-purple)}.pg-tasks .pg-where{font-size:.86em;opacity:.85}.pg-tasks .pg-trk{font-size:.75em;background:var(--pg-purple);color:#fffaf0;border-radius:6px;padding:0 5px;font-weight:800}
 .pg-tasks .pg-done{opacity:.6}.pg-bar{display:inline-block;vertical-align:middle;width:min(220px,40%);height:9px;border-radius:5px;background:rgba(0,0,0,.35);overflow:hidden;border:1px solid rgba(255,255,255,.35)}
@@ -546,9 +544,8 @@ function openPuzzleOverlay(scene, ui, def, store, platform) {
   const pad = document.createElement('div'); pad.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;justify-content:center';
   wrap.append(head, cv, pad); document.body.appendChild(wrap);
   let face = 'U', anim = null, raf = 0;
-  const mobile = platform?.id === 'mobile';
   const draw = () => {
-    const g = rt.g, ts = Math.floor(Math.min((innerWidth * (mobile ? 0.62 : 0.9)) / g.w, (innerHeight * (mobile ? 0.78 : 0.72)) / g.h, 64));
+    const g = rt.g, ts = Math.floor(Math.min((innerWidth * 0.9) / g.w, (innerHeight * 0.72) / g.h, 64));
     cv.width = g.w * ts; cv.height = g.h * ts; const c = cv.getContext('2d');
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `bold ${Math.floor(ts * 0.55)}px sans-serif`;
     if (def.kind === 'gust') { // v6 item 6: Frostspire ice + wind theme, animated (see src/region4/gust_draw.js)

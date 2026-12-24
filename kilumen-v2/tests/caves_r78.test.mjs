@@ -78,8 +78,8 @@ test('cave lines: every WD cave spot id has Text Bot text', () => {
 
 test('no-smoke rule: chimney puffs off', () => { assert.equal(CHIMNEY_SMOKE, false); });
 
-test('quest HUD: not in the top-left corner on PC or phone', () => {
+test('quest HUD: not in the top-left corner on PC', () => {
   const s = fs.readFileSync(new URL('../src/progression/index.js', import.meta.url), 'utf8');
-  const pos = /const pos = mobile \? '([^']+)'\s*: '([^']+)'/.exec(s);
-  for (const p of [pos[1], pos[2]]) { assert.ok(p.includes('left:50%') && p.includes('translateX(-50%)')); assert.ok(!/left:1[06]px/.test(p)); }
+  const pos = /const pos = '([^']+)'/.exec(s);
+  for (const p of [pos[1]]) { assert.ok(p.includes('left:50%') && p.includes('translateX(-50%)')); assert.ok(!/left:1[06]px/.test(p)); }
 });

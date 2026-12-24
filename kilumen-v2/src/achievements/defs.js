@@ -25,7 +25,7 @@ export const ACH_DEFS = [
   ...COIN_MASTERS.map(([town, f], i) => ({ id: `coin_${town}`, kind: 'coin', town, slot: i + 1, art: 'master_coin', value: flag(f), ph: `Master coin ${i + 1}` })),
   { id: 'title_brookhollow_dash', kind: 'title', town: 'brookhollow', art: 'master_coin', ribbon: 'gold', stack: true, value: (c) => c.sports?.wins || 0, ph: 'Brookhollow Dash champion' },
   // town cups are live (dev/sports-events): each badge counts that town's cup wins (Dash: its tournament wins), stacking
-  ...TOWN_EVENTS.map(([ev, town]) => ({ id: `event_${ev}`, kind: 'event', town, art: 'medal_silver', stack: true, ph: `Local ${ev.replace(/_/g, ' ')} cup`,
+  ...TOWN_EVENTS.map(([ev, town]) => ({ id: `event_${ev}`, kind: 'event', town, art: 'medal_silver', stack: true, ph: `${ev.split('_').map((w) => (w === 'of' ? w : w[0].toUpperCase() + w.slice(1))).join(' ')} cup`,
     value: ev === 'brookhollow_dash' ? (c) => c.sports?.wins || 0 : (c) => c.sports?.town?.[ev]?.cups || 0 })),
   { id: 'games_aurelith_major', kind: 'event', town: 'aurelith', art: 'master_coin', ribbon: 'gold', stack: true, major: true, value: (c) => c.sports?.major?.wins || 0, ph: 'Aurelith Games champion' },
   { id: 'ms_masters_1', kind: 'milestone', art: 'medal_bronze', max: 1, value: masters, ph: 'First Master beaten' },

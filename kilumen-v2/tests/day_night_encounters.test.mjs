@@ -1,4 +1,5 @@
 // Day / night encounters + night wild levels + Tideglide water tables (Coder, Oct 30 2026).
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -37,7 +38,7 @@ test('night-only species never roll by day, day-only never at night', () => {
 });
 
 test('tod_spread --check is fresh', () => {
-  execFileSync('node', [new URL('../tools/encounters/tod_spread.mjs', import.meta.url).pathname, '--check']);
+  execFileSync('node', [fileURLToPath(new URL('../tools/encounters/tod_spread.mjs', import.meta.url)), '--check']);
 });
 
 test('night wild levels: +2 or +3, capped at 68, nothing by day', () => {

@@ -1,12 +1,13 @@
 // Boulder reset bug (renumbered: shipped in v0.2.111-alpha): maps are cached, so pushed boulders never went back home on re-entry, and the
 // floor memory was dropped on entry, so pushing a boulder off a plate after re-entering erased the plate.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const { FieldSystem, resetBoulders } = await import(path.join(root, 'src/overnight/field.js'));
-const { Col } = await import(path.join(root, 'src/overworld/constants.js'));
+const { FieldSystem, resetBoulders } = await import(pathToFileURL(path.join(root, 'src/overnight/field.js')).href);
+const { Col } = await import(pathToFileURL(path.join(root, 'src/overworld/constants.js')).href);
 const BOULDER = 900, PLATE_DECO = 901;
 
 function makeMap(name = 'pz') {

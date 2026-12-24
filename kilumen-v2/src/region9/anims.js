@@ -2,7 +2,7 @@
 // Phones load the _art1x sheet (same pixels, 1/4 the memory) and scale it by art_px_scale with smoothing off.
 const BASE = 'art/fx/wellspire/';
 const cache = {};
-const phone = () => typeof window !== 'undefined' && (window.matchMedia?.('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 500);
+const phone = () => false; // Kilumen V2: PC only
 export function anim(name) {
   if (cache[name] || typeof Image === 'undefined') return cache[name]?.ready ? cache[name] : null;
   const a = cache[name] = { ready: false, meta: null, img: new Image(), k: 1 };

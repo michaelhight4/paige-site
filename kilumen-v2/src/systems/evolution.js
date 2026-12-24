@@ -66,7 +66,7 @@ export function evolveCreature(c, to) {
   return { from, to, hp: [hp0, c.hp], maxHp: [m0, m1] };
 }
 
-const STYLE = 'body.evo-open #touchpad { z-index: 61; } .ax-evo.evo-wait .ax-evo-msg::after { content: " \\25BC"; font-size: .8em; }';
+const STYLE = '.ax-evo.evo-wait .ax-evo-msg::after { content: " \\25BC"; font-size: .8em; }';
 
 /** Wire evolution into the overworld (call after attachSystems / attachOvernight). Returns the controller (tests, e2e). */
 export function attachEvolution(scene, opts = {}) {

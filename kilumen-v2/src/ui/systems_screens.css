@@ -3,7 +3,7 @@
 
 .sys-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 34%); gap: var(--ui-gap, 12px); min-height: 0; }
 .sys-side { overflow: auto; min-height: 0; }
-.sys-small { font-size: .78em; }
+.sys-small { font-size: .9em; }
 .sys-team { --ui-team-cols: 1; }
 
 /* icon sheet: 32x32 frames, shown at a whole-number scale (2x, or 1x on short screens) */
@@ -15,12 +15,12 @@
 .sys-card.out { opacity: .82; }
 .sys-card { min-height: 44px; }
 .sys-lead { padding: 1px 8px; border-radius: 6px; background: var(--sun); color: var(--outline); font-size: .7em; font-weight: 800; }
-.sys-st, .sys-ok { padding: 1px 6px; border-radius: 6px; font-size: .68em; font-weight: 800; color: #fff; background: #7a3a9a; white-space: nowrap; }
+.sys-st, .sys-ok { padding: 1px 6px; border-radius: 6px; font-size: .8em; font-weight: 800; color: #fff; background: #7a3a9a; white-space: nowrap; }
 .sys-st[data-st=brn] { background: #c2410c; } .sys-st[data-st=par] { background: #a16207; } .sys-st[data-st=slp] { background: #3b5bb5; }
 .sys-st[data-st=frz] { background: #0e7490; } .sys-st.out { background: #3a2f4a; } .sys-ok { background: #1f7a4d; }
 .bar.en > i { background: #4aa8ff; } .bar.xp > i { background: #b58cff; }
 .sys-detail .sys-dh { display: flex; gap: 10px; align-items: center; margin-bottom: 8px; }
-.sys-skills { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; font-size: .82em; }
+.sys-skills { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 6px; font-size: .95em; }
 .sys-skills li { display: flex; justify-content: space-between; gap: 8px; text-transform: capitalize; }
 .sys-money { gap: 6px; }
 .sys-purse { display: inline-block; width: .9em; height: .9em; border-radius: 3px 3px 45% 45%; background: #c98a3a; border: 2px solid #5a3412; vertical-align: -.1em; margin-right: 4px; }

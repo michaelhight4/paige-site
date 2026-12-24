@@ -13,7 +13,7 @@ export function matchupOf(kb, moveId, foe) {
   if (move.category === 'Status') return { mod: null, immune: false, arrow: '', label: '' };
   if (!foe.runImmunity(move, false)) return { mod: null, immune: true, arrow: '✕', label: 'No effect' };
   const mod = foe.runEffectiveness(move);
-  return { mod, immune: false, arrow: mod > 1 ? '▲▲' : mod > 0 ? '▲' : mod < -1 ? '▼▼' : mod < 0 ? '▼' : '–', label: mod > 1 ? 'Very strong' : mod > 0 ? 'Strong' : mod < -1 ? 'Very weak' : mod < 0 ? 'Weak' : 'Even' };
+  return { mod, immune: false, arrow: mod > 1 ? '▲▲' : mod > 0 ? '▲' : mod < -1 ? '▼▼' : mod < 0 ? '▼' : '=', label: mod > 1 ? 'Very strong' : mod > 0 ? 'Strong' : mod < -1 ? 'Very weak' : mod < 0 ? 'Weak' : 'Even' };
 }
 
 /** @smogon/calc-shaped: { range: [min, max], pct: [minPct, maxPct], koIn } or null (status / no effect). Never touches the live PRNG. */

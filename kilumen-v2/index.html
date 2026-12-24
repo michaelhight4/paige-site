@@ -13,9 +13,9 @@ Object.defineProperty(ls,'removeItem',{value:function(x){return r.call(ls,m(x));
 window.KILUMEN_V2_STORAGE_PREFIX=P;}catch(e){}})();
 </script>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kilumen V2</title>
-  <meta name="description" content="Kilumen is a free creature-raising adventure in your browser. Alpha: things will change.">
+  <meta name="description" content="Kilumen V2 is the free creature-raising adventure, reworked without support for mobile to maximize quality for players on PC. Alpha: things will change.">
   <link rel="canonical" href="https://paigegames.net/kilumen-v2/">
   <meta name="theme-color" content="#0b0d1a">
   <link rel="icon" href="/kilumen-v2/favicon.ico?v=v0.2.115-alpha" sizes="48x48">
@@ -25,38 +25,34 @@ window.KILUMEN_V2_STORAGE_PREFIX=P;}catch(e){}})();
   <link rel="apple-touch-icon" sizes="180x180" href="/kilumen-v2/icons/apple-touch-icon.png?v=v0.2.115-alpha">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Paige Industries">
-  <meta property="og:title" content="Kilumen: Start of a Journey (Alpha)">
-  <meta property="og:description" content="Kilumen is a free creature-raising adventure in your browser. Alpha: things will change.">
+  <meta property="og:title" content="Kilumen V2: Start of a Journey (Alpha)">
+  <meta property="og:description" content="Kilumen V2 is the free creature-raising adventure, reworked without support for mobile to maximize quality for players on PC. Alpha: things will change.">
   <meta property="og:url" content="https://paigegames.net/kilumen-v2/">
   <meta property="og:image" content="https://paigegames.net/kilumen-v2/share-1200x630.jpg">
   <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Kilumen: Start of a Journey. A traveller and a creature on a hill above a river valley.">
+  <meta property="og:image:alt" content="Kilumen V2: Start of a Journey. A traveller and a creature on a hill above a river valley.">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="Kilumen: Start of a Journey (Alpha)">
-  <meta name="twitter:description" content="Kilumen is a free creature-raising adventure in your browser. Alpha: things will change.">
+  <meta name="twitter:title" content="Kilumen V2: Start of a Journey (Alpha)">
+  <meta name="twitter:description" content="Kilumen V2 is the free creature-raising adventure, reworked without support for mobile to maximize quality for players on PC. Alpha: things will change.">
   <meta name="twitter:image" content="https://paigegames.net/kilumen-v2/share-1200x630.jpg">
-  <meta name="twitter:image:alt" content="Kilumen: Start of a Journey. A traveller and a creature on a hill above a river valley.">
-  <meta name="screen-orientation" content="landscape">
-  <!-- Mobile full screen pass (Oct 23, 2026): home-screen launch without browser bars on iOS (manifest display covers Android). -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="twitter:image:alt" content="Kilumen V2: Start of a Journey. A traveller and a creature on a hill above a river valley.">
   <link rel="manifest" href="manifest.webmanifest?v=v0.2.115-alpha">
   <link rel="stylesheet" href="style.css?v=v0.2.115-alpha">
   <link rel="stylesheet" href="src/ui/theme.css?v=v0.2.115-alpha">
   <link rel="stylesheet" href="src/ui/ui.css?v=v0.2.115-alpha">
+  <link rel="stylesheet" href="src/ui/v2_pc.css?v=v0.2.115-alpha">
   <link rel="stylesheet" href="src/ui/ui_tools2.css?v=v0.2.115-alpha">
   <link rel="stylesheet" href="src/region56/weather_lite.css?v=v0.2.115-alpha">
 </head>
 <body>
-  <main><canvas id="world" aria-label="Kilumen overworld"></canvas></main>
+  <main><canvas id="world" aria-label="Kilumen V2 overworld"></canvas></main>
   <!-- Cold-load fix (Oct 30, 2026): the world + title only paint once every tile sheet of the zoom set (~12 MB cold) is in,
        so a first visit on a slow link was a black page for 30 s+. This plain-HTML screen paints at once, and main.js removes it
        (window.__kboot.done) when the title mounts, or shows the error with a Reload button (window.__kboot.fail). -->
   <div id="kboot" role="status" aria-live="polite" style="position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0b0d1a;color:#e9e6ff;font:600 18px/1.3 system-ui,sans-serif;transition:opacity .3s">
-    <div style="font-size:30px;letter-spacing:.08em">KILUMEN</div>
+    <div style="font-size:30px;letter-spacing:.08em">KILUMEN <span style="color:#ffd23f">V2</span></div>
     <div id="kboot-msg">Loading the world…</div>
     <div style="width:min(260px,60vw);height:6px;border-radius:3px;background:#262a44;overflow:hidden"><div id="kboot-bar" style="height:100%;width:4%;background:#8f7cff;transition:width .4s"></div></div>
     <button id="kboot-reload" type="button" hidden style="font:inherit;padding:8px 18px;border-radius:8px;border:0;background:#8f7cff;color:#0b0d1a;cursor:pointer">Reload</button>
@@ -68,40 +64,28 @@ window.KILUMEN_V2_STORAGE_PREFIX=P;}catch(e){}})();
     function end() { over = true; if (po) po.disconnect(); }
     window.__kboot = {
       done: function () { if (over && !el.isConnected) return; end(); bar.style.width = '100%'; el.style.opacity = '0'; el.style.pointerEvents = 'none'; setTimeout(function () { el.remove(); }, 350); },
-      fail: function (msg) { if (!el.isConnected) return; end(); document.getElementById('kboot-msg').textContent = 'Kilumen could not load' + (msg ? ': ' + msg : '') + '.'; var b = document.getElementById('kboot-reload'); b.hidden = false; b.onclick = function () { location.reload(); }; }
+      fail: function (msg) { if (!el.isConnected) return; end(); document.getElementById('kboot-msg').textContent = 'Kilumen V2 could not load' + (msg ? ': ' + msg : '') + '.'; var b = document.getElementById('kboot-reload'); b.hidden = false; b.onclick = function () { location.reload(); }; }
     };
   })();
   </script>
+  <script>
+  (function () { // V2 has no touch controls: a phone or tablet gets a short note and a link to the original instead of a 12 MB load (?pc=1 opens V2 anyway)
+    if (/[?&]pc=1\b/.test(location.search) || !matchMedia('(pointer: coarse)').matches || matchMedia('(any-pointer: fine)').matches) return;
+    document.getElementById('kboot-msg').innerHTML = 'Reworked without support for mobile, to maximize quality for players on PC.<br>Open it on a computer, or play the original Kilumen here.';
+    document.getElementById('kboot-msg').style.cssText = 'max-width:34ch;padding:0 20px;text-align:center;line-height:1.5';
+    document.getElementById('kboot-bar').parentNode.outerHTML = '<a href="/kilumen/" style="padding:12px 22px;border-radius:8px;background:#8f7cff;color:#0b0d1a;text-decoration:none">Play the original Kilumen</a><a href="?pc=1" style="padding:12px;color:#c9c4ff">Open V2 anyway</a>';
+    window.stop();
+  })();
+  </script>
   <div id="toast" role="status" aria-live="polite" hidden></div>
-  <div id="touchpad" hidden>
-    <div class="dpad">
-      <button data-dir="up" aria-label="Up">&#9650;</button>
-      <button data-dir="left" aria-label="Left">&#9664;</button>
-      <button data-dir="right" aria-label="Right">&#9654;</button>
-      <button data-dir="down" aria-label="Down">&#9660;</button>
-    </div>
-    <div class="btns">
-      <button data-btn="debug" class="small" aria-label="Toggle debug overlay" hidden tabindex="-1">DBG</button>
-      <button data-btn="select" class="small" aria-label="Bike on or off">SEL</button>
-      <button data-btn="b" aria-label="B (hold to run)">B</button>
-      <button data-btn="a" aria-label="A">A</button>
-    </div>
-  </div>
-  <div id="rotate" role="alert" aria-hidden="true">
-    <div class="rot-phone" aria-hidden="true"></div>
-    <p>Turn your phone sideways to play</p>
-    <p class="rot-sub">Kilumen plays in landscape only.</p>
-  </div>
-  <script type="module" src="src/landscape.js?v=v0.2.115-alpha"></script>
-  <script type="module" src="src/fullscreen.js?v=v0.2.115-alpha"></script>
   <script type="module" src="src/main.js?v=v0.2.115-alpha"></script>
-<script type="module" src="/playtime.js?game=kilumen&v=v0.2.115-alpha"></script>
+<script type="module" src="/playtime.js?game=kilumen-v2&v=v0.2.115-alpha"></script>
   <script>/* offline play (Oct 30 2026): Workbox service worker, scope /kilumen-v2/ (tools/sw/build_sw.mjs); ?sw=0 skips it */
     if ('serviceWorker' in navigator && !/[?&]sw=0\b/.test(location.search)) addEventListener('load', () => navigator.serviceWorker.register('sw.js', { scope: './' }).then(() => navigator.serviceWorker.ready).then(() => {
       // art/audio fetched before the worker took control on the first visit: copy them into this build's runtime cache too
       const v = (document.querySelector('link[rel=icon]')?.href.match(/[?&]v=([\w.-]+)/) || [])[1] || 'dev';
       const urls = performance.getEntriesByType('resource').map((e) => e.name).filter((u) => u.startsWith(location.origin) && /\/(art|audio|assets)\//.test(new URL(u).pathname));
-      return caches.open('kilumen-rt-' + v).then((c) => Promise.all(urls.map((u) => c.match(u, { ignoreSearch: true }).then((hit) => hit || c.add(u).catch(() => {})))));
+      return caches.open('kilumenv2-rt-' + v).then((c) => Promise.all(urls.map((u) => c.match(u, { ignoreSearch: true }).then((hit) => hit || c.add(u).catch(() => {})))));
     }).catch(() => {}));</script>
 </body>
 </html>

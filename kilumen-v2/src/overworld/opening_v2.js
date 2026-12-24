@@ -8,7 +8,6 @@
 // "I really need to get home and out of this rain." and the player turns to face Brookhollow.
 // Old saves (no open2_active flag, or open2_done) never run any of this. ?opening=v1 keeps the old bedroom cold open.
 // All text: text/overworld_lines.json "opening_v2" (Text Bot owns it); FALLBACK below is used when a key is missing.
-import { onTap } from '../shared/tap_guard.js?v=v0.2.115-alpha';
 import { runFeedBattle } from './feed_battle.js?v=v0.2.115-alpha';
 
 export const OPEN2 = Object.freeze({
@@ -46,7 +45,7 @@ export const FALLBACK = Object.freeze({
   name_ok: ['OK'],
   ondravel_model: ['Show me who you are.'],
   ondravel_after: ['{player}... Remember that name. We will meet again.'],
-  wake_grass: ['...Rain? Why am I lying in the grass?', 'This is route 1. Brookhollow is just south of here.', 'I need to get home.'],
+  wake_grass: ['...Rain? Why am I lying in the grass?', 'This is Trail 1. Brookhollow is just south of here.', 'I need to get home.'],
   turn_back: ['I really need to get home and out of this rain.'],
   wild_appears: ['A wild {companion} wandered out of the grass!'],
   move_feed: ['Offer company feed'],
@@ -323,7 +322,7 @@ const THOUGHT_SP = { name: null, portrait: null, battle: null, thought: true };
 const cap = (w) => String(w || '').charAt(0).toUpperCase() + String(w || '').slice(1);
 
 // ---- Ondravel identity overlay (DOM) --------------------------------------------------------------------------------
-const CSS = `.open2-id{position:fixed;inset:0;z-index:60;background:#05060c;display:grid;place-items:center;font-family:var(--ui-font,inherit);color:#e8f0ff;touch-action:pan-y}
+const CSS = `.open2-id{position:fixed;inset:0;z-index:60;background:#05060c;display:grid;place-items:center;font-family:var(--ui-family,inherit);color:#e8f0ff;touch-action:pan-y}
 .open2-id .box{display:grid;justify-items:center;gap:14px;max-width:min(92vw,640px);text-align:center}
 .open2-id .ond{width:min(30vh,256px);image-rendering:pixelated;filter:drop-shadow(0 0 18px #4692ce88);animation:open2f 3.2s ease-in-out infinite}
 @keyframes open2f{50%{transform:translateY(-6px)}}
@@ -333,7 +332,12 @@ const CSS = `.open2-id{position:fixed;inset:0;z-index:60;background:#05060c;disp
 .open2-id button{font:inherit;font-size:clamp(16px,2.6vh,22px);padding:8px 18px;background:#16274a;color:#e8f0ff;border:2px solid #4692ce;border-radius:10px;cursor:pointer}
 .open2-id .card{display:grid;justify-items:center;gap:6px;padding:10px 16px}
 .open2-id .card img{height:min(30vh,256px);image-rendering:pixelated}
-.open2-id .card.sel,.open2-id button:focus-visible{border-color:#7ac2e8;box-shadow:0 0 0 3px #7ac2e866;background:#20386a}`;
+.open2-id button:focus-visible{border-color:#7ac2e8;box-shadow:0 0 0 3px #7ac2e866;background:#20386a}
+.open2-id .nav-sel{outline:none!important;border-color:#fff;background:#2b4f94;box-shadow:0 0 0 3px #7ac2e8!important}
+.open2-id .ctl{display:grid;justify-items:center;gap:14px}
+.open2-id .keys{display:grid;grid-template-columns:repeat(10,1fr);gap:6px;width:min(92vw,600px)}
+.open2-id .keys .k{padding:0;min-height:42px;font-size:clamp(16px,2.2vh,22px)} .open2-id .keys .k:last-child{font-size:13px}
+.open2-id .row.end{gap:10px} .open2-id .row.end button{min-width:110px;min-height:44px;font-size:clamp(15px,2.2vh,20px)}`;
 
 function identityOverlay(op) {
   const doc = document, s = op.scene;
@@ -344,7 +348,9 @@ function identityOverlay(op) {
   const say = root.querySelector('.say'), ctl = root.querySelector('.ctl');
   const stop = (e) => e.stopPropagation(); // the game's window key handlers (Escape/M/Z/X) never see typing
   for (const t of ['keydown', 'keyup', 'keypress']) root.addEventListener(t, stop);
-  const offs = [];
+  const guard = (e) => { if (!root.contains(e.target)) { e.stopPropagation(); if (e.code === 'Escape' || e.code === 'Tab') e.preventDefault(); } }; // focus lost to the page: the game still must not see the key
+  window.addEventListener('keydown', guard, true);
+  const offs = [() => window.removeEventListener('keydown', guard, true)];
   const ui = globalThis.kilumen?.ui; if (ui) ui._open2 = true;
   return new Promise((resolve) => {
     let name = null, model = 'male';
@@ -353,20 +359,32 @@ function identityOverlay(op) {
       await op._wait(1600); offs.forEach((f) => f()); root.remove(); if (ui) ui._open2 = false; resolve({ name, model });
     };
     const pickModel = () => {
-      s.audio?.sfx?.('select'); root.dataset.step = 'model'; say.textContent = op.lines('ondravel_model')[0];
-      ctl.innerHTML = `<div class="row">${['male', 'female'].map((k) => `<button class="card${k === model ? ' sel' : ''}" data-model="${k}"><img alt="" src="${MODELS[k].card}"><span>${MODELS[k].label}</span></button>`).join('')}</div>`;
-      const sel = (k) => { if (k !== model) s.audio?.sfx?.('cursor'); model = k; ctl.querySelectorAll('.card').forEach((b) => b.classList.toggle('sel', b.dataset.model === k)); };
+      root.dataset.step = 'model'; say.textContent = op.lines('ondravel_model')[0];
+      ctl.innerHTML = `<div class="row">${['male', 'female'].map((k) => `<button type="button" class="card" data-model="${k}"><img alt="" src="${MODELS[k].card}"><span>${MODELS[k].label}</span></button>`).join('')}</div>`;
+      // V2: one press picks. Arrows, pad and hover move the shared panel cursor (src/ui/overlay_nav.js), which clicks the card it is on.
       let armed = false; setTimeout(() => { armed = true; }, 250);
-      offs.push(onTap(ctl, '.card', (e, el) => { if (!armed) return; if (model === el.dataset.model) finish(); else sel(el.dataset.model); }));
-      const key = (e) => { if (root.dataset.step !== 'model') return; if (/Arrow(Left|Right)/.test(e.key)) sel(model === 'male' ? 'female' : 'male'); else if (/Enter|^ $|z/i.test(e.key) && armed) finish(); };
-      root.addEventListener('keydown', key); root.tabIndex = -1; root.focus();
+      for (const c of ctl.querySelectorAll('.card')) c.addEventListener('click', () => { if (!armed || root.dataset.step !== 'model') return; model = c.dataset.model; finish(); }); // touch-ok: PC only, one press picks a card
+      root.tabIndex = -1; root.focus();
     };
     say.textContent = op.lines('ondravel_name')[0];
-    ctl.innerHTML = `<div class="row"><input maxlength="${OPEN2.nameMax}" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${op.lines('name_hint')[0]}"><button class="ok">${op.lines('name_ok')[0]}</button></div>`;
-    const inp = ctl.querySelector('input');
+    // V2: letters under the box, so a gamepad (or the mouse) can type the name too; B on the pad is Delete
+    ctl.innerHTML = `<div class="row"><input maxlength="${OPEN2.nameMax}" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="${op.lines('name_hint')[0]}" aria-label="${op.lines('name_hint')[0]}"></div>
+      <div class="keys">${[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', "'", '-', '.', ' '].map((c) => `<button type="button" class="k" data-k="${c}">${c === ' ' ? 'Space' : c}</button>`).join('')}</div>
+      <div class="row end"><button type="button" class="k" data-k="case">abc</button><button type="button" class="k" data-k="del" data-a="back">Delete</button><button type="button" class="ok">${op.lines('name_ok')[0]}</button></div>`;
+    const inp = ctl.querySelector('input'); let low = false;
+    const setCase = (v) => { low = v; for (const b of ctl.querySelectorAll('.keys .k')) if (/^[A-Z]$/.test(b.dataset.k)) b.textContent = low ? b.dataset.k.toLowerCase() : b.dataset.k; ctl.querySelector('[data-k=case]').textContent = low ? 'ABC' : 'abc'; };
+    const type = (k) => {
+      if (k === 'case') setCase(!low);
+      else { let [a, b] = [inp.selectionStart ?? inp.value.length, inp.selectionEnd ?? inp.value.length];
+        if (k === 'del') { if (a === b) a = Math.max(0, a - 1); inp.setRangeText('', a, b, 'end'); if (!inp.value) setCase(false); }
+        else if (inp.value.length - (b - a) < OPEN2.nameMax) { inp.setRangeText(low ? k.toLowerCase() : k, a, b, 'end'); if (inp.value.length === 1) setCase(true); } }
+      inp.focus({ preventScroll: true });
+    };
     const submit = () => { if (root.dataset.step !== 'name') return; name = cleanName(inp.value, s.config.playerName || 'Cal'); inp.blur(); pickModel(); };
     inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
-    offs.push(onTap(ctl, '.ok', submit));
+    ctl.addEventListener('mousedown', (e) => { if (e.target !== inp) e.preventDefault(); }); // a click on a letter keeps the caret in the box
+    for (const b of ctl.querySelectorAll('.k')) b.addEventListener('click', () => type(b.dataset.k)); // touch-ok: PC only, letter keys
+    ctl.querySelector('.ok').addEventListener('click', submit); // touch-ok: PC only
     setTimeout(() => { try { inp.focus({ preventScroll: true }); } catch { /* */ } }, 50);
   });
 }

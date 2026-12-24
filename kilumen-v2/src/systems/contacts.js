@@ -430,7 +430,7 @@ export async function attachContacts(scene, opts = {}) {
     ui.scr_contacts = function () {
       const rows = () => book.list();
       const info = (c) => {
-        if (!c) return `<p class="soft">${esc(T('', 'empty').text)}</p>`;
+        if (!c) return '';
         const last = book.lastText(c.key), ready = book.isReady(c.key);
         return `<b>${esc(c.name)}</b>${c.cls ? `<p class="soft">${esc(c.cls)}</p>` : ''}${c.place ? `<p class="soft">${esc(T(c.key, 'where').text)}: ${esc(c.place)}</p>` : ''}
           ${ready ? `<p><b>${esc(T(c.key, 'ready_chip').text)}</b></p>` : ''}
@@ -442,9 +442,9 @@ export async function attachContacts(scene, opts = {}) {
           return `<div class="ui-body sys-split"><div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="contacts" data-pat="dots" data-scroll>
             ${l.length ? `<ul class="ui-list" data-aa="contacts">${l.map((c, i) => `<li class="ui-row" data-i="${i}" data-k="${esc(c.key)}"><span class="grow">${esc(c.name)}${c.cls ? ` <span class="soft">· ${esc(c.cls)}</span>` : ''}</span>${book.isReady(c.key) ? `<span class="chip">${esc(T(c.key, 'ready_chip').text)}</span>` : ''}</li>`).join('')}</ul>`
               : `<div class="plate ui-empty">${esc(T('', 'empty').text)}</div>`}</div>
-            <div class="plate ui-pad sys-side" id="ctinfo">${info(l[scr.sel])}</div></div>`; },
+            ${l.length ? `<div class="plate ui-pad sys-side" id="ctinfo">${info(l[scr.sel])}</div>` : ''}</div>`; },
         onSel: (i) => { const el = ui.stage?.querySelector('#ctinfo'); if (el) el.innerHTML = info(rows()[i]); },
-        hint: () => ui.hintText?.([['A', T('', 'call_label').text + ' / ' + T('', 'remove_label').text], ['B', T('', 'back_label').text]]) || '',
+        hint: () => ui.hintText?.([...(rows().length ? [['A', T('', 'call_label').text + ' / ' + T('', 'remove_label').text]] : []), ['B', T('', 'back_label').text]]) || '',
         onA: (i) => { const c = rows()[i]; if (c) api.menuPick(c.key); },
       };
       return scr;

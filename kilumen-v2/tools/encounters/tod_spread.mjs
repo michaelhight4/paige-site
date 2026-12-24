@@ -10,7 +10,7 @@
 // Usage: node tools/encounters/tod_spread.mjs [--check]
 import fs from 'node:fs';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 
 export const TAG = 'tod';
@@ -54,8 +54,8 @@ export function todSlots(zid, z, ctx, used) {
 }
 
 export async function apply() {
-  const D = await import(path.join(root, 'src/ui/data.js'));
-  const { habitatOk } = await import(path.join(root, 'src/battle/encounters.js'));
+  const D = await import(pathToFileURL(path.join(root, 'src/ui/data.js')).href);
+  const { habitatOk } = await import(pathToFileURL(path.join(root, 'src/battle/encounters.js')).href);
   const byId = (id) => D.SPECIES.find((s) => s.id === id);
   const art = (id) => fs.existsSync(path.join(root, 'art/characters/pixel/creatures', id));
   const ctx = { byId, ids: D.SPECIES.map((s) => s.id).sort(), hasArt: art,
@@ -82,7 +82,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   let stale = 0;
   for (const [rel, txt] of Object.entries(out)) {
     const f = path.join(root, rel);
-    if (fs.readFileSync(f, 'utf8') === txt) continue;
+    if (fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n') === txt.replace(/\r\n/g, '\n')) continue;
     stale++; if (check) console.log(`stale: ${rel}`); else fs.writeFileSync(f, txt);
   }
   if (process.argv.includes('--table')) for (const [z, s] of Object.entries(picks)) console.log(`| ${z} | ${s.filter((x) => x.tod === 'night').map((x) => x.species).join(', ')} | ${s.filter((x) => x.tod === 'day').map((x) => x.species).join(', ')} | ${s[0]?.level.join('-') ?? ''} |`);

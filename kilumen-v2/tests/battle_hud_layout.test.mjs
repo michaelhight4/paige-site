@@ -39,3 +39,14 @@ test('spriteRect / overlaps basics', () => {
   const r = spriteRect({ w: 100, h: 100, feet: 1, box: [0.1, 0.2, 0.9, 1] }, 50, 100, 5); assert.deepEqual(r, { l: 10, r: 90, t: 20, b: 105 });
   assert.ok(overlaps(R(0, 0, 10, 10), R(9, 9, 20, 20))); assert.ok(!overlaps(R(0, 0, 10, 10), R(11, 0, 20, 10))); assert.ok(overlaps(R(0, 0, 10, 10), R(11, 0, 20, 10), 2));
 });
+
+// V2: with the deck behind the message row (`floor`), the picture slides instead of zooming: every painted backdrop keeps zoom 1 and
+// both creatures on their pads, at each desktop size (HUD fractions measured in a real battle; ordinary creature box).
+for (const [w, h, s] of [[1280, 720, 256], [1280, 800, 256], [1366, 768, 256], [1920, 1080, 384], [2560, 1440, 512], [3840, 2160, 768]]) test(`deck @ ${w}x${h}: no zoom, creatures on their pads`, () => {
+  const floor = Math.round(h * .72) - 10, pw = Math.min(700, Math.max(333, w * .24)) + 34, hud = [R(w * .94 - pw, h * .53, w * .94, h * .69), R(w * .06, h * .05, w * .06 + pw, h * .165), R(w * .06, h * .72, w * .94, h * .96)];
+  const sp = { w: s, h: s, feet: .9, box: [.12, .12, .88, .9] };
+  for (const [biome, e] of Object.entries(PLATFORM_BIOMES)) { if (!e.art) continue;
+    const sol = solveBattleLayout({ view: { w, h }, floor, edge: -w * .04, obstacles: hud, sprites: { near: sp, far: sp }, art: { spots: e.spots, keep: e.keep } });
+    assert.ok(sol.ok, `${biome}: no clear layout`); assert.equal(sol.zoom, 1, `${biome}: picture zoomed`); assert.ok(sol.bg.y + sol.bg.h >= floor - .5, `${biome}: gap above the deck`);
+    for (const k of ['near', 'far']) assert.ok(Math.abs(sol.feet[k][0] - (sol.bg.x + e.spots[k][0] * sol.bg.w)) < 1 && Math.abs(sol.feet[k][1] - (sol.bg.y + e.spots[k][1] * sol.bg.h)) < 1, `${biome}: ${k} off its pad`); }
+});

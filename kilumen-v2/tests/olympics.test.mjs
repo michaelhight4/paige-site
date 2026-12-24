@@ -49,3 +49,11 @@ test('every event and venue has text; no hold/drag wording', () => {
   for (const id of Object.keys(OLY_EVENTS)) assert.ok(OS.events[id], id); for (const v of Object.keys(VENUES)) assert.ok(OS.venue[v], v);
   assert.doesNotMatch(JSON.stringify(OS), /\b(hold|drag)\b/i);
 });
+
+import fsG from 'node:fs';
+test('V2 naming: no player text uses the protected event name', () => {
+  for (const f of ['src/sports/olympics_strings.js', 'src/sports/strings.js', 'src/sports/town_strings.js', 'src/systems/board_tasks.js']) {
+    const code = fsG.readFileSync(new URL('../' + f, import.meta.url), 'utf8').replace(/\/\/.*$/gm, '').replace(/^import .*$/gm, '');
+    for (const s of code.match(/'(?:[^'\\\n]|\\.)*'/g) || []) assert.ok(!/olympic|kilumpic/i.test(s), `${f}: ${s}`);
+  }
+});

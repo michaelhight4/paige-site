@@ -44,7 +44,7 @@ const FB = {
 };
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS = `
-#rail-ov{position:fixed;inset:0;z-index:9000;background:#0d1320d9;display:flex;align-items:center;justify-content:center;font:15px/1.35 monospace;color:#f3ead2;user-select:none;touch-action:manipulation}
+#rail-ov{position:fixed;inset:0;z-index:9000;background:#0d1320d9;display:flex;align-items:center;justify-content:center;font:15px/1.35 "Nunito", "Trebuchet MS", system-ui, sans-serif;color:#f3ead2;user-select:none;touch-action:manipulation}
 #rail-ov .box{width:min(94vw,640px);max-height:92vh;overflow:auto;background:linear-gradient(180deg,#26324e,#1a2236);border:4px solid #e8c26a;border-radius:10px;box-shadow:0 0 0 4px #1b1f2a,0 8px 0 4px #0008;padding:12px 14px;animation:rpop .3s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes rpop{from{transform:scale(.8) translateY(20px);opacity:0}}
 #rail-ov h2{margin:0 0 2px;color:#ffd77a;font-size:22px;text-shadow:2px 2px 0 #1b1f2a}#rail-ov .sub{opacity:.75;margin-bottom:10px;font-size:13px}
@@ -178,7 +178,7 @@ export function attachRail(scene, { systems } = {}) {
         const tx = -400 + Math.min(1, t * 1.25) * 620 + Math.max(0, t - 0.8) * 1800, f = Math.floor(now / 90) % 4;
         if (train?.complete && train.naturalWidth) g.drawImage(train, f * 192, 0, 192, 64, tx, 240, 384, 128); else { g.fillStyle = '#3a5c94'; g.fillRect(tx, 260, 360, 60); }
         if (steam?.complete && steam.naturalWidth) for (let k = 0; k < 4; k++) { const sf = (Math.floor(now / 80) + k * 2) % 8; g.globalAlpha = 0.9; g.drawImage(steam, sf * 32, 0, 32, 32, tx + 340 - k * 40 - (sf * 6), 200 - sf * 6, 64, 64); g.globalAlpha = 1; }
-        g.fillStyle = '#ffd77a'; g.font = 'bold 20px monospace'; g.textAlign = 'center'; g.fillText(FB.menu_title, 320, 40);
+        g.fillStyle = '#ffd77a'; g.font = 'bold 20px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(FB.menu_title, 320, 40);
         if (t >= 1) stop(); else requestAnimationFrame(frame);
       };
       requestAnimationFrame(frame);

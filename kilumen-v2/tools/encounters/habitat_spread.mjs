@@ -5,6 +5,7 @@
 // Writes art/world/overworld/encounters/encounters.json (source), data/encounters_wired.json (generated) and the basic
 // rod tables in data/fishing_tables.json. Re-run after tools/sync_creatures.mjs regenerates the wired table.
 // Usage: node tools/encounters/habitat_spread.mjs [--check]   (--check: exit 1 if any file is out of date)
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -98,8 +99,8 @@ export function spreadSlots(slots, habitats, byId, opts = {}) {
 export const FILES = { source: 'art/world/overworld/encounters/encounters.json', wired: 'data/encounters_wired.json', fishing: 'data/fishing_tables.json' };
 
 export async function apply() {
-  const { speciesById } = await import(path.join(root, 'src/ui/data.js'));
-  const { habitatOk } = await import(path.join(root, 'src/battle/encounters.js'));
+  const { speciesById } = await import(pathToFileURL(path.join(root, 'src/ui/data.js')).href);
+  const { habitatOk } = await import(pathToFileURL(path.join(root, 'src/battle/encounters.js')).href);
   const out = {};
   for (const key of ['source', 'wired']) {
     const rel = FILES[key], txt = fs.readFileSync(path.join(root, rel), 'utf8'), d = JSON.parse(txt);
@@ -130,7 +131,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.a
   let stale = 0;
   for (const [rel, txt] of Object.entries(out)) {
     const f = path.join(root, rel);
-    if (fs.readFileSync(f, 'utf8') === txt) continue;
+    if (fs.readFileSync(f, 'utf8').replace(/\r\n/g, '\n') === txt.replace(/\r\n/g, '\n')) continue;
     stale++; if (check) console.log(`stale: ${rel}`); else fs.writeFileSync(f, txt);
   }
   if (check && stale) process.exit(1);

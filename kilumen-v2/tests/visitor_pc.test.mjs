@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const src = readFileSync(new URL('../src/overworld/overworld.js', import.meta.url), 'utf8');
+const src = readFileSync(new URL('../src/overworld/overworld.js', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 
 test('visitor PC spots route to the visitor menu', () => {
   assert.match(src, /_visitor_pc\$\/\.test\(sp\.id \|\| ''\)\) \{ await this\.openVisitorPC\(line\)/);

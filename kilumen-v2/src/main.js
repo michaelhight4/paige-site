@@ -1,6 +1,6 @@
-// Kilumen: boot. Dev URL params: ?map=route1&x=4&y=30&facing=up&debug=1&zoom=3&touch=1&flags=has_run_shoes,has_bike
+// Kilumen: boot. Dev URL params: ?map=route1&x=4&y=30&facing=up&debug=1&zoom=3&flags=has_run_shoes,has_bike
 // ?skipintro=1 = a new game starts outside the front door (no bedroom wake-up / Ron briefing gate; src/overworld/intro.js)
-// Platform (src/platform.js, DRAFT): ?platform=pc|mobile picks the profile; ?touch=1 = mobile, ?touch=0 = pc. Picked once at start-up.
+// Platform (src/platform.js): Kilumen V2 is PC and web only, so there is one profile (src/platform/pc.json).
 // Save: 'kilumen.save.v1' (+ .bak) in IndexedDB (idb-keyval, save_backend.js) mirrored to localStorage; ?idb=0 = localStorage
 // only. ?save=0 = no persistence, ?reset=1 = wipe the save first.
 // Audio (src/audio/audio.js, placeholder tones): starts on the first touch/click/key. ?audio=0 = no audio at all.
@@ -20,6 +20,7 @@
 import { ALPHA_QUERY, DEV_REQUESTED } from './alpha.js?v=v0.2.115-alpha';
 /** Hint only (the role is decided by the server in dev/devgate.js): skip loading supabase-js for players with no site sign-in. */
 function devSessionHint() { try { for (let i = 0; i < localStorage.length; i++) if (/^sb-[a-z0-9]+-auth-token$/.test(localStorage.key(i) || '')) return true; } catch (e) { /* storage blocked */ } return false; }
+import './platform/keymap.js?v=v0.2.115-alpha'; // V2: the player's own keys; first, so its listener runs before every other
 import { CONFIG } from './config.js?v=v0.2.115-alpha';
 import { Input } from './overworld/input.js?v=v0.2.115-alpha';
 import { Overworld } from './overworld/overworld.js?v=v0.2.115-alpha';
@@ -52,11 +53,9 @@ function toast(text) {
   toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200 + 1400 * (text.split('\n').length - 1));
 }
 
-// Platform profile (pc or mobile), picked once. Touch controls, zoom, camera and the dialogue/HUD layout all come from it.
+// Platform profile (pc.json): zoom, camera and the dialogue/HUD layout all come from it.
 let platform;
 try { platform = await startPlatform(); } catch (e) { console.error(e); toast('Failed to load platform profile: ' + e.message); window.__kboot?.fail(e?.message); throw e; }
-const touchPad = document.getElementById('touchpad');
-touchPad.hidden = !platform.profile.controls.touch;
 
 let storage = null;
 try { storage = q.get('save') === '0' ? null : window.localStorage; } catch { storage = null; } // private mode: play without saving
@@ -140,8 +139,6 @@ if (store.lastError) console.warn('save:', store.lastError, store.loadedFrom ? `
 
 const canvas = document.getElementById('world');
 const input = new Input(window);
-input.attachTouch(touchPad);
-if (platform.profile.controls.touch) input.guardTouchPage(window); // phones: no stuck input, no page gestures (tests/touch_e2e.mjs)
 const flags = (q.get('flags') || '').split(',').map((f) => f.trim()).filter(Boolean); // dev only, merged into the save
 // home start v1 (src/overworld/intro.js): a new game holds on black until the UI (title) has mounted and closed.
 // 'loading' = UI not mounted yet (intro.js gives up waiting after 10 s), true = a UI screen is open, false = go.
@@ -164,7 +161,7 @@ const scene = new Overworld(canvas, input, CONFIG, {
 scene.mood = new Mood(scene, { switches: resolveMood({ profile: platform.profile.mood, query: q }) }); // cinematic mood layers (Gary's easy set, Oct 23)
 scene.mood.ready = fetch('src/overworld/mood.json').then((r) => r.json()).then((d) => { scene.mood.data = d; scene.mood._mapName = null; return true; }).catch((e) => { console.warn('mood presets off:', e.message); return false; });
 window.addEventListener('keydown', (e) => { // living-world toggles (K / L are free in input.js)
-  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (ALPHA || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return; // V2: dev builds only. A stray K, L or J used to switch the player's shadows or wildlife off; Options has all three
   if (e.code === 'KeyK') toast(`Cloud shadows ${scene.life.toggle('clouds') ? 'on' : 'off'}`);
   else if (e.code === 'KeyL') toast(`Ambient life ${scene.life.toggle('life') ? 'on' : 'off'}`);
   else if (e.code === 'KeyN' && !ALPHA) toast(`Night FX ${scene.nightfx.toggle() ? 'on' : 'off'}`);

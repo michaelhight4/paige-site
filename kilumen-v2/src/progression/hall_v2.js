@@ -348,7 +348,7 @@ export function attachHallV2(scene, ui, pg) {
       if (scene.npcs.walkTo(def.id, def.x, def.y, { stay: true })) { blocked = 0; return; }
       if (++blocked >= 8 && hv.snapSeat(def)) clearInterval(iv);
     }, 50);
-    setTimeout(() => clearInterval(iv), 120000);
+    const cap = setTimeout(() => clearInterval(iv), 120000); iv.unref?.(); cap.unref?.(); // unref: Node only, a test run does not wait two minutes for this
   };
   hv.seatBack = seatBack;
   // A beaten (or quiet, after the Master) hall trainer never blocks you: bumping one sends them to their seat, or, if the seat

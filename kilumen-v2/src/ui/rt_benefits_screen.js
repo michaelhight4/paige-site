@@ -66,7 +66,12 @@ export function installRtBenefitsScreen(ui, rt) {
     const s = typeof v === 'string' ? v : Array.isArray(v) ? v[0] : v?.text || v?.pages?.[0] || get(RTB_TEXT, key) || key;
     return fill(s, vars);
   };
-  const nodeName = (id) => tx(`nodes.${id}.name`);
+  // V2: key card perks keep their words with the story text (nameKey / descKey); a perk with neither never shows its raw key
+  const has = (key) => tx(key) !== key, story = (key) => { const v = key && ui.T(key, null); return typeof v === 'string' ? v : v?.pages?.join(' ') || ''; };
+  const nodeName = (id) => { const n = rt.nodes.find((x) => x.id === id), k = `nodes.${id}.name`; return has(k) ? tx(k) : story(n?.nameKey) || n?.label || 'RT perk'; };
+  const nodeDesc = (n) => { const k = `nodes.${n.id}.desc`; return has(k) ? tx(k) : story(n.descKey); };
+  const rankText = (n, r) => { const k = `nodes.${n.id}.ranks.${r}`; return has(k) ? tx(k) : ''; };
+  const branchName = (b) => (has(`branches.${b?.id}`) ? tx(`branches.${b.id}`) : b?.label || '');
   const isTop = () => ui.active && ui.top?.scr === 'rt_benefits';
 
   rt.on((ev) => {
@@ -91,12 +96,12 @@ export function installRtBenefitsScreen(ui, rt) {
     const info = (n) => {
       if (!n) return '';
       const s = rt.state(n.id), br = rt.branches.find((b) => b.id === n.branch);
-      const cur = s.rank > 0 ? tx(`nodes.${n.id}.ranks.${s.rank}`) : '', nxt = s.next ? tx(`nodes.${n.id}.ranks.${s.rank + 1}`) : '';
+      const cur = s.rank > 0 ? rankText(n, s.rank) : '', nxt = s.next ? rankText(n, s.rank + 1) : '';
       return `<b class="rtb-title">${esc(nodeName(n.id))}</b>
-        <p class="soft">${esc(tx(`branches.${n.branch}`) || br?.label)} · ${esc(tx('labels.rank', { rank: s.rank, max: s.max }))}</p>
-        <p>${esc(tx(`nodes.${n.id}.desc`))}</p>
+        <p class="soft">${esc(branchName(br))} · ${esc(tx('labels.rank', { rank: s.rank, max: s.max }))}</p>
+        <p>${esc(nodeDesc(n))}</p>
         ${cur ? `<p><b>${esc(ROMAN[s.rank])}:</b> ${esc(cur)}</p>` : ''}
-        ${nxt && s.state !== 'owned' ? `<p><b>${esc(ROMAN[s.rank + 1])}:</b> ${esc(nxt)}</p><p class="soft">${esc(tx('labels.cost', { cost: s.cost, level: s.needId }))}</p>` : ''}
+        ${s.next && s.state !== 'owned' ? `${nxt ? `<p><b>${esc(ROMAN[s.rank + 1])}:</b> ${esc(nxt)}</p>` : ''}<p class="soft">${esc(tx('labels.cost', { cost: s.cost, level: s.needId }))}</p>` : ''}
         ${s.state === 'available' ? `<button type="button" class="rtb-buy" data-act="buy">${esc(tx('labels.buy', { rank: ROMAN[s.rank + 1] }))}</button>` : `<p class="rtb-why">${esc(why(s))}</p>`}`;
     };
     const header = () => {
@@ -116,7 +121,7 @@ export function installRtBenefitsScreen(ui, rt) {
       render: () => {
         const list = order(); let i = 0;
         if (scr.sel >= list.length) scr.sel = Math.max(0, list.length - 1);
-        const tree = rt.branches.map((b) => `<section class="rtb-branch" aria-label="${esc(tx(`branches.${b.id}`) || b.label)}"><h3 class="plate dark rtb-bh">${esc(tx(`branches.${b.id}`) || b.label)}</h3>
+        const tree = rt.branches.map((b) => `<section class="rtb-branch" aria-label="${esc(branchName(b))}"><h3 class="plate dark rtb-bh">${esc(branchName(b))}</h3>
           ${rt.nodes.filter((n) => n.branch === b.id).map((n) => { const s = rt.state(n.id), k = i++;
             return `<div class="rtb-node" data-i="${k}" data-node="${esc(n.id)}" data-state="${s.state}"><span class="rtb-nm">${esc(nodeName(n.id))}</span>${pips(s)}<span class="rtb-st">${esc(stateLabel(s))}</span></div>`; }).join('')}</section>`).join('');
         return `<div class="ui-body sys-split rtb-split"><div class="ui-panel ui-pad ui-grow ui-scroll rtb-main" data-scr="rt_benefits" data-pat="chevron">${header()}<div class="rtb-tree">${tree}</div></div>

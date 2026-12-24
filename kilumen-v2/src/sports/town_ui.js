@@ -1,6 +1,7 @@
 // Town practice events UI (Oct 29 2026). Talk to <town>_practice_coach -> pick a creature -> play -> result + reaction.
 // Practice only: no prize, no podium; best score per event saved in sports state (.town). Logic: town_events.js.
 // Regions not built yet (LIVE_REGION) get a "still being built" line instead of the event.
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
 import { eventFor, coachId, recordRun, scoreOf, gradeOf } from './town_events.js?v=v0.2.115-alpha';
 import { TS, tt } from './town_strings.js?v=v0.2.115-alpha';
 import { gt } from '../garden/strings.js?v=v0.2.115-alpha';
@@ -13,6 +14,7 @@ import { keyAction, pollPad, feedPad } from './pad_input.js?v=v0.2.115-alpha';
 import { tug, teamStrength, quirkFor } from './tug.js?v=v0.2.115-alpha';
 import { attachOlympics } from './olympics_ui.js?v=v0.2.115-alpha';
 import { OS, ot } from './olympics_strings.js?v=v0.2.115-alpha';
+import { speciesName } from '../systems/creature.js?v=v0.2.115-alpha';
 import { pickRows } from './pick_rows.js?v=v0.2.115-alpha';
 import { MAJOR, canEnterMajor, payMajor, roundsFor, majorField, scoreRound, standings, settleMajor, majorEvent, majorState, townsWon } from './major.js?v=v0.2.115-alpha';
 export const TUG_COACH = 'saltmere_tug_coach', ANNOUNCER = 'aurelith_games_announcer', MERIT_CLERK = 'aurelith_merit_clerk'; // integ8: a separate Merit Counter clerk (stadium 16,10)
@@ -23,16 +25,19 @@ export const OLY_HOSTS = { mirefen: ['mirefen', 'mirefen_oly_host'], tidewater_c
 export const LIVE_REGION = 8; // all six town events are playable (dev/sports-events, Oct 29 2026); each coach also runs the town cup
 const W = 360, H = 480;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const CSS = `#town-ev{position:fixed;inset:0;z-index:9000;background:#141a26ee;color:#f3ead2;font:14px/1.35 monospace;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
+const CSS = `#town-ev{position:fixed;inset:0;z-index:9000;background:#141a26ee;color:#f3ead2;font:14px/1.35 "Nunito", "Trebuchet MS", system-ui, sans-serif;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none}
 #town-ev .box{width:min(96vw,420px);max-height:96vh;overflow:auto;background:#22293a;border:3px solid #e8c26a;border-radius:6px;padding:10px;text-align:center}
 #town-ev h2{margin:2px 0 6px;color:#e8c26a;font-size:17px}#town-ev canvas{width:min(92vw,360px,calc((96vh - 150px)*.75));aspect-ratio:3/4;background:#0d1320;border-radius:4px;display:block;margin:0 auto;image-rendering:pixelated}
 #town-ev button{font:inherit;background:#384260;color:#f3ead2;border:2px solid #e8c26a;border-radius:4px;padding:6px 12px;margin:3px;cursor:pointer}
-#town-ev .pad{display:flex;justify-content:center;gap:4px;margin-top:6px}#town-ev .pad button{min-width:52px;min-height:44px;font-size:18px}
+
 #town-ev .mon{display:inline-flex;flex-direction:column;align-items:center;margin:4px;padding:4px;border:2px solid #384260;border-radius:4px;cursor:pointer}#town-ev .mon.sel{border-color:#e8c26a}#town-ev .mon.out{opacity:.45;cursor:not-allowed}#town-ev .mon .tag{font-size:11px;color:#e8c26a}
 #town-ev canvas#sports-champ{width:min(96vw,calc(96vh*16/9));aspect-ratio:16/9}#town-ev .rivals{display:flex;justify-content:center;gap:6px;margin:6px 0}#town-ev .rv{border:2px solid #384260;border-radius:4px;padding:4px;min-width:84px}#town-ev .rv b{color:#e8c26a}#town-ev .rank{margin:6px auto;border-collapse:collapse}#town-ev .rank td{padding:2px 8px}#town-ev .rank tr.me{color:#e8c26a;font-weight:bold}#town-ev button:disabled{opacity:.45}#town-ev .mon img{width:48px;height:48px;image-rendering:pixelated}#town-ev .react{margin:8px 0;font-style:italic}`;
 const sheet = new Map();
 const imgFor = (sp) => { if (!sheet.has(sp)) { const im = new Image(); im.src = `art/characters/pixel/creatures/${sp}/overworld/${sp}_ow/${sp}_ow_right_walk0_2x.png`; sheet.set(sp, im); } return sheet.get(sp); };
-const nameOf = (c) => c.nickname || c.name || c.species;
+const nameOf = (c) => c.nickname || c.name || speciesName(c.species);
+
+/** The how-to line names the key for the device in use: A on a gamepad, F on a keyboard. */
+export const howText = (s, device) => (device === 'controller' ? s : s.replace(/\bA\b/g, keyLabel('KeyF')));
 
 export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
   const day = () => scene.clock?.day || 0, wallet = () => sys()?.wallet, rm = reducedMotion(new URLSearchParams(location.search));
@@ -101,8 +106,8 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
     st.phase = 'pick'; const ev = st.ev, rec = sstate().town?.[ev.id], mons = team();
     st.mon = st.mon && mons.includes(st.mon) ? st.mon : mons[0];
     ov.innerHTML = `<div class="box"><h2>${esc(TS[ev.id].title)}</h2><div>${esc(rec?.best ? tt(TS.best, { best: rec.best, unit: ev.unit }) : TS.none_yet)}</div>
-      <div>${esc(TS.pick)}</div><div>${pickRows(scene.party, { sel: st.mon, crew: ev.team && st.mon ? tugCrew(st.mon) : [st.mon] }).map((r) => `<div class="mon${r.sel ? ' sel' : ''}${r.out ? ' out' : ''}${r.crew ? ' crew' : ''}" data-p="${r.i}"${r.out ? ' aria-disabled="true"' : ''}><img src="${imgFor(r.c.species).src}"><span>${esc(nameOf(r.c))}</span><span class="tag">${r.out ? 'Out cold' : r.crew ? '\u2713' : ''}</span></div>`).join('')}</div>
-      ${ev.team ? `<div class="crew">${esc(tt(TS.tug_crew, { names: tugCrew(st.mon).map(nameOf).join(', ') }))}</div>` : ''}<div style="opacity:.8;margin:4px">${esc(TS[ev.id].how)}</div><div class="cupline" id="cup-status">${esc(cupStatus(ev).msg)}</div>
+      <div>${esc(ev.team ? 'Who leads on the rope?' : TS.pick)}</div><div>${pickRows(scene.party, { sel: st.mon, crew: ev.team && st.mon ? tugCrew(st.mon) : [st.mon] }).map((r) => `<div class="mon${r.sel ? ' sel' : ''}${r.out ? ' out' : ''}${r.crew ? ' crew' : ''}" data-p="${r.i}"${r.out ? ' aria-disabled="true"' : ''}><img src="${imgFor(r.c.species).src}"><span>${esc(nameOf(r.c))}</span><span class="tag">${r.out ? 'Out cold' : r.crew ? '\u2713' : ''}</span></div>`).join('')}</div>
+      ${ev.team ? `<div class="crew">${esc(tt(TS.tug_crew, { names: tugCrew(st.mon).map(nameOf).join(', ') }))}</div>` : ''}<div style="opacity:.8;margin:4px">${esc(howText(TS[ev.id].how, scene.input?.lastDevice))}</div><div class="cupline" id="cup-status">${esc(cupStatus(ev).msg)}</div>
       <button data-a="go">${esc(TS.practice)}</button><button data-a="cup"${cupStatus(ev).ok ? '' : ' disabled'}>${esc(tt(TS.cup_enter, { fee: CUP.fee }))}</button>${OLY_TOWNS.includes(ev.town) && !ev.team ? `<button data-a="oly">${esc(OS.menu)}</button>` : ''}<button data-a="back">${esc(TS.back)}</button></div>`;
     ov.querySelector('[data-a=oly]')?.addEventListener('click', () => { const town = ev.town; close(); oly.open(town); }); // touch-ok: tap
     ov.querySelectorAll('.mon').forEach((m) => (m.onclick = () => { const c = scene.party[+m.dataset.p]; if (!mons.includes(c)) return; st.mon = c; showPick(); })); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
@@ -134,10 +139,9 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
     st.run = ev.team ? ev.create(`${ev.id}:${Date.now()}`, stats, team().length, crew.map(statsOf), rival) : ev.create(`${ev.id}:${Date.now()}`, stats, team().length);
     st.run.team = crew || [c, ...team().filter((x) => x !== c)]; st.phase = 'play';
     st.input = { hold: {}, edge: {}, pointerX: null }; st.pad = {}; st.crowd = makeCrowd(st.mode === 'major' ? 3 : st.mode === 'cup' ? 2 : 1, ev.id, st.mode === 'major'); st.prevScore = 0; st.prevBad = 0; st.quip = null;
-    ov.innerHTML = `<div class="box"><h2>${esc(TS[ev.id].title)}</h2><canvas width="${W}" height="${H}"></canvas>
-      <div class="pad"><button data-k="left">◀</button><button data-k="up">▲</button><button data-k="down">▼</button><button data-k="right">▶</button><button data-k="tap">A</button></div></div>`;
-    const cv = ov.querySelector('canvas'), g = cv.getContext('2d');
-    ov.querySelectorAll('.pad button').forEach((b) => { const k = b.dataset.k; b.onpointerdown = (e) => { e.preventDefault(); press(k, true); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => press(k, false); }); // touch-ok: mini-game pad / canvas: a press must register instantly
+    ov.innerHTML = `<div class="box"><h2>${esc(TS[ev.id].title)}</h2><canvas width="${W}" height="${H}"></canvas></div>`;
+    const cv = ov.querySelector('canvas'), g = cv.getContext('2d'), K = Math.max(1, Math.ceil(cv.getBoundingClientRect().width * (window.devicePixelRatio || 1) / W)); // V2: drawn at the next whole size up, then scaled once: sharp text on big windows
+    cv.width = W * K; cv.height = H * K; g.scale(K, K); g.imageSmoothingEnabled = false;
     if (ev.id === 'lantern_catch') { const mv = (e) => { const r = cv.getBoundingClientRect(); st.input.pointerX = (e.clientX - r.left) / r.width; }; cv.onpointerdown = mv; cv.onpointermove = (e) => { if (e.buttons) mv(e); }; cv.onpointerup = () => (st.input.pointerX = null); } // touch-ok: mini-game pad / canvas: a press must register instantly
     st.last = performance.now();
     const loop = (now) => {
@@ -196,7 +200,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
     st.phase = 'cup_result'; if (res.place !== 1) globalThis.kilumen?.fx?.games?.result(false);
     const lines = TS['cup_react_' + (res.place === 1 ? 'win' : res.place === 2 ? 'close' : 'lose')];
     ov.innerHTML = `<div class="box" id="cup-result"><h2>${esc(tt(TS.cup_title, { event: TS[ev.id].title }))}</h2>
-      <table class="rank">${res.field.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(x.me ? nameOf(c) : `${x.trainer}'s ${x.species}`)}</td><td>${x.score} ${esc(ev.unit)}</td></tr>`).join('')}</table>
+      <table class="rank">${res.field.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(x.me ? nameOf(c) : `${x.trainer}'s ${speciesName(x.species)}`)}</td><td>${x.score} ${esc(ev.unit)}</td></tr>`).join('')}</table>
       <div>${esc(res.place === 1 ? tt(TS.cup_won, { prize: res.prize, cups: res.cups }) : TS.cup_lost)}</div>${res.merit ? `<div class="merit-earned">${esc(gt('merit.earned', { pts: res.merit, points: meritState(sstate()).points }))}</div>` : ''}
       <div class="react">${esc(TS[ev.id].coach || TS.coach_name)}: ${esc(tt(lines[Math.floor(Math.random() * lines.length)], { creature: nameOf(c) }))}</div>
       <button data-a="back">${esc(TS.back)}</button></div>`;
@@ -239,7 +243,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
     const L = M.round_calls, call = tt(L[mj.i % L.length], { creature: nameOf(st.mon), event: TS[ev.id].title });
     ov.innerHTML = `<div class="box" id="major-round"><h2>${esc(tt(M.round_title, { n: mj.i + 1, of: mj.rounds.length }))}</h2><h2>${esc(TS[ev.id].title)}</h2>
       <div class="rivals">${mj.field.map((r) => `<div class="rv"><img src="${imgFor(r.species).src}" style="width:48px;image-rendering:pixelated"><div>${esc(r.trainer)}</div><b>${r.scores[mj.i]} ${esc(ev.unit)}</b></div>`).join('')}</div>
-      <div class="react">${esc(M.coach)}: ${esc(call)}</div><div style="opacity:.8;margin:4px">${esc(TS[ev.id].how)}</div>
+      <div class="react">${esc(M.coach)}: ${esc(call)}</div><div style="opacity:.8;margin:4px">${esc(howText(TS[ev.id].how, scene.input?.lastDevice))}</div>
       <button data-a="go">${esc(TS.start)}</button></div>`;
     try { window.kilumen?.audio?.sfx?.('select'); } catch (e) { /* no audio */ }
     ov.querySelector('[data-a=go]').onclick = () => play(); // touch-ok: click handler; document drag guard (installDragGuard, tap_guard.js) swallows the click after a drag / hold; keeps keyboard Enter
@@ -247,7 +251,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
   async function majorAfterRound() {
     const mj = st.major, ev = st.ev, M = TS.major, c = st.mon, r = recordRun(sstate(), ev, st.run);
     mj.scores.push(r.score); const rows = scoreRound(mj.i, r.score, mj.field), table = standings(mj.scores, mj.field), mePlace = rows.findIndex((x) => x.me) + 1;
-    const who = (x) => (x.me ? nameOf(c) : `${mj.field[x.idx].trainer}'s ${mj.field[x.idx].species}`);
+    const who = (x) => (x.me ? nameOf(c) : `${mj.field[x.idx].trainer}'s ${speciesName(mj.field[x.idx].species)}`);
     const last = mj.i + 1 >= mj.rounds.length;
     st.phase = 'major_table'; globalThis.kilumen?.fx?.games?.result(mePlace === 1);
     const lines = M['react_' + (mePlace === 1 ? 'first' : mePlace === 2 ? 'second' : 'back')];
@@ -271,7 +275,7 @@ export function attachTownEvents(scene, { sys, sstate, isOpen, openMerit }) {
       st.tapFn = null; if (!ov) return;
     }
     st.phase = 'major_final'; if (res.place !== 1) globalThis.kilumen?.fx?.games?.result(false);
-    const who = (x) => (x.me ? nameOf(c) : `${mj.field[x.idx].trainer}'s ${mj.field[x.idx].species}`), lines = M['final_' + (res.place === 1 ? 'win' : 'lose')];
+    const who = (x) => (x.me ? nameOf(c) : `${mj.field[x.idx].trainer}'s ${speciesName(mj.field[x.idx].species)}`), lines = M['final_' + (res.place === 1 ? 'win' : 'lose')];
     ov.innerHTML = `<div class="box" id="major-final"><h2>${esc(M.title)}</h2><table class="rank">${res.table.map((x, i) => `<tr class="${x.me ? 'me' : ''}"><td>${i + 1}.</td><td>${esc(who(x))}</td><td>${x.pts} ${esc(M.pts)}</td></tr>`).join('')}</table>
       <div>${esc(res.place === 1 ? tt(M.won, { prize: res.prize, wins: res.wins }) : tt(M.lost, { place: res.place }))}</div>${res.merit ? `<div class="merit-earned">${esc(gt('merit.earned', { pts: res.merit, points: meritState(sstate()).points }))}</div>` : ''}
       <div class="react">${esc(M.coach)}: ${esc(tt(lines[Math.floor(Math.random() * lines.length)], { creature: nameOf(c) }))}</div>
@@ -291,7 +295,7 @@ function makeCrowd(rows, evId, major = false) {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = 14 * rows + 6 + (major ? 14 : 0); const g = cv.getContext('2d'), cols = CROWD_COLS[evId] || ['#ccc'];
   g.fillStyle = '#0b0f1a'; g.fillRect(0, 0, cv.width, cv.height);
   for (let r = 0; r < rows; r++) for (let i = 0; i < 30; i++) { const x = i * 12 + (r % 2) * 6 + 4, y = 9 + r * 14; g.fillStyle = cols[(i + r) % cols.length]; g.fillRect(x - 4, y, 8, 6); g.fillStyle = '#e8c9a0'; g.beginPath(); g.arc(x, y - 2, 3, 0, 7); g.fill(); }
-  if (major) { const y = cv.height - 13; g.fillStyle = '#6b1f2a'; g.fillRect(0, y, W, 13); g.fillStyle = '#e8c26a'; g.fillRect(0, y, W, 2); g.font = 'bold 10px monospace'; g.textAlign = 'center'; g.fillText(TS.major.banner, W / 2, y + 11); } // stadium banner (pre-rendered)
+  if (major) { const y = cv.height - 13; g.fillStyle = '#6b1f2a'; g.fillRect(0, y, W, 13); g.fillStyle = '#e8c26a'; g.fillRect(0, y, W, 2); g.font = 'bold 10px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(TS.major.banner, W / 2, y + 11); } // stadium banner (pre-rendered)
   return { cv, hype: 0.2, gasp: 0, rows };
 }
 function drawCrowd(g, cr, dt, t, rm) {
@@ -299,25 +303,25 @@ function drawCrowd(g, cr, dt, t, rm) {
   const y = 26, bob = rm ? 0 : Math.round(Math.abs(Math.sin(t * (4 + cr.hype * 8))) * (1 + cr.hype * 4));
   g.globalAlpha = 0.9; g.drawImage(cr.cv, 0, y - bob, W, cr.cv.height); g.globalAlpha = 1; cr.bottom = y + cr.cv.height;
   if (!rm && cr.hype > 0.6) { g.fillStyle = '#ffe58a'; for (let i = 0; i < 6; i++) { const x = (i * 61 + t * 40) % W; g.fillRect(x, y - 6 - ((t * 30 + i * 7) % 10), 2, 5); } } // waving arms / sparkle
-  if (cr.gasp > 0) { g.fillStyle = '#fff'; g.font = 'bold 11px monospace'; g.textAlign = 'center'; g.fillText(TS.crowd_gasp, W / 2, y + cr.cv.height + 12); }
-  else if (cr.hype > 0.75) { g.fillStyle = '#ffe58a'; g.font = 'bold 11px monospace'; g.textAlign = 'center'; g.fillText(TS.crowd_roar, W / 2, y + cr.cv.height + 12); }
+  if (cr.gasp > 0) { g.fillStyle = '#fff'; g.font = 'bold 11px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(TS.crowd_gasp, W / 2, y + cr.cv.height + 12); }
+  else if (cr.hype > 0.75) { g.fillStyle = '#ffe58a'; g.font = 'bold 11px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(TS.crowd_roar, W / 2, y + cr.cv.height + 12); }
 }
 function drawQuip(g, q, y0 = 30) {
   g.globalAlpha = Math.min(1, q.t * 2); g.fillStyle = '#22293aee'; g.fillRect(6, y0, W - 12, 22); g.strokeStyle = '#e8c26a'; g.strokeRect(6, y0, W - 12, 22);
-  g.fillStyle = '#f3ead2'; g.font = '12px monospace'; g.textAlign = 'left'; g.fillText(q.text, 12, y0 + 15); g.globalAlpha = 1;
+  g.fillStyle = '#f3ead2'; g.font = '12px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(q.text, 12, y0 + 15); g.globalAlpha = 1;
 }
 
 // ---------------- drawing ----------------
-function pop(g, text, x, y, col = '#ffe58a') { g.fillStyle = col; g.font = 'bold 18px monospace'; g.textAlign = 'center'; g.fillText(text, x, y); }
+function pop(g, text, x, y, col = '#ffe58a') { g.fillStyle = col; g.font = 'bold 18px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(text, x, y); }
 // Harbour Haul pop-up lanes: one row each, TUG_POP_GAP px apart, from TUG_POP_TOP down (all above the pier at y=250)
 export const TUG_POP_TOP = 186, TUG_POP_GAP = 26;
 export const tugPopLanes = (pops) => pops.slice(0, 2).map(([txt, col], i) => [txt, col, TUG_POP_TOP + i * TUG_POP_GAP]);
 function popBox(g, text, x, y, col) { // dark backing plate so a pop always reads cleanly over the water
-  g.font = 'bold 18px monospace'; const w = Math.min(W - 8, g.measureText(text).width + 14);
+  g.font = 'bold 18px "Nunito", "Trebuchet MS", system-ui, sans-serif'; const w = Math.min(W - 8, g.measureText(text).width + 14);
   g.fillStyle = '#0b1e2ecc'; g.fillRect(Math.round(x - w / 2), y - 17, Math.round(w), 22); pop(g, text, x, y, col);
 }
 function hud(g, ev, s, extra = '') {
-  g.fillStyle = '#000a'; g.fillRect(0, 0, W, 26); g.fillStyle = '#f3ead2'; g.font = '13px monospace'; g.textAlign = 'left';
+  g.fillStyle = '#000a'; g.fillRect(0, 0, W, 26); g.fillStyle = '#f3ead2'; g.font = '13px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'left';
   g.fillText(`${Math.max(0, Math.ceil(s.left))}s  ${scoreOf(ev, s)} ${ev.unit}  ${extra}`, 8, 18);
 }
 const hearts = (n) => '♥'.repeat(Math.max(0, n));
@@ -365,7 +369,7 @@ function dRelay(g, ev, s, c, t) {
   g.fillStyle = '#1c2133'; g.fillRect(0, 0, W, H);
   const C = ['#ff6b6b', '#ffd93d', '#6bcB77', '#4d96ff'], P = [[180, 130], [270, 220], [180, 310], [90, 220]], A = ['▲', '▶', '▼', '◀'];
   P.forEach(([x, y], i) => { const on = s.lit === i; g.fillStyle = on ? C[i] : C[i] + '44'; g.beginPath(); g.arc(x, y, on ? 44 : 38, 0, 7); g.fill();
-    if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); } g.fillStyle = '#0008'; g.font = '20px monospace'; g.textAlign = 'center'; g.fillText(A[i], x, y + 7); });
+    if (on) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.stroke(); } g.fillStyle = '#0008'; g.font = '20px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(A[i], x, y + 7); });
   for (let i = 0; i < s.legs; i++) { g.globalAlpha = i === s.leg ? 1 : 0.35; mon(g, s.team?.[i] || c, 70 + i * 70, 420, i === s.leg ? 44 : 32); } g.globalAlpha = 1;
   for (let i = 0; i < s.seq.length; i++) { g.fillStyle = s.phase === 'input' && i < s.pos ? '#ffe58a' : '#ffffff33'; g.fillRect(180 - s.seq.length * 7 + i * 14, 370, 10, 10); }
   if (s.phase === 'fumble') pop(g, TS.pop_miss, 180, 225, '#ff9a9a'); if (s.phase === 'pass') pop(g, TS.pop_perfect, 180, 225);
@@ -427,7 +431,7 @@ function dTug(g, ev, s, c, t) {
   const ring = s.pulse > 0.8 || s.pulse < 0.1; g.strokeStyle = ring ? '#ffe58a' : '#ffffff44'; g.lineWidth = ring ? 4 : 2;
   g.beginPath(); g.arc(W / 2, 400, 16 + 18 * s.pulse, 0, 7); g.stroke(); g.beginPath(); g.arc(W / 2, 400, 34, 0, 7); g.stroke(); g.lineWidth = 1;
   g.fillStyle = '#ffffff33'; g.fillRect(110, 448, 140, 6); g.fillStyle = s.grip < 0.4 ? '#ff9a9a' : '#8fd'; g.fillRect(110, 448, 140 * s.grip, 6);
-  if (s.brace) { g.fillStyle = '#ffe58a'; g.font = '11px monospace'; g.textAlign = 'center'; g.fillText(TS.pop_bracing, W / 2, 470); }
+  if (s.brace) { g.fillStyle = '#ffe58a'; g.font = '11px "Nunito", "Trebuchet MS", system-ui, sans-serif'; g.textAlign = 'center'; g.fillText(TS.pop_bracing, W / 2, 470); }
   // pop-ups never overlap: the rival's "dig in" warning owns the top lane, the heave/held/slip result stacks below it
   const pops = [];
   if (s.surge && s.surge.warn > 0) pops.push([TS.pop_dig_in, '#ff9a9a']);

@@ -3,11 +3,12 @@
 // Wraps (does not edit) scene.interact / scene.step / scene.view and systems.onTalk, so shared files stay untouched:
 //  - interact facing any water cell (generic rule: lakes, rivers, the sea, a pier's end) with a rod in the bag -> cast
 //  - the whole cast runs inside one scene.script (busy = save lock 'script'; the battle adds its own lock): no saves
-//  - A during the wait is eaten here (keyboard Z/Space/Enter, pad A, the touch A button: all arrive as snap.a)
+//  - A during the wait is eaten here (keyboard Z/Space/Enter, pad A: all arrive as snap.a)
 //  - a hook opens the normal wild battle (ui.wild.openBattle, same path as grass) with a water intro line
 // Gear v1 (design/FISHING_GEAR.md): Driftline / Lanternreach rod gifts (Saltmere fisher, Lanternport keeper), earned baits
 // (Lantern Moth, Hollowstar Roe), a bait picker before each cast (only when the bag holds bait), one bait used per landed cast.
 // Art: bobber, line, splash, ripples and the leaping shadow are drawn in code from the Kilumen palette (our own art).
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
 import { FISHING_URL, TIMING, TEXT, bestRod, facedWater, planCast, judgePress, castArc, ease, bitePrompt, BAIT_IDS, ROD_GIFTS, gearGiftFor, catchFlags } from './logic.js?v=v0.2.115-alpha';
 import { ITEMS } from '../systems/items.js?v=v0.2.115-alpha';
 import { TILE, DELTA } from '../overworld/constants.js?v=v0.2.115-alpha';
@@ -25,13 +26,13 @@ export function installFishing(scene, { ui = () => globalThis.window?.kilumen?.u
   const lines = (key) => { const v = sys?.text?.(key, null); return (Array.isArray(v) ? v : v?.pages) || TEXT[key]; }; // placeholder keys: Text Bot fills them
   const T = (key, vars) => (scene.fill ? scene.fill(lines(key), vars) : lines(key));
   const pick = (key, vars) => { const a = T(key, vars); return [a[Math.floor(rng() * a.length)]]; };
-  const touch = () => scene.opts?.platform?.id === 'mobile' || !!globalThis.matchMedia?.('(pointer: coarse)').matches;
+  const touch = () => false; // Kilumen V2: PC only
 
   // bite prompt words: the profile's keyboard confirm key (controls.prompts, e.g. "the F key" -> F), else Space
   const promptFor = (fx) => {
     const device = scene.input?.lastDevice || null;
     let confirmLabel = null;
-    try { confirmLabel = device === 'keyboard' || !device ? (scene.opts?.platform?.profile?.controls?.prompts?.keyboard?.confirm_button?.label ?? null) : null; } catch {}
+    try { confirmLabel = device === 'keyboard' || !device ? (scene.opts?.platform?.profile?.controls?.prompts?.keyboard?.confirm_button?.label && `the ${keyLabel('KeyF')} key`) : null; } catch {}
     const pr = bitePrompt({ touch: fx.touch, device, confirmLabel });
     return { ...pr, label: String(T(pr.textKey, { key: pr.key })[0]).replace('{key}', pr.key) };
   };
@@ -287,9 +288,9 @@ function drawBiteChip(ctx, px, py, z, t, fx) {
   ctx.translate(Math.round(px + shx), Math.round(py + 12 * z + fs + bob + shy));
   ctx.rotate(tilt + Math.sin(age / 37) * 0.04 * urgency);
   ctx.scale(pop * pulse, pop * pulse);
-  ctx.font = `bold ${fs}px monospace`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.font = `bold ${fs}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
   const tw = ctx.measureText(pr.label).width;
-  ctx.font = `bold ${Math.round(fs * 0.85)}px monospace`;
+  ctx.font = `bold ${Math.round(fs * 0.85)}px "Nunito", "Trebuchet MS", system-ui, sans-serif`;
   const iw = Math.max(fs * 1.4, ctx.measureText(pr.icon).width + fs * 0.7), ih = fs * 1.45;
   const pad = fs * 0.55, gap = fs * 0.45, w = pad * 2 + iw + gap + tw, h = ih + pad * 1.2, x0 = -w / 2, y0 = -h / 2, o = Math.max(2, Math.round(z));
   // drop shadow, ink outline, gold body, light top band
@@ -305,7 +306,7 @@ function drawBiteChip(ctx, px, py, z, t, fx) {
   ctx.fillStyle = C.white; ctx.fillRect(kx, ky + press, iw, ih - o * 2 - press);
   ctx.fillStyle = C.ink; ctx.textAlign = 'center'; ctx.fillText(pr.icon, kx + iw / 2, ky + press + (ih - o * 2) / 2 + 1);
   // words
-  ctx.font = `bold ${fs}px monospace`; ctx.textAlign = 'left';
+  ctx.font = `bold ${fs}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'left';
   ctx.fillStyle = C.ink; ctx.fillText(pr.label, kx + iw + gap, 1);
   ctx.restore();
 }
@@ -355,7 +356,7 @@ export function drawBaitPicker(ctx, v, pk) {
   const W = ctx.canvas.width, H = ctx.canvas.height, t = now(), age = t - pk.t0, mv = t - pk.tMove;
   const fs = Math.max(13, Math.round(Math.min(W, H) / 30)), rowH = Math.round(fs * 1.9), pad = Math.round(fs * 0.8), o = Math.max(2, Math.round(fs / 7));
   ctx.save();
-  ctx.font = `bold ${fs}px monospace`;
+  ctx.font = `bold ${fs}px "Nunito", "Trebuchet MS", system-ui, sans-serif`;
   const tw = Math.max(...pk.opts.map((x) => ctx.measureText(x.name).width)) + fs * 7;
   const w = Math.round(Math.min(W - 2 * pad, Math.max(tw, fs * 14))), h = Math.round(rowH * pk.opts.length + fs * 2.6 + pad);
   const x0 = pk.touch ? Math.round((W - w) / 2) : W - w - pad * 2, y0 = H - h - pad * 2 - (pk.touch ? Math.round(H * 0.02) : 0);
@@ -368,7 +369,7 @@ export function drawBaitPicker(ctx, v, pk) {
   ctx.fillStyle = C.deep; ctx.fillRect(x0, y0, w, Math.round(fs * 1.9));
   ctx.fillStyle = C.white; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
   ctx.fillText(pk.title, x0 + pad, y0 + fs * 0.95);
-  ctx.textAlign = 'right'; ctx.font = `bold ${Math.round(fs * 0.8)}px monospace`; ctx.fillStyle = C.foam;
+  ctx.textAlign = 'right'; ctx.font = `bold ${Math.round(fs * 0.8)}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; ctx.fillStyle = C.foam;
   ctx.fillText(pk.touch ? 'A pick  B back' : '\u2191\u2193  A pick  B back', x0 + w - pad, y0 + fs * 0.95);
   const top = y0 + Math.round(fs * 2.4);
   pk.opts.forEach((opt, i) => {
@@ -377,7 +378,7 @@ export function drawBaitPicker(ctx, v, pk) {
     // little bait icon (code-drawn): grub = segmented, worm = glow, moth = wings, roe = dots, none = empty hook
     const ix = x0 + pad + fs * 0.7 + sway, iy = y + rowH / 2 + (sel ? Math.sin(t / 140) * 2 : 0);
     drawBaitIcon(ctx, opt.id, ix, iy, fs, t);
-    ctx.font = `bold ${fs}px monospace`; ctx.textAlign = 'left'; ctx.fillStyle = C.ink;
+    ctx.font = `bold ${fs}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; ctx.textAlign = 'left'; ctx.fillStyle = C.ink;
     ctx.fillText(opt.name, ix + fs * 1.3, y + rowH / 2);
     if (opt.n != null) {
       const label = 'x' + opt.n, cw = ctx.measureText(label).width + fs * 0.8, pul = sel ? 1 + 0.08 * Math.sin(t / 120) : 1;

@@ -1,4 +1,5 @@
 // Timed playtest fixes (Oct 30 2026, /workspace/playtest_25x/timed_log.md on 5baa2f5e). One regression test (or more) per bug.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -6,9 +7,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const J = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
-const { HallV2 } = await import(path.join(root, 'src/progression/puzzles.js'));
-const HV = await import(path.join(root, 'src/progression/hall_v2.js'));
-const { GameMap } = await import(path.join(root, 'src/overworld/map.js'));
+const { HallV2 } = await import(pathToFileURL(path.join(root, 'src/progression/puzzles.js')).href);
+const HV = await import(pathToFileURL(path.join(root, 'src/progression/hall_v2.js')).href);
+const { GameMap } = await import(pathToFileURL(path.join(root, 'src/overworld/map.js')).href);
 const byId = new Map();
 for (const f of ['tileset.json', 'tileset_ix2.json', 'tileset_hallanim.json', 'tileset_hallart.json']) for (const t of J(`art/world/overworld/${f}`).tiles) byId.set(t.id, t);
 const lines = J('text/overworld_lines.json');
@@ -52,9 +53,9 @@ test('bug 2: Mirefen / Tidewater gate bits survive the door when the dais is sti
 });
 
 // ---- bug 3: Mirefen quest completable, Tideglide + storm granted, tracker points at the main path ------------------------
-const { storyOpens } = await import(path.join(root, 'src/progression/halls.js'));
-const { QuestBook, QFLAG } = await import(path.join(root, 'src/progression/quests.js'));
-const { pickLine } = await import(path.join(root, 'src/overworld/lines.js'));
+const { storyOpens } = await import(pathToFileURL(path.join(root, 'src/progression/halls.js')).href);
+const { QuestBook, QFLAG } = await import(pathToFileURL(path.join(root, 'src/progression/quests.js')).href);
+const { pickLine } = await import(pathToFileURL(path.join(root, 'src/overworld/lines.js')).href);
 test('bug 3: mirefen_bog has the angler + camp; their lines set the mq_mirefen step flags', () => {
   const m = mapJson('mirefen_bog'), L = lines.maps.mirefen_bog;
   const a = m.npcs.find((n) => n.id === 'mirefen_angler'); assert.ok(a, 'angler placed');
@@ -93,8 +94,8 @@ test('bug 5: Head Office s6 completes on Revival Heights after the coin; every m
 });
 
 // ---- bug 8: the Brookhollow gate guard never ran talk(), so the Survey Parcel was never handed over ---------------------
-const { Overworld } = await import(path.join(root, 'src/overworld/overworld.js'));
-const { giftFor } = await import(path.join(root, 'src/systems/npc_gifts.js'));
+const { Overworld } = await import(pathToFileURL(path.join(root, 'src/overworld/overworld.js')).href);
+const { giftFor } = await import(pathToFileURL(path.join(root, 'src/systems/npc_gifts.js')).href);
 test('bug 8: after the Fernwick coin, interacting with rt_guard_east talks (parcel gift) instead of the gate toast', () => {
   const json = structuredClone(mapJson('brookhollow')), map = new GameMap(json); map.attachTileset(byId);
   const def = json.npcs.find((n) => n.id === 'rt_guard_east');
@@ -113,7 +114,7 @@ test('bug 8: after the Fernwick coin, interacting with rt_guard_east talks (parc
 });
 
 // ---- bug 9: dev Travel to mirefen_bog landed in the sealed hatch pocket (32,18) ----------------------------------------------
-const { devLandingSpot } = await import(path.join(root, 'src/dev/landing.js'));
+const { devLandingSpot } = await import(pathToFileURL(path.join(root, 'src/dev/landing.js')).href);
 test('bug 9: dev Travel landing never picks a sealed pocket (mirefen_bog 32,18)', () => {
   const map = new GameMap(structuredClone(mapJson('mirefen_bog'))); map.attachTileset(byId);
   const at = devLandingSpot(map, null, 'mirefen_bog');
@@ -123,7 +124,7 @@ test('bug 9: dev Travel landing never picks a sealed pocket (mirefen_bog 32,18)'
 });
 
 // ---- bug 7: town Ron spawned at tidewater_coast 24,31, on the hall door's step row ------------------------------------------
-const { townRonCell } = await import(path.join(root, 'src/overworld/ron_whereabouts.js'));
+const { townRonCell } = await import(pathToFileURL(path.join(root, 'src/overworld/ron_whereabouts.js')).href);
 test('bug 7: the spawned town Ron never stands on the hall door row (tidewater_coast)', () => {
   const map = new GameMap(structuredClone(mapJson('tidewater_coast'))); map.attachTileset(byId);
   map.npcAt = () => null;
@@ -174,7 +175,7 @@ test('bug 10: a tap made mid-step survives a duel that starts at the step end an
 });
 
 // ---- bug 4: Shift+A auto-battle never switched away from a nearly-fainted / out-of-energy lead ------------------------------
-const AB = await import(path.join(root, 'src/dev/autobattle.js'));
+const AB = await import(pathToFileURL(path.join(root, 'src/dev/autobattle.js')).href);
 test('bug 4: auto-battle switches a 7 HP lead out for a healthy Lv70, and keeps fighting with a healthy lead', () => {
   const lead = { hp: 7, maxhp: 220, level: 70 }, bench = { hp: 230, maxhp: 230, level: 70 }, weak = { hp: 40, maxhp: 40, level: 12 };
   const moves = [{ id: 'tackle', pp: 10 }];

@@ -1,14 +1,15 @@
 // Interim ending (v0.2.86, Gary Oct 29 2026): 8th coin -> all_badges; Ron 6 + 8 coins -> Ron/RITA, credits, finale_done +
 // game_cleared, home to Brookhollow with a postgame note. No saving during the credits. No blocked player words.
+import { pathToFileURL } from 'node:url';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const E = await import(path.join(root, 'src/progression/ending.js'));
-const C = await import(path.join(root, 'src/ui/credits.js'));
-const { normalise } = await import(path.join(root, 'src/overworld/save.js'));
+const E = await import(pathToFileURL(path.join(root, 'src/progression/ending.js')).href);
+const C = await import(pathToFileURL(path.join(root, 'src/ui/credits.js')).href);
+const { normalise } = await import(pathToFileURL(path.join(root, 'src/overworld/save.js')).href);
 const BANNED = /\b(PP|shiny|super effective|Pok[eé]dex|Pok[eé] Ball|Gotcha!|nurse|weed|routes?|berr(y|ies))\b/i;
 const MASTERS = ['fernwick', 'saltmere', 'revival', 'frostspire', 'mirefen', 'tidewater', 'lanternport', 'cindervale'].map((z) => 'beat_master_' + z);
 

@@ -4,10 +4,12 @@
 // Text: every label is a PLACEHOLDER fallback read through ui.T('qol_c.*'); Text Bot request: design/QOL_BATCH_C_TEXT_NEEDS.md
 import { qolcFlags, QOLC_CFG } from './flags.js?v=v0.2.115-alpha';
 import { quickSave, quickSaveBlock, storageAvailable, statRows, renameCreature, Blocker, ChainCounter, qolcState } from './logic.js?v=v0.2.115-alpha';
+import { storageScreen } from '../ui/storage_screen.js?v=v0.2.115-alpha';
+import { STAT_NAMES } from '../battle/data/creatures.js?v=v0.2.115-alpha';
 import { displayName } from '../systems/creature.js?v=v0.2.115-alpha';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const STAT_FB = { hp: 'Health', atk: 'Power', def: 'Guard', spa: 'Focus', spd: 'Resolve', spe: 'Speed' };
+const STAT_FB = STAT_NAMES; // V2: the same six names as the Team screen
 const GRADE_FB = ['Low', 'Fair', 'Good', 'Great', 'Top'];
 const GRADE_COL = ['#9aa3b5', '#7fc4ff', '#47c27a', '#ffb23f', '#ff6fa8'];
 const SAVE_WHY_FB = { battle: 'Not during a battle.', dialogue: 'Not while talking.', script: 'Not right now.', default: 'Not right now.' };
@@ -25,8 +27,8 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
 
   // ---------------- phone apps (#10 storage, #15 quick save) ----------------
   const extraApps = () => [
-    ...(flags.storage && storageAvailable(scene, api.cfg) ? [['qolc_storage', T('apps.storage', 'Storage'), '#2fb5a8', '▦']] : []),
-    ...(flags.quicksave ? [['qolc_quicksave', T('apps.quick_save', 'Quick save'), '#7d5cff', '✓']] : []),
+    ...(flags.storage && storageAvailable(scene, api.cfg) ? [['qolc_storage', T('apps.storage', 'Storage'), '#2fb5a8', ui.glyph('archive', '#fff')]] : []),
+    ...(flags.quicksave ? [['qolc_quicksave', T('apps.quick_save', 'Quick save'), '#7d5cff', ui.glyph('save', '#fff')]] : []),
     ...(flags.chain ? [['qolc_chain', T('apps.chain', 'Chain'), '#d98a00', '∞']] : []),
   ];
   const origPhone = ui.scr_phone;
@@ -51,34 +53,7 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
     return r;
   };
 
-  // Storage: team on top (A = drop off), current box below (A = pick up); ◀▶ box.
-  ui.scr_qolc_storage = function () {
-    let box = 0;
-    const rows = () => [...party().map((c, i) => ['team', i, c]), ...sys.archive.box(box).map((c, i) => ['box', i, c])];
-    const nBox = () => sys.archive.boxCount(sys.company?.idLevel || 1);
-    const scr = { scr: 'qolc_storage', pat: 'checker', title: T('storage.title', 'Storage'), glyph: 'archive', sel: 0, cols: 1, count: () => rows().length,
-      chips: () => `<span class="ui-chip dark">${esc(fill(T('storage.box', 'Box {n}'), { n: box + 1 }))} / ${nBox()}</span>`,
-      render: () => {
-        const r = rows(), nt = party().length;
-        const li = ([w, i, c], k) => `<li class="ui-row" data-i="${k}" style="padding-left:10px"><span class="grow">${esc(displayName(c))}</span><span class="lv">Lv.${c.level}</span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(w === 'team' ? T('storage.drop_off', 'Drop off') : T('storage.pick_up', 'Pick up'))}</span></li>`;
-        return `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="archive" data-pat="checker" data-scroll>
-          <div class="plate ui-pad soft" style="font-size:.85em">${esc(T('storage.team', 'Team'))}</div><ul class="ui-list">${r.slice(0, nt).map(li).join('')}</ul>
-          <div class="ui-tabs" style="margin-top:8px"><div class="ui-tab" data-act="prevbox">◀</div><div class="ui-tab on" style="flex:4">${esc(fill(T('storage.box', 'Box {n}'), { n: box + 1 }))}</div><div class="ui-tab" data-act="nextbox">▶</div></div>
-          <ul class="ui-list">${r.slice(nt).map((x, k) => li(x, nt + k)).join('') || `<li class="plate ui-empty">${esc(T('storage.empty', 'This box is empty.'))}</li>`}</ul></div>`;
-      },
-      hint: () => ui.hintText([['A', T('storage.move', 'Move')], ['◀▶', T('storage.box_hint', 'Box')], ['B', T('back', 'Back')]]),
-      onAct: (a) => { box = (box + (a === 'prevbox' ? nBox() - 1 : 1)) % nBox(); scr.sel = Math.min(scr.sel, Math.max(0, rows().length - 1)); ui.rerender(); },
-      onLR: (d) => scr.onAct(d < 0 ? 'prevbox' : 'nextbox'),
-      onA: (k) => {
-        const row = rows()[k]; if (!row) return;
-        const [w, i] = row;
-        const r = w === 'team' ? sys.party.depositAt(i, sys.company?.idLevel || 1) : sys.party.withdraw(box, i);
-        if (!r.ok) ui.note(T('storage.fail.' + r.reason, { last_one: 'Keep at least one ready creature with you.', team_full: 'Your team is full.', box_full: 'Storage is full.' }[r.reason] || 'Not right now.'), 2000);
-        scene._dirty = true; scr.sel = Math.min(k, Math.max(0, rows().length - 1)); ui.rerender();
-      },
-    };
-    return scr;
-  };
+  ui.scr_qolc_storage = () => storageScreen(ui, scene, sys, T); // V2: src/ui/storage_screen.js
 
   // ---------------- Summary A-menu (#8 stats, #16 rename) ----------------
   const origSummary = ui.scr_summary;
@@ -86,14 +61,14 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
     const scr = origSummary.call(this, i), oHandle = scr.handle, oHint = scr.hint;
     const opts = () => [...(flags.stats ? [['stats', T('summary.stats', 'Stats')]] : []), ...(flags.rename ? [['rename', T('summary.rename', 'Rename')]] : [])];
     if (!opts().length) return scr;
-    scr.hint = () => ui.hintText([['A', T('summary.more', 'More')], ['◀▶', 'Page'], ['▲▼', 'Creature'], ['B', T('back', 'Back')]]);
+    scr.hint = () => ui.hintText([['A', T('summary.more', 'More')], ...(ui.party().length > 1 ? [['◀▶', 'Creature']] : []), ['B', T('back', 'Back')]]);
     scr.handle = async (inp) => {
       if (!inp.a) return oHandle(inp);
       const o = opts(), c = ui.party()[scr.idx]; if (!c) return;
       const k = await ui.ask('summary', [displayName(c)], [...o.map((x) => x[1]), T('back', 'Back')], { pat: 'dots' });
       const act = o[k]?.[0];
       if (act === 'stats') ui.open('qolc_stats', scr.idx);
-      else if (act === 'rename') { api.rename(c); ui.rerender(); }
+      else if (act === 'rename') { const v = await ui.askText('summary', 'New name. Leave it empty to use the species name.', c.nickname || '', api.cfg.nameMax); if (v !== null) api.rename(c, v); ui.rerender(); } // V2: typed in the game
     };
     void oHint;
     return scr;
@@ -111,11 +86,11 @@ export function installQolC(scene, ui, { query = null, prompt = globalThis.promp
       render: () => {
         const list = ui.party(), c = list[scr.idx]; if (!c) return '<div class="plate ui-empty">—</div>';
         const rows = statRows(c);
-        return `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="summary" data-pat="chevron"><div class="plate ui-pad" style="display:flex;gap:10px"><span class="grow" style="font-size:1.2em">${esc(displayName(c))}</span><span class="lv">Lv.${c.level}</span></div>
-          <table class="qolc-stats" style="width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:6px"><tr class="soft" style="font-size:.8em"><th></th><th>${esc(T('stats.now', 'Now'))}</th><th style="text-align:left">${esc(T('stats.growth', 'Growth'))}</th></tr>
-          ${rows.map((r) => `<tr data-stat="${r.key}"><td><b>${esc(T('stats.names.' + r.key, STAT_FB[r.key]))}</b>${r.boosted ? ' <span title="variant">✦</span>' : ''}</td><td style="text-align:right;padding-right:10px">${r.value}</td>
-            <td style="width:60%"><div class="bar" style="--c:${GRADE_COL[r.grade]}"><i style="width:${(r.frac * 100).toFixed(0)}%;background:${GRADE_COL[r.grade]}"></i></div><span class="soft" style="font-size:.8em">${esc(T('stats.grades.' + r.grade, GRADE_FB[r.grade]))}</span></td></tr>`).join('')}</table>
-          <p class="soft" style="font-size:.8em">${esc(T('stats.note', 'Growth shows how far each stat tends to rise for this kind of creature.'))}</p></div>`;
+        return `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="summary" data-pat="chevron"><div class="plate ui-pad st-head"><span>${esc(displayName(c))}</span><span class="lv">Lv.${c.level}</span></div>
+          <div class="plate st-table"><table><tr class="soft"><th></th><th class="num">${esc(T('stats.now', 'Now'))}</th><th colspan="2">${esc(T('stats.growth', 'Growth'))}</th></tr>
+          ${rows.map((r) => `<tr data-stat="${r.key}"><td><b>${esc(T('stats.names.' + r.key, STAT_FB[r.key]))}</b>${r.boosted ? ' <span title="variant">✦</span>' : ''}</td><td class="num">${r.value}</td>
+            <td><div class="bar"><i style="width:${(r.frac * 100).toFixed(0)}%;background:${GRADE_COL[r.grade]}"></i></div></td><td class="gr">${esc(T('stats.grades.' + r.grade, GRADE_FB[r.grade]))}</td></tr>`).join('')}</table>
+          <p class="soft">${esc(T('stats.note', 'Growth shows how far each stat tends to rise for this kind of creature.'))}</p></div></div>`;
       },
       hint: () => ui.hintText([['▲▼', 'Creature'], ['B', T('back', 'Back')]]),
       handle: ({ dir, a, b }) => { const n = ui.party().length; if ((dir === 'up' || dir === 'down') && n) { scr.idx = (scr.idx + (dir === 'up' ? -1 : 1) + n) % n; ui.rerender(); } else if (a || b) ui.back(); },

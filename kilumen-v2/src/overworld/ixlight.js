@@ -55,12 +55,11 @@ function buildShade(v, phase, indoorFn) {
 }
 
 const WALL_RE = /wall|iwall/, NOT_FLOOR_RE = /wall|stairs|window|door/;
-export function edgeCells(map, byId) { // floor cells directly under a wall cell, with nothing standing on them
+export function edgeCells(map, byId) { // every floor cell directly under a wall cell (V2: also beside and under furniture, so the line never breaks up)
   const out = [], name = (L, x, y) => byId.get(map.tile(L, x, y))?.name || '';
   for (let y = 1; y < map.height; y++) for (let x = 0; x < map.width; x++) {
     const above = name('ground', x, y - 1), here = name('ground', x, y);
     if (!WALL_RE.test(above) || !here || NOT_FLOOR_RE.test(here)) continue;
-    if (map.tile('decoration', x, y) || map.tile('overlay', x, y) || map.tile('decoration', x, y - 1)) continue;
     out.push([x, y]);
   }
   return out;
@@ -75,6 +74,10 @@ function buildEdges(v) {
     c.fillStyle = 'rgba(26,18,38,0.38)';
     for (let yy = 6; yy < 12; yy++) for (let xx = (yy & 1); xx < TILE; xx += 2 + (yy > 8 ? 2 : 0)) c.fillRect(X + xx, Y + yy, 1, 1);
   }
+  // furniture standing on those cells keeps its own pixels: the line shows only on the floor around it
+  const ts = v.tileset1x || v.tileset, S = ts.size; c.globalCompositeOperation = 'destination-out'; c.imageSmoothingEnabled = false;
+  for (const [x, y] of cells) { const t = ts.byId.get(v.map.tile('decoration', x, y)), img = t && ts.images.get(t.sheet);
+    if (img) c.drawImage(img, (t.index % ts.columns) * S, Math.floor(t.index / ts.columns) * S, S, S, x * TILE, y * TILE, TILE, TILE); }
   return cv;
 }
 
@@ -138,7 +141,7 @@ export class IxLight {
     if (x1 > x0 && y1 > y0) ctx.drawImage(c, x0, y0, x1 - x0, y1 - y0, (x0 - cam.x) * z, (y0 - cam.y) * z, (x1 - x0) * z, (y1 - y0) * z);
   }
   /** v0.2.41 interior standard on EVERY room (not just the starter house): a dark line + soft dithered shadow where the wall meets the
-   *  floor, cached per map at native res. Only on floor cells with no furniture on them, so pieces against the wall keep their art. */
+   *  floor, cached per map at native res. Furniture on those cells is cut out of it, so pieces against the wall keep their art. */
   drawEdges(ctx, v) {
     if (!this.flags.ix2 || !this.indoor || !v.map || !v.tileset || !this.indoor(v.map.name)) return;
     const m = v.map, ck = m.name;

@@ -52,7 +52,7 @@ export const FS = {
   'feeds.quip.refuse.1': '{creature} turns away.',
   'feeds.quip.full.1': 'Too full... no more.',
   'feeds.quip.maxed.1': '{part} maxed out! {creature} is so proud!',
-  'feeds.rita.first': 'Tip: tap a fruit, then Feed. Watch how it reacts to learn its tastes.',
+  'feeds.rita.first': 'Tip: pick a fruit, then Feed. Watch how it reacts to learn its tastes.',
   'feeds.rita.dislike': 'Not a fan of that taste. Liked fruits grow parts faster.',
   'feeds.rita.misfit': 'That part doesn\'t fit its body. Try another fruit.',
 };

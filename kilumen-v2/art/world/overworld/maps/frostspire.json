@@ -12986,7 +12986,7 @@
  "npcs": [
   {
    "id": "frostspire_practice_coach",
-   "x": 18,
+   "x": 19,
    "y": 23,
    "facing": "down",
    "kind": "coach",

@@ -2,12 +2,13 @@
 // only. Same rule as the runtime (src/battle/encounters.js habitatOk). Usage: node tools/encounters/habitat_filter.mjs [--check]
 // Writes data/encounters_wired.json + art/world/overworld/encounters/encounters.json; exits 1 on --check if anything would
 // be removed, or if any surf/cave table would be left empty.
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { habitatOk, isSurf, isCave } = await import(path.join(root, 'src/battle/encounters.js'));
-const { speciesById } = await import(path.join(root, 'src/ui/data.js'));
+const { habitatOk, isSurf, isCave } = await import(pathToFileURL(path.join(root, 'src/battle/encounters.js')).href);
+const { speciesById } = await import(pathToFileURL(path.join(root, 'src/ui/data.js')).href);
 export const FILES = ['data/encounters_wired.json', 'art/world/overworld/encounters/encounters.json'];
 const check = process.argv.includes('--check');
 let bad = 0;

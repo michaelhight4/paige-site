@@ -19,7 +19,7 @@ const col = (el) => EL_COLOR[el] || '#ffffff';
 const TILE = 64;
 
 const CSS = `
-.rtb-hud{position:fixed;inset:0;pointer-events:none;z-index:40;font-family:var(--ui-font, "Trebuchet MS", system-ui, sans-serif);color:#fff;-webkit-user-select:none;user-select:none}
+.rtb-hud{position:fixed;inset:0;pointer-events:none;z-index:40;font-family:var(--ui-family, "Trebuchet MS", system-ui, sans-serif);color:#fff;-webkit-user-select:none;user-select:none}
 .rtb-hud *{box-sizing:border-box}
 .rtb-plates{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;gap:6px}
 .rtb-plate{min-width:210px;background:rgba(14,18,30,.82);border:2px solid rgba(255,255,255,.18);border-radius:10px;padding:6px 10px;transition:opacity .3s,transform .3s}
@@ -36,10 +36,10 @@ const CSS = `
 @keyframes rtbLow{50%{border-color:#ff5252;box-shadow:0 0 18px rgba(255,60,60,.55)}}
 .rtb-sk{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:7px}
 .rtb-s{position:relative;min-height:44px;border-radius:8px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.12);padding:4px 7px 4px 10px;overflow:hidden;font-size:13px;line-height:1.15;cursor:pointer;touch-action:none}
-.rtb-s .k{position:absolute;right:4px;top:3px;min-width:17px;height:17px;padding:0 3px;border-radius:4px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);font:700 11px/15px system-ui,sans-serif;text-align:center;z-index:2}
+.rtb-s .k{position:absolute;right:4px;top:3px;min-width:17px;height:17px;padding:0 3px;border-radius:4px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);font:700 12px/15px system-ui,sans-serif;text-align:center;z-index:2}
 .rtb-s .k:empty{display:none}
 .rtb-s .n{font-weight:700;display:block;padding-right:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rtb-s .e{font-size:11px;opacity:.8}
+.rtb-s .e{font-size:12px;opacity:.85}
 .rtb-s .el{position:absolute;left:0;top:0;bottom:0;width:4px}
 .rtb-s .cd{position:absolute;inset:0;background:conic-gradient(rgba(0,0,0,.6) var(--sw,0deg),transparent 0);pointer-events:none;z-index:1}
 .rtb-s.ready{animation:rtbReady .45s ease-out}
@@ -49,17 +49,16 @@ const CSS = `
 .rtb-pi canvas{position:absolute;left:1px;top:1px;width:32px;height:32px;image-rendering:pixelated}
 .rtb-pi.on{border-color:#7dd3ff}.rtb-pi.ko{opacity:.35;filter:grayscale(1)}.rtb-pi.cd:after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.45)}
 .rtb-pi.no{animation:rtbNo .3s}@keyframes rtbNo{25%,75%{transform:translateX(-3px)}50%{transform:translateX(3px)}}
-.rtb-pi .pk{position:absolute;right:1px;bottom:0;font:700 11px/1 system-ui,sans-serif;text-shadow:0 1px 0 #000,0 0 3px #000;z-index:2}
+.rtb-pi .pk{position:absolute;right:1px;bottom:0;font:700 12px/1 system-ui,sans-serif;text-shadow:0 1px 0 #000,0 0 3px #000;z-index:2}
 .rtb-pi .held-ic{position:absolute;left:1px;top:1px;z-index:3;width:16px;height:16px;border-width:0}.rtb-pi .held-ic.empty{opacity:.35;border-color:rgba(255,255,255,.7)}
 .rtb-pi .ph{position:absolute;left:2px;right:2px;bottom:2px;height:3px;background:#5be37a;border-radius:2px}
-body.rtb-touch .rtb-pi{width:34px;height:34px}body.rtb-touch .rtb-pi .pk{display:none}
 .rtb-s.sel{border-color:#ffd25a;background:rgba(255,210,90,.16)}
 .rtb-s.empty .e{color:#ff8a8a}
 .rtb-s.pop{animation:rtbPop .22s}
 @keyframes rtbPop{40%{transform:scale(.93)}}
 .rtb-act{position:absolute;right:12px;top:12px;display:flex;gap:6px;pointer-events:auto}
 .rtb-b{min-width:64px;min-height:44px;border-radius:10px;background:rgba(14,18,30,.86);border:2px solid rgba(255,255,255,.22);color:#fff;font:inherit;font-size:13px;font-weight:700;padding:4px 10px;touch-action:none}
-.rtb-b small{display:block;font-size:10px;opacity:.6;font-weight:400}
+.rtb-b small{display:block;font-size:12px;opacity:.8;font-weight:600}
 .rtb-b[disabled]{opacity:.4}
 .rtb-b.hold{background:rgba(255,82,82,.4)}
 .rtb-banner{position:absolute;left:50%;top:22%;transform:translate(-50%,-50%) scale(.6);opacity:0;font-size:30px;font-weight:900;letter-spacing:.02em;text-align:center;
@@ -73,11 +72,6 @@ body.rtb-touch .rtb-pi{width:34px;height:34px}body.rtb-touch .rtb-pi .pk{display
 .rtb-vig.hurt{box-shadow:inset 0 0 120px rgba(255,0,0,.45)}
 .rtb-help{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);font-size:12px;opacity:.75;text-shadow:0 1px 0 #000;white-space:nowrap}
 .rtb-fx{position:fixed;pointer-events:none;z-index:39;image-rendering:pixelated}
-body.rtb-touch .rtb-plate{min-width:170px;padding:4px 8px}
-body.rtb-touch .rtb-nm{font-size:13px}
-body.rtb-touch .rtb-s{font-size:12px}
-body.rtb-touch .rtb-help{display:none}
-body.rtb-touch .rtb-banner{font-size:22px;top:30%}
 /* phone: skills in a slim bar at the bottom between the D-pad and SEL / B; X / Y face buttons above B / A; creature card top left */
 .rtb-skbar{position:absolute;bottom:4px;left:200px;width:380px;display:flex;gap:4px;align-items:stretch;pointer-events:auto;background:rgba(14,18,30,.86);border:2px solid rgba(255,255,255,.2);border-radius:12px;padding:3px}
 .rtb-skbar .rtb-sk{display:flex;gap:4px;margin:0;flex:1;min-width:0}
@@ -110,41 +104,40 @@ body.rtb-touch .rtb-banner{font-size:22px;top:30%}
 .rtb-face.ready{animation:rtbReady .45s ease-out}
 .rtb-face.empty{filter:grayscale(.7) brightness(.8)}.rtb-face.empty .sn{color:#ff8a8a}
 .rtb-face.no{animation:rtbNo .3s}
-body.rtb-touch .rtb-me{left:8px;right:auto;bottom:auto;top:60px;transform:none;width:184px;padding:4px 6px}
-body.rtb-touch .rtb-me .rtb-nm{font-size:12px}
-body.rtb-touch .rtb-me .rtb-party{margin-top:4px;gap:3px}body.rtb-touch .rtb-me .rtb-pi{width:28px;height:28px}body.rtb-touch .rtb-me .rtb-pi canvas{width:24px;height:24px}
 @media (prefers-reduced-motion:reduce){.rtb-face{transition:none}.rtb-face.fire:after{animation:none;display:none}}
 .rtb-cap{display:flex;align-items:center;gap:7px;min-width:118px;border-color:#7fe3ff;background:linear-gradient(#1d4a66e6,#0f2a40e6);box-shadow:0 0 0 0 rgba(127,227,255,.6);animation:rtbCapGlow 1.8s ease-in-out infinite}
 .rtb-cap .ci{width:22px;height:22px;display:inline-block;animation:rtbGem 1.8s ease-in-out infinite}.rtb-cap .ci svg{width:100%;height:100%}
 .rtb-cap .cl{font-size:14px;font-weight:800;letter-spacing:.02em}
-.rtb-cap kbd{font:700 11px/1 system-ui,sans-serif;padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45)}
-.rtb-cap .cn{font-style:normal;font-size:11px;opacity:.85;margin-left:auto}
+.rtb-cap kbd{font:700 12px/1 system-ui,sans-serif;padding:3px 6px;border-radius:5px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45)}
+.rtb-cap .cn{font-style:normal;font-size:12px;opacity:.85;margin-left:auto}
 .rtb-cap.open{border-color:#ffd25a;background:linear-gradient(#5a4a1ae6,#3a2c0ae6)}
 .rtb-cap[disabled]{animation:none;filter:grayscale(.7)}.rtb-cap[disabled] .ci{animation:none}
 .rtb-cap[hidden]{display:none}
 @keyframes rtbCapGlow{50%{box-shadow:0 0 14px 2px rgba(127,227,255,.55)}}
 @keyframes rtbGem{0%,100%{transform:rotate(-8deg) scale(1)}50%{transform:rotate(8deg) scale(1.12)}}
-body.rtb-touch .rtb-cap{position:fixed;right:max(14px,env(safe-area-inset-right));top:42%;width:82px;height:82px;min-width:0;border-radius:50%;flex-direction:column;justify-content:center;gap:2px;padding:4px;border-width:3px}
-body.rtb-touch .rtb-cap .ci{width:34px;height:34px}body.rtb-touch .rtb-cap kbd{display:none}body.rtb-touch .rtb-cap .cl{font-size:13px}
-body.rtb-touch .rtb-cap .cn{position:absolute;right:-4px;top:-4px;background:#0f2a40;border:2px solid #7fe3ff;border-radius:10px;padding:1px 5px;opacity:1;margin:0}
 .rtb-captab{position:absolute;left:50%;bottom:150px;transform:translateX(-50%) scale(.85);opacity:0;width:330px;background:rgba(12,22,36,.93);border:2px solid #7fe3ff;border-radius:14px;padding:9px 10px 7px;pointer-events:auto;transition:opacity .14s,transform .2s cubic-bezier(.2,1.5,.4,1);box-shadow:0 8px 30px rgba(0,0,0,.5),0 0 22px rgba(127,227,255,.25)}
 .rtb-captab.on{opacity:1;transform:translateX(-50%) scale(1)}
 .rtb-captab h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:6px}.rtb-captab h3 svg{width:18px;height:18px}
-.rtb-captab h3 .sl{margin-left:auto;font-size:10px;font-weight:700;color:#ffd25a;letter-spacing:.05em;text-transform:uppercase;animation:rtbQ2 .8s infinite alternate}
+.rtb-captab h3 .sl{margin-left:auto;font-size:12px;font-weight:700;color:#ffd25a;letter-spacing:.05em;text-transform:uppercase;animation:rtbQ2 .8s infinite alternate}
 @keyframes rtbQ2{to{opacity:.45}}
-.rtb-cf{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.rtb-cf span{font-size:11px;padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.1)}
+.rtb-cf{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.rtb-cf span{font-size:12px;padding:1px 6px;border-radius:9px;background:rgba(255,255,255,.1)}
 .rtb-cf .g{color:#8be37a}.rtb-cf .b{color:#ffa94d}
 .rtb-cr{display:grid;grid-template-columns:22px 26px 1fr auto;align-items:center;gap:7px;min-height:44px;padding:4px 7px;margin-top:4px;border-radius:9px;background:rgba(255,255,255,.07);border:2px solid rgba(255,255,255,.1);cursor:pointer;touch-action:none}
 .rtb-cr:hover,.rtb-cr.hi{border-color:#7fe3ff;background:rgba(127,227,255,.14)}
-.rtb-cr .k{font:700 11px/17px system-ui,sans-serif;text-align:center;border-radius:4px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4)}
+.rtb-cr .k{font:700 12px/17px system-ui,sans-serif;text-align:center;border-radius:4px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4)}
 .rtb-cr svg{width:24px;height:24px}.rtb-cr .nm{font-size:13px;font-weight:700;line-height:1.1}.rtb-cr .nm small{display:block;font-weight:400;opacity:.75}
 .rtb-cr .od{min-width:70px;text-align:right;font-size:12px;font-weight:800}.rtb-cr .od i{display:block;height:5px;margin-top:3px;border-radius:3px;background:rgba(0,0,0,.5);overflow:hidden}.rtb-cr .od i b{display:block;height:100%;border-radius:3px}
-.rtb-ch{font-size:11px;opacity:.7;text-align:center;margin-top:6px}
+.rtb-ch{font-size:12px;opacity:.7;text-align:center;margin-top:6px}
 .rtb-cnone{font-size:13px;opacity:.85;padding:6px 2px}
-body.rtb-touch .rtb-cr .k{visibility:hidden}
-body.rtb-touch .rtb-captab{bottom:auto;top:50%;transform:translate(-50%,-50%) scale(.85);width:min(360px,60vw)}
-body.rtb-touch .rtb-captab.on{transform:translate(-50%,-50%) scale(1)}
 .rtb-hud.cap-open .rtb-vig{box-shadow:inset 0 0 160px rgba(60,170,255,.35)}
+/* V2 desktop: the HUD grows with the window, uses the battle screen's ink panels, and the exploration HUD steps aside */
+.rtb-hud{--rk:1.12}@media (min-height:860px){.rtb-hud{--rk:1.3}}@media (min-height:1000px){.rtb-hud{--rk:1.5}}@media (min-height:1300px){.rtb-hud{--rk:1.9}}
+.rtb-plates,.rtb-act,.rtb-me,.rtb-help,.rtb-captab,.rtb-banner{zoom:var(--rk)}
+.rtb-plate,.rtb-me,.rtb-b{background:rgba(27,21,48,.92);border-color:rgba(255,255,255,.3);box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.rtb-plate{min-width:230px}.rtb-bar{height:10px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}.rtb-xp{height:5px}
+.rtb-help{left:14px;bottom:9px;transform:none;font-weight:700;opacity:.9}
+.rtb-captab{left:14px;bottom:46px;transform:scale(.9);transform-origin:0 100%}.rtb-captab.on{transform:none}.rtb-cr .nm small{font-size:12px} /* beside the fight, not over it */
+body.rtb-on .ui-hud,body.rtb-on #pg-quest-hud{visibility:hidden}
 `;
 
 // per-frame HUD writes only when the value changes (no style / layout churn on phones)
@@ -155,31 +148,22 @@ const hpCls = (f) => (f < 0.25 ? 'low' : f < 0.5 ? 'mid' : '');
 
 const FACE_I = { a: 0, b: 1, x: 2, y: 3 };
 export class RtView {
-  constructor({ scene, sim, touch, reduced, keyNames }) {
-    this.scene = scene; this.sim = sim; this.touch = touch; this.reduced = reduced; this.keyNames = keyNames;
+  constructor({ scene, sim, reduced, keyNames }) {
+    this.scene = scene; this.sim = sim; this.reduced = reduced; this.keyNames = keyNames;
     this.world = scene.canvas || document.getElementById('world');
     this.cv = document.createElement('canvas'); this.cv.className = 'rtb-canvas';
     Object.assign(this.cv.style, { position: 'fixed', pointerEvents: 'none', zIndex: 38, imageRendering: 'pixelated' });
     document.body.appendChild(this.cv); this.ctx = this.cv.getContext('2d');
     if (!document.getElementById('rtb-css')) { const s = document.createElement('style'); s.id = 'rtb-css'; s.textContent = CSS; document.head.appendChild(s); }
-    document.body.classList.toggle('rtb-touch', !!touch);
     this.hud = document.createElement('div'); this.hud.className = 'rtb-hud'; this.hud.dataset.rtb = 'hud';
     this.hud.innerHTML = `<div class="rtb-bars"></div><div class="rtb-vig"></div><div class="rtb-plates"></div>
       <div class="rtb-act"><button class="rtb-b" data-rtb="swap">Team<small>${keyNames.swap}</small></button><button class="rtb-b rtb-cap" data-rtb="crystal" aria-label="${CT.button} (${keyNames.crystal || 'tap'})"><span class="ci">${GEM_SVG}</span><span class="cl">${CT.button}</span>${keyNames.crystal ? `<kbd>${keyNames.crystal}</kbd>` : ''}<em class="cn"></em></button><button class="rtb-b" data-rtb="leave">Leave<small>${keyNames.leave}</small></button></div>
       <div class="rtb-me"><div class="rtb-nm"><span data-rtb="aname"></span><span data-rtb="alv"></span></div><div class="rtb-bar" data-rtb="ahp"><b></b><i></i></div>
       <div class="rtb-bar rtb-xp" data-rtb="axp"><i></i></div><div class="rtb-sk"></div><div class="rtb-party" data-rtb="party"></div></div>
       <div class="rtb-captab" data-rtb="captab" hidden></div><div class="rtb-banner"></div><div class="rtb-help">${keyNames.help}</div>`;
-    document.body.appendChild(this.hud);
+    document.body.appendChild(this.hud); document.body.classList.add('rtb-on');
     this.$ = (s) => this.hud.querySelector(s);
     this.xy = [0, 1]; this.xyOf = null; // index.js sets xyOf(c) -> [xSlot, ySlot]
-    if (touch) { // phone layout: skills leave the creature card for a bottom bar; X / Y face buttons
-      const bar = document.createElement('div'); bar.className = 'rtb-skbar'; bar.dataset.rtb = 'skbar';
-      bar.innerHTML = '<button class="rtb-dodge" data-rtb="dodge" aria-label="Dodge, hold to sprint">Dodge<small>hold: run</small></button><button class="rtb-xyset" data-rtb="xyset" aria-label="Choose the skills on A, B, X and Y">A B<br>X Y<br>set</button>';
-      bar.appendChild(this.$('.rtb-sk')); this.hud.appendChild(bar);
-      this.faces = ['a', 'b', 'x', 'y'].map((k) => { const b = document.createElement('button'); b.className = 'rtb-face'; b.dataset.face = k; b.setAttribute('aria-label', `${k.toUpperCase()} skill`);
-        b.innerHTML = `<span class="cd"></span><span class="lt">${k.toUpperCase()}</span><span class="sn"></span>`; this.hud.appendChild(b); return b; });
-      this.layoutTouch(); this._rs = () => this.layoutTouch(); window.addEventListener('resize', this._rs); setTimeout(this._rs, 250);
-    }
     this.parts = []; this.nums = []; this.rings = []; this.trails = new WeakMap(); this.gone = new Map(); this.shake = 0; this.shakeX = 0; this.shakeY = 0;
     this.sheets = new Map(); this.flashC = document.createElement('canvas'); this.flashC.width = this.flashC.height = 64;
     this.bannerT = 0; this.bubbles = []; this.speech = []; this.t = 0; this.allyKey = null;
@@ -423,25 +407,6 @@ export class RtView {
     c.fillStyle = gr; c.beginPath(); c.arc(s.x, y, s.r * 1.8, 0, Math.PI * 2); c.fill();
     if (s.crystal) { c.save(); c.translate(s.x, y); c.rotate(s.age * 14); c.fillStyle = '#e9fdff'; c.beginPath(); c.moveTo(0, -11); c.lineTo(7, 0); c.lineTo(0, 11); c.lineTo(-7, 0); c.closePath(); c.fill(); c.restore(); }
   }
-  /** phone: bar between the D-pad and SEL / B, faces above B / A (measured from the live touchpad; fallbacks for no pad) */
-  layoutTouch() {
-    if (!this.faces) return;
-    const W = innerWidth, H = innerHeight, r = (q) => { const e = document.querySelector(q); const b = e && !e.hidden ? e.getBoundingClientRect() : null; return b && b.width ? b : null; };
-    const dp = r('#touchpad .dpad'), se = r('#touchpad [data-btn="select"]'), bb = r('#touchpad [data-btn="b"]'), ab = r('#touchpad [data-btn="a"]');
-    const left = (dp ? dp.right : 190) + 8, right = (se || bb) ? Math.min(...[se, bb].filter(Boolean).map((b) => b.left)) - 8 : W - 260;
-    const bar = this.$('.rtb-skbar'); bar.style.left = left + 'px'; bar.style.width = Math.max(220, right - left) + 'px';
-    const sz = Math.round(Math.max(48, Math.min(66, (bb?.width || 80) * 0.78)));
-    const top = Math.min(bb?.top ?? H - 100, ab?.top ?? H - 100) - sz - 22;
-    const cx = [bb ? bb.left + bb.width / 2 : W - 150, ab ? ab.left + ab.width / 2 : W - 55];
-    // A / B sit right over the touchpad's own A / B (same size), X above B, Y above A
-    const ov = (f, b, fx, fy) => Object.assign(f.style, b ? { width: b.width + 'px', height: b.height + 'px', left: b.left + 'px', top: b.top + 'px', fontSize: Math.round(b.width * 0.36) + 'px' }
-      : { width: sz + 'px', height: sz + 'px', left: Math.round(fx - sz / 2) + 'px', top: Math.round(fy) + 'px', fontSize: Math.round(sz * 0.4) + 'px' });
-    ov(this.faces[0], ab, cx[1], H - sz - 14); ov(this.faces[1], bb, cx[0], H - sz - 14);
-    [2, 3].forEach((i) => Object.assign(this.faces[i].style, { width: sz + 'px', height: sz + 'px', left: Math.round(cx[i - 2] - sz / 2) + 'px', top: Math.round(top) + 'px', fontSize: Math.round(sz * 0.4) + 'px' }));
-    // Capture button (rtb-capture): sits above the X / Y row on the right edge so the two never overlap
-    const capB = this.$('[data-rtb="crystal"]'); if (capB) { const cs = Math.max(58, Math.min(76, Math.round(top - 20 - 58))); Object.assign(capB.style, { width: cs + 'px', height: cs + 'px', top: Math.max(44, Math.round(top - 24 - cs)) + 'px' }); }
-    this.touchBox = { barTop: bar.getBoundingClientRect().top || H - 46, faceLeft: Math.min(cx[0] - sz / 2, bb?.left ?? W) };
-  }
   /** press feedback on a face button: squash while held, ring burst on fire */
   facePress(k, down) {
     const f = this.faces?.[FACE_I[k]]; if (!f) return;
@@ -550,14 +515,14 @@ export class RtView {
     const key = JSON.stringify([st.items.map((i) => [i.id, i.n, Math.round(i.p * 100)]), st.factors, st.hl, st.foe]);
     if (el.dataset.k === key) return; el.dataset.k = key;
     const rows = st.items.length ? st.items.map((it, i) => `<div class="rtb-cr${i === st.hl ? ' hi' : ''}" data-cap="${i}" role="button" aria-label="${it.name}"><span class="k">${i + 1}</span>${GEM_SVG}<span class="nm">${it.name}<small>${ct(CT.count, { n: it.n })}</small></span><span class="od" style="color:${BAND_COLOR[it.band]}">${CT['odds_' + it.band]}<i><b style="width:${Math.max(4, Math.round(it.p * 100))}%;background:${BAND_COLOR[it.band]}"></b></i></span></div>`).join('') : `<div class="rtb-cnone">${CT.none}</div>`;
-    el.innerHTML = `<h3>${GEM_SVG}${CT.title}: ${st.foe}<span class="sl">${CT.slowed}</span></h3><div class="rtb-cf">${st.factors.map((f) => `<span class="${f.good ? 'g' : 'b'}">${CT[f.k]}</span>`).join('')}</div>${rows}<div class="rtb-ch">${this.touch ? CT.hint_touch : ct(CT.hint_pc, { n: Math.max(1, st.items.length) })}</div>`;
+    el.innerHTML = `<h3>${GEM_SVG}${CT.title}: ${st.foe}<span class="sl">${CT.slowed}</span></h3><div class="rtb-cf">${st.factors.map((f) => `<span class="${f.good ? 'g' : 'b'}">${CT[f.k]}</span>`).join('')}</div>${rows}<div class="rtb-ch">${ct(CT.hint_pc, { n: Math.max(1, st.items.length) })}</div>`;
   }
   partyNo(i) { const el = this.$(`.rtb-pi[data-i="${i}"]`); if (!el) return; el.classList.remove('no'); void el.offsetWidth; el.classList.add('no'); }
   destroy() {
     if (this.trainer?.npc) { this.trainer.npc.rtbLift = 0; this.scene._dirty = true; }
     this.$('.rtb-bars')?.classList.remove('on');
     if (this._rs) window.removeEventListener('resize', this._rs);
-    this.world.style.transform = ''; this.cv.remove(); this.hud.remove(); document.body.classList.remove('rtb-touch');
+    this.world.style.transform = ''; this.cv.remove(); this.hud.remove(); document.body.classList.remove('rtb-on');
     document.querySelectorAll('.rtb-fx').forEach((e) => e.remove());
   }
 }

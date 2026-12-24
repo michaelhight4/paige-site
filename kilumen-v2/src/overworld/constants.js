@@ -5,6 +5,9 @@ export const TILE = 64;
 /** Humans are 64x96 native (1 x 1.5 tiles), feet at the bottom-centre of the tile. */
 export const HUMAN_W = 64;
 export const HUMAN_H = 96;
+/** Characters stand this many native px above the tile's bottom edge, so feet sit at 0.94 of the square, never on the seam.
+ *  Drawing only: sorting and collision still use the whole tile. */
+export const FOOT_INSET = 2;
 
 /** Fixed simulation rate. Logic runs in whole ticks so movement is integer native px per tick (no sub-pixel drift). */
 export const TICK_HZ = 60;
@@ -56,10 +59,13 @@ export const BASE_TICKS_PER_TILE = Object.freeze({ walk: 15, run: 7.5, bike: 5 }
 
 /** Turn-in-place: a tap shorter than this only turns the player; holding longer starts walking. */
 export const TURN_TICKS = 6;
-/** Step repeat (Oct 30 2026, Pokemon feel): a press steps once at once; holding the same direction only takes the next
- *  step after this long (~250 ms), so a short hold (150-240 ms) is always exactly one tile in every mode (walk/run/bike). */
-export const REPEAT_TICKS = 15;
-/** One bump (walking into a wall) lasts this long; it repeats while the direction is held. */
+/** Step repeat: from a standing start, the second step waits until the key has been held this long, so a short press is always
+ *  exactly one tile. Kilumen V2: 9 ticks (150 ms, was 250), and never while already moving, so a run or a ride starts without
+ *  a hitch and corners are taken at full speed. */
+export const REPEAT_TICKS = 9;
+/** A direction pressed within this many ticks of the last step carries straight on (no turn-in-place pause). */
+export const CARRY_TICKS = 4;
+/** One bump (walking into a wall) lasts this long; it repeats while the direction is held. Turning away ends it at once. */
 export const BUMP_TICKS = 24;
 /** Ledge hop: 2 tiles over this many ticks, with an arc this many native px high. */
 export const HOP_TICKS = 32;

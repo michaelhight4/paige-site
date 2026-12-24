@@ -90,5 +90,5 @@ test('survives regeneration: source and wired agree, files match the script outp
     if (wired.zones[id] && JSON.stringify(z.slots.filter((s) => s.spread !== TAG)) === JSON.stringify(wired.zones[id].slots.filter((s) => s.spread !== TAG))) assert.equal(a, b, id);
   }
   const out = await apply();
-  for (const [rel, txt] of Object.entries(out)) assert.equal(fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8'), txt, `${rel} stale: run node tools/encounters/habitat_spread.mjs`);
+  for (const [rel, txt] of Object.entries(out)) assert.equal(fs.readFileSync(new URL('../' + rel, import.meta.url), 'utf8').replace(/\r\n/g, '\n'), txt.replace(/\r\n/g, '\n'), `${rel} stale: run node tools/encounters/habitat_spread.mjs`);
 });

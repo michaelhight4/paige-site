@@ -186,9 +186,7 @@ export const FS_COMP_SRC = FS_COMP;
 /** Default mode with no saved choice (Gary, Oct 30 2026): 'off' on phones (platform 'mobile', or no platform and a coarse
  * pointer), 'auto' on PC, including the Steam/Electron build (?platform=pc). */
 export function defaultMode(scene) {
-  const id = scene?.opts?.platform?.id;
-  if (id) return id === 'mobile' ? 'off' : 'auto';
-  return globalThis.matchMedia?.('(pointer: coarse)')?.matches ? 'off' : 'auto';
+  return 'auto'; // Kilumen V2: PC and web only
 }
 
 export class RtxLook {
@@ -235,7 +233,7 @@ export class RtxLook {
   }
 
   _autoTier() {
-    const mobile = this.scene.opts?.platform?.id === 'mobile' || !!globalThis.matchMedia?.('(pointer: coarse)')?.matches;
+    const mobile = false; // Kilumen V2: PC and web only
     const nav = globalThis.navigator || {};
     return pickTier({ webgl2: !!this.gl, renderer: this.renderer, mobile, memGB: +nav.deviceMemory || 0, cores: +nav.hardwareConcurrency || 0 });
   }

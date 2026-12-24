@@ -20,7 +20,8 @@ import { GridMover } from './movement.js?v=v0.2.115-alpha';
 import { DEV } from '../dev/runtime.js?v=v0.2.115-alpha';
 import { hasBeyond } from '../look/beyond.js?v=v0.2.115-alpha';
 import { cameraFor, pickZoom, outsideFillFor, MASTER_HALL } from './camera.js?v=v0.2.115-alpha';
-import { promptScheme, promptVars } from '../platform.js?v=v0.2.115-alpha';
+import { promptScheme, promptVars, viewPlan } from '../platform.js?v=v0.2.115-alpha';
+import { keyFor, label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha';
 import { loadImage, loadJson, reloadJson, resolveUrl } from './assets.js?v=v0.2.115-alpha';
 import { loadTileset, tilesetFileForZoom, indexTileset, withIx2Kit, withArenaArt, prefetchTilesetJson } from './tileset.js?v=v0.2.115-alpha';
 import { IxLight, ixFlags } from './ixlight.js?v=v0.2.115-alpha';
@@ -62,17 +63,6 @@ const FOOTPRINT_MAX = 24;
 const PHASES = ['dawn', 'day', 'dusk', 'night'];
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 
-/** Mobile frame-rate fix (Oct 23, 2026; Gary: "Frames are super low on mobile"). Every overworld sheet above 1x is a nearest
- *  copy of the 1x art and every fx draws in whole native px, so zoom N at full DPR is pixel-for-pixel the zoom 1 frame blown up
- *  N times. With profile display.nativeRender the phone draws that zoom 1 frame (backing store / N) and the CSS box
- *  (image-rendering: pixelated) does the blow-up: same picture, N*N fewer pixels to fill (2532x1170 -> 1266x585 on an
- *  844x390 @3 iPhone). Returns the divisor N for a full-res backing height h (1 = off: pc, ?zoom=, or no flag). Used by Overworld resize() and _fitCheck(). */
-export function nativeRenderDiv(opts, h) {
-  const prof = opts?.platform?.profile;
-  if (opts?.zoom || !prof?.display?.fitCanvas || !prof.display.nativeRender) return 1;
-  return Math.max(1, pickZoom(h, prof.zoom));
-}
-
 // v0.2.88 load fix: the 1x sheets (~5 MB, only for graded draws) waited only for the zoom set, so on a slow phone link they
 // downloaded in parallel with ui.js + the title art and pushed the title back. Now they wait until the UI has mounted
 // (main.js dispatches 'kilumen:ui-ready'), or 6 s at most; the renderer already draws ungraded until they land.
@@ -91,7 +81,7 @@ export class Overworld {
     this.renderer = new Renderer(canvas);
     this.presenter = new Presenter(canvas); // V2: 1x world frame -> sharp enlargement to the window
     this.gridfx = { on: false }; this.stage = new Stage(); this.stage.still = () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')); // V2 depth stage: trees, sun shadows, walk-behind
-    this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')), lite: this.opts.platform?.id === 'mobile' });
+    this.wind = new Wind({ reduced: () => !!(this.life?.reducedMotion || globalThis.document?.body?.classList?.contains('ui-reduce')) });
     this.player = new GridMover(opts.start || config.start);
     this.map = null; this.tileset = null; this.zoom = 2;
     this.debug = !!opts.debug;
@@ -154,8 +144,6 @@ export class Overworld {
 
   async init() {
     this.resize();
-    const fit = !!this.opts.platform?.profile?.display?.fitCanvas;
-    if (fit) this._watchViewport(); // mobile: watch the viewport from the first frame, not only after the multi-second load
     // playtest fixes 3 (slow reload): these loads are independent, so fetch them together instead of one round trip after another
     const layoutP = loadJson(this.config.worldLayout).then((l) => { this.layout = l; this.knownMaps = new Set(l.maps_built || []); }, () => { this.knownMaps = null; });
     const linesP = Promise.all([loadJson(this.config.textLines).catch(() => null), ...DRAFT_URLS.map((u) => loadJson(u).catch(() => null)), textbotReady.catch(() => null)])
@@ -188,8 +176,7 @@ export class Overworld {
     syncAllBadges(this); // interim ending: old saves that already hold 8 coins get all_badges (and the open arena gate) on load
     this._endingOnLoad = !newGame && endingDue(this.flags); // a save that beat the tower (ENDING.tower): credits once, when idle
     this.intro.begin(); // new game: black hold until the title closes, slow fade in, wake-up thought
-    if (!fit) window.addEventListener('resize', () => this.resize()); // pc: unchanged
-    else this._settle(); // mobile: re-measure for ~1 s once the game is up (URL bar settles after the first paint)
+    window.addEventListener('resize', () => this.resize());
     window.addEventListener('pagehide', () => this.saveNow()); // refused (locked) mid battle / talk / cutscene: the checkpoint stands
   }
 
@@ -359,70 +346,28 @@ export class Overworld {
     await Promise.all(jobs);
   }
 
-  /** Mobile (fitCanvas) only. Phone squish fix, Oct 23, 2026: the listeners used to be attached at the END of init(), so a URL bar
-   *  collapse or a portrait-to-landscape turn during the load left the backing store at the old size while the CSS box (100vw x 100dvh)
-   *  had moved on: the frame was stretched until the next rotation. Now every source of viewport change re-measures from the start. */
-  _watchViewport() {
-    const re = () => this.resize();
-    window.addEventListener('resize', re);
-    window.visualViewport?.addEventListener('resize', re);
-    window.visualViewport?.addEventListener('scroll', re);
-    window.addEventListener('orientationchange', () => { re(); setTimeout(re, 250); this._settle(1500); });
-    // Rotate zoom fix (Oct 23, 2026): the 'turn sideways' overlay hides on this media query (landscape.js); re-measure from
-    // the same signal for 1.5 s, since iOS can report the landscape box a few frames after the overlay is gone.
-    window.matchMedia?.('(orientation: portrait)')?.addEventListener?.('change', () => { re(); this._settle(1500); });
-    document.addEventListener('fullscreenchange', re);
-    document.addEventListener('webkitfullscreenchange', re);
-    window.addEventListener('pageshow', () => this._settle()); // back/forward cache restore, returning from the home screen
-    window.addEventListener('load', () => this._settle());
-    if (typeof ResizeObserver === 'function') new ResizeObserver(re).observe(this.canvas); // the canvas's own CSS box (100dvh)
-    this._settle();
-  }
-
-  /** Re-measure every animation frame for ~1 s (iOS reports the final bar state a few frames late, without an event). */
-  _settle(ms = 1000) {
-    const until = performance.now() + ms;
-    if (this._settleUntil > performance.now()) { this._settleUntil = Math.max(this._settleUntil, until); return; }
-    this._settleUntil = until;
-    const step = () => { this.resize(); if (performance.now() < this._settleUntil) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  }
-
-  /** Mobile (fitCanvas) only, every frame. Rotate zoom fix (Oct 23, 2026; Gary's iPhone: after portrait -> landscape the
-   *  frame stayed at the portrait backing store and zoom 4, stretched over the landscape box). Events can be missed or arrive
-   *  before the new size is laid out, so the loop itself compares the backing store with the CSS box x dpr and re-sizes on any
-   *  difference: the landscape view always matches a fresh landscape load. One getBoundingClientRect per frame. */
-  _fitCheck() {
-    // v0.2.109 perf: getBoundingClientRect forces a style/layout flush; poll 4x a second instead of every frame (mobile only)
-    const now = performance.now(); if (now - (this._fitT || 0) < 250) return; this._fitT = now;
-    const dpr = window.devicePixelRatio || 1, r = this.canvas.getBoundingClientRect();
-    if (!(r.width > 0 && r.height > 0)) return;
-    const w = Math.round(r.width * dpr), h = Math.round(r.height * dpr), f = nativeRenderDiv(this.opts, h);
-    if (Math.ceil(w / f) !== this.canvas.width || Math.ceil(h / f) !== this.canvas.height) this.resize();
-  }
-
+  /** Size the backing store and pick the zoom from the profile table (src/platform.js viewPlan). A half-step view (1.5 at 1080p)
+   *  is drawn at the next whole zoom on a proportionally larger canvas, and the browser scales that one picture to the window. */
   resize() {
     const dpr = window.devicePixelRatio || 1;
-    let w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
-    if (this.opts.platform?.profile?.display?.fitCanvas) { // mobile full screen pass: backing store = the canvas's own CSS box (100dvh), pc unchanged
-      const r = this.canvas.getBoundingClientRect();
-      if (r.width > 0 && r.height > 0) { w = Math.round(r.width * dpr); h = Math.round(r.height * dpr); }
-    }
-    if (!this.opts.platform?.profile?.display?.fitCanvas && !this.opts.zoom) { // V2 desktop framing (src/look/view_scale.js): draw 1x, enlarge to the window
+    const w = Math.round(window.innerWidth * dpr), h = Math.round(window.innerHeight * dpr);
+    if (!this.opts.zoom) { // V2 desktop framing (src/look/view_scale.js): draw 1x, enlarge to the window
       const F = frameFor(w, h, this.map, !!this.map && isIndoor(this.map.name)); this.viewScale = F.scale;
       if (this.canvas.width !== F.w || this.canvas.height !== F.h) { this.canvas.width = F.w; this.canvas.height = F.h; this.renderer.resetContext(); }
       this.presenter.size(w, h, F.scale);
       if (this.zoom !== 1) { this.zoom = 1; if (this.map) this.ensureAssets(); }
       return;
     }
-    const f = nativeRenderDiv(this.opts, h), bw = Math.ceil(w / f), bh = Math.ceil(h / f); // f > 1 only on phones with display.nativeRender
+    const table = this.opts.platform?.profile?.zoom, forced = this.opts.zoom;
+    const { view, render } = forced || !table ? { view: forced || pickZoom(h), render: forced || pickZoom(h) } : viewPlan(table, h);
+    const bw = Math.ceil((w * render) / view), bh = Math.ceil((h * render) / view);
     if (this.canvas.width !== bw || this.canvas.height !== bh) {
       this.canvas.width = bw; this.canvas.height = bh;
       this.renderer.resetContext(); // resizing a canvas resets imageSmoothingEnabled to true
     }
-    // zoom table from the platform profile (src/platform/*.json), always picked from the full-res height; native render draws it at zoom/f
-    const z = this.opts.zoom || pickZoom(h, this.opts.platform?.profile?.zoom) / f;
-    if (z !== this.zoom) { this.zoom = z; if (this.map) this.ensureAssets(); }
+    this.viewZoom = view;
+    this.canvas.classList?.toggle('half-step', view !== render); // style.css: smooth the one browser downscale, stay pixelated otherwise
+    if (render !== this.zoom) { this.zoom = render; if (this.map) this.ensureAssets(); }
   }
 
   // ---- world callbacks for the mover -------------------------------------------------------
@@ -517,7 +462,9 @@ export class Overworld {
    *  used (pc keyboard/controller, mobile touch); CONFIG.buttonNames is the fallback. Re-resolved per page, never saved. */
   promptVars() {
     const profile = this.opts.platform?.profile;
-    return promptVars(profile, promptScheme(profile, this.input?.lastDevice), this.config.buttonNames);
+    const out = promptVars(profile, promptScheme(profile, this.input?.lastDevice), this.config.buttonNames);
+    if (this.input?.lastDevice !== 'controller') for (const [k, std] of [['run_button', 'KeyX'], ['bike_button', 'KeyC'], ['confirm_button', 'KeyF']]) if (keyFor(std) !== std) out[k] = `the ${keyLabel(std)} key`; // V2: the player's own keys
+    return out;
   }
 
   /** Placeholder values (lines _meta.placeholders + button names). {nick} is re-picked per conversation. */
@@ -1306,9 +1253,11 @@ export class Overworld {
     const talking = this.dialog?.active || picking;
     if (picking) this.intro.picker.handle({ a: !!snap.a, bEdge, dirEdge });
     else if (talking) this.dialog.handle({ a: !!snap.a, bEdge, dirEdge });
-    else if (snap.a && !this.fade && !this.player.moving && !this.busy && !this._talkQuiet()) this.interact();
+    else if (snap.a && this.player.moving && !this.fade && !this.busy) this._aBuf = this.ms + 260; // pressed mid-step: act as the step lands
+    else if ((snap.a || this._aBuf >= this.ms) && !this.fade && !this.player.moving && !this.busy && !this._talkQuiet()) { this._aBuf = 0; this.interact(); }
+    if (talking || this.busy || this.fade) this._aBuf = 0;
     if (talking || this.busy) { this._talkQuietUntil = this.ms + 250; this._talkQuietReal = realNow() + 250; } // Oct 30 2026: real ms, not scene ms (dev 200x ran 250 game-ms in one frame: Arena clerk talk loop) // live v0.2.93 bug 4: the F press that closes a dialogue must not reopen it next tick
-    let input = talking || this.busy ? { ...snap, dir: null, b: false } : snap;
+    let input = talking || this.busy || this._aBuf >= this.ms ? { ...snap, dir: null, b: talking || this.busy ? false : snap.b } : snap;
     // Oct 30 2026 tester ("40 ms taps often dropped"): a quick tap that lands while you are mid-step / bumping used to be read
     // by that one busy tick and lost (released before the step ended). Keep it ~300 real ms and play it when you are idle.
     input = this._tapReplay(snap, input, talking);
@@ -1316,6 +1265,7 @@ export class Overworld {
     if (!input.dir) this._lastBumpMsg = null;
     this._updateMode(input);
     const p = this.player;
+    p.live = false; for (const n of this.npcs.list) n.mover.live = false; // set again by the movers that really tick
     const ev = p.tick(input, this.worldApi());
     for (const e of ev) if (e.type !== 'stepStart' && e.type !== 'stepEnd') this.log.push({ tick: this.tick, ...e });
     if (this.follower && !p.moving) this.follower.stepping = false;
@@ -1335,7 +1285,6 @@ export class Overworld {
   }
 
   frame(now) {
-    if (this.opts.platform?.profile?.display?.fitCanvas) this._fitCheck(); // mobile: backing store always = CSS box x dpr (rotate zoom fix)
     if (!this.last) this.last = now;
     let dt = now - this.last; this.last = now;
     if (dt > 250) dt = 250; // tab was hidden: don't fast-forward
@@ -1356,11 +1305,12 @@ export class Overworld {
     }
     if (n === 0 && snap.tap && !this.input.held?.length) this.input.tapQueued ||= snap.tap; // playtest fixes 3: a quick key tap on a frame with no tick is kept for the next one
     this._fpsN++; if (now - this._fpsT >= 500) { this.fps = Math.round((this._fpsN * 1000) / (now - this._fpsT)); this._fpsT = now; this._fpsN = 0; }
+    this.lerp = this.acc / TICK_MS; // in-between position for this screen frame (movement.js pixel)
     this.render(); this.presenter?.draw();
   }
 
   view() {
-    const p = this.player, { px, py, lift } = p.pixel(), z = this.zoom;
+    const p = this.player, { px, py, lift } = p.pixel(this.lerp), z = this.zoom;
     const prevCam = this._cam?.map === this.map ? this._cam : null; // platform camera rules (deadzone needs the last camera on this map)
     const cf = this.camFocus; // heal machine close-up (src/ui/fx_art.js healFx): a set {x, y} native px focus overrides the player for a moment
     const cam = cameraFor(cf ? cf.x : px + TILE / 2, cf ? cf.y : py + TILE / 2, this.map.width, this.map.height, this.canvas.width / z, this.canvas.height / z, this.opts.platform?.profile?.camera, cf ? null : prevCam, { indoor: isIndoor(this.map.name) });
@@ -1429,7 +1379,7 @@ export class Overworld {
 
   _npcActor(n, grade) {
     if (!n.imgs) return null;
-    const mv = n.mover, { px, py, lift } = mv.pixel(), f = mv.frame();
+    const mv = n.mover, { px, py, lift } = mv.pixel(this.lerp), f = mv.frame();
     const wet = !!n.swimImgs && isWaterCode(this.map?.code?.(Math.round(px / TILE), Math.round(py / TILE))), I = wet ? n.swimImgs : n.imgs;
     return { ...this._sheet(I[this.sheetScale], I[1], grade), col: Math.min(f.col, 4), row: SHEET_ROW[mv.facing], px, py, lift: lift + (n.rtbLift || 0), feet: py + TILE, npc: n.id, swimSheet: wet }; // rtbLift: real-time trainer cheer / slump (src/rtb/view.js)
   }
@@ -1440,7 +1390,7 @@ export class Overworld {
     if (!f?.sheet) return null;
     let px = f.x * TILE, py = f.y * TILE;
     if (f.stepping && p.moving && f.fromX != null) {
-      const pp = p.pixel(), t = Math.min(1, (Math.abs(pp.px - p.x * TILE) + Math.abs(pp.py - p.y * TILE)) / TILE);
+      const pp = p.pixel(this.lerp), t = Math.min(1, (Math.abs(pp.px - p.x * TILE) + Math.abs(pp.py - p.y * TILE)) / TILE);
       px = f.fromX * TILE + (f.x - f.fromX) * TILE * t; py = f.fromY * TILE + (f.y - f.fromY) * TILE * t;
     }
     const lead = this.party[0], tints = this.warmth?.creatures?.[f.species], stage = warmthStage(lead?.warmth || 0);
@@ -1455,7 +1405,7 @@ export class Overworld {
 
   /** Creature motion: breathe while standing, bob + squash while walking (art px; the renderer scales from the feet). */
   _cidle(f, p) {
-    const walking = f.stepping && p.moving, pp = walking ? p.pixel() : null;
+    const walking = f.stepping && p.moving, pp = walking ? p.pixel(this.lerp) : null;
     const t = walking ? Math.min(1, (Math.abs(pp.px - p.x * TILE) + Math.abs(pp.py - p.y * TILE)) / TILE) : 0;
     return { sq: creatureMotion(this.ms, walking, 1 - t) };
   }

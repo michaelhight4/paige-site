@@ -234,7 +234,7 @@ export function rewardItems(plan) { const r = plan.result; if (!r) return []; co
 
 // ---------- text layer (vector; UI draws it at device resolution on top of the scaled pixel layer) ----------
 function txt(g, s, x, y, size, col = '#fff', align = 'center', out = '#1b1f2a') {
-  g.font = `bold ${size}px monospace`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  g.font = `bold ${size}px "Nunito", "Trebuchet MS", system-ui, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.lineJoin = 'round';
   g.lineWidth = Math.max(2, size / 3.5); g.strokeStyle = out; g.strokeText(s, x, y); g.fillStyle = col; g.fillText(s, x, y);
 }
 const fit = (s, n) => (String(s).length > n ? String(s).slice(0, n - 1) + '.' : String(s));

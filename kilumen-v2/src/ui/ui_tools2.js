@@ -31,6 +31,9 @@ export const OPTION_ICONS = { 'Cloud shadows': 'cloud', 'Ambient life': 'tree', 
 export const hasPx = (n) => !!PXI[n];
 export const pxi = (name, cls = 'pxi', color = '') => (PXI[name] ? `<svg class="${cls}" viewBox="0 0 24 24" fill="currentColor"${color ? ` style="color:${color}"` : ''} shape-rendering="crispEdges" aria-hidden="true" focusable="false" data-icon="pixelarticons:${name}">${PXI[name]}</svg>` : '');
 
+// V2 rows (kept apart from the list above, which other lanes extend)
+Object.assign(OPTION_ICONS, { 'Controls': 'gamepad', 'Change keys': 'gamepad', 'Save files': 'save', 'Account': 'contact', 'Sign in': 'contact', 'Battles': 'sword', 'Battle pace': 'speed-medium', 'Text speed': 'clipboard-note', 'Run': 'speed-medium', 'Company voice': 'volume-3', 'RITA voice': 'volume-3', 'Full screen': 'gamepad', "I'm stuck": 'map', 'Difficulty': 'zap', 'RTX look': 'sun' });
+
 // ---------- Kenney UI placeholders ----------
 export const kuiSlider = (v) => { const p = Math.round(Math.max(0, Math.min(1, v)) * 100);
   return `<span class="kui-slider" data-placeholder="kenney-ui" style="--v:${p}%" aria-hidden="true"><i class="fill"></i><img class="hdl" src="${KUI}slide_hangle.png" alt="" draggable="false"></span>`; };
@@ -117,7 +120,7 @@ export class UiTools2 {
   tipSel() { // keyboard / pad / hover / tap selection on a [data-i] item: show its tip after a short settle
     clearTimeout(this._tipT);
     this._tipT = setTimeout(() => {
-      const ui = this.ui, t = ui.top; if (!t || ui.modal || !ui.active) { this.tipHide(); return; }
+      const ui = this.ui, t = ui.top; if (!t || ui.modal || !ui.active || t.scr === 'battle') { this.tipHide(); return; } // battle: the message box shows the details
       const host = t.full ? ui.layer : ui.stage, r = host.querySelector(`[data-i="${t.sel}"][data-tip]`);
       if (r) this.tipShow(r); else this.tipHide();
     }, 140);

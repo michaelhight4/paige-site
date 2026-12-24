@@ -1,17 +1,22 @@
 // Kilumen UI layer (UI pass, Oct 22, 2026; Gary: "a full ui that feels alive and colourful", "need patterns and colors").
 // Screens: title, phone menu (Team, Pack, Kilindex, Tasks, Map, Contacts, File today's report, Options), team, summary,
 // Kilindex, pack, RT Supply shop, Field Archive, save prompt, battle shell; overworld HUD (location banner, clock, menu
-// button, A prompt); restyle hooks for the dialogue box (text reveal, name tag colour) and touch controls (press feedback).
+// button, A prompt); restyle hooks for the dialogue box (text reveal, name tag colour).
 // Additive only: it wraps scene.step to freeze the player while a screen is open and never edits overworld/dialog/input code.
 // Labels come from text/overworld_lines.json (system_phone, system_party, system_kilindex, system_shop, system_save,
 // system_heal, comfort.bag_pockets, catalogue). Stats / gold / bag / skills are PLACEHOLDERS from ./data.js (see report).
-// Open: Esc or M (keyboard), Start (pad button 9), the menu button (touch / mouse). Dev: ?ui=title|phone|team|summary|pack|
+// Open: Esc or M (keyboard), Start (pad button 9), the menu button (mouse). Dev: ?ui=title|phone|team|summary|pack|
 // kilindex|shop|archive|save|options|map|battle|levelup, ?uidemo=1 (demo team/bag/gold, not saved), ?battle=shell
 // (old scripted battle shell instead of the default engine battle, src/battle/ui_sd.js; Oct 23, 2026), ?title=0|1 (title on a bare URL only by default).
 import { iconRel, battleSpriteRel } from './data.js?v=v0.2.115-alpha';
 import { CONN_NODES, CONN_EDGES } from './connections.gen.js?v=v0.2.115-alpha'; // v0.2.23 Paths map view // creature sync (Oct 23, 2026)
 import { SPECIES, speciesById, ELEMENT_LABEL, skillsFor, PLACEHOLDER_PRICES, SHOP_STOCK, POCKETS, POCKET_PAT, DEMO, statsFor } from './data.js?v=v0.2.115-alpha';
+import { installFullscreenKey, toggleFullscreen, canFullscreen, isFullscreen } from '../fullscreen.js?v=v0.2.115-alpha';
 import { onTap, installDragGuard } from '../shared/tap_guard.js?v=v0.2.115-alpha';
+import { installOverlayNav } from './overlay_nav.js?v=v0.2.115-alpha'; // V2: keyboard and gamepad in the sports and feeding panels
+import { askText } from './name_entry.js?v=v0.2.115-alpha'; // V2: names are typed inside the game
+import { controlsScreen, savesScreen, keysScreen } from './help_screens.js?v=v0.2.115-alpha';
+import { label as keyLabel } from '../platform/keymap.js?v=v0.2.115-alpha'; // V2: Options > Controls, Options > Save files
 // FX prep (Oct 22, 2026): hit effects drawn from the transparent redraws' sidecar JSON (natural size, anchor, total_ms); gated by
 // HIT_EFFECTS_ENABLED / HIT_TRAVEL_FX_ENABLED in ./data.js; dev preview ?fxpreview=staging. See ./hit_fx.js.
 import { areaName } from '../overworld/area_sign.js?v=v0.2.115-alpha';
@@ -36,6 +41,7 @@ import { captureChance, captureRoll, rarityOf } from '../battle/capture.js?v=v0.
 import { rtbMode, setRtbMode, rtbKilled, trainerBattleMode } from '../rtb/flag.js?v=v0.2.115-alpha'; // real-time wild battles option (Oct 29 2026)
 import { DIFFICULTIES, DIFF_ORDER, PENDING_KEY, diffOf, getDifficulty, setDifficulty } from '../systems/difficulty.js?v=v0.2.115-alpha';
 import { windEnabled, killedByUrl as windKilledByUrl } from '../overworld/wind.js?v=v0.2.115-alpha'; // Options 'Wind' toggle (Oct 29 2026)
+const LAYERS = '#sports-ov, #town-ev, #feeds-ov, #rail-ov, #rail-ride, #pg-puzzle, .rtb-hud'; // panels drawn over the world: the gamepad Menu button does not open the menu under them
 const KPH = 'art/ui/kenney_placeholder/';
 const kph = (f, cls = 'ph-ico') => `<img class="${cls}" data-placeholder="kenney" src="${KPH}${f}.png" alt="" aria-hidden="true" draggable="false">`;
 const LRUD_KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
@@ -93,7 +99,6 @@ export class GameUI {
     this.fx = new UiTools2(this); // UI tools 2: tooltips, list animation, battle transitions (lazy libs)
     this._wrapStep();
     this._keys();
-    this._touchFx();
     this._dialogFx();
     this._loop();
     root.classList.add('ui-skin');
@@ -110,7 +115,6 @@ export class GameUI {
       this.body.style.setProperty('--ui-sprite-scale', String(s));
     };
     setScale(); addEventListener('resize', setScale);
-    for (const n of this.cfg.hideTouchDuringUI || []) this.body.classList.add(`ui-can-hide-${n}`);
   }
   _reduced() {
     if (this.q.get('motion') === 'reduce') return true;
@@ -128,18 +132,11 @@ export class GameUI {
     // ?devxy=1 (dev toggle, Oct 30 2026 hall playtest): a pill with the map name and your tile x,y + facing, so a tester can
     // say exactly where a walkthrough went off. Off unless asked for.
     if (globalThis.KILUMEN_DEVXY || this.q?.get?.('devxy') === '1') { /* flag read in alpha.js (the query is stripped there) */ this.devxy = el('div', 'hud-clock hud-devxy', this.hudTop); this.devxy.dataset.scr = 'devxy'; }
-    const touch = !!this.platform?.profile?.controls?.touch;
-    const mb = this.cfg.menuButton ?? (touch ? 'round' : 'chip');
+    const mb = this.cfg.menuButton ?? 'chip';
     if (mb) {
-      this.menuBtn = el('button', 'hud-menu', this.hudTop, touch ? `${glyph('menu')}<span>Menu</span>` : `${glyph('menu')}<span>Menu</span><span class="k">Esc</span>`);
+      this.menuBtn = el('button', 'hud-menu', this.hudTop, `${glyph('menu')}<span>Menu</span><span class="k">Esc</span>`);
       this.menuBtn.dataset.pat = 'dots'; this.menuBtn.dataset.scr = 'title'; this.menuBtn.setAttribute('aria-label', 'Open menu');
       onTap(this.menuBtn, null, (e) => { e.stopPropagation(); this.requestOpen('phone'); }); // touch standard: opens on release
-      // "I'm stuck" (Gary Oct 24): teleport to the front of the spawn house
-      this.stuckBtn = el('button', 'hud-stuck', this.hudTop, "I'm stuck");
-      this.stuckBtn.setAttribute('aria-label', "I'm stuck: return to your house");
-      onTap(this.stuckBtn, null, async (e) => { e.stopPropagation();
-        const sc = this.scene; if (sc.saveLocked || sc.fade || sc.busy) return;
-        const sp = await sc._homeStart(true); if (sp) sc.startWarp(sp, 'stuck'); });
     }
     this.prompt = el('div', 'hud-prompt', this.hud, `<span class="g">A</span><span class="t">Talk</span>`);
     this.root = el('div', 'ui-root', this.body); this.root.hidden = true; this.root.setAttribute('role', 'dialog'); this.root.setAttribute('aria-modal', 'true'); this.root.setAttribute('aria-label', 'Kilumen');
@@ -148,10 +145,17 @@ export class GameUI {
     this.layer = el('div', '', this.root); // full-screen screens (title, battle)
     installDragGuard(this.root.ownerDocument); // drag / hold never clicks anything; mouse drag scrolls lists (tap_guard.js)
     onTap(this.root, null, (e, _r, d) => this._pointer(e, d.target)); // touch standard: menus act on a tap release, never on pointerdown
+    // V2: right click = back, everywhere (menus, choices, dialogue lists). The browser's own menu never opens over the game.
+    this.root.ownerDocument.addEventListener('contextmenu', (e) => {
+      if (e.target.closest?.('input, textarea, [contenteditable]')) return; e.preventDefault();
+      if (this.active) { if (this.modal) this._modalBack(); else this.back(); } else if (this.scene.dialog?.active && this.scene.input) this.scene.input.bQueued = true;
+    });
+    installFullscreenKey(); installOverlayNav(this.scene);
     this.root.addEventListener('mousemove', (e) => { const t = e.target.closest?.('[data-i]'); if (t && this.top && !this.modal && !this._dragging && e.movementX + e.movementY !== 0) this._select(+t.dataset.i, true); });
     this.root.addEventListener('focusin', (e) => { const it = e.target.closest?.('[data-i]'); if (it && this.top && !this.modal && this.stage.contains(it)) this._select(+it.dataset.i, true); });
   }
 
+  glyph(k, color) { return glyph(k, color); } // for screens added by other modules
   get top() { return this.stack[this.stack.length - 1] || null; }
   T(path, fb) { const v = get(this.scene.lines, path); return v == null ? fb : v; }
   P(path, fb, vars = {}) { const v = this.T(path, null); const pages = Array.isArray(v) ? v : v?.pages || fb; return (pages || []).map((t) => fill(t, { player: this.scene.config?.playerName || 'Cal', ...vars })); }
@@ -161,18 +165,27 @@ export class GameUI {
   _wrapStep() {
     const s = this.scene, orig = s.step.bind(s);
     s.step = (snap) => {
-      if (this.active && !s.dialog?.active) { this._input(snap); return orig({ ...snap, dir: null, a: false, b: false, bTap: false, select: false }); }
+      const menu = this._padMenu();
+      if (this.active && !s.dialog?.active) { this._input(snap, menu); return orig({ ...snap, dir: null, a: false, b: false, bTap: false, select: false }); }
+      if (menu && !this.active && !s.dialog?.active && !s.busy && !document.querySelector(LAYERS)) this.requestOpen('phone');
       if (this._pendingOpen && this._canOpen()) { const id = this._pendingOpen; this._pendingOpen = null; this.open(id); }
       return orig(snap);
     };
+  }
+  /** Gamepad Menu button, true on the frame it goes down. V2: read while walking too (it could only close the menu before). A press made while the world was paused (a real-time battle, a mini-game) does not count. */
+  _padMenu() {
+    const btn = this.cfg.menuPadButton ?? 9, now = performance.now(), down = [...(navigator.getGamepads?.() || [])].some((p) => p?.buttons?.[btn]?.pressed);
+    const edge = down && !this._padPrev && now - (this._padT || 0) < 1000; this._padPrev = down; this._padT = now; if (edge && this.scene.input) this.scene.input.lastDevice = 'controller'; return edge;
   }
   _canOpen() { const s = this.scene; return !s.dialog?.active && !s.busy && !s.fade && !s.player?.moving && !!s.map; }
   requestOpen(id = 'phone') { if (this.active) return; if (this._canOpen()) this.open(id); else this._pendingOpen = id; }
   _keys() {
     const keys = new Set(this.cfg.menuKeys || ['Escape', 'KeyM']);
     addEventListener('keydown', (e) => {
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (!keys.has(e.code)) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      const page = { KeyQ: -1, PageUp: -1, KeyE: 1, PageDown: 1 }[e.code];
+      if (page && this.active && !this.modal && !this.top?.full) { e.preventDefault(); if (!e.repeat || e.code[0] === 'P') this._pageKey = page; this.scene.input.lastDevice = 'keyboard'; return; }
+      if (e.repeat || !keys.has(e.code)) return;
       e.preventDefault();
       if (!this.active && (this.scene.dialog?.active || this.scene.busy)) return;
       // v0.2.61: Escape mashed during the phone menu's open/close animation toggled it back and forth; one toggle per 250 ms
@@ -185,26 +198,36 @@ export class GameUI {
       if (this.active) { if (this.modal) this._modalBack(); else this.back(); } else this.requestOpen('phone');
     });
   }
-  _input(snap) {
-    // pad Start (opens/closes) is polled here so it works with any profile
-    const pads = navigator.getGamepads?.() || [], btn = this.cfg.menuPadButton ?? 9;
-    const start = [...pads].some((p) => p?.buttons?.[btn]?.pressed);
-    const startEdge = start && !this._padPrev; this._padPrev = start;
+  _input(snap, startEdge = false) {
+    const pads = navigator.getGamepads?.() || [];
     let bEdge = (!!snap.b && !this._bPrev) || !!snap.bTap; this._bPrev = !!snap.b;
     if (this._eatB) { bEdge = false; if (!snap.b) this._eatB = false; }
     let dir = null;
     if (snap.dir !== this._heldDir) { this._heldDir = snap.dir || null; this._heldT = 0; dir = snap.dir || null; }
     else if (snap.dir) { this._heldT++; if (this._heldT > 22 && this._heldT % 6 === 0) dir = snap.dir; }
-    if (startEdge) { this.closeAll(); return; }
+    if (startEdge) { if (this.modal) this._modalBack(); else if (this.top?.scr === 'title') this._activate(); else if (!this.top?.full) this.closeAll(); return; } // V2: on the title it starts the game, in a battle it does nothing (both used to be closed)
     if (this.modal) { this.modal.handle({ dir, a: !!snap.a, b: bEdge }); return; }
     const t = this.top; if (!t) return;
     const dev = this.scene.input?.lastDevice; // UI tools pass: swap keyboard <-> controller glyphs when the device changes
     if (dev !== this._hintDev) { this._hintDev = dev; const h = this.stage.querySelector('.ui-hint'); if (h && t.hint) h.innerHTML = t.hint(); }
+    const pg = this._pageStep(pads); if (pg) { const f = t.onPage || (this.stage.querySelector('.ui-tabs') && t.onLR) || ((d) => this._pageJump(d)); f(pg); return; }
     if (t.handle) { t.handle({ dir, a: !!snap.a, b: bEdge }); return; }
     if (dir) this._nav(dir);
     if (snap.a) this._activate();
     else if (bEdge) this.back();
   }
+  /** V2: Q / E, Page Up / Page Down and LB / RB: previous or next tab, box or page. -> -1, 1 or 0 */
+  _pageStep(pads) {
+    const lb = pads.some?.((p) => p?.buttons?.[4]?.pressed), rb = pads.some?.((p) => p?.buttons?.[5]?.pressed), was = this._pagePrev || {};
+    const d = this._pageKey || (lb && !was.lb ? -1 : rb && !was.rb ? 1 : 0); this._pagePrev = { lb, rb }; this._pageKey = 0; return d;
+  }
+  /** Long lists: move the cursor by one screenful. */
+  _pageJump(d) {
+    const t = this.top, n = t?.count?.() || 0, sc = this.stage.querySelector('.ui-scroll'); if (!sc) return; if (!n) { sc.scrollBy({ top: d * sc.clientHeight * 0.85 }); return; }
+    const it = this.stage.querySelector(`[data-i="${t.sel}"]`), rows = Math.max(1, Math.floor(sc.clientHeight / ((it?.offsetHeight || 60) + 8)));
+    this._select(Math.max(0, Math.min(n - 1, t.sel + d * rows * (t.cols || 1))));
+  }
+  askText(scr, question, value, max) { return askText(this, scr, question, value, max); }
   _nav(dir) {
     const t = this.top, n = t.count?.() ?? 0, cols = t.cols || 1;
     if ((dir === 'left' || dir === 'right') && cols === 1 && t.onLR) { t.onLR(dir === 'left' ? -1 : 1); return; }
@@ -269,7 +292,6 @@ export class GameUI {
     const scr = this._make(id, arg); if (!scr) return;
     if (!this.active) {
       this.active = true; this.root.hidden = false; this.root.classList.add('open'); this.body.classList.add('ui-open');
-      for (const n of this.cfg.hideTouchDuringUI || []) this.body.classList.add(`tp-hide-${n}`, 'ui-hid-' + n);
     }
     this.stack.push(scr); this._render('in'); this.fx?.warm();
   }
@@ -286,17 +308,11 @@ export class GameUI {
     this.fx?.closeOut(); // menu motion: an inert clone fades out; the real UI closes now, so input is never held
     this.active = false; this.root.classList.remove('open'); this.root.hidden = true; this.stage.innerHTML = ''; this.layer.innerHTML = ''; this.modal = null;
     this.body.classList.remove('ui-open'); this.fx?.tipHide();
-    for (const n of this.cfg.hideTouchDuringUI || []) {
-      this.body.classList.remove('ui-hid-' + n);
-      if (!this.scene.dialog?.active) this.body.classList.remove(`tp-hide-${n}`); // the dialogue owns them while it is open
-    }
-    if (this.scene.dialog?.active) this.scene.dialog._controlsState?.(); // phone menu fix: hand the controls back to the open dialogue's state
     this._onClose?.(); this._onClose = null;
   }
   _render(anim) {
     const t = this.top; if (!t) return;
     this.root.dataset.scr = t.scr;
-    this._touchFor(t.scr);
     const full = !!t.full;
     this.stage.hidden = full; this.layer.hidden = !full; this.backdrop.hidden = full;
     const keep = this.fx?.keep(this.stage, t); // UI tools 2: auto-animate reuses same-screen list nodes
@@ -311,15 +327,6 @@ export class GameUI {
       this.fx?.menuIn(this.stage, anim); // menu motion: anime.js open / back (120-220 ms; CSS fallback, none when reduced)
     } else { this.layer.innerHTML = ''; this.layer.dataset.scr = t.scr; t.mount(this.layer); }
     this._markSel(); t.after?.(); this._uiTools(t);
-  }
-  _touchFor(scr) { // phone menu fix (Oct 23, 2026): profile ui.keepTouchOn {screen: [names]} keeps e.g. A/B on battle (B backs out of its submenus)
-    const keep = this.cfg.keepTouchOn?.[scr] || [];
-    for (const n of this.cfg.hideTouchDuringUI || []) {
-      const hide = !keep.includes(n);
-      this.body.classList.toggle('ui-hid-' + n, hide);
-      if (hide) this.body.classList.add(`tp-hide-${n}`); else if (!this.scene.dialog?.active) this.body.classList.remove(`tp-hide-${n}`);
-    }
-    if (this.scene.dialog?.active) this.scene.dialog._controlsState?.();
   }
   _uiTools(t) { // UI tools pass: keep lrud on [data-i] items; SortableJS on screens that return sortable()
     for (const b of this.stage.querySelectorAll('button:not([data-i]), a:not([data-i]), input')) b.classList.add('lrud-ignore');
@@ -354,15 +361,12 @@ export class GameUI {
   }
   rerender() { const t = this.top; if (!t || t.full) return; const s = this.stage.querySelector('.ui-scroll')?.scrollTop; this._render(); this.stage.classList.remove('in', 'back'); const sc = this.stage.querySelector('.ui-scroll'); if (sc && s) sc.scrollTop = s; }
   hintText(parts) {
-    const touch = !!this.platform?.profile?.controls?.touch;
-    const pad = this.scene.input?.lastDevice === 'controller';
-    if (!touch || pad) { // UI tools pass: Kenney input-prompt PLACEHOLDER glyphs (keyboard, or Xbox when a pad was used last); text kept for readers
-      const G = pad ? { A: ['xbox_button_a'], B: ['xbox_button_b'], '▲▼◀▶': ['xbox_dpad_all'], '▲▼': ['xbox_dpad_vertical'], '◀▶': ['xbox_dpad_horizontal'] }
-        : { A: ['keyboard_z', 'keyboard_enter'], B: ['keyboard_x', 'keyboard_escape'], '▲▼◀▶': ['keyboard_arrows_all'], '▲▼': ['keyboard_arrows_vertical'], '◀▶': ['keyboard_arrows_horizontal'] };
-      const T = pad ? { A: 'A', B: 'B' } : { A: 'Z / Enter', B: 'X / Esc' };
-      return parts.map(([k, v]) => (G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
-    }
-    return parts.map(([k, v]) => `${touch ? (k === 'A' ? 'Tap / A' : k === 'B' ? 'B or X' : k) : k === 'A' ? 'Z / Enter' : k === 'B' ? 'X / Esc' : k} ${v}`).join(' &nbsp;·&nbsp; ');
+    const pad = this.scene.input?.lastDevice === 'controller'; // UI tools pass: Kenney input-prompt PLACEHOLDER glyphs (keyboard, or Xbox when a pad was used last); text kept for readers
+    const G = pad ? { A: ['xbox_button_a'], B: ['xbox_button_b'], '▲▼◀▶': ['xbox_dpad_all'], '▲▼': ['xbox_dpad_vertical'], '◀▶': ['xbox_dpad_horizontal'] }
+      : {};
+    const T = pad ? { A: 'A', B: 'B' } : { A: `${keyLabel('KeyF')} / Enter`, B: `${keyLabel('KeyX')} / Esc` };
+    const cap = pad ? { PAGE: ['LB', 'RB'] } : { A: [keyLabel('KeyF'), 'Enter'], B: [keyLabel('KeyX'), 'Esc'], PAGE: [keyLabel('KeyQ'), keyLabel('KeyE')], '▲▼◀▶': ['▲', '▼', '◀', '▶'], '▲▼': ['▲', '▼'], '◀▶': ['◀', '▶'] }; // V2: one keycap style and the same confirm key as the world prompts
+    return parts.map(([k, v]) => (cap[k] ? `<span class="kcaps">${cap[k].map((c) => `<kbd>${c}</kbd>`).join('')}</span> ${v}` : G[k] ? `<span class="ph-keys">${G[k].map((f) => kph(f, 'ph-key')).join('')}<span class="sr">${T[k] || k}</span></span> ${v}` : `${k} ${v}`)).join(' &nbsp;·&nbsp; ');
   }
 
   // ---------- notes, sparkles ----------
@@ -413,6 +417,7 @@ export class GameUI {
     const s = this.scene; if (!s.map) return;
     if (this.devxy && s.player) { const t = `${s.map.name} ${s.player.x},${s.player.y} ${s.player.facing || ''}`; if (this.devxy.textContent !== t) this.devxy.textContent = t; }
     this.body.classList.toggle('ui-dlg-open', !!s.dialog?.active);
+    if (s.map.name !== this._zoneMap && !s.fade) { this._zoneMap = s.map.name; const z = s.zone?.(); if (z && !s.flags.has(`seen_zone_${z}`)) s.flags.add(`seen_zone_${z}`); } // region map: places visited
     // location banner on map change
     // Area name sign (Gary 10:33 AM CT): the scene decides (outdoor/cave maps only, no edge bounce re-show) and calls
     // onAreaSign after the fade-in; older scenes without the hook keep the plain map-change banner.
@@ -452,7 +457,7 @@ export class GameUI {
   }
   _bannerKind(zone = (this.scene.layout?.zones || []).find((z) => z.id === this.scene.zone?.())) {
     const n = this.scene.map.name;
-    return /_int$|^home_|^house_|^heal_|^lab_|^rt_|^office|^shop|^station|^club/.test(n) ? 'Indoors' : /^greystone/.test(n) ? 'Cave' : zone?.type === 'town' ? 'Town' : /^route|thornwood|mirefen/.test(n) ? 'Trail' : 'Area';
+    return /_int$|^home_|^house_|^heal_|^lab_|^rt_|^office|^shop|^station|^club/.test(n) ? 'Indoors' : /^greystone/.test(n) ? 'Cave' : zone?.type === 'town' ? 'Town' : zone?.type === 'city' ? 'City' : /^route|thornwood|mirefen/.test(n) ? 'Trail' : 'Area';
   }
   /** The HUD (and its banner) is hidden while a full-screen menu is open (ui.css body.ui-open .ui-hud). */
   _hudHidden() { return !!this.active || this.body.classList.contains('ui-open'); }
@@ -498,8 +503,8 @@ export class GameUI {
     const x = cr.left + ((hit[0] + 0.5) * ts - s._cam.x) * z * k, y = cr.top + ((hit[1] - (verb === 'Talk' ? 0.5 : 0)) * ts - s._cam.y) * z * k - 4; // NPC sprites stand taller than their tile: lift half a tile so the bubble clears the head
     // PC talk prompt (Gary 11:31 AM CT Oct 23): keyboard shows a keycap (profile ui.interactKey, 'F'), a pad shows A.
     // Words: profile ui.interactVerbs {npc, sign, object}; the phone profile turns the whole prompt off (interactPrompt).
-    const pad = this.platform?.profile?.controls?.touch || this.scene.input?.lastDevice === 'controller';
-    const glyphA = pad ? 'A' : (this.cfg.interactKey || 'F'), vb = this.cfg.interactVerbs || {};
+    const pad = this.scene.input?.lastDevice === 'controller';
+    const glyphA = pad ? 'A' : keyLabel('KeyF'), vb = this.cfg.interactVerbs || {};
     verb = (verb === 'Talk' ? vb.npc : verb === 'Read' ? vb.sign : vb.object) || verb;
     this.prompt.classList.toggle('key', !pad);
     this.prompt.querySelector('.g').textContent = glyphA; this.prompt.querySelector('.t').textContent = verb;
@@ -509,25 +514,6 @@ export class GameUI {
     if (qr && qr.width && pr.left < qr.right && pr.right > qr.left && pr.top < qr.bottom + 4 && pr.bottom > qr.top - 4) {
       const yb = cr.top + ((hit[1] + 1) * ts - s._cam.y) * z * k + 4 + pr.height; this.prompt.style.top = `${Math.round(Math.max(yb, qr.bottom + 6 + pr.height))}px`;
     }
-  }
-
-  // ---------- touch control press feedback (visual only; input.js still owns the input) ----------
-  _touchFx() {
-    const tp = document.getElementById('touchpad'); if (!tp) return;
-    const down = new Map();
-    const press = (b, e) => {
-      if (!b) return; b.classList.add('ui-down'); b.classList.remove('ui-ripple'); void b.offsetWidth; b.classList.add('ui-ripple');
-      down.set(e.pointerId, b); navigator.vibrate?.(this.cfg.haptics ? 8 : 0);
-    };
-    const release = (e) => { const b = down.get(e.pointerId); if (b) { b.classList.remove('ui-down'); down.delete(e.pointerId); } };
-    tp.addEventListener('pointerdown', (e) => press(e.target.closest('button'), e), { passive: true }); // touch-ok: on-screen game pad: a press must register instantly
-    tp.addEventListener('pointermove', (e) => {
-      const cur = down.get(e.pointerId); if (!cur || !cur.dataset.dir) return;
-      const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#touchpad [data-dir]');
-      if (b && b !== cur) { cur.classList.remove('ui-down'); press(b, e); }
-    }, { passive: true });
-    for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) tp.addEventListener(t, release, { passive: true }); // touch-ok: release / cancel bookkeeping or game control, never opens a menu item
-    addEventListener('blur', () => { for (const b of down.values()) b.classList.remove('ui-down'); down.clear(); });
   }
 
   // ---------- dialogue: text reveal + name tag colour (visual only; textContent stays the same) ----------
@@ -569,7 +555,7 @@ export class GameUI {
     const feeds = globalThis.window?.kilumen?.feeds, hasFeeds = typeof feeds?.open === 'function'; // Feeds (v0.2.69, Gary): top-row entry after Badges; only when src/feeds attached (flag on)
     if (hasFeeds) apps.splice(hasBdg ? 5 : 4, 0, ['feeds', this.T('feeds.title', 'Feeds'), 'feeds']);
     const COLS = { team: '#ff7a6b', pack: '#3fbf6a', kilindex: '#2f9bff', tasks: '#ff6fa8', map: '#47c27a', contacts: '#ff9a3d', save: '#9b6cff', options: '#5a7cff', rt_benefits: '#d98a00', badges: '#c8962a', feeds: '#3b9a3e' };
-    const cols = +(this.cfg.vars?.['app-cols'] || 4) + (hasBdg ? 1 : 0) + (hasFeeds ? 1 : 0); // one more column each so Badges sits on the top row
+    const cols = +(this.cfg.vars?.['app-cols'] || 5);
     return { scr: 'phone', pat: 'crystal', title: 'Phone', glyph: 'contacts', sel: Math.min(this._phoneSel || 0, apps.length - 1), cols,
       count: () => apps.length,
       chips: () => `${this.gold != null ? `<span class="ui-chip"><i class="coin"></i>${this.gold.toLocaleString()}</span>` : ''}<span class="ui-chip dark">${esc(this.scene.map?.title || '')}</span>`,
@@ -610,32 +596,30 @@ export class GameUI {
     };
   }
 
-  scr_summary(i = 0) {
-    const party = this.party(); let page = 0;
+  scr_summary(i = 0) { // V2: facts and skills share one page (a PC screen has room for both), so every direction changes creature
+    const party = this.party();
     const L = this.T('system_party.summary_labels.labels', {}), K = this.T('catalogue.kilindex_labels', {});
     const gemFor = (c) => { const t = this.scene.warmth?.creatures?.[c.species]; const st = c.warmth >= 75 ? 3 : c.warmth >= 50 ? 2 : c.warmth >= 20 ? 1 : 0; const pal = t?.stages?.[String(st)]; return pal ? Object.values(pal)[3] : '#b076ec'; };
     const scr = { scr: 'summary', pat: 'chevron', title: 'Summary', glyph: 'kilindex', sel: 0, cols: 1, idx: i, count: () => 0,
       render: () => {
         const c = party[scr.idx]; if (!c) return '<div class="plate ui-empty">No creature.</div>';
-        const sp = speciesById(c.species), st = statsFor(c, scr.idx), f = st.hp / st.hpMax;
-        const info = `<dl class="ui-kv"><dt>${esc(K.catalogue_id || 'Catalogue ID')}</dt><dd>${esc(c.rt || 'RT-????')}</dd><dt>${esc(K.called || 'Called')}</dt><dd>${esc(c.nickname || '—')}</dd>
+        const sp = speciesById(c.species), st = this.creatureFacts?.(c) || { ...statsFor(c, scr.idx), skills: skillsFor(c.species) }, f = st.hp / st.hpMax, no = SPECIES.findIndex((s) => s.id === c.species) + 1;
+        const info = `<dl class="ui-kv"><dt>${esc(K.catalogue_id || 'Catalogue ID')}</dt><dd>${esc(c.rt || `No.${String(no).padStart(3, '0')}`)}</dd><dt>${esc(K.called || 'Called')}</dt><dd>${esc(c.nickname || sp.name)} ${st.status || ''}</dd>
           <dt>${esc(L.element || 'Element')}</dt><dd>${sp.el.map(elChip).join(' ')}</dd><dt>${esc(L.warmth || 'Crystal')}</dt><dd><i class="ui-gem" style="--gem:${gemFor(c)}"></i></dd>${Number.isFinite(c.weight_kg) ? `<dt>${esc(L.weight || 'Weight')}</dt><dd>${c.weight_kg} kg</dd>` : ''}
-          <dt>${esc(L.met || 'Met in')}</dt><dd>${esc(sp.found.split(',')[0] || '—')}</dd></dl>
+          <dt>${esc(L.met || 'Met in')}</dt><dd>${esc(st.met || sp.found.split(',')[0] || '—')}</dd>${st.held ? `<dt>${esc(L.held || 'Holding')}</dt><dd>${esc(st.held)}</dd>` : ''}</dl>
           <div class="bar-row" style="margin-top:10px"><b>HP</b><div class="bar" data-lvl="${lvlOf(f)}"><i style="width:${f * 100}%"></i></div><span>${st.hp}/${st.hpMax}</span></div>
-          <div class="bar-row" style="margin-top:6px"><b>XP</b><div class="bar xp"><i style="width:${st.xp}%"></i></div><span>${st.xp}%</span></div>`;
-        const skills = `<ul class="ui-list">${skillsFor(c.species).map((s) => `<li class="ui-row" data-el="${s.el}" data-pat="stripes" style="padding-left:12px"${tipAttr(s.name, `${ELEMENT_LABEL(s.el)} skill · Power ${s.power ?? '?'} · ${L.energy || 'Energy'} ${s.en}/${s.enMax}`)}><span class="plate" style="padding:0 10px">${esc(s.name)}</span><span class="ui-spacer"></span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(L.energy || 'Energy')} ${s.en}/${s.enMax}</span></li>`).join('')}</ul>`;
-        return `<div class="ui-body"><div class="ui-col ui-grow"><div class="ui-stagebox ui-grow" data-el="${sp.el[0]}" data-pat="waves" data-scroll>
+          <div class="bar-row" style="margin-top:6px"><b>XP</b><div class="bar xp"><i style="width:${st.xp}%"></i></div><span>${st.xp}%</span></div>${sp.blurb ? `<p class="sum-blurb">${esc(sp.blurb)}</p>` : ''}`;
+        const skills = `<ul class="ui-list">${st.skills.map((s) => `<li class="ui-row" data-el="${s.el}" data-pat="stripes" style="padding-left:12px"${tipAttr(s.name, s.desc || `${ELEMENT_LABEL(s.el)} skill · Power ${s.power ?? '?'}`)}><span class="plate" style="padding:0 10px">${esc(s.name)}</span>${s.desc ? `<span class="soft sum-sd">${esc(s.desc)}</span>` : ''}<span class="ui-spacer"></span><span class="plate dark" style="padding:0 8px;font-size:.8em">${esc(L.energy || 'Energy')} ${s.en}/${s.enMax}</span></li>`).join('')}</ul>`;
+        return `<div class="ui-body"><div class="ui-col ui-grow"><div class="ui-stagebox ui-grow sum-stage" data-el="${sp.el[0]}" data-pat="waves" data-scroll>
           <img class="ui-sprite idle" src="${front(c.species)}" alt="${esc(sp.name)}"></div>
-          <div class="plate ui-pad" style="display:flex;gap:10px;align-items:center"><span class="grow" style="font-size:1.2em">${esc(c.nickname || sp.name)}${c.variant ? ' ✦' : ''}</span><span class="lv">${esc(L.level || 'Lv.')}${st.level}</span><span class="soft">${esc(sp.name)}</span></div></div>
-          <div class="ui-col ui-grow"><div class="ui-tabs"><div class="ui-tab ${page === 0 ? 'on' : ''}" data-tab="0">Info</div><div class="ui-tab ${page === 1 ? 'on' : ''}" data-tab="1">Skills</div></div>
-          <div class="plate ui-pad ui-grow ui-scroll">${page === 0 ? info : skills}</div></div></div>`;
+          <div class="plate ui-pad" style="display:flex;gap:10px;align-items:center"><span class="grow" style="font-size:1.2em">${esc(c.nickname || sp.name)}${c.variant ? ' ✦' : ''}</span><span class="lv">${esc(L.level || 'Lv.')}${st.level}</span>${c.nickname ? `<span class="soft">${esc(sp.name)}</span>` : ''}</div></div>
+          <div class="ui-col ui-grow"><div class="plate ui-pad ui-grow ui-scroll">${info}<h3 class="sum-h">Skills</h3><div class="sum-skills">${skills}</div></div></div></div>`;
       },
-      hint: () => this.hintText([['◀▶', 'Page'], ['▲▼', 'Creature'], ['B', 'Back']]),
-      onTab: (t) => { page = t; this.rerender(); },
-      onLR: (d) => { page = (page + d + 2) % 2; this.rerender(); },
+      hint: () => this.hintText([...(party.length > 1 ? [['◀▶', 'Creature']] : []), ['B', 'Back']]),
+      onLR: (d) => { scr.idx = (scr.idx + d + party.length) % party.length; this.rerender(); },
       handle: ({ dir, a, b }) => {
         if (dir === 'left' || dir === 'right') scr.onLR(dir === 'left' ? -1 : 1);
-        else if (dir === 'up' || dir === 'down') { scr.idx = (scr.idx + (dir === 'up' ? -1 : 1) + party.length) % party.length; this.rerender(); }
+        else if (dir === 'up' || dir === 'down') scr.onLR(dir === 'up' ? -1 : 1);
         else if (b || a) this.back();
       },
     };
@@ -657,7 +641,7 @@ export class GameUI {
       onSel: (i) => {
         const s = SPECIES[i], k = seen.has(s.id), art = this.stage.querySelector('#dexart'), inf = this.stage.querySelector('#dexinfo'); if (!art) return;
         art.dataset.el = s.el[0];
-        art.innerHTML = `<img class="ui-sprite ${k ? 'idle' : ''}" style="--ui-sprite-scale:calc(var(--ui-dex-sprite, 1));${k ? '' : 'filter:brightness(0) opacity(.5)'}" src="${front(s.id)}" alt="">`;
+        art.innerHTML = `<img class="ui-sprite ${k ? 'idle' : ''}" style="${k ? '' : 'filter:brightness(0) opacity(.5)'}" src="${front(s.id)}" alt="">`;
         inf.innerHTML = k ? `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="font-size:1.15em">${esc(s.name)}</b>${s.el.map(elChip).join('')}</div>
           <p style="margin:.4em 0" class="soft">${esc(kilindexBlurb(this.T.bind(this), s))}</p><div class="soft" style="font-size:.85em">${esc(L.regions || 'Found in')}: ${esc(s.found)}</div>${(() => { const tw = globalThis.__kilSpeciesTimes?.[s.id]; return tw && tw !== 'any' ? `<div class="soft" style="font-size:.85em" data-tod="${tw}">${tw === 'night' ? '☾' : '☀'} ${esc(L['tod_' + tw] || { night: 'Seen at night only', day: 'Seen by day only', morning: 'Seen in the morning only' }[tw])}</div>` : ''; })()}`
           : `<b>???</b><p class="soft" style="margin:.4em 0">Not seen yet.</p>`;
@@ -801,9 +785,18 @@ export class GameUI {
     return scr;
   }
 
+  scr_controls() { return controlsScreen(this); }
+  scr_keys() { return keysScreen(this); }
+  scr_saves() { return savesScreen(this, this.scene); }
   scr_options() {
     const s = this.scene;
-    const rows = () => [
+    const GROUPS = [['Picture', ['Full screen', 'RTX look', 'Depth shadows', 'Cloud shadows', 'Ambient life', 'Wind', 'Menu motion']], ['Sound', ['Sound', 'Volume', 'Music volume', 'Effects volume', 'Company voice', 'RITA voice']], ['Play', null], ['Help and saves', ['Controls', 'Change keys', 'Save files', "I'm stuck", 'Account', 'Sign in', 'Dev menu']]]; // null: every row no other group names
+    const named = new Set(GROUPS.flatMap((g) => g[1] || []));
+    const groups = () => { const all = list(); return GROUPS.map(([h, l]) => [h, l ? l.map((n) => all.find((r) => r[0] === n)).filter(Boolean) : all.filter((r) => !named.has(r[0]))]).filter((g) => g[1].length); };
+    const rows = () => groups().flatMap((g) => g[1]);
+    const list = () => [
+      ['Controls', 'Open', () => this.open('controls')], ['Change keys', 'Open', () => this.open('keys')], ['Save files', 'Open', () => this.open('saves')],
+      ...(canFullscreen() ? [['Full screen', isFullscreen() ? 'On' : 'Off', () => { toggleFullscreen().then(() => { if (this.top === scr) this.rerender(); }); }]] : []), // also Alt+Enter
       ['Cloud shadows', s.life?.state?.().clouds ? 'On' : 'Off', () => s.life.toggle('clouds')],
       ['Ambient life', s.life?.state?.().life ? 'On' : 'Off', () => s.life.toggle('life')],
       ...(s.systems?.state ? [['Difficulty', diffOf(getDifficulty(s.systems.state)).label, () => { const st = s.systems.state; setDifficulty(st, DIFF_ORDER[(DIFF_ORDER.indexOf(getDifficulty(st)) + 1) % 3]); s._dirty = true; },
@@ -819,6 +812,7 @@ export class GameUI {
       ...(s.companyVoice ? [['Company voice', s.companyVoice.modeLabel(), () => s.companyVoice.cycleMode()]] : []), // [company voice hook] Full / Milestones only / Off (on by default; row absent with ?cv=0)
       ...(s.companyVoice?.ritaVoice ? [['RITA voice', s.companyVoice.ritaVoice.label(), () => s.companyVoice.ritaVoice.toggle()]] : []), // [rita voice hook] spoken lines on/off (default on)
       [hasSessionHintUI() ? 'Account' : 'Sign in', hasSessionHintUI() ? 'Signed in' : 'Open', () => { import('../net/account.js?v=v0.2.115-alpha').then((m) => m.openAccount()); }], // v0.2.49: in-app sign-in
+      ...(s.map ? [["I'm stuck", 'Go home', () => this._unstick()]] : []), // V2: moved here from the HUD
       ...(window.kilumen?.dev?.active && window.kilumen.dev.role === 'owner' ? [['Dev menu', 'Open', () => { this.closeAll(); setTimeout(() => window.kilumen?.dev?.open?.({ fromMenu: true }), 80); }]] : []), // v0.2.47 (Gary): owner-only, set by dev/console.js after the server owner check
     ];
     // libs pass: sound rows (src/audio/audio.js; saved per platform). A cycles volume in 20% steps, left/right nudge 10%.
@@ -835,10 +829,10 @@ export class GameUI {
       ];
     }
     const scr = { scr: 'options', pat: 'waves', title: this.T('system_phone.menu.labels.options', 'Options'), glyph: 'options', sel: 0, cols: 1, count: () => rows().length,
-      render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves" data-scroll><ul class="ui-list">${rows().map(([l, v, , nudge], i) => // UI tools 2: pixelarticons per row; Kenney UI slider / checkbox PLACEHOLDERS (text value kept)
-        `<li class="ui-row" data-i="${i}"><span class="grow">${pxi(OPTION_ICONS[l], 'pxi opt-ico')} ${esc(l)}</span><span class="price">${nudge ? kuiSlider(parseInt(v, 10) / 100) : /^(On|Off|Muted)$/.test(v) ? kuiCheck(v === 'On') : ''}${esc(v)}</span></li>`).join('')}</ul></div>`,
-      hint: () => this.hintText([['A', 'Change'], ['B', 'Back']]),
-      onA: (i) => { rows()[i][2](); this.rerender(); },
+      render: () => `<div class="ui-panel ui-pad ui-grow ui-scroll" data-scr="options" data-pat="waves" data-scroll><ul class="ui-list opt-list">${groups().map(([h, rs], g, all) => { const base = all.slice(0, g).reduce((n, x) => n + x[1].length, 0); return `<li class="opt-h">${h}</li>` + rs.map(([l, v, , nudge], j) => { const i = base + j; return ( // UI tools 2: pixelarticons per row; Kenney UI slider / checkbox PLACEHOLDERS (text value kept)
+        `<li class="ui-row" data-i="${i}"><span class="grow">${pxi(OPTION_ICONS[l], 'pxi opt-ico')} ${esc(l)}</span><span class="price">${nudge ? (/^\d+%$/.test(v) ? kuiSlider(parseInt(v, 10) / 100) : '<span class="opt-lr" aria-hidden="true">◀ ▶</span>') : /^(On|Off|Muted)$/.test(v) ? kuiCheck(v === 'On') : ''}${esc(v)}</span></li>`); }).join(''); }).join('')}</ul></div>`,
+      hint: () => this.hintText([['A', 'Change'], ['◀▶', 'Adjust'], ['PAGE', 'Page'], ['B', 'Back']]),
+      onA: (i) => { rows()[i][2](); if (this.top === scr) this.rerender(); },
       onLR: (d) => { // volume rows: nudge; other rows: move like up/down did before
         const r = rows()[scr.sel];
         if (r?.[3]) { r[3](d); this.rerender(); s.audio?.sfx('cursor'); } else this._select(Math.max(0, Math.min(rows().length - 1, scr.sel + d)));
@@ -848,6 +842,13 @@ export class GameUI {
   }
   scr_tasks() { return this._simple('tasks', this.T('system_phone.menu.labels.tasks', 'Tasks'), 'stripes', 'No tasks yet. Revival Tech will text you when there is work.'); }
   scr_contacts() { return this._simple('contacts', this.T('system_phone.menu.labels.contacts', 'Contacts'), 'dots', 'No contacts yet. Trade numbers with trainers you meet.'); }
+  /** Options > I'm stuck: back to the front of the player's house, after a yes / no. */
+  async _unstick() {
+    const sc = this.scene;
+    if (sc.saveLocked || sc.fade || sc.busy || this._bootTitle && !this._leftTitle) { this.note('Not right now.'); return; }
+    if (await this.ask('options', ['Go back to the front of your house?'], ['Yes', 'No'], { pat: 'waves' }) !== 0) return;
+    const sp = await sc._homeStart(true); if (!sp) return; this.closeAll(); sc.startWarp(sp, 'stuck');
+  }
   _simple(id, title, pat, text) {
     return { scr: id, pat, title, glyph: id, sel: 0, cols: 1, count: () => 0, render: () => `<div class="ui-panel ui-pad ui-grow" data-scr="${id}" data-pat="${pat}" data-scroll><div class="plate ui-empty">${EMPTY_ICONS[id] ? pxi(EMPTY_ICONS[id], 'pxi pxi-empty') : ''}${esc(text)}</div></div>`, onA: () => {} };
   }
@@ -908,12 +909,14 @@ export class GameUI {
     // (map_label), so a dot never covers a name. Dot colours: red = you are here, yellow = status 'built', white = not built yet.
     const zones = (this.scene.layout?.zones || []).filter((z) => z.map_pos && !(z.gone_flag && this.scene.flags?.has?.(z.gone_flag))), cur = this.scene.zone?.();
     let sel = Math.max(0, zones.findIndex((z) => z.id === cur));
-    const KEY = [['here', 'var(--bad)', 'You are here'], ['built', 'var(--sun)', 'Open now'], ['later', '#fff', 'Coming later']];
-    const dot = (z) => KEY[z.id === cur ? 0 : z.status === 'built' ? 1 : 2];
+    // V2: every place on the map can be reached now, so the dots say where you have been (the old open / coming-later states were out of date)
+    const KEY = [['here', 'var(--bad)', 'You are here'], ['been', 'var(--sun)', 'Visited'], ['not_yet', '#fff', 'Not visited yet']];
+    const F = this.scene.flags, been = (z) => !!(F?.has?.(`seen_zone_${z.id}`) || F?.has?.(`visited_${z.id}`) || F?.has?.(`beat_master_${z.id}`));
+    const dot = (z) => KEY[z.id === cur ? 0 : been(z) ? 1 : 2];
     const scr = { scr: 'map', pat: 'leaf', title: this.T('system_phone.menu.labels.map', 'Map'), glyph: 'map', sel, cols: 1, count: () => zones.length,
       render: () => `<div class="ui-body"><div class="ui-panel ui-grow rm-frame" data-scr="map" data-pat="leaf" style="flex:2">
         <div class="rm-box" style="background-image:url(art/world/world_map.webp?v=v0.2.115-alpha)">
-        ${zones.map((z, i) => `<span data-i="${i}" class="rm-dot" data-dot="${dot(z)[0]}" title="${esc(z.name)}" style="left:${z.map_pos.x * 100}%;top:${z.map_pos.y * 100}%;--dot:${dot(z)[1]}"></span>`).join('')}
+        ${zones.map((z, i) => `<span data-i="${i}" class="rm-dot" data-dot="${dot(z)[0]}" title="${esc(z.name)}" style="left:${z.map_pos.x * 100}%;top:max(28px, ${z.map_pos.y * 100}%);--dot:${dot(z)[1]}"></span>`).join('')}
         ${cur ? (() => { const z = zones.find((q) => q.id === cur); return z ? `<span class="hud-prompt show rm-you" style="left:${z.map_pos.x * 100}%;top:${z.map_pos.y * 100}%"><span class="g">★</span><span>You</span></span>` : ''; })() : ''}</div></div>
         <div class="plate ui-pad ui-scroll" style="flex:1"><div id="mapinfo"></div>
         <ul class="rm-legend" aria-label="${esc(this.T('system_phone.map.legend.title', 'Map key'))}">${KEY.map(([k, c, t]) => `<li><i style="--dot:${c}"></i>${esc(this.T(`system_phone.map.legend.${k}`, t))}</li>`).join('')}</ul></div></div>`,
@@ -936,7 +939,7 @@ export class GameUI {
     const over = (p, q, g) => Math.max(0, Math.min(p.right, q.r + g) - Math.max(p.left, q.l - g)) * Math.max(0, Math.min(p.bottom, q.b + g) - Math.max(p.top, q.t - g));
     const cost = (p, g) => [...plates, ...dots].reduce((n, q) => n + over(p, q, g), 0) + 100 * (p.width * p.height - over(p, { l: B.left, t: B.top, r: B.right, b: B.bottom }, 0));
     let best = null;
-    for (const side of ['up', 'left', 'right']) {
+    for (const side of ['up', 'left', 'right', 'down']) {
       pin.dataset.side = side;
       const p = pin.getBoundingClientRect();
       if (cost(p, 3) === 0) return;
@@ -980,8 +983,8 @@ export class GameUI {
         const list = pick ? `<div class="ui-panel ui-title-menu ss-picker" data-scr="title" data-pat="sparkle" data-scroll><p class="ss-head">${esc(pick === 'new' ? ST('pick_new', 'Pick a slot for your new game.') : ST('pick_load', 'Pick a save to load.'))}</p><ul class="ui-list ss-list">${slots().map(card).join('')}${backRow(SLOTS.length)}</ul></div>`
           : `<div class="ui-panel ui-title-menu" data-scr="title" data-pat="sparkle" data-scroll><ul class="ui-list">${items.map((t, i) => `<li class="ui-row" data-i="${i}">${rowText(t)}</li>`).join('')}</ul></div>`;
         layer.innerHTML = `<div class="ui-title-scr${pick ? ' ss-picking' : ''}" data-scr="title"><div class="art" style="background-image:url(art/world/key_art_notext.webp)"></div><div class="veil"></div>
-          <div class="ui-logo"><h1>${[...name].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h1><span class="sub">Start of a Journey</span><span class="alpha-badge" title="Alpha: early version">Alpha</span></div>
-          ${stage ? list : `<div class="ui-press-start" data-act="start">${this.platform?.profile?.controls?.touch ? 'Tap to start' : 'Press Enter or Start'}</div>`}
+          <div class="ui-logo"><h1>${[...name].map((c, i) => `<span style="--i:${i}">${c}</span>`).join('')}</h1><span class="v2">V2</span><span class="sub">Start of a Journey</span><span class="alpha-badge" title="Alpha: early version">Alpha</span></div>
+          ${stage ? list : `<div class="ui-press-start" data-act="start">Press Enter or Start</div>`}
           <span class="foot">${esc(ALPHA_VERSION)}</span></div>`;
         if (!pick) { const r = layer.getBoundingClientRect(); setTimeout(() => this.sparkle(r.width / 2, r.height * 0.3, 18, layer), 400); }
       },
@@ -1002,8 +1005,6 @@ export class GameUI {
         else { this.stack = []; this.active = false; this.open('options'); } // Options (Sign in / Account is in Options)
       },
       onBack: () => { if (pick) toMenu(); return false; }, // B in the slot picker: back to the title menu; the title itself never closes
-      // phone menu fix (Oct 23, 2026): A is hidden under menus on phones, so a tap anywhere on 'Tap to start' starts (touch profile only)
-      handlePointer: () => { if (stage || !this.platform?.profile?.controls?.touch) return false; scr.onA(0); return true; },
     };
     const pickSlot = async (i) => {
       if (i >= SLOTS.length) return toMenu();

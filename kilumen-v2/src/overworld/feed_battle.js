@@ -8,8 +8,8 @@ import { onTap } from '../shared/tap_guard.js?v=v0.2.115-alpha';
 export const FEED_PADS = Object.freeze({ near: { x: 26.5, y: 77 }, far: { x: 74, y: 67.5 } }); // % of the 2560x1440 backdrop
 const BACK = { male: 'art/characters/pixel/capture_poses/player/cal_back_capture_lowered.png', female: 'art/characters/pixel/npcs/vil_commuter_f/vil_commuter_f_back_battle.png' }; // female: vil_commuter_f back view, 64x96 like Cal's (fix1)
 
-const CSS = `.open2-feed{position:fixed;inset:0;z-index:55;overflow:hidden;background:#000;touch-action:pan-y;font-family:var(--ui-font,inherit);color:#1b2233}
-.open2-feed .stage{position:absolute;left:50%;bottom:0;width:max(100vw,calc(100vh*16/9));aspect-ratio:16/9;transform:translateX(-50%);background:url(art/world/battle_bg.webp) center/100% 100% no-repeat}
+const CSS = `.open2-feed{position:fixed;inset:0;z-index:55;overflow:hidden;background:linear-gradient(#4a3a6e,#2b2145) 0 100%/100% 20vh no-repeat #000;touch-action:pan-y;font-family:var(--ui-family,inherit);color:#1b2233}
+.open2-feed .stage{position:absolute;left:50%;bottom:20vh;border-bottom:4px solid #1a1226;/* V2: the picture ends behind the text box, as in every other battle, so nobody's feet are covered */width:max(100vw,calc(100vh*16/9));aspect-ratio:16/9;transform:translateX(-50%);background:url(art/world/battle_bg.webp) center/100% 100% no-repeat}
 .open2-feed .tint{position:absolute;inset:0;background:rgb(30,40,64);opacity:.28}
 .open2-feed > .wx{position:absolute}
 .open2-feed .mon{position:absolute;transform:translate(-50%,-100%);image-rendering:pixelated;transform-origin:50% 100%}
@@ -74,7 +74,7 @@ export function runFeedBattle({ scene, species, level = 3, name, model = 'male',
       if (root.dataset.step === 'menu') { feed(); return; }
       next();
     };
-    const key = (e) => { e.stopPropagation(); if (/^(Enter| |z|Z)$/.test(e.key)) { e.preventDefault(); if (!e.repeat) press(); } }; // the game never sees keys here
+    const key = (e) => { e.stopPropagation(); if (['Enter', 'NumpadEnter', 'Space', 'KeyZ', 'KeyF'].includes(e.code)) { e.preventDefault(); if (!e.repeat) press(); } }; // the game never sees keys here
     window.addEventListener('keydown', key, true);
     const offs = [onTap(root, null, () => press()), () => window.removeEventListener('keydown', key, true)];
     show(lines.appear, menu);

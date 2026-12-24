@@ -11,7 +11,7 @@ import { groundBeyond, hasBeyond } from '../look/beyond.js?v=v0.2.115-alpha'; //
 import { drawSea } from '../look/sea.js?v=v0.2.115-alpha'; // V2: one calm sea
 import { skinOf } from '../look/skins.js?v=v0.2.115-alpha';
 import { drawCurrents } from './current.js?v=v0.2.115-alpha';
-import { TILE, HUMAN_W, HUMAN_H } from './constants.js?v=v0.2.115-alpha';
+import { TILE, HUMAN_W, HUMAN_H, FOOT_INSET } from './constants.js?v=v0.2.115-alpha';
 import { waterClass, familyOf, edgeMask, variantTile } from './water_depth.js?v=v0.2.115-alpha'; // one consistent deep water look
 
 import { tileClass, rampTile, blindWall } from '../look/tiles.js?v=v0.2.115-alpha'; // V2: calm ground ramps
@@ -214,7 +214,7 @@ export class Renderer {
    */
   actor(v, a) {
     const ctx = this.ctx, z = v.zoom, w = a.w || HUMAN_W, h = a.h || HUMAN_H;
-    const sx = (a.px - v.cam.x) * z, groundY = (a.py + TILE - v.cam.y) * z;
+    const sx = (a.px - v.cam.x) * z, groundY = (a.py + TILE - FOOT_INSET - v.cam.y) * z;
     if (a.lift > 0) { // pixel shadow on the ground under a hopping actor
       ctx.fillStyle = SHADOW;
       for (const [sw, dy] of [[20, -4], [28, -3], [28, -2], [20, -1]])

@@ -8,6 +8,7 @@ import { diffOf, getDifficulty } from '../systems/difficulty.js?v=v0.2.115-alpha
 import { reducedMotion } from './hype.js?v=v0.2.115-alpha';
 import { animPlan, drawOlyFrame, frameSrc, AW, AH } from './olympics_anim.js?v=v0.2.115-alpha';
 import { onTap } from '../shared/tap_guard.js?v=v0.2.115-alpha';
+import { speciesName } from '../systems/creature.js?v=v0.2.115-alpha';
 import { podiumPlan, drawPodiumPixels, drawPodiumText, PW, PH } from './olympics_podium.js?v=v0.2.115-alpha';
 
 const CSS = `#town-ev.oly .ev{border:2px solid #384260;border-radius:6px;margin:4px auto;padding:4px 6px;max-width:520px;cursor:pointer;text-align:left}
@@ -21,7 +22,7 @@ const CSS = `#town-ev.oly .ev{border:2px solid #384260;border-radius:6px;margin:
 #town-ev.oly .box.podbox{width:auto;max-width:none;max-height:none;padding:0;border:0;background:none;overflow:visible}
 #town-ev.oly .pod{position:relative;line-height:0}#town-ev.oly canvas.podium{display:block;image-rendering:pixelated;border-radius:4px;cursor:pointer;touch-action:none}
 #town-ev.oly .podgo{position:absolute;right:1.2%;bottom:1.5%;min-height:40px;line-height:1.2;background:#384260ee}`;
-const nameOf = (c) => c.nickname || c.name || c.species;
+const nameOf = (c) => c.nickname || c.name || speciesName(c.species);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const imgSrc = (sp) => `art/characters/pixel/creatures/${sp}/overworld/${sp}_ow/${sp}_ow_right_walk0_2x.png`;
 
