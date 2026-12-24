@@ -3,7 +3,7 @@ svg.card.back.hs-sp-skinned > :not(.hs-sp-layer){opacity:0!important}
 .hs-sp-layer{pointer-events:none}
 
 /* draw-pile under-cards (the two <i> layers beneath the top card) */
-html.hs-sp-sleeve .deck-stack i{background-color:#0e1424;background-image:var(--hs-sp-deck);background-size:cover;background-position:center;border-color:var(--hs-sp-frame,#d9def0)}
+html.hs-sp-sleeve .deck-stack i{background-color:#0e1424;background-image:var(--hs-sp-deck);background-size:cover;background-position:center;background-repeat:no-repeat;border-color:var(--hs-sp-frame,#d9def0)}
 
 /* Chasing RGB sleeve: rainbow dashes chase around the card-back edge + soft glow */
 @keyframes hsSpChase{to{stroke-dashoffset:-200}}
@@ -19,7 +19,7 @@ g.wedge-slice.hs-sp-wedge-on > :not(.hs-sp-wedge){opacity:0}
 
 /* home store card previews */
 .home-store-card .hsc-sleeve,.home-store-card .hsc-wedge{position:relative}
-.hs-sp-prev{position:absolute;inset:0;border-radius:6px;background-size:cover;background-position:center;border:2px solid #f2c144;box-sizing:border-box;z-index:2}
+.hs-sp-prev{position:absolute;inset:0;border-radius:6px;background-size:cover;background-position:center;background-repeat:no-repeat;border:2px solid #f2c144;box-sizing:border-box;z-index:2}
 .hs-sp-prev-sleeve{border-radius:4px}
 
 .hs-sp-item .store-prev{display:flex;align-items:center;justify-content:center}

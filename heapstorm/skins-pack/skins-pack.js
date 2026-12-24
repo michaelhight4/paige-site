@@ -26,7 +26,28 @@
     { id: 'animal-cheetah-pink', kind: 'wedge', name: 'Pink & Black Cheetah', price: 75, tier: 'animal', accent: '#ff4fb3',
       desc: 'Hot bubblegum-pink felt with crisp black cheetah spots.' },
     { id: 'animal-cheetah-charcoal', kind: 'wedge', name: 'Charcoal & Black Cheetah', price: 75, tier: 'animal', accent: '#8b909c',
-      desc: 'Sleek charcoal-slate felt with glossy jet-black cheetah spots.' }
+      desc: 'Sleek charcoal-slate felt with glossy jet-black cheetah spots.' },
+    // COD-399: pink & charcoal variants of the other real animal prints
+    { id: 'animal-zebra-pink', kind: 'wedge', name: 'Pink & Black Zebra', price: 75, tier: 'animal', accent: '#ff4fb3',
+      desc: 'Vivid hot-pink felt with deep black zebra stripes.' },
+    { id: 'animal-zebra-charcoal', kind: 'wedge', name: 'Charcoal & Black Zebra', price: 75, tier: 'animal', accent: '#8b909c',
+      desc: 'Sleek charcoal-gray felt with deep black zebra stripes.' },
+    { id: 'animal-tiger-pink', kind: 'wedge', name: 'Pink & Black Tiger', price: 75, tier: 'animal', accent: '#ff4fb3',
+      desc: 'Vivid hot-pink felt with deep black tiger stripes.' },
+    { id: 'animal-tiger-charcoal', kind: 'wedge', name: 'Charcoal & Black Tiger', price: 75, tier: 'animal', accent: '#8b909c',
+      desc: 'Sleek charcoal-gray felt with deep black tiger stripes.' },
+    { id: 'animal-leopard-pink', kind: 'wedge', name: 'Pink & Black Leopard', price: 75, tier: 'animal', accent: '#ff4fb3',
+      desc: 'Vivid hot-pink felt with deep black leopard rosettes.' },
+    { id: 'animal-leopard-charcoal', kind: 'wedge', name: 'Charcoal & Black Leopard', price: 75, tier: 'animal', accent: '#8b909c',
+      desc: 'Sleek charcoal-gray felt with deep black leopard rosettes.' },
+    { id: 'animal-cowhide-pink', kind: 'wedge', name: 'Pink & Black Cowhide', price: 75, tier: 'animal', accent: '#ff4fb3',
+      desc: 'Vivid hot-pink felt with deep black cowhide patches.' },
+    { id: 'animal-cowhide-charcoal', kind: 'wedge', name: 'Charcoal & Black Cowhide', price: 75, tier: 'animal', accent: '#8b909c',
+      desc: 'Sleek charcoal-gray felt with deep black cowhide patches.' },
+    { id: 'animal-giraffe-pink', kind: 'wedge', name: 'Pink & Black Giraffe', price: 75, tier: 'animal', accent: '#ff4fb3',
+      desc: 'Vivid hot-pink felt with deep black giraffe patches.' },
+    { id: 'animal-giraffe-charcoal', kind: 'wedge', name: 'Charcoal & Black Giraffe', price: 75, tier: 'animal', accent: '#8b909c',
+      desc: 'Sleek charcoal-gray felt with deep black giraffe patches.' }
   ];
   var SLEEVES = [
     { id: 'sleeve-cheetah', kind: 'sleeve', name: 'Cheetah Print', price: 60, tier: 'animal', accent: '#d9a13b', desc: 'Golden-amber card back with dark cheetah spots.' },
@@ -37,6 +58,17 @@
     { id: 'sleeve-zebra', kind: 'sleeve', name: 'Zebra Stripe', price: 60, tier: 'animal', accent: '#d8d3c8', desc: 'Cream card back with charcoal zebra stripes.' },
     { id: 'sleeve-cowhide', kind: 'sleeve', name: 'Cowhide', price: 60, tier: 'animal', accent: '#e9e2d0', desc: 'Cream card back with playful black cowhide patches. Moo!' },
     { id: 'sleeve-giraffe', kind: 'sleeve', name: 'Giraffe Print', price: 60, tier: 'animal', accent: '#d8a64a', desc: 'Sandy-gold card back with warm brown giraffe patches.' },
+    // COD-399: pink & charcoal variants
+    { id: 'sleeve-zebra-pink', kind: 'sleeve', name: 'Pink & Black Zebra', price: 75, tier: 'animal', accent: '#ff4fb3', desc: 'Hot pink card back with deep black zebra stripes.' },
+    { id: 'sleeve-zebra-charcoal', kind: 'sleeve', name: 'Charcoal & Black Zebra', price: 75, tier: 'animal', accent: '#8b909c', desc: 'Charcoal card back with deep black zebra stripes.' },
+    { id: 'sleeve-tiger-pink', kind: 'sleeve', name: 'Pink & Black Tiger', price: 75, tier: 'animal', accent: '#ff4fb3', desc: 'Hot pink card back with deep black tiger stripes.' },
+    { id: 'sleeve-tiger-charcoal', kind: 'sleeve', name: 'Charcoal & Black Tiger', price: 75, tier: 'animal', accent: '#8b909c', desc: 'Charcoal card back with deep black tiger stripes.' },
+    { id: 'sleeve-leopard-pink', kind: 'sleeve', name: 'Pink & Black Leopard', price: 75, tier: 'animal', accent: '#ff4fb3', desc: 'Hot pink card back with deep black leopard rosettes.' },
+    { id: 'sleeve-leopard-charcoal', kind: 'sleeve', name: 'Charcoal & Black Leopard', price: 75, tier: 'animal', accent: '#8b909c', desc: 'Charcoal card back with deep black leopard rosettes.' },
+    { id: 'sleeve-cowhide-pink', kind: 'sleeve', name: 'Pink & Black Cowhide', price: 75, tier: 'animal', accent: '#ff4fb3', desc: 'Hot pink card back with deep black cowhide patches.' },
+    { id: 'sleeve-cowhide-charcoal', kind: 'sleeve', name: 'Charcoal & Black Cowhide', price: 75, tier: 'animal', accent: '#8b909c', desc: 'Charcoal card back with deep black cowhide patches.' },
+    { id: 'sleeve-giraffe-pink', kind: 'sleeve', name: 'Pink & Black Giraffe', price: 75, tier: 'animal', accent: '#ff4fb3', desc: 'Hot pink card back with deep black giraffe patches.' },
+    { id: 'sleeve-giraffe-charcoal', kind: 'sleeve', name: 'Charcoal & Black Giraffe', price: 75, tier: 'animal', accent: '#8b909c', desc: 'Charcoal card back with deep black giraffe patches.' },
     { id: 'sleeve-chasing-rgb', kind: 'sleeve', name: 'Chasing RGB', price: 150, tier: 'rgb', accent: '#ff3df0', desc: 'Obsidian card back with a rainbow RGB glow chasing around the edge.' }
   ];
   var ALL = WEDGES.concat(SLEEVES);
@@ -76,7 +108,13 @@
     'animal-cheetah': 'cheetah', 'animal-cheetah-pink': 'cheetah-pink', 'animal-cheetah-charcoal': 'cheetah-charcoal',
     'animal-leopard': 'leopard', 'animal-tiger': 'tiger', 'animal-zebra': 'zebra', 'animal-cowhide': 'cowhide', 'animal-giraffe': 'giraffe',
     'sleeve-cheetah': 'cheetah', 'sleeve-cheetah-pink': 'cheetah-pink', 'sleeve-cheetah-charcoal': 'cheetah-charcoal',
-    'sleeve-leopard': 'leopard', 'sleeve-tiger': 'tiger', 'sleeve-zebra': 'zebra', 'sleeve-cowhide': 'cowhide', 'sleeve-giraffe': 'giraffe'
+    'sleeve-leopard': 'leopard', 'sleeve-tiger': 'tiger', 'sleeve-zebra': 'zebra', 'sleeve-cowhide': 'cowhide', 'sleeve-giraffe': 'giraffe',
+    // COD-399
+    'animal-zebra-pink': 'zebra-pink', 'animal-zebra-charcoal': 'zebra-charcoal', 'sleeve-zebra-pink': 'zebra-pink', 'sleeve-zebra-charcoal': 'zebra-charcoal',
+    'animal-tiger-pink': 'tiger-pink', 'animal-tiger-charcoal': 'tiger-charcoal', 'sleeve-tiger-pink': 'tiger-pink', 'sleeve-tiger-charcoal': 'tiger-charcoal',
+    'animal-leopard-pink': 'leopard-pink', 'animal-leopard-charcoal': 'leopard-charcoal', 'sleeve-leopard-pink': 'leopard-pink', 'sleeve-leopard-charcoal': 'leopard-charcoal',
+    'animal-cowhide-pink': 'cowhide-pink', 'animal-cowhide-charcoal': 'cowhide-charcoal', 'sleeve-cowhide-pink': 'cowhide-pink', 'sleeve-cowhide-charcoal': 'cowhide-charcoal',
+    'animal-giraffe-pink': 'giraffe-pink', 'animal-giraffe-charcoal': 'giraffe-charcoal', 'sleeve-giraffe-pink': 'giraffe-pink', 'sleeve-giraffe-charcoal': 'giraffe-charcoal'
   };
   var WEDGE_TILE = 300;   // table slice (SVG user units == CSS px on the table)
   var SLEEVE_TILE = 64;   // card back (viewBox units, card is 100x150)
@@ -91,15 +129,16 @@
       if (!m || !REAL_TEX[m[1]]) continue;
       var img = pat.querySelector(':scope > image[data-hs-real-tex]');
       if (img && pat.children.length === 1) continue;
-      var thumb = pat.id.indexOf('thumb-') === 0;
-      var ts = thumb ? NATIVE_THUMB_TILE : WEDGE_TILE;
-      pat.setAttribute('width', ts); pat.setAttribute('height', ts);
+      // COD-399: one single stretch of the print covers the whole slice/thumb (no repeating tiles)
+      pat.setAttribute('patternUnits', 'objectBoundingBox');
+      pat.setAttribute('patternContentUnits', 'objectBoundingBox');
+      pat.setAttribute('width', '1'); pat.setAttribute('height', '1');
       pat.removeAttribute('patternTransform');
       while (pat.firstChild) pat.removeChild(pat.firstChild);
       img = document.createElementNS(SVGNS, 'image');
       img.setAttribute('data-hs-real-tex', REAL_TEX[m[1]]);
       img.setAttribute('href', TEX_BASE + REAL_TEX[m[1]] + '.webp');
-      img.setAttribute('width', ts); img.setAttribute('height', ts);
+      img.setAttribute('width', '1'); img.setAttribute('height', '1');
       img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       pat.appendChild(img);
     }
@@ -171,7 +210,7 @@
   };
   var FRAMES = {
     'sleeve-cheetah': '#f2c144', 'sleeve-cheetah-pink': '#ffd1ec', 'sleeve-cheetah-charcoal': '#9aa0ad', 'sleeve-leopard': '#e0b766',
-    'sleeve-tiger': '#ffb347', 'sleeve-zebra': '#f1f1f1', 'sleeve-cowhide': '#d9b48a', 'sleeve-giraffe': '#f0c46a', 'sleeve-chasing-rgb': '#ffffff'
+    'sleeve-tiger': '#ffb347', 'sleeve-zebra': '#f1f1f1', 'sleeve-cowhide': '#d9b48a', 'sleeve-giraffe': '#f0c46a', 'sleeve-zebra-pink': '#ffd1ec', 'sleeve-zebra-charcoal': '#9aa0ad', 'sleeve-tiger-pink': '#ffd1ec', 'sleeve-tiger-charcoal': '#9aa0ad', 'sleeve-leopard-pink': '#ffd1ec', 'sleeve-leopard-charcoal': '#9aa0ad', 'sleeve-cowhide-pink': '#ffd1ec', 'sleeve-cowhide-charcoal': '#9aa0ad', 'sleeve-giraffe-pink': '#ffd1ec', 'sleeve-giraffe-charcoal': '#9aa0ad', 'sleeve-chasing-rgb': '#ffffff'
   };
 
   function ensureDefs() {
@@ -182,13 +221,16 @@
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
     svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
     var d = '<defs>' + grain('hs-sp-grain');
-    Object.keys(TILES).forEach(function (id) {
+    var DEF_IDS = Object.keys(TILES);
+    Object.keys(REAL_TEX).forEach(function (id) { if (DEF_IDS.indexOf(id) === -1) DEF_IDS.push(id); });
+    DEF_IDS.forEach(function (id) {
       var t = TILES[id];
       var tex = REAL_TEX[id];
       if (tex) {
-        var ts = id.indexOf('sleeve-') === 0 ? SLEEVE_TILE : WEDGE_TILE;
-        d += '<pattern id="hs-sp-pat-' + id + '" width="' + ts + '" height="' + ts + '" patternUnits="userSpaceOnUse">' +
-          '<image href="' + TEX_BASE + tex + '.webp" width="' + ts + '" height="' + ts + '" preserveAspectRatio="xMidYMid slice"/></pattern>';
+        // COD-399: pattern == the filled element's bounding box, so ONE copy of the print stretches over the
+        // whole card back / slice / store preview with no repeating tiles.
+        d += '<pattern id="hs-sp-pat-' + id + '" width="1" height="1" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox">' +
+          '<image href="' + TEX_BASE + tex + '.webp" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>';
       } else {
         d += '<pattern id="hs-sp-pat-' + id + '" width="' + t.w + '" height="' + t.h + '" patternUnits="userSpaceOnUse">' + t.body +
           '<rect width="' + t.w + '" height="' + t.h + '" filter="url(#hs-sp-grain)" opacity="0.10"/></pattern>';

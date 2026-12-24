@@ -37,6 +37,17 @@
     { id: 'animal-zebra', name: 'Zebra' },
     { id: 'animal-cowhide', name: 'Cowhide' },
     { id: 'animal-giraffe', name: 'Giraffe' },
+    // COD-399: pink & charcoal variants of the other real animal prints
+    { id: 'animal-zebra-pink', name: 'Pink & Black Zebra' },
+    { id: 'animal-zebra-charcoal', name: 'Charcoal & Black Zebra' },
+    { id: 'animal-tiger-pink', name: 'Pink & Black Tiger' },
+    { id: 'animal-tiger-charcoal', name: 'Charcoal & Black Tiger' },
+    { id: 'animal-leopard-pink', name: 'Pink & Black Leopard' },
+    { id: 'animal-leopard-charcoal', name: 'Charcoal & Black Leopard' },
+    { id: 'animal-cowhide-pink', name: 'Pink & Black Cowhide' },
+    { id: 'animal-cowhide-charcoal', name: 'Charcoal & Black Cowhide' },
+    { id: 'animal-giraffe-pink', name: 'Pink & Black Giraffe' },
+    { id: 'animal-giraffe-charcoal', name: 'Charcoal & Black Giraffe' },
     { id: 'chasing-rgb', name: 'Chasing RGB' }
   ];
   var SKIN_MAP = {}; SKINS.forEach(function (s) { SKIN_MAP[s.id] = s; });
@@ -66,7 +77,8 @@
   var FELT_TILE = '420px 420px';
   var REAL_TEX = {
     'animal-cheetah': 'cheetah', 'animal-cheetah-pink': 'cheetah-pink', 'animal-cheetah-charcoal': 'cheetah-charcoal',
-    'animal-leopard': 'leopard', 'animal-tiger': 'tiger', 'animal-zebra': 'zebra', 'animal-cowhide': 'cowhide', 'animal-giraffe': 'giraffe'
+    'animal-leopard': 'leopard', 'animal-tiger': 'tiger', 'animal-zebra': 'zebra', 'animal-cowhide': 'cowhide', 'animal-giraffe': 'giraffe',
+    'animal-zebra-pink': 'zebra-pink', 'animal-zebra-charcoal': 'zebra-charcoal', 'animal-tiger-pink': 'tiger-pink', 'animal-tiger-charcoal': 'tiger-charcoal', 'animal-leopard-pink': 'leopard-pink', 'animal-leopard-charcoal': 'leopard-charcoal', 'animal-cowhide-pink': 'cowhide-pink', 'animal-cowhide-charcoal': 'cowhide-charcoal', 'animal-giraffe-pink': 'giraffe-pink', 'animal-giraffe-charcoal': 'giraffe-charcoal'
   };
   var TEX_BASE = '/heapstorm/skins-pack/textures/';
   function skinUrl(id, scale) {
@@ -89,11 +101,15 @@
       try {
         var cv = document.createElement('canvas'); cv.width = 1024; cv.height = 768;
         var g = cv.getContext('2d');
-        var pat = g.createPattern(img, 'repeat');
-        if (REAL_TEX[id] && pat.setTransform && img.naturalWidth) {
-          var k = 420 / img.naturalWidth; pat.setTransform(new DOMMatrix([k, 0, 0, k, 0, 0]));
+        if (REAL_TEX[id] && img.naturalWidth) {
+          // COD-399: one single high-res stretch of the print covers the whole felt (no tiling / seams)
+          var iw = img.naturalWidth, ih = img.naturalHeight, kk = Math.max(1024 / iw, 768 / ih);
+          g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+          g.drawImage(img, (1024 - iw * kk) / 2, (768 - ih * kk) / 2, iw * kk, ih * kk);
+        } else {
+          var pat = g.createPattern(img, 'repeat');
+          g.fillStyle = pat; g.fillRect(0, 0, 1024, 768);
         }
-        g.fillStyle = pat; g.fillRect(0, 0, 1024, 768);
         skinRasterCache[id] = cv.toDataURL('image/png'); cb(skinRasterCache[id]);
       } catch (e) { cb(null); }
     };
@@ -194,7 +210,9 @@
       if (bg) {
         var want, size, repeat;
         if (bg.skin) {
-          want = 'url("' + skinUrl(bg.skin, 1.6) + '")'; size = REAL_TEX[bg.skin] ? FELT_TILE : 'auto'; repeat = 'repeat';
+          want = 'url("' + skinUrl(bg.skin, 1.6) + '")';
+          // COD-399: real animal prints stretch once across the whole table (cover, no repeat)
+          if (REAL_TEX[bg.skin]) { size = 'cover'; repeat = 'no-repeat'; } else { size = 'auto'; repeat = 'repeat'; }
         } else {
           want = 'url("' + bg.url + '")'; size = bg.fit === 'center' ? 'contain' : 'cover'; repeat = 'no-repeat';
         }
@@ -417,8 +435,9 @@
     q('room').textContent = bg ? (bg.skin ? SKIN_MAP[bg.skin].name : 'Custom Image') + suffix : 'None (Classic Green Felt)';
     var pv = q('preview');
     pv.style.backgroundImage = bg ? 'url("' + (bg.skin ? skinUrl(bg.skin, 1) : bg.url) + '")' : '';
-    pv.style.backgroundRepeat = bg && bg.skin ? 'repeat' : 'no-repeat';
-    pv.style.backgroundSize = bg && bg.skin ? (REAL_TEX[bg.skin] ? '300px 300px' : 'auto') : '';
+    pv.style.backgroundRepeat = bg && bg.skin && !REAL_TEX[bg.skin] ? 'repeat' : 'no-repeat';
+    pv.style.backgroundSize = bg && bg.skin ? (REAL_TEX[bg.skin] ? 'cover' : 'auto') : '';
+    pv.style.backgroundPosition = 'center';
     pv.classList.toggle('hs-hbg-has', !!bg);
     pv.classList.toggle('hs-hbg-center', !!bg && !bg.skin && fit === 'center');
     pv.classList.toggle('hs-hbg-rgb', !!bg && bg.skin === 'chasing-rgb');

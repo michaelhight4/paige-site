@@ -156,10 +156,13 @@
     const prof = readJSON(PROFILE_KEY, {});
     const pending = /Take \+/.test(deckTxt);
     return {
-      theme: prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
+      theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
       pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes,
     };
   }
+
+  // COD-399: Skins Pack personal slices (pink/charcoal animal variants) live in their own slot hs_skins_pack_v1.wedge
+  function packWedge() { const p = readJSON('hs_skins_pack_v1', null); return p && typeof p.wedge === 'string' && /^animal-[a-z]+-(pink|charcoal)$/.test(p.wedge) ? p.wedge : null; }
 
   // ---------- host overlay ----------
   function layoutHost() {
@@ -181,7 +184,7 @@
     if (view || failed) return view;
     if (!viewLoading) viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261223r1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261223t');
         const h = ensureHost(); if (!h) return null;
         view = mod.createHeapstorm3D({
           container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,

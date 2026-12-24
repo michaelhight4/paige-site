@@ -56,5 +56,5 @@
 @media (max-width:520px){.hs-hbg-skins{grid-template-columns:repeat(3,1fr)}.hs-hbg-panel button.hs-hbg-skin{height:54px}}
 
 /* COD-396: real animal-print texture swatches in the Host Table Background picker */
-.hs-hbg-panel button.hs-hbg-skin{background-size:150px 150px}
-.hs-hbg-preview.hs-hbg-realtex{background-size:300px 300px !important}
+.hs-hbg-panel button.hs-hbg-skin{background-size:cover;background-repeat:no-repeat;background-position:center} /* COD-399: one stretch per swatch */
+.hs-hbg-preview.hs-hbg-realtex{background-size:cover !important;background-repeat:no-repeat !important}

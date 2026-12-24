@@ -780,6 +780,8 @@ export function createHeapstorm3D(opts) {
     if (felt.tex) felt.tex.dispose();
     felt.tex = new THREE.CanvasTexture(feltTextureCanvas(th)); felt.tex.colorSpace = THREE.SRGBColorSpace; felt.tex.anisotropy = 8;
     felt.mat.map = felt.tex; felt.mat.needsUpdate = true;
+    // COD-399: personal animal-print table themes use the real photo texture, stretched once over the whole felt
+    if (REAL_ANIMAL_TEX[id] && !hostBg.url) paintRealAnimal(id, REAL_ANIMAL_TEX[id]);
     felt.railMat.color.set(th.rail); felt.lipMat.color.set(th.railHi);
     if (th.neon) { felt.lipMat.emissive = new THREE.Color(th.neon); felt.lipMat.emissiveIntensity = 0.8; } else { felt.lipMat.emissive = new THREE.Color('#000'); }
     felt.lipMat.needsUpdate = true;
@@ -791,6 +793,30 @@ export function createHeapstorm3D(opts) {
     if (hostBg.skin === 'chasing-rgb') { felt.rgb.visible = true; felt.rgbGlow.visible = true; }
     scene.background.set(th.rgb ? '#05060a' : '#0b0e18');
     if (hostBg.url) paintHostBg(id);
+  }
+
+  // COD-399: real photographic animal prints (shared with Store slices / card sleeves / host table skins)
+  const REAL_ANIMAL_TEX = (() => {
+    const m = {};
+    for (const a of ['cheetah', 'leopard', 'tiger', 'zebra', 'cowhide', 'giraffe']) {
+      m['animal-' + a] = a;
+      for (const v of ['pink', 'charcoal']) m['animal-' + a + '-' + v] = a + '-' + v;
+    }
+    return m;
+  })();
+  function crisp(t) {
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.repeat.set(1, 1); t.offset.set(0, 0);
+    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    t.needsUpdate = true;
+    return t;
+  }
+  function paintRealAnimal(id, tex) {
+    if (!loaders.texLoader) loaders.texLoader = new THREE.TextureLoader();
+    loaders.texLoader.load(assetBase + 'skins-pack/textures/' + tex + '.webp', t => {
+      if (disposed || state.cur.theme !== id || hostBg.url) { t.dispose(); return; }
+      felt.mat.map = crisp(t); felt.mat.needsUpdate = true;
+    }, undefined, () => {});
   }
 
   // ---------- Host Table Background (room host's table surface skin/image; separate from personal wedge) ----------
@@ -815,7 +841,7 @@ export function createHeapstorm3D(opts) {
         ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
       }
       if (felt.tex) felt.tex.dispose();
-      felt.tex = new THREE.CanvasTexture(cv); felt.tex.colorSpace = THREE.SRGBColorSpace; felt.tex.anisotropy = 8;
+      felt.tex = crisp(new THREE.CanvasTexture(cv)); // COD-399: single cover, clamped, max anisotropy
       felt.mat.map = felt.tex; felt.mat.needsUpdate = true;
     };
     img.src = url;
