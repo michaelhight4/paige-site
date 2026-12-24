@@ -4,6 +4,9 @@
    real 2D controls, and adds a "3D Characters" tab to the Store. Leaves portraits.js alone. */
 (function () {
   'use strict';
+  // COD-419: PC bottom-left companion preview + character moves (module boots itself; 3D only)
+  let companion = null;
+  import('./companion-preview.js?v=20261224s419').then(m => { companion = m; }).catch(e => console.warn('[heapstorm-3d] companion failed', e));
   if (window.__hs3dBridge) return; window.__hs3dBridge = true;
 
   const SCRIPT = (document.currentScript && document.currentScript.src) || location.href;
@@ -377,7 +380,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s415-409b');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s419');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -412,7 +415,7 @@
     updateActionPrompts(active);
     if (toggle) toggle.style.display = g && !isTableScreen() ? '' : 'none';
     if (!active) {
-      if (mode !== '3d') disposeView();            // 2D mode: zero 3D rendering and zero lingering WebGL memory
+      if (mode !== '3d') { disposeView(); if (companion) companion.onViewDisposed(); } // 2D mode: zero 3D rendering and zero lingering WebGL memory (COD-419 clears moves)
       else if (view) view.setVisible(false);       // 3D mode but not at the table: pause only
       return;
     }
@@ -421,6 +424,7 @@
       if (!v || mode !== '3d') return;
       v.setVisible(true);
       const st = readState(); if (!st) return;
+      if (companion) companion.onTableState(st, v); // COD-419
       botEmotes(st); st.emotes = st.emotes.concat([]);
       { const fresh = readState(); if (fresh) st.emotes = fresh.emotes; }
       const sig = JSON.stringify({ ...st, hand: st.hand.map(c => [c.id, c.playable]) });

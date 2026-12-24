@@ -1,0 +1,38 @@
+/* COD-419: PC bottom-left 3D companion preview + character move triggers (3D mode only). */
+.hs-comp-card{position:fixed;z-index:26;left:10px;bottom:56px;width:190px;height:258px;display:none;flex-direction:column;
+  border-radius:16px;overflow:hidden;pointer-events:auto;
+  background:radial-gradient(120% 90% at 50% 20%,rgba(58,66,110,.72),rgba(10,12,22,.88) 70%);
+  border:1px solid rgba(255,226,122,.45);box-shadow:0 8px 26px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,255,255,.05);
+  font-family:inherit;color:#fff}
+.hs-comp-card.show{display:flex}
+.hs-comp-stage{position:relative;flex:1 1 auto;min-height:0}
+.hs-comp-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.hs-comp-name{position:absolute;top:6px;left:8px;right:8px;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;
+  color:rgba(255,236,170,.9);text-shadow:0 1px 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.hs-comp-bar{flex:0 0 34px;display:flex;gap:3px;padding:3px;background:rgba(6,8,16,.78);border-top:1px solid rgba(255,226,122,.25)}
+.hs-comp-btn{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:1px 0;border-radius:8px;
+  border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.06);color:#fff;cursor:pointer;line-height:1}
+.hs-comp-btn:hover{background:rgba(255,226,122,.22);border-color:rgba(255,226,122,.6)}
+.hs-comp-btn:active{transform:translateY(1px)}
+.hs-comp-ico{font-size:14px}
+.hs-comp-lbl{font-size:7.5px;font-weight:800;letter-spacing:.2px;white-space:nowrap;overflow:hidden;max-width:100%;color:#ffe9a6}
+/* phones / tablets: compact Moves pill + expandable menu (no companion model) */
+.hs-comp-pill{position:fixed;z-index:41;display:none;align-items:center;gap:4px;padding:6px 10px;border-radius:999px;cursor:pointer;
+  border:1px solid rgba(255,226,122,.55);background:rgba(10,12,20,.86);color:#ffe9a6;font-weight:800;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.55)}
+.hs-comp-pill.show{display:flex}
+.hs-comp-menu{position:fixed;z-index:42;display:none;flex-direction:column;gap:4px;padding:6px;border-radius:14px;
+  border:1px solid rgba(255,226,122,.45);background:rgba(10,12,20,.94);box-shadow:0 8px 24px rgba(0,0,0,.6)}
+.hs-comp-menu.allowed.open{display:flex}
+.hs-comp-mbtn{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.06);color:#fff;font-weight:800;font-size:13px;cursor:pointer;white-space:nowrap}
+.hs-comp-mbtn:active{background:rgba(255,226,122,.25)}
+/* never show anything from this module in 2D mode */
+html:not(.hs3d-on) .hs-comp-card,html:not(.hs3d-on) .hs-comp-pill,html:not(.hs3d-on) .hs-comp-menu{display:none!important}
+/* compact layout for screens where the hand fans into the bottom-left corner */
+.hs-comp-card.compact{flex-direction:row}
+.hs-comp-card.compact .hs-comp-stage{flex:1 1 auto}
+.hs-comp-card.compact .hs-comp-bar{flex:0 0 60px;flex-direction:column;border-top:none;border-left:1px solid rgba(255,226,122,.25)}
+.hs-comp-card.compact .hs-comp-btn{flex-direction:row;gap:3px}
+.hs-comp-card.compact .hs-comp-ico{font-size:12px}
+.hs-comp-card.compact .hs-comp-lbl{font-size:8px}
+.hs-comp-card.compact .hs-comp-name{right:66px}

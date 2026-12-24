@@ -348,6 +348,7 @@ function woodTextureCanvas() {
 
 // ---------- state normalisation ----------
 import { createStormWraiths } from './storm-wraiths.js?v=20261224s414b'; // COD-414
+import { poseSeat as companionPoseSeat } from './companion-preview.js?v=20261224s419'; // COD-419 companion preview + character moves
 
 export function normalizeState(s = {}) {
   const players = Array.isArray(s.players) ? s.players : [];
@@ -1889,6 +1890,7 @@ export function createHeapstorm3D(opts) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
       if (seat.model && seat.arms) {
         applyHoldPose(seat);
+        companionPoseSeat(seat); // COD-419: character moves / reactions play on top of the seated pose
         if (!seat.p.out) { seat.fan.visible = true; placeHeldFan(seat, t); } else seat.fan.visible = false;
       } else if (seat.model && !seat.arms) {
         // COD-406: unrigged (baked, bone-less) Meshy characters have no hand bones, so their fan was left at the
