@@ -19,3 +19,55 @@
 .ho-choose b{font-size:18px!important;font-weight:900!important;letter-spacing:.03em}
 .ho-choose .catch.swap{padding:11px 22px!important;font-size:17px!important;font-weight:900!important;min-height:46px;border-radius:12px;border:2px solid rgba(255,255,255,.4)}
 @media (max-width:600px){.your-turn-pop{bottom:max(166px,25vh);padding:9px 20px}.your-turn-pop .ytp-text{font-size:16px}.swap-pick-prompt{padding:13px 15px}.swap-pick-prompt .spp-title{font-size:14px}.swap-pick-prompt .spp-pick{padding:10px 16px;font-size:16px;min-height:44px}.seat .catch.swap,.seat .catch.swap.pick-btn{padding:7px 15px!important;font-size:15px!important;min-height:36px}}
+
+/* COD-388: bigger PC table + bigger emotes/GIF picker + bubbles (desktop >=900px wide, >=600px tall; phones/landscape untouched) */
+@media (min-width:900px) and (min-height:600px){
+.app.game .quickacts .emote-open{width:62px;height:62px;font-size:34px}
+.app.game .bottomseat .emote-panel{width:min(470px,94vw);padding:14px;border-radius:20px}
+.app.game .emote-tabs button{font-size:16px;padding:8px 12px}
+.app.game .emote-wheel{width:320px;height:320px}
+.app.game .emote-btn{width:72px;height:72px;font-size:40px}
+.app.game .emote-core{font-size:44px}
+.app.game .quip{font-size:16px;padding:8px 14px}
+.app.game .gif-grid{grid-template-columns:repeat(3,1fr);gap:9px;max-height:min(440px,52vh)}
+.app.game .gif-cell{border-radius:12px}
+.app.game .gif-search{font-size:15px;padding:8px 10px}
+.app.game .gif-tags .mini{font-size:13px;padding:4px 10px}
+.app.game .seat .emote-bubble{font-size:46px;padding:6px 13px;border-radius:20px}
+.app.game .seat .emote-bubble.b-quip{font-size:22px;padding:8px 14px}
+.app.game .seat .emote-bubble img{width:160px;height:124px;border-radius:14px}
+}
+/* 900-1279px desktops/laptops: modest table growth, seats unchanged */
+@media (min-width:900px) and (max-width:1279px) and (min-height:600px){
+.app.game .table.felt{width:min(62%,680px);height:min(70%,470px)}
+.app.game .felt .dir-ring{width:344px;height:344px}
+}
+/* wide desktops >=1280px: big table, seats pulled in to hug the rim */
+@media (min-width:1280px) and (min-height:600px){
+.app.game .arena{--hs-rx:31%;--hs-ry:41%}
+.app.game .table.felt{width:min(52vw,1000px);height:min(43.5vh,500px);border-width:12px}
+.app.game .felt-inner{gap:clamp(22px,2.4vw,44px)}
+.app.game .felt .dir-ring{width:min(118%,clamp(320px,40vh,440px));height:min(140%,clamp(320px,40vh,440px))}
+.app.game .arena .table.felt .card{width:clamp(96px,12.5vh,124px)!important;height:clamp(144px,18.75vh,186px)!important}
+.app.game .arena .pile span,.app.game .arena .discard .activecol{font-size:clamp(13px,1.6vh,16px)}
+.app.game .arena .discard .activecol{padding:3px 14px}
+.app.game .bottomseat .hand .hcard .card{width:clamp(96px,11.5vh,116px)!important;height:clamp(144px,17.25vh,174px)!important}
+}
+/* Chasing RGB table theme */
+.tier.t-rgb{background:linear-gradient(90deg,#ff2d55,#ffe600,#34c759,#00d4ff,#ff2fd0);color:#0b0c10;font-weight:800}
+.tier.t-animal{background:#4a3416;color:#f6d28b}
+@property --hs-rgb-angle{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes hsRgbChase{to{--hs-rgb-angle:360deg}}
+@keyframes hsRgbHue{to{filter:hue-rotate(360deg)}}
+.w-rgb-chase{animation:hsRgbHue 6s linear infinite}
+.app.game .table.felt{isolation:isolate}
+.app.game:has(.wedge-chasing-rgb) .table.felt{background:radial-gradient(ellipse at 50% 40%,#262933,#14161d 55%,#090a0e);border-color:#15161b;box-shadow:0 0 0 3px #2a2c34,0 0 0 6px #07080b,inset 0 0 46px #000c,0 0 34px 6px #ff3df066,0 0 80px 14px #00d4ff44}
+.app.game:has(.wedge-chasing-rgb) .table.felt:before,.app.game:has(.wedge-chasing-rgb) .table.felt:after{content:"";position:absolute;inset:-15px;border-radius:50%;padding:9px;background:conic-gradient(from var(--hs-rgb-angle),#ff2d55,#ff9500,#ffe600,#34c759,#00d4ff,#5856d6,#ff2fd0,#ff2d55);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;animation:hsRgbChase 3.2s linear infinite;pointer-events:none;z-index:-1}
+.app.game:has(.wedge-chasing-rgb) .table.felt:after{inset:-26px;padding:26px;filter:blur(16px);opacity:.75}
+@media (max-width:699px){.app.game:has(.wedge-chasing-rgb) .table.felt:before{inset:-11px;padding:7px}.app.game:has(.wedge-chasing-rgb) .table.felt:after{inset:-18px;padding:18px;filter:blur(12px)}}
+@media (prefers-reduced-motion:reduce){.app.game:has(.wedge-chasing-rgb) .table.felt:before,.app.game:has(.wedge-chasing-rgb) .table.felt:after,.w-rgb-chase{animation:none}}
+
+@media (min-width:1280px) and (min-height:600px){.app.game .table.felt{transform:translate(-50%,calc(-50% + 12px))}}
+
+/* 1280-1679px laptops: moderate growth so seats never sit on the rim */
+@media (min-width:1280px) and (max-width:1679px) and (min-height:600px){.app.game .arena{--hs-rx:37%;--hs-ry:43%}.app.game .table.felt{width:min(49vw,1000px);height:min(42vh,520px)}}
