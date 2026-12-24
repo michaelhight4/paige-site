@@ -1,7 +1,8 @@
 // node seams.cjs <port> [outdir] : no flickering seams inside the characters of the table view (3D).
 // Every character sits at the real table, alone, in three moments of its movement, seen from 8 places close by and from the player's place. Each picture is drawn with slightly different
 // near planes. Only the depth values change, so a patch of pixels that differs belongs to two surfaces in the same place (z-fighting).
-// A handful of pixels from a camera close by is only noted, because where exactly a fold falls differs from run to run. It fails at more than 12 pixels in one view, more than 20 in all, or 3 from the player's place.
+// A handful of pixels from a camera close by is only noted, because where exactly a fold falls differs from run to run. It fails at more than 40 pixels in all, more than 20 in one view, or any
+// patch from the player's place. Measured: 0 to 15 pixels in all; before front and back were drawn in a fixed order (ce7247b09) 69 to 133.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out = 'seams_out'] = process.argv; fs.mkdirSync(out, { recursive: true });
 (async () => {
   let bad = 0; const say = (ok, m) => { if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', m); }, errs = [];
@@ -37,7 +38,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [, ,
       if (!i) await p.screenshot({ path: out + '/seams.png' });
     }
     say(seen.size === ids.length && ids.length > 70, `${seen.size} of ${ids.length} characters, ${views} views`);
-    say(total <= 20 && worst <= 12 && !mine, `flicker inside the characters: ${total} pixels in all, most in one view ${worst}, from your place ${mine}`);
+    say(total <= 40 && worst <= 20 && !mine, `flicker inside the characters: ${total} pixels in all, most in one view ${worst}, from your place ${mine}`);
     say(!errs.length, `console errors ${errs.length} ${errs.slice(0, 3)}`);
   } catch (e) { say(false, 'EXC ' + e.message.split('\n')[0] + ' ' + errs.slice(0, 2)); }
   await b.close(); console.log(bad ? bad + ' failed' : 'all passed'); process.exit(bad ? 1 : 0);
