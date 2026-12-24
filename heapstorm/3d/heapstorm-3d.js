@@ -191,13 +191,38 @@ function drawIcon(ctx, kind, color) {
     COLOR_ORDER.forEach((k, i) => { const a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180; ctx.beginPath(); ctx.moveTo(50, 72); ctx.arc(50, 72, 24, a0, a1); ctx.closePath(); ctx.fillStyle = PALETTE[k].fill; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); });
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(50, 72, 7, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'handReset') {
-    ctx.strokeStyle = '#7fe9ff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(50, 72, 26, Math.PI, Math.PI * 1.8, false); ctx.stroke();
+    ctx.strokeStyle = '#7fe9ff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(50, 72, 26, -Math.PI / 2, Math.atan2(-7, -25), false); ctx.stroke();
     ctx.fillStyle = '#7fe9ff'; ctx.beginPath(); ctx.moveTo(22, 52); ctx.lineTo(34, 63); ctx.lineTo(18, 68); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '900 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('7', 50, 74);
+    // COD-409: 2D Storm Reset also has the gold lower arc (bundle Zx handReset)
+    ctx.save(); ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 5; ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(50, 72, 26, Math.PI / 2, Math.PI * 0.91, false); ctx.stroke(); ctx.restore();
+    ctx.fillStyle = '#fff'; ctx.font = '900 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('7', 50, 80.4);
   }
   ctx.restore();
 }
 
+
+// COD-409 (Gary): Color Swap shows the Heapstorm storm emblem in 2D (bundle component Qf); draw the same emblem here.
+const EMBLEM_GRADS = { grad0: ['#ff6f60', '#e53935', '#b71c1c'], grad1: ['#64b5f6', '#1e88e5', '#0d47a1'], grad2: ['#66bb6a', '#2e9e4f', '#1b5e20'], grad3: ['#ffd54f', '#f4b400', '#c49000'] };
+const EMBLEM_PATHS = [{ d: 'M 68.3,-18.3 L 70.2,-15.0 L 72.0,-11.5 L 73.6,-7.9 L 75.1,-4.2 L 76.3,-0.3 L 77.3,3.6 L 78.1,7.7 L 78.7,11.9 L 79.0,16.1 L 79.0,20.4 L 78.8,24.8 L 78.2,29.1 L 77.5,33.4 L 76.4,37.8 L 75.1,42.0 L 73.5,46.3 L 71.6,50.4 L 69.5,54.5 L 67.1,58.4 L 64.5,62.3 L 61.6,65.9 L 58.5,69.5 L 55.2,72.8 L 51.6,76.0 L 47.9,79.0 L 44.0,81.7 L 39.9,84.3 L 35.7,86.6 L 31.3,88.7 L 26.8,90.5 L 22.2,92.2 L 17.5,93.5 L 12.7,94.6 L 7.9,95.5 L 2.9,96.1 L -2.0,96.4 L -7.0,96.5 L -12.0,96.3 L -17.0,95.9 L -21.6,93.5 L -21.6,93.5 L -16.2,91.6 L -11.3,91.0 L -6.5,90.2 L -1.9,89.1 L 2.7,87.9 L 7.1,86.4 L 11.4,84.6 L 15.5,82.7 L 19.4,80.7 L 23.2,78.4 L 26.8,76.0 L 30.3,73.5 L 33.6,70.8 L 36.7,68.1 L 39.6,65.2 L 42.3,62.2 L 44.9,59.2 L 47.3,56.1 L 49.5,53.0 L 51.5,49.7 L 53.4,46.5 L 55.1,43.2 L 56.7,39.9 L 58.1,36.6 L 59.4,33.3 L 60.5,29.9 L 61.5,26.6 L 62.4,23.2 L 63.1,19.8 L 63.7,16.5 L 64.2,13.1 L 64.5,9.8 L 64.7,6.4 L 64.8,3.1 L 64.8,-0.3 L 64.7,-3.6 L 64.4,-6.9 L 64.0,-10.3 L 63.6,-13.6 L 63.0,-16.9 Z', g: 'grad0', sw: 2.5 },{ d: 'M 26.5,9.7 L 26.8,11.5 L 27.1,13.5 L 27.2,15.5 L 27.1,17.6 L 26.9,19.8 L 26.6,21.9 L 26.0,24.1 L 25.3,26.2 L 24.4,28.4 L 23.4,30.5 L 22.1,32.5 L 20.7,34.5 L 19.2,36.4 L 17.4,38.2 L 15.5,39.9 L 13.5,41.5 L 11.3,42.9 L 9.0,44.2 L 6.6,45.4 L 4.1,46.3 L 1.4,47.2 L -1.3,47.8 L -4.0,48.3 L -6.8,48.6 L -9.7,48.7 L -12.6,48.6 L -15.5,48.3 L -18.4,47.9 L -21.3,47.2 L -24.1,46.4 L -27.0,45.4 L -29.8,44.2 L -32.5,42.8 L -35.2,41.3 L -37.9,39.5 L -40.4,37.7 L -42.8,35.6 L -45.2,33.4 L -47.4,31.1 L -48.5,28.0 L -48.5,28.0 L -44.8,29.4 L -42.1,31.1 L -39.3,32.7 L -36.5,34.0 L -33.7,35.2 L -30.9,36.1 L -28.0,36.9 L -25.2,37.4 L -22.5,37.8 L -19.8,38.0 L -17.1,38.0 L -14.5,37.9 L -12.0,37.6 L -9.6,37.2 L -7.3,36.6 L -5.1,35.9 L -2.9,35.2 L -0.9,34.3 L 1.0,33.4 L 2.8,32.4 L 4.5,31.3 L 6.1,30.2 L 7.7,29.1 L 9.1,27.9 L 10.4,26.7 L 11.6,25.4 L 12.7,24.2 L 13.8,23.0 L 14.8,21.7 L 15.7,20.4 L 16.5,19.2 L 17.3,17.9 L 18.1,16.7 L 18.8,15.5 L 19.4,14.2 L 20.0,13.0 L 20.6,11.8 L 21.2,10.6 L 21.7,9.3 L 22.3,8.1 Z', g: 'grad0', sw: 2.2 },{ d: 'M 18.3,68.3 L 15.0,70.2 L 11.5,72.0 L 7.9,73.6 L 4.2,75.1 L 0.3,76.3 L -3.6,77.3 L -7.7,78.1 L -11.9,78.7 L -16.1,79.0 L -20.4,79.0 L -24.8,78.8 L -29.1,78.2 L -33.4,77.5 L -37.8,76.4 L -42.0,75.1 L -46.3,73.5 L -50.4,71.6 L -54.5,69.5 L -58.4,67.1 L -62.3,64.5 L -65.9,61.6 L -69.5,58.5 L -72.8,55.2 L -76.0,51.6 L -79.0,47.9 L -81.7,44.0 L -84.3,39.9 L -86.6,35.7 L -88.7,31.3 L -90.5,26.8 L -92.2,22.2 L -93.5,17.5 L -94.6,12.7 L -95.5,7.9 L -96.1,2.9 L -96.4,-2.0 L -96.5,-7.0 L -96.3,-12.0 L -95.9,-17.0 L -93.5,-21.6 L -93.5,-21.6 L -91.6,-16.2 L -91.0,-11.3 L -90.2,-6.5 L -89.1,-1.9 L -87.9,2.7 L -86.4,7.1 L -84.6,11.4 L -82.7,15.5 L -80.7,19.4 L -78.4,23.2 L -76.0,26.8 L -73.5,30.3 L -70.8,33.6 L -68.1,36.7 L -65.2,39.6 L -62.2,42.3 L -59.2,44.9 L -56.1,47.3 L -53.0,49.5 L -49.7,51.5 L -46.5,53.4 L -43.2,55.1 L -39.9,56.7 L -36.6,58.1 L -33.3,59.4 L -29.9,60.5 L -26.6,61.5 L -23.2,62.4 L -19.8,63.1 L -16.5,63.7 L -13.1,64.2 L -9.8,64.5 L -6.4,64.7 L -3.1,64.8 L 0.3,64.8 L 3.6,64.7 L 6.9,64.4 L 10.3,64.0 L 13.6,63.6 L 16.9,63.0 Z', g: 'grad1', sw: 2.5 },{ d: 'M -9.7,26.5 L -11.5,26.8 L -13.5,27.1 L -15.5,27.2 L -17.6,27.1 L -19.8,26.9 L -21.9,26.6 L -24.1,26.0 L -26.2,25.3 L -28.4,24.4 L -30.5,23.4 L -32.5,22.1 L -34.5,20.7 L -36.4,19.2 L -38.2,17.4 L -39.9,15.5 L -41.5,13.5 L -42.9,11.3 L -44.2,9.0 L -45.4,6.6 L -46.3,4.1 L -47.2,1.4 L -47.8,-1.3 L -48.3,-4.0 L -48.6,-6.8 L -48.7,-9.7 L -48.6,-12.6 L -48.3,-15.5 L -47.9,-18.4 L -47.2,-21.3 L -46.4,-24.1 L -45.4,-27.0 L -44.2,-29.8 L -42.8,-32.5 L -41.3,-35.2 L -39.5,-37.9 L -37.7,-40.4 L -35.6,-42.8 L -33.4,-45.2 L -31.1,-47.4 L -28.0,-48.5 L -28.0,-48.5 L -29.4,-44.8 L -31.1,-42.1 L -32.7,-39.3 L -34.0,-36.5 L -35.2,-33.7 L -36.1,-30.9 L -36.9,-28.0 L -37.4,-25.2 L -37.8,-22.5 L -38.0,-19.8 L -38.0,-17.1 L -37.9,-14.5 L -37.6,-12.0 L -37.2,-9.6 L -36.6,-7.3 L -35.9,-5.1 L -35.2,-2.9 L -34.3,-0.9 L -33.4,1.0 L -32.4,2.8 L -31.3,4.5 L -30.2,6.1 L -29.1,7.7 L -27.9,9.1 L -26.7,10.4 L -25.4,11.6 L -24.2,12.7 L -23.0,13.8 L -21.7,14.8 L -20.4,15.7 L -19.2,16.5 L -17.9,17.3 L -16.7,18.1 L -15.5,18.8 L -14.2,19.4 L -13.0,20.0 L -11.8,20.6 L -10.6,21.2 L -9.3,21.7 L -8.1,22.3 Z', g: 'grad1', sw: 2.2 },{ d: 'M -68.3,18.3 L -70.2,15.0 L -72.0,11.5 L -73.6,7.9 L -75.1,4.2 L -76.3,0.3 L -77.3,-3.6 L -78.1,-7.7 L -78.7,-11.9 L -79.0,-16.1 L -79.0,-20.4 L -78.8,-24.8 L -78.2,-29.1 L -77.5,-33.4 L -76.4,-37.8 L -75.1,-42.0 L -73.5,-46.3 L -71.6,-50.4 L -69.5,-54.5 L -67.1,-58.4 L -64.5,-62.3 L -61.6,-65.9 L -58.5,-69.5 L -55.2,-72.8 L -51.6,-76.0 L -47.9,-79.0 L -44.0,-81.7 L -39.9,-84.3 L -35.7,-86.6 L -31.3,-88.7 L -26.8,-90.5 L -22.2,-92.2 L -17.5,-93.5 L -12.7,-94.6 L -7.9,-95.5 L -2.9,-96.1 L 2.0,-96.4 L 7.0,-96.5 L 12.0,-96.3 L 17.0,-95.9 L 21.6,-93.5 L 21.6,-93.5 L 16.2,-91.6 L 11.3,-91.0 L 6.5,-90.2 L 1.9,-89.1 L -2.7,-87.9 L -7.1,-86.4 L -11.4,-84.6 L -15.5,-82.7 L -19.4,-80.7 L -23.2,-78.4 L -26.8,-76.0 L -30.3,-73.5 L -33.6,-70.8 L -36.7,-68.1 L -39.6,-65.2 L -42.3,-62.2 L -44.9,-59.2 L -47.3,-56.1 L -49.5,-53.0 L -51.5,-49.7 L -53.4,-46.5 L -55.1,-43.2 L -56.7,-39.9 L -58.1,-36.6 L -59.4,-33.3 L -60.5,-29.9 L -61.5,-26.6 L -62.4,-23.2 L -63.1,-19.8 L -63.7,-16.5 L -64.2,-13.1 L -64.5,-9.8 L -64.7,-6.4 L -64.8,-3.1 L -64.8,0.3 L -64.7,3.6 L -64.4,6.9 L -64.0,10.3 L -63.6,13.6 L -63.0,16.9 Z', g: 'grad2', sw: 2.5 },{ d: 'M -26.5,-9.7 L -26.8,-11.5 L -27.1,-13.5 L -27.2,-15.5 L -27.1,-17.6 L -26.9,-19.8 L -26.6,-21.9 L -26.0,-24.1 L -25.3,-26.2 L -24.4,-28.4 L -23.4,-30.5 L -22.1,-32.5 L -20.7,-34.5 L -19.2,-36.4 L -17.4,-38.2 L -15.5,-39.9 L -13.5,-41.5 L -11.3,-42.9 L -9.0,-44.2 L -6.6,-45.4 L -4.1,-46.3 L -1.4,-47.2 L 1.3,-47.8 L 4.0,-48.3 L 6.8,-48.6 L 9.7,-48.7 L 12.6,-48.6 L 15.5,-48.3 L 18.4,-47.9 L 21.3,-47.2 L 24.1,-46.4 L 27.0,-45.4 L 29.8,-44.2 L 32.5,-42.8 L 35.2,-41.3 L 37.9,-39.5 L 40.4,-37.7 L 42.8,-35.6 L 45.2,-33.4 L 47.4,-31.1 L 48.5,-28.0 L 48.5,-28.0 L 44.8,-29.4 L 42.1,-31.1 L 39.3,-32.7 L 36.5,-34.0 L 33.7,-35.2 L 30.9,-36.1 L 28.0,-36.9 L 25.2,-37.4 L 22.5,-37.8 L 19.8,-38.0 L 17.1,-38.0 L 14.5,-37.9 L 12.0,-37.6 L 9.6,-37.2 L 7.3,-36.6 L 5.1,-35.9 L 2.9,-35.2 L 0.9,-34.3 L -1.0,-33.4 L -2.8,-32.4 L -4.5,-31.3 L -6.1,-30.2 L -7.7,-29.1 L -9.1,-27.9 L -10.4,-26.7 L -11.6,-25.4 L -12.7,-24.2 L -13.8,-23.0 L -14.8,-21.7 L -15.7,-20.4 L -16.5,-19.2 L -17.3,-17.9 L -18.1,-16.7 L -18.8,-15.5 L -19.4,-14.2 L -20.0,-13.0 L -20.6,-11.8 L -21.2,-10.6 L -21.7,-9.3 L -22.3,-8.1 Z', g: 'grad2', sw: 2.2 },{ d: 'M -18.3,-68.3 L -15.0,-70.2 L -11.5,-72.0 L -7.9,-73.6 L -4.2,-75.1 L -0.3,-76.3 L 3.6,-77.3 L 7.7,-78.1 L 11.9,-78.7 L 16.1,-79.0 L 20.4,-79.0 L 24.8,-78.8 L 29.1,-78.2 L 33.4,-77.5 L 37.8,-76.4 L 42.0,-75.1 L 46.3,-73.5 L 50.4,-71.6 L 54.5,-69.5 L 58.4,-67.1 L 62.3,-64.5 L 65.9,-61.6 L 69.5,-58.5 L 72.8,-55.2 L 76.0,-51.6 L 79.0,-47.9 L 81.7,-44.0 L 84.3,-39.9 L 86.6,-35.7 L 88.7,-31.3 L 90.5,-26.8 L 92.2,-22.2 L 93.5,-17.5 L 94.6,-12.7 L 95.5,-7.9 L 96.1,-2.9 L 96.4,2.0 L 96.5,7.0 L 96.3,12.0 L 95.9,17.0 L 93.5,21.6 L 93.5,21.6 L 91.6,16.2 L 91.0,11.3 L 90.2,6.5 L 89.1,1.9 L 87.9,-2.7 L 86.4,-7.1 L 84.6,-11.4 L 82.7,-15.5 L 80.7,-19.4 L 78.4,-23.2 L 76.0,-26.8 L 73.5,-30.3 L 70.8,-33.6 L 68.1,-36.7 L 65.2,-39.6 L 62.2,-42.3 L 59.2,-44.9 L 56.1,-47.3 L 53.0,-49.5 L 49.7,-51.5 L 46.5,-53.4 L 43.2,-55.1 L 39.9,-56.7 L 36.6,-58.1 L 33.3,-59.4 L 29.9,-60.5 L 26.6,-61.5 L 23.2,-62.4 L 19.8,-63.1 L 16.5,-63.7 L 13.1,-64.2 L 9.8,-64.5 L 6.4,-64.7 L 3.1,-64.8 L -0.3,-64.8 L -3.6,-64.7 L -6.9,-64.4 L -10.3,-64.0 L -13.6,-63.6 L -16.9,-63.0 Z', g: 'grad3', sw: 2.5 },{ d: 'M 9.7,-26.5 L 11.5,-26.8 L 13.5,-27.1 L 15.5,-27.2 L 17.6,-27.1 L 19.8,-26.9 L 21.9,-26.6 L 24.1,-26.0 L 26.2,-25.3 L 28.4,-24.4 L 30.5,-23.4 L 32.5,-22.1 L 34.5,-20.7 L 36.4,-19.2 L 38.2,-17.4 L 39.9,-15.5 L 41.5,-13.5 L 42.9,-11.3 L 44.2,-9.0 L 45.4,-6.6 L 46.3,-4.1 L 47.2,-1.4 L 47.8,1.3 L 48.3,4.0 L 48.6,6.8 L 48.7,9.7 L 48.6,12.6 L 48.3,15.5 L 47.9,18.4 L 47.2,21.3 L 46.4,24.1 L 45.4,27.0 L 44.2,29.8 L 42.8,32.5 L 41.3,35.2 L 39.5,37.9 L 37.7,40.4 L 35.6,42.8 L 33.4,45.2 L 31.1,47.4 L 28.0,48.5 L 28.0,48.5 L 29.4,44.8 L 31.1,42.1 L 32.7,39.3 L 34.0,36.5 L 35.2,33.7 L 36.1,30.9 L 36.9,28.0 L 37.4,25.2 L 37.8,22.5 L 38.0,19.8 L 38.0,17.1 L 37.9,14.5 L 37.6,12.0 L 37.2,9.6 L 36.6,7.3 L 35.9,5.1 L 35.2,2.9 L 34.3,0.9 L 33.4,-1.0 L 32.4,-2.8 L 31.3,-4.5 L 30.2,-6.1 L 29.1,-7.7 L 27.9,-9.1 L 26.7,-10.4 L 25.4,-11.6 L 24.2,-12.7 L 23.0,-13.8 L 21.7,-14.8 L 20.4,-15.7 L 19.2,-16.5 L 17.9,-17.3 L 16.7,-18.1 L 15.5,-18.8 L 14.2,-19.4 L 13.0,-20.0 L 11.8,-20.6 L 10.6,-21.2 L 9.3,-21.7 L 8.1,-22.3 Z', g: 'grad3', sw: 2.2 }];
+function drawStormEmblem(ctx) {
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, 118, 0, Math.PI * 2); ctx.fillStyle = '#0d1324'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = '#f5ebd6'; ctx.stroke();
+  const bg = ctx.createRadialGradient(0, 0, 0, 0, 0, 108); bg.addColorStop(0, '#1f2d56'); bg.addColorStop(1, '#0b1020');
+  ctx.beginPath(); ctx.arc(0, 0, 108, 0, Math.PI * 2); ctx.fillStyle = bg; ctx.fill();
+  for (const p of EMBLEM_PATHS) {
+    const path = new Path2D(p.d);
+    const nums = p.d.match(/-?\d+\.?\d*/g).map(Number);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let i = 0; i + 1 < nums.length; i += 2) { minX = Math.min(minX, nums[i]); maxX = Math.max(maxX, nums[i]); minY = Math.min(minY, nums[i + 1]); maxY = Math.max(maxY, nums[i + 1]); }
+    // SVG linearGradient default gradientUnits=objectBoundingBox, (0%,0%) -> (100%,100%)
+    const g = ctx.createLinearGradient(minX, minY, maxX, maxY); const c = EMBLEM_GRADS[p.g];
+    g.addColorStop(0, c[0]); g.addColorStop(0.55, c[1]); g.addColorStop(1, c[2]);
+    ctx.fillStyle = g; ctx.fill(path); ctx.lineWidth = p.sw; ctx.strokeStyle = '#0b1020'; ctx.stroke(path);
+  }
+  ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fillStyle = '#0d1324'; ctx.fill(); ctx.lineWidth = 3.5; ctx.strokeStyle = '#f5ebd6'; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fillStyle = '#ffffff'; ctx.fill();
+  ctx.restore();
+}
 export function drawCardFace(ctx, card, W = 256, H = 384) {
   const s = W / 100; ctx.save(); ctx.scale(s, s);
   const pal = card.color ? PALETTE[card.color] : null;
@@ -219,8 +244,11 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   if (f.big) { const L = f.big.length; const size = f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, f.icon ? 108 : 90 - size * 0.0 + size * 0.0); }
   if (f.sub && !(f.big && f.icon)) { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
   if (f.swap) {
-    COLOR_ORDER.forEach((k, i) => { ctx.save(); ctx.translate(50, 75); ctx.rotate(i * Math.PI / 2 + Math.PI / 4); ctx.fillStyle = PALETTE[k].fill; ctx.fillRect(2, -22, 20, 20); ctx.restore(); });
-    ctx.font = '900 9px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('COLOR SWAP', 50, 112);
+    // COD-409: same logo as the 2D Color Swap card: storm emblem at translate(50 68) scale(0.31) + stroked COLOR SWAP label
+    ctx.save(); ctx.translate(50, 68); ctx.scale(0.31, 0.31); drawStormEmblem(ctx); ctx.restore();
+    ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#0b0e18'; ctx.lineJoin = 'round'; ctx.strokeText('COLOR SWAP', 50, 118);
+    ctx.fillStyle = '#ffffff'; ctx.fillText('COLOR SWAP', 50, 118);
   }
   if (f.banner) {
     ctx.fillStyle = '#0d1324'; ctx.fillRect(6, 40, 88, 15); ctx.strokeStyle = '#ffd978'; ctx.lineWidth = 1.6; ctx.strokeRect(6, 40, 88, 15);
@@ -440,6 +468,22 @@ export function createHeapstorm3D(opts) {
     on(canvas, 'pointermove', onPointerMove);
     on(canvas, 'pointerdown', onPointerDown);
     on(canvas, 'pointerleave', () => { setHover(null); buzz.hover = false; });
+    // COD-409: right-click a 3D hand card -> open the same React card info panel (.inspector) as right-clicking the 2D card
+    on(canvas, 'contextmenu', (ev) => {
+      if (!visible) return;
+      const h = pick(ev);
+      if (!h || h.type !== 'card') return;
+      ev.preventDefault();
+      // COD-409: the browser fires contextmenu BEFORE the right button is released; the React .inspector
+      // closes on pointerup, so opening it now would let that same right-click's release close it again
+      // (right-click info looked broken/flaky). Open it right after the button is released instead.
+      const id = h.mesh.userData.cardId;
+      let done = false;
+      const open = () => { if (done) return; done = true; window.removeEventListener('pointerup', up, true); clearTimeout(tm); setTimeout(() => opts.onInspectCard && opts.onInspectCard(id), 0); };
+      const up = (e) => { if (e.pointerType !== 'mouse' || e.button === 2) open(); };
+      const tm = setTimeout(open, 1500);
+      window.addEventListener('pointerup', up, true);
+    });
     on(window, 'resize', resize);
     resize();
     applyTheme(state.cur.theme);
@@ -1290,11 +1334,44 @@ export function createHeapstorm3D(opts) {
     raycaster.ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
     raycaster.rc.setFromCamera(raycaster.ndc, camera);
     const hits = raycaster.rc.intersectObjects(state.handCards, false);
+    // COD-409: hovering lifts a card by 0.06; near its lower edge the lifted card slides out from under the pointer,
+    // so it dropped, un-lifted, got hit again... (flicker). Keep the hovered card while the pointer is still over the
+    // spot it occupied at rest, and treat the lift gap under a lifted card as part of that card.
+    const hov = state.hover;
+    if (hov && hov.parent && (hov.userData.lift || 0) > 0 && pointerOverRestingCard(hov)) return { type: 'card', mesh: hov };
     if (hits.length) return { type: 'card', mesh: hits[0].object };
+    if (hov && hov.parent && pointerOverLiftGap(hov, ev)) return { type: 'card', mesh: hov };
     const dh = raycaster.rc.intersectObject(piles.deckHit, false);
     if (dh.length) return { type: 'draw' };
     if (buzz.local && buzz.local.hit) { const bh = raycaster.rc.intersectObject(buzz.local.hit, false); if (bh.length) return { type: 'buzzer' }; } // COD-411
     return null;
+  }
+  let _hv = null;
+  function pointerOverRestingCard(mesh) {
+    const lift = mesh.userData.lift || 0; if (!lift) return false;
+    mesh.position.y -= lift; mesh.updateMatrixWorld(true);
+    const hit = raycaster.rc.intersectObject(mesh, false).length > 0;
+    mesh.position.y += lift; mesh.updateMatrixWorld(true);
+    return hit;
+  }
+  function pointerOverLiftGap(mesh, ev) {
+    // pointer between the resting bottom edge and the lifted bottom edge, within the card's horizontal span (screen space)
+    const lift = mesh.userData.lift || 0; if (!lift || !mesh.geometry) return false;
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (!_hv) _hv = new THREE.Vector3();
+    const bb = mesh.geometry.boundingBox; const r = canvas.getBoundingClientRect();
+    const saved = mesh.position.y; let minX = Infinity, maxX = -Infinity, restBottom = -Infinity, liftBottom = -Infinity;
+    for (const pass of [0, 1]) {
+      mesh.position.y = saved - (pass === 0 ? lift : 0); mesh.updateMatrixWorld(true);
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
+        _hv.set(x, y, z).applyMatrix4(mesh.matrixWorld).project(camera);
+        const sx = (_hv.x * 0.5 + 0.5) * r.width + r.left, sy = (-_hv.y * 0.5 + 0.5) * r.height + r.top;
+        minX = Math.min(minX, sx); maxX = Math.max(maxX, sx);
+        if (pass === 0) restBottom = Math.max(restBottom, sy); else liftBottom = Math.max(liftBottom, sy);
+      }
+    }
+    mesh.position.y = saved; mesh.updateMatrixWorld(true);
+    return ev.clientX >= minX && ev.clientX <= maxX && ev.clientY >= liftBottom - 2 && ev.clientY <= restBottom + 2;
   }
   function setHover(mesh) {
     if (state.hover === mesh) return;
@@ -1307,6 +1384,7 @@ export function createHeapstorm3D(opts) {
   function onPointerMove(ev) { if (!visible) return; const h = pick(ev); setHover(h && h.type === 'card' ? h.mesh : null); const bz = !!(h && h.type === 'buzzer'); buzz.hover = bz; if (h && (h.type === 'draw' || bz)) canvas.style.cursor = 'pointer'; else if (!state.hover) canvas.style.cursor = 'default'; }
   function onPointerDown(ev) {
     if (!visible) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return; // COD-409: right-click opens card info instead of playing
     const h = pick(ev); if (!h) return;
     if (h.type === 'draw') { opts.onDraw && opts.onDraw(); return; }
     if (h.type === 'buzzer') { // COD-411: your table buzzer -> springy press + open/toggle the Emote picker

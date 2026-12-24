@@ -4,7 +4,18 @@ html.hs3d-on .hs3d-host{display:block}
 /* keep the 2D table in the DOM (game logic + click forwarding) but hide its visuals while 3D is on */
 /* z-index:auto on .arena removes its z-index:1 stacking context so center popups (.swap-pick-prompt, .endpanel, .status) render above .hs3d-host (z-index:3) */
 html.hs3d-on .app.game .arena{background:transparent!important;z-index:auto!important;pointer-events:none!important}
-html.hs3d-on .app.game .arena>*:not(.hs3d-host):not(.swap-pick-prompt):not(.endpanel):not(.status){visibility:hidden!important;pointer-events:none!important}
+/* COD-409 (Gary): stop allowlisting popups one by one. Hide ONLY the flat 2D table visuals the 3D table replaces,
+   so every gameplay popup/banner/button the 2D game renders (seat-callouts like SKIPPED / +2, pile BOUNCED!, stack fire,
+   Take +N, Catch Storm, swap pick, end panel, ...) stays visible and clickable above the 3D canvas by default. */
+html.hs3d-on .app.game .arena>.table.felt{background:transparent!important;border-color:transparent!important;box-shadow:none!important;pointer-events:none!important}
+html.hs3d-on .app.game .arena>.table.felt::before,html.hs3d-on .app.game .arena>.table.felt::after{display:none!important}
+html.hs3d-on .app.game .arena>.table.felt .dir-ring,html.hs3d-on .app.game .arena>.table.felt .pile.deck3d,html.hs3d-on .app.game .arena>.table.felt .discard,html.hs3d-on .app.game .arena>.table.felt .activecol{visibility:hidden!important;pointer-events:none!important}
+html.hs3d-on .app.game .arena>.seat.opp{background:transparent!important;border-color:transparent!important;box-shadow:none!important;pointer-events:none!important}
+html.hs3d-on .app.game .arena>.seat.opp>*:not(.seat-callout):not(button.catch){visibility:hidden!important;pointer-events:none!important}
+html.hs3d-on .app.game .arena>.seat.opp>button.catch{visibility:visible!important;pointer-events:auto!important;position:relative;z-index:40}
+html.hs3d-on .app.game .arena>.seat.opp>.seat-callout{z-index:40}
+html.hs3d-on .app.game .arena .pile-callout,html.hs3d-on .app.game .arena .stack.fire,html.hs3d-on .app.game .arena .take-btn{z-index:40!important}
+html.hs3d-on .app.game .arena .take-btn{pointer-events:auto!important}
 html.hs3d-on .app.game .arena .swap-pick-prompt,html.hs3d-on .app.game .arena .swap-pick-prompt *{visibility:visible!important;pointer-events:auto!important}
 html.hs3d-on .app.game .arena .swap-pick-prompt{z-index:70!important}
 html.hs3d-on .app.game .arena .endpanel,html.hs3d-on .app.game .arena .endpanel *{visibility:visible!important;pointer-events:auto!important}
@@ -100,3 +111,53 @@ html.hs3d-on .app.game > svg.table-wedges{visibility:hidden!important}
 html.hs3d-on.hs3d-buzzers .app.game .bottomseat .quickacts .emote-open{display:none!important}
 html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}
 html.hs3d-on .app.game .bottomseat .emote-panel{z-index:45}
+/* COD-409: bold centre-screen action callouts in 3D (pending draw stack + forced draw) */
+.hs3d-callout{position:fixed;z-index:66;transform:translate(-50%,-50%);pointer-events:none;max-width:calc(100vw - 20px)}
+.hs3d-callout[hidden]{display:none!important}
+.hs3d-callout-card{--fit:1;pointer-events:auto;display:flex;flex-direction:column;align-items:center;gap:8px;min-width:min(420px,calc(100vw - 24px));max-width:calc(100vw - 24px);padding:16px 26px 18px;border-radius:26px;text-align:center;color:#fff;background:radial-gradient(circle at 50% 0%,rgba(255,120,40,.35),rgba(18,8,10,.96) 70%);border:4px solid #ffb02e;box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.7),0 0 40px 6px rgba(255,120,30,.65),inset 0 1px 0 rgba(255,255,255,.25);font-family:system-ui,-apple-system,Segoe UI,sans-serif;transform:scale(var(--fit));transform-origin:center}
+.hs3d-callout.stack .hs3d-callout-card{animation:hs3d-callout-glow 1.1s ease-in-out infinite}
+.hs3d-callout.pop .hs3d-callout-card{animation:hs3d-callout-pop .45s cubic-bezier(.2,1.4,.4,1) both}
+.hs3d-callout.stack.pop .hs3d-callout-card{animation:hs3d-callout-pop .45s cubic-bezier(.2,1.4,.4,1) both,hs3d-callout-glow 1.1s ease-in-out .45s infinite}
+.hs3d-callout-kicker{font-weight:900;font-size:14px;letter-spacing:.18em;color:#ffd98a;text-shadow:0 2px 6px rgba(0,0,0,.8)}
+.hs3d-callout-badge{font-weight:900;font-size:clamp(40px,6.4vw,68px);line-height:1;letter-spacing:.02em;color:#fff;text-shadow:0 3px 0 #7a1d00,0 0 18px rgba(255,170,40,.95),0 0 36px rgba(255,80,20,.7);white-space:nowrap}
+.hs3d-callout-sub{font-weight:800;font-size:clamp(16px,2.2vw,22px);line-height:1.25;color:#fff7e0;text-shadow:0 2px 4px rgba(0,0,0,.85);max-width:100%}
+.hs3d-callout-btn{margin-top:4px;min-width:200px;padding:14px 30px;border-radius:999px;border:3px solid #fff3c4;background:linear-gradient(180deg,#ff5a3c,#d81f1f);color:#fff;font:1000 clamp(22px,3vw,30px)/1 system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;box-shadow:0 6px 0 #7a0d0d,0 10px 26px rgba(0,0,0,.55),0 0 22px rgba(255,90,60,.7);text-shadow:0 2px 3px rgba(0,0,0,.6);touch-action:manipulation}
+.hs3d-callout-btn:hover{filter:brightness(1.1)}
+.hs3d-callout-btn:active{transform:translateY(3px);box-shadow:0 3px 0 #7a0d0d,0 6px 16px rgba(0,0,0,.5)}
+/* forced draw: playful "potty dance" - bouncing, shifting weight foot to foot, tilt + squash/stretch, glowing pulse */
+.hs3d-callout.draw .hs3d-callout-card{background:radial-gradient(circle at 50% 0%,rgba(60,200,255,.35),rgba(8,12,28,.96) 70%);border-color:#5fe0ff;box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.7),0 0 40px 6px rgba(60,210,255,.6),inset 0 1px 0 rgba(255,255,255,.25);animation:hs3d-potty .9s ease-in-out infinite;transform-origin:50% 100%}
+.hs3d-callout.draw .hs3d-callout-badge{text-shadow:0 3px 0 #063a55,0 0 18px rgba(90,225,255,.95),0 0 36px rgba(40,160,255,.7)}
+.hs3d-callout.draw .hs3d-callout-kicker{color:#9feeff}
+.hs3d-callout.draw .hs3d-callout-btn{background:linear-gradient(180deg,#3fd0ff,#1d6fe0);border-color:#e6fbff;box-shadow:0 6px 0 #0c3a80,0 10px 26px rgba(0,0,0,.55),0 0 22px rgba(60,200,255,.8);animation:hs3d-draw-btn-pulse .45s ease-in-out infinite alternate}
+@keyframes hs3d-callout-pop{0%{opacity:0;transform:scale(calc(var(--fit) * .4))}70%{opacity:1;transform:scale(calc(var(--fit) * 1.08))}100%{opacity:1;transform:scale(var(--fit))}}
+@keyframes hs3d-callout-glow{0%,100%{box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.7),0 0 30px 4px rgba(255,120,30,.55)}50%{box-shadow:0 0 0 3px rgba(0,0,0,.55),0 18px 50px rgba(0,0,0,.7),0 0 60px 14px rgba(255,150,40,.95)}}
+@keyframes hs3d-potty{0%{transform:scale(var(--fit)) translate(0,0) rotate(0deg)}12%{transform:scale(var(--fit)) translate(-9px,-16px) rotate(-7deg) scaleX(1.05) scaleY(.95)}25%{transform:scale(var(--fit)) translate(0,-2px) rotate(0deg) scaleX(.96) scaleY(1.05)}37%{transform:scale(var(--fit)) translate(9px,-16px) rotate(7deg) scaleX(1.05) scaleY(.95)}50%{transform:scale(var(--fit)) translate(0,0) rotate(0deg)}62%{transform:scale(var(--fit)) translate(-9px,-16px) rotate(-7deg) scaleX(1.05) scaleY(.95)}75%{transform:scale(var(--fit)) translate(0,-2px) rotate(0deg) scaleX(.96) scaleY(1.05)}87%{transform:scale(var(--fit)) translate(9px,-16px) rotate(7deg) scaleX(1.05) scaleY(.95)}100%{transform:scale(var(--fit)) translate(0,0) rotate(0deg)}}
+@keyframes hs3d-draw-btn-pulse{0%{filter:brightness(1)}100%{filter:brightness(1.25)}}
+@media (prefers-reduced-motion:reduce){.hs3d-callout.draw .hs3d-callout-card{animation:hs3d-callout-glow 1.1s ease-in-out infinite}}
+/* special action toast (opponent dropped +2/+4, Skip, Reverse, Wild, Roulette...) */
+.hs3d-action-toast{position:fixed;z-index:67;left:50%;transform:translate(-50%,-18px) scale(.8);padding:12px 28px;border-radius:999px;background:linear-gradient(180deg,rgba(40,22,70,.97),rgba(14,10,30,.97));border:3px solid #c9a0ff;color:#fff;font:1000 clamp(20px,3vw,30px)/1.1 system-ui,sans-serif;letter-spacing:.04em;box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 30px rgba(180,120,255,.7);opacity:0;transition:opacity .2s,transform .25s cubic-bezier(.2,1.4,.4,1);pointer-events:none;white-space:nowrap;max-width:96vw;overflow:hidden;text-overflow:ellipsis}
+.hs3d-action-toast.danger{border-color:#ff7a4a;background:linear-gradient(180deg,rgba(90,24,10,.97),rgba(30,8,6,.97));box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 30px rgba(255,100,50,.75)}
+.hs3d-action-toast.show{opacity:1;transform:translate(-50%,0) scale(1)}
+/* while a callout is up, the tiny 2D status pill is redundant */
+html.hs3d-on.hs3d-callout-on .app.game .arena .status{visibility:hidden!important}
+/* other 3D status prompts: bigger, high-contrast, lifted above the hand fan */
+html.hs3d-on .app.game .arena .status{font-size:18px!important;font-weight:900!important;padding:8px 20px!important;color:#fff!important;background:rgba(8,10,22,.92)!important;border:2px solid rgba(255,226,122,.75)!important;box-shadow:0 6px 20px rgba(0,0,0,.6),0 0 16px rgba(255,210,80,.25)!important;bottom:104px!important}
+html.hs3d-on .app.game .arena .status.mine{color:#ffe27a!important}
+@media (max-width:699px){html.hs3d-on .app.game .arena .status{font-size:15px!important;padding:6px 14px!important}}
+
+/* COD-409: Emote / Playable quick actions lifted clear above the 3D hand fan (right edge) */
+html.hs3d-on .app.game .bottomseat .quickacts{position:fixed!important;right:calc(env(safe-area-inset-right,0px) + 10px)!important;left:auto!important;bottom:34vh;flex-direction:column!important;align-items:flex-end!important;z-index:40}
+@media (max-width:699px) and (orientation:portrait){html.hs3d-on .app.game .bottomseat .quickacts{flex-direction:row!important;align-items:center!important;right:calc(env(safe-area-inset-right,0px) + 6px)!important}}
+
+/* COD-409: 3D emote bubbles bigger and readable, with a speech-bubble tail; placed above the speaker's nametag by the bridge */
+.hs3d-emote{border:3px solid #1b2031!important;font-weight:900!important;box-shadow:0 8px 22px rgba(0,0,0,.5)!important}
+.hs3d-emote:not(.quip):not(.hs3d-emote-local){font-size:40px!important;padding:6px 14px!important}
+.hs3d-emote.quip{font-size:24px!important;padding:8px 16px!important;letter-spacing:.03em}
+.hs3d-emote.hs3d-emote-lifted::after{content:'';position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);border:7px solid transparent;border-top:12px solid #1b2031}
+.hs3d-emote.hs3d-emote-lifted.side::after{display:none}
+.hs3d-emote-local{font-size:34px!important}
+@media (max-width:699px){.hs3d-emote:not(.quip):not(.hs3d-emote-local){font-size:34px!important}.hs3d-emote.quip{font-size:20px!important}}
+.hs3d-emote.quip{white-space:nowrap!important}
+
+/* COD-409: mobile portrait - the centred status pill sat under the right-edge Playable/log cluster; lift it above the cluster */
+@media (max-width:699px) and (orientation:portrait){html.hs3d-on .app.game .arena .status{bottom:150px!important}}

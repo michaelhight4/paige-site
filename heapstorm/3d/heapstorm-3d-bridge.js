@@ -377,7 +377,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s414');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s415-409');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -386,6 +386,7 @@
           onDraw: () => { tapElement(document.querySelector('.app.game .pile.deck3d')); setTimeout(sync, 60); },
           // COD-411: your 3D table emote buzzer toggles the game's Emote picker (same pointerdown/pointerup tap the 2D button uses)
           onEmote: () => { const btn = document.querySelector('.app.game .bottomseat .emote-open'); if (btn) tapElement(btn); setTimeout(sync, 60); },
+          onInspectCard: (id) => { const el = document.querySelector('.app.game .hand .hcard[data-card="' + CSS.escape(id) + '"]'); if (el) el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2 })); },
         });
         await created.ready;
         if (gen !== viewGen || mode !== '3d') { // superseded or back in 2D: drop this instance only
@@ -408,6 +409,7 @@
     // COD-411: while the 3D table (with its own emote buzzers) is showing, hide the redundant 2D Emote button; the picker panel stays
     document.documentElement.classList.toggle('hs3d-buzzers', !!active && !!(view && view.buzzers));
     syncMyCount(active);
+    updateActionPrompts(active);
     if (toggle) toggle.style.display = g && !isTableScreen() ? '' : 'none';
     if (!active) {
       if (mode !== '3d') disposeView();            // 2D mode: zero 3D rendering and zero lingering WebGL memory
@@ -527,6 +529,223 @@
     if (remounts < 1) { remounts++; failed = false; lastSig = ''; sync(); }
     else { setMode('2d'); toast('3D graphics ran out of memory on this device, so the 2D table is shown. Tap the 3D Table button to try 3D again.'); }
   });
+
+
+  // ---------- COD-409: bold 3D action callouts, dancing Draw button, emote bubbles above nametags, quick actions off the hand ----------
+  // Gary: pending draw stacks ("Stack +2+, play Red Reverse, or take +4") showed only as a tiny pill on the 3D table rim,
+  // and drawing (incl. when you have no playable card) needs a big centre-screen prompt that is impossible to miss.
+  const callout = { el: null, kind: '', key: '', toastEl: null, toastTimer: 0, lastTop: null, topSeen: false };
+  function deckEl() { return document.querySelector('.app.game .pile.deck3d'); }
+  function topLabel(g) {
+    const pop = g.querySelector('.discard .pop'); if (!pop) return '';
+    return pop.getAttribute('aria-label') || (pop.querySelector('[aria-label]') && pop.querySelector('[aria-label]').getAttribute('aria-label')) || '';
+  }
+  function ensureCallout() {
+    if (callout.el && callout.el.isConnected) return callout.el;
+    const el = document.createElement('div');
+    el.className = 'hs3d-callout'; el.hidden = true;
+    el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-live', 'assertive');
+    el.innerHTML = '<div class="hs3d-callout-card"><div class="hs3d-callout-kicker"></div><div class="hs3d-callout-badge"></div><div class="hs3d-callout-sub"></div><button type="button" class="hs3d-callout-btn"></button></div>';
+    const btn = el.querySelector('.hs3d-callout-btn');
+    const fire = (e) => {
+      e.preventDefault(); e.stopPropagation();
+      if (btn.disabled) return;
+      btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 450); // no double draws from a double tap
+      const deck = deckEl();
+      if (deck) tapElement(deck);            // same pointerdown/pointerup path the 3D deck tap uses -> React draw handler
+      setTimeout(() => { lastSig = ''; sync(); }, 80);
+    };
+    btn.addEventListener('click', fire);
+    document.body.appendChild(el);
+    callout.el = el;
+    return el;
+  }
+  function handTopEstimate() {
+    // the 3D hand fan rises roughly 80-90px above the (hidden) 2D hand box
+    const hand = document.querySelector('.app.game .bottomseat .hand') || document.querySelector('.app.game .bottomseat');
+    const r = hand ? hand.getBoundingClientRect() : null;
+    let top = r && r.height > 0 ? r.top - 92 : window.innerHeight * 0.6;
+    const qa = document.querySelector('.app.game .bottomseat .quickacts');
+    if (qa && document.documentElement.classList.contains('hs3d-on')) { const q = qa.getBoundingClientRect(); if (q.height > 0 && q.top < top && q.bottom > top - 200) top = Math.min(top, q.top); }
+    return top;
+  }
+  function placeCallout(el) {
+    const hud = document.querySelector('.app.game .hud');
+    const topLimit = (hud ? Math.max(0, hud.getBoundingClientRect().bottom) : 52) + 10;
+    const card = el.querySelector('.hs3d-callout-card');
+    card.style.transform = '';
+    const h = card.offsetHeight || 200;
+    const bottomLimit = Math.max(topLimit + h + 24, handTopEstimate() - 14);
+    let cy = window.innerHeight * 0.45;
+    cy = Math.min(cy, bottomLimit - h / 2);
+    cy = Math.max(cy, topLimit + h / 2);
+    el.style.top = Math.round(cy) + 'px';
+    el.style.left = Math.round(window.innerWidth / 2) + 'px';
+    // very short viewports: scale down so it still fits between the top bar and the hand
+    const avail = bottomLimit - topLimit;
+    const sc = avail < h ? Math.max(0.62, avail / h) : 1;
+    card.style.setProperty('--fit', sc.toFixed(3));
+  }
+  function showCallout(kind, badge, sub, btnText, key) {
+    const el = ensureCallout();
+    clearActionToast(); // COD-409: never let a special-card toast sit on top of the big callout
+    const changed = callout.key !== key || callout.kind !== kind || el.hidden;
+    el.classList.toggle('stack', kind === 'stack');
+    el.classList.toggle('draw', kind === 'draw');
+    el.dataset.kind = kind;
+    if (changed) {
+      el.querySelector('.hs3d-callout-kicker').textContent = kind === 'stack' ? '⚠ DRAW STACK ON YOU' : 'YOUR TURN';
+      el.querySelector('.hs3d-callout-badge').textContent = badge;
+      el.querySelector('.hs3d-callout-sub').textContent = sub;
+      const btn = el.querySelector('.hs3d-callout-btn'); btn.textContent = btnText; btn.disabled = false;
+      btn.setAttribute('aria-label', btnText + ' (same as tapping the deck)');
+      el.hidden = false;
+      el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+    }
+    callout.kind = kind; callout.key = key;
+    document.documentElement.classList.add('hs3d-callout-on');
+    placeCallout(el);
+  }
+  function hideCallout() {
+    if (callout.el && !callout.el.hidden) callout.el.hidden = true;
+    callout.kind = ''; callout.key = '';
+    document.documentElement.classList.remove('hs3d-callout-on');
+  }
+  const SPECIAL_RE = /Draw 2|Draw 4|Draw 6|Draw 10|Skip|Reverse|Wild|Roulette|Storm Reset|Color Swap|Discard All|Match-Wide Dump/i;
+  function actionToast(text, tone) {
+    if (callout.toastEl) callout.toastEl.remove();
+    clearTimeout(callout.toastTimer);
+    const t = document.createElement('div');
+    t.className = 'hs3d-action-toast' + (tone ? ' ' + tone : ''); t.setAttribute('role', 'status'); t.textContent = text;
+    document.body.appendChild(t);
+    const hud = document.querySelector('.app.game .hud');
+    t.style.top = Math.round((hud ? hud.getBoundingClientRect().bottom : 52) + 14) + 'px';
+    requestAnimationFrame(() => t.classList.add('show'));
+    callout.toastEl = t;
+    callout.toastTimer = setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); if (callout.toastEl === t) callout.toastEl = null; }, 1800);
+  }
+  function clearActionToast() { clearTimeout(callout.toastTimer); if (callout.toastEl) { callout.toastEl.remove(); callout.toastEl = null; } }
+  function updateActionPrompts(active) {
+    const g = gameRoot();
+    if (!active || !g) { hideCallout(); clearActionToast(); callout.topSeen = false; callout.lastTop = null; placeQuickacts(false); return; }
+    placeQuickacts(true);
+    const deck = deckEl();
+    const status = g.querySelector('.arena .status');
+    const statusTxt = status ? status.textContent.trim() : '';
+    const mine = !!(status && status.classList.contains('mine'));
+    const take = !!(deck && deck.classList.contains('take'));
+    const pulse = !!(deck && deck.classList.contains('pulse'));
+    const can = !!(deck && deck.classList.contains('can'));
+    const ended = !!g.querySelector('.endpanel');
+    if (!ended && take) {
+      const deckTxt = deck.textContent || '';
+      const m = /Take \+(\d+)/.exec(deckTxt) || /take \+(\d+)/i.exec(statusTxt);
+      const n = m ? m[1] : '';
+      const sub = /^(Stack|Take) /.test(statusTxt) ? statusTxt : ('Take +' + n);
+      const canStack = /^Stack /.test(statusTxt);
+      showCallout('stack', '+' + n + ' INCOMING!', sub + (canStack ? ' — tap a glowing card to stack, or:' : ''), '🔥 Take +' + n, 'stack|' + n + '|' + sub);
+    } else if (!ended && can && pulse && !take) {
+      showCallout('draw', 'DRAW CARD!', 'No playable card — draw from the deck', '🂠 DRAW CARD!', 'draw');
+    } else hideCallout();
+    // brief high-visibility toast when a special action card lands while it is not your forced response
+    const lbl = topLabel(g);
+    if (callout.topSeen && lbl && lbl !== callout.lastTop && SPECIAL_RE.test(lbl) && !callout.kind) {
+      const who = mine ? '' : '';
+      actionToast('⚡ ' + lbl.replace(/\s+/g, ' ').trim().toUpperCase() + ' PLAYED!', /Draw|Skip/.test(lbl) ? 'danger' : '');
+    }
+    if (lbl) { callout.lastTop = lbl; callout.topSeen = true; }
+  }
+
+  // Emote / Playable (and Draw / Call) quick actions: lift them clear above the 3D hand fan, pinned to the right edge.
+  function placeQuickacts(active) {
+    const qa = document.querySelector('.app.game .bottomseat .quickacts');
+    if (!qa) return;
+    if (!active) { if (qa.dataset.hs3dLift) { qa.style.removeProperty('bottom'); delete qa.dataset.hs3dLift; } return; }
+    const hand = document.querySelector('.app.game .bottomseat .hand') || document.querySelector('.app.game .bottomseat');
+    if (!hand) return;
+    const hr = hand.getBoundingClientRect(); if (!hr.height) return;
+    const fanTop = hr.top - 92;
+    const pb = window.innerHeight; // quickacts is position:fixed in 3D (heapstorm-3d.css)
+    const bottom = Math.round(pb - fanTop + 10);
+    qa.dataset.hs3dLift = '1';
+    if (qa.style.bottom !== bottom + 'px') qa.style.bottom = bottom + 'px';
+  }
+
+  // Emote bubbles: larger, with a tail, anchored ABOVE the speaker's final (possibly staggered) nametag with a gap,
+  // clamped below the top edge; if there is no room above, park beside the nametag instead of covering it.
+  function rectsOverlap(a, b, pad) { pad = pad || 0; return a.left < b.right + pad && a.right > b.left - pad && a.top < b.bottom + pad && a.bottom > b.top - pad; }
+  function placeEmoteBubbles() {
+    if (!document.documentElement.classList.contains('hs3d-on')) return;
+    const overlay = document.querySelector('.hs3d-overlay'); if (!overlay) return;
+    const or = overlay.getBoundingClientRect();
+    const badges = [...overlay.querySelectorAll('.hs3d-badge')].filter(b => b.style.display !== 'none').map(b => b.getBoundingClientRect());
+    const wants = [];
+    overlay.querySelectorAll('.hs3d-emote:not(.hs3d-emote-local)').forEach(bub => {
+      if (bub.style.display === 'none') return;
+      const badge = bub.previousElementSibling;
+      if (!badge || !badge.classList.contains('hs3d-badge')) return;
+      bub.classList.toggle('quip', bub.style.fontSize === '18px');
+      bub.classList.add('hs3d-emote-lifted');
+      const W = overlay.clientWidth, H = overlay.clientHeight;
+      const bw = bub.offsetWidth || 60, bh = bub.offsetHeight || 40;
+      const own = badge.getBoundingClientRect();
+      const gap = 12;
+      let cx = (own.left + own.right) / 2 - or.left;
+      cx = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, cx));
+      let bottom = own.top - or.top - gap; // bubble bottom edge (bubble uses translate(-50%,-100%))
+      const boxAt = (cx, bottom) => ({ left: or.left + cx - bw / 2, right: or.left + cx + bw / 2, top: or.top + bottom - bh, bottom: or.top + bottom });
+      // lift above any other nametag the bubble would cover
+      for (let it = 0; it < 6; it++) {
+        const box = boxAt(cx, bottom);
+        const hit = badges.find(b => rectsOverlap(box, b, 4));
+        if (!hit) break;
+        bottom = hit.top - or.top - gap;
+      }
+      let side = false;
+      if (bottom - bh < 4) {
+        // no room above: place beside the nametag
+        side = true;
+        const rightCx = own.right - or.left + 10 + bw / 2, leftCx = own.left - or.left - 10 - bw / 2;
+        cx = rightCx + bw / 2 <= W - 4 ? rightCx : leftCx;
+        cx = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, cx));
+        bottom = own.bottom - or.top + (bh - own.height) / 2;
+        bottom = Math.max(bh + 4, Math.min(H - 4, bottom));
+      }
+      bub.classList.toggle('side', side);
+      bub.__want = { cx, bottom, bw, bh, or };
+      wants.push(bub);
+      const L = cx.toFixed(1) + 'px', T = bottom.toFixed(1) + 'px';
+      if (Math.abs(parseFloat(bub.style.left) - cx) > 0.6 || !bub.style.left) bub.style.left = L;
+        if (Math.abs(parseFloat(bub.style.top) - bottom) > 0.6 || !bub.style.top) bub.style.top = T;
+    });
+    // COD-409: bubbles must not cover each other either (crowded portrait tables): lift overlapping bubbles into higher rows
+    wants.sort((a, b) => a.__want.cx - b.__want.cx);
+    const placed = [];
+    for (const bub of wants) {
+      const w = bub.__want; const { bw, bh, or } = w;
+      const box = () => ({ left: or.left + w.cx - bw / 2, right: or.left + w.cx + bw / 2, top: or.top + w.bottom - bh, bottom: or.top + w.bottom });
+      for (let it = 0; it < 8; it++) {
+        const hit = placed.find(q => rectsOverlap(box(), q, 5));
+        if (!hit) break;
+        const nb = hit.top - or.top - 8;
+        if (nb - bh < 2) {
+          const hc = (hit.left + hit.right) / 2; const b = box();
+          w.cx += (or.left + w.cx) < hc ? -(b.right - hit.left + 6) : (hit.right - b.left + 6);
+          w.cx = Math.max(bw / 2 + 4, Math.min(overlay.clientWidth - bw / 2 - 4, w.cx));
+          break;
+        }
+        w.bottom = nb;
+      }
+      placed.push(box());
+      if (Math.abs(parseFloat(bub.style.left) - w.cx) > 0.6) bub.style.left = w.cx.toFixed(1) + 'px';
+      if (Math.abs(parseFloat(bub.style.top) - w.bottom) > 0.6) bub.style.top = w.bottom.toFixed(1) + 'px';
+    }
+  }
+  // NOTE: no MutationObserver here - re-styling from inside a style observer can ping-pong forever and freeze the page; the rAF loop below runs after the 3D frame.
+  // The 3D frame registers its next rAF before our loop runs, so it writes bubble positions AFTER us each frame.
+  // A style MutationObserver fires after the frame's DOM writes and before paint, so re-place bubbles there (writes only when off by >0.6px, so no ping-pong).
+  new MutationObserver(() => placeEmoteBubbles()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
+  (function emoteLoop() { placeEmoteBubbles(); requestAnimationFrame(emoteLoop); })();
 
   // ---------- boot ----------
   let scheduled = false;
