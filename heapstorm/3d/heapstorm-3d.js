@@ -323,7 +323,7 @@ export function normalizeState(s = {}) {
   return {
     theme: s.theme || 'slate',
     youId: s.youId ?? null,
-    players: players.map((p, i) => ({ id: p.id ?? String(i), name: p.name ?? 'Player', handCount: p.handCount ?? 0, isTurn: !!p.isTurn, out: !!p.out, bot: !!p.bot, characterId: p.characterId || null, wedgeId: p.wedgeId || null, score: p.score ?? 0, calledLast: !!p.calledLast })),
+    players: players.map((p, i) => ({ id: p.id ?? String(i), name: p.name ?? 'Player', handCount: p.handCount ?? 0, isTurn: !!p.isTurn, out: !!p.out, bot: !!p.bot, characterId: p.characterId || null, wedgeId: p.wedgeId || null, sleeveId: typeof p.sleeveId === 'string' && p.sleeveId ? p.sleeveId : null, sleeveArt: typeof p.sleeveArt === 'string' && p.sleeveArt ? p.sleeveArt : null, score: p.score ?? 0, calledLast: !!p.calledLast })),
     hand: (s.hand || []).map(c => ({ ...c, playable: c.playable !== false })),
     top: s.top || null,
     trail: s.trail || [],
@@ -334,6 +334,7 @@ export function normalizeState(s = {}) {
     direction: s.direction ?? 1,
     emotes: s.emotes || [],
     sleeveId: s.sleeveId || 'classic',
+    deckSleeve: s.deckSleeve && typeof s.deckSleeve === 'object' ? { sleeveId: s.deckSleeve.sleeveId || 'classic', sleeveArt: s.deckSleeve.sleeveArt || null, pack: !!s.deckSleeve.pack } : null,
   };
 }
 
@@ -374,7 +375,7 @@ export function createHeapstorm3D(opts) {
       if (!o.isMesh && !o.isSprite) return;
       if (o.geometry && o.geometry !== CARD_GEO && o.geometry !== GLOW_GEO) o.geometry.dispose();
       const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
-      for (const m of new Set(mats)) if (m && m !== CARD_SIDE_MAT && m !== GLOW_MAT) m.dispose(); // textures are cached/shared: never disposed here
+      for (const m of new Set(mats)) if (m && m !== CARD_SIDE_MAT && m !== GLOW_MAT && !isSleeveMat(m)) m.dispose(); // textures + COD-406 sleeve materials are cached/shared: never disposed here
     });
   }
   function releaseGroup(g) { if (!g) return; for (const c of [...g.children]) { releaseObject(c); g.remove(c); } }
@@ -512,17 +513,137 @@ export function createHeapstorm3D(opts) {
   function makeHaloTexture() { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'); const g = c.createRadialGradient(128,128,10,128,128,126); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.35,'rgba(255,220,90,.75)'); g.addColorStop(0.7,'rgba(255,170,30,.25)'); g.addColorStop(1,'rgba(255,150,0,0)'); c.fillStyle = g; c.fillRect(0,0,256,256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
   function backTexture() { if (!backTex) backTex = cardTexture(ctx => drawCardBack(ctx)); return backTex; }
 
+  // ---------- COD-406: per-seat card sleeves on the 3D opponent hand fans ----------
+  // One cached CanvasTexture + material per unique sleeveId (256x384, same as the card textures). The art is the
+  // seat's own 2D sleeve SVG (snapshotted by the bridge), so native SVG sleeves, Quaternius image sleeves, the
+  // classic storm back and Skins Pack sleeves all look exactly like they do in 2D. Images referenced by the SVG
+  // are inlined as data URLs because an SVG loaded through <img> cannot fetch external resources.
+  const SLEEVE_W = 256, SLEEVE_H = 384;
+  const sleeveCache = new Map(); // key -> { key, id, tex, mat, canvas, sig, gen, ready }
+  const sleeveImgData = new Map(); // absolute url -> Promise<dataURL|null>
+  function sleeveImageData(url) {
+    if (!sleeveImgData.has(url)) sleeveImgData.set(url, fetch(url).then(r => r.ok ? r.blob() : null).then(b => b && new Promise(res => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(null); fr.readAsDataURL(b); })).catch(() => null));
+    return sleeveImgData.get(url);
+  }
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  async function standaloneSleeveSvg(art) {
+    const doc = new DOMParser().parseFromString(art, 'image/svg+xml');
+    const svg = doc.documentElement;
+    if (!svg || svg.nodeName !== 'svg' || doc.querySelector('parsererror')) return null;
+    svg.setAttribute('xmlns', SVG_NS);
+    svg.setAttribute('width', String(SLEEVE_W)); svg.setAttribute('height', String(SLEEVE_H));
+    if (!svg.getAttribute('viewBox')) svg.setAttribute('viewBox', '0 0 100 150');
+    // pull in any paint servers / clip paths defined elsewhere in the document (e.g. shared <defs> holders)
+    const refs = new Set();
+    for (const m of art.matchAll(/url\(\s*["']?#([^"')\s]+)["']?\s*\)/g)) refs.add(m[1]);
+    for (const id of refs) {
+      let present = false; svg.querySelectorAll('[id]').forEach(n => { if (n.id === id) present = true; });
+      if (present) continue;
+      const ext = document.getElementById(id);
+      if (!ext) continue;
+      let defs = svg.querySelector('defs');
+      if (!defs) { defs = doc.createElementNS(SVG_NS, 'defs'); svg.insertBefore(defs, svg.firstChild); }
+      defs.appendChild(doc.importNode(ext, true));
+    }
+    const imgs = [...svg.querySelectorAll('image')];
+    await Promise.all(imgs.map(async im => {
+      const h = im.getAttribute('href') || im.getAttribute('xlink:href');
+      if (!h || /^data:/.test(h)) return;
+      const d = await sleeveImageData(new URL(h, location.href).href);
+      if (d) { im.setAttribute('href', d); im.removeAttribute('xlink:href'); }
+    }));
+    return new XMLSerializer().serializeToString(svg);
+  }
+  function svgToImage(text) {
+    return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('sleeve svg decode failed')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(text); });
+  }
+  // Skins Pack sleeves (animal prints + Chasing RGB) are not in the 2D seat markup of other players; paint them from the pack textures.
+  const PACK_FRAMES = { cheetah: '#f2c144', 'cheetah-pink': '#ffd1ec', 'cheetah-charcoal': '#9aa0ad', leopard: '#e0b766', tiger: '#ffb347', zebra: '#f1f1f1', cowhide: '#d9b48a', giraffe: '#f0c46a' };
+  function packSleeveTex(id) {
+    const m = /^sleeve-(cheetah|leopard|tiger|zebra|cowhide|giraffe)(?:-(pink|charcoal))?$/.exec(id || '');
+    if (m) return { tex: m[1] + (m[2] ? '-' + m[2] : ''), frame: PACK_FRAMES[m[1] + (m[2] ? '-' + m[2] : '')] || '#f2c144' };
+    return id === 'sleeve-chasing-rgb' ? { tex: null, frame: null, rgb: true } : null;
+  }
+  function loadImageEl(url) { return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; }); }
+  async function paintPackSleeve(entry, spec) {
+    const cv = entry.canvas, ctx = cv.getContext('2d'); const k = SLEEVE_W / 100;
+    ctx.save(); ctx.scale(k, k);
+    rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.fillStyle = '#0e1424'; ctx.fill();
+    if (spec.rgb) {
+      const g = ctx.createLinearGradient(0, 0, 100, 150); [['#ff2d55', 0], ['#ffe600', .2], ['#34c759', .4], ['#00d4ff', .6], ['#5856d6', .8], ['#ff2fd0', 1]].forEach(([c, o]) => g.addColorStop(o, c));
+      ctx.lineWidth = 3; ctx.strokeStyle = g; rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.stroke();
+      rr(ctx, 5, 5, 90, 140, 8); ctx.fillStyle = '#0d0f16'; ctx.fill();
+      ctx.lineWidth = 3; ctx.globalAlpha = 0.55; ctx.strokeStyle = '#ff3df0'; ctx.beginPath(); ctx.arc(50, 75, 30, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = '#00d4ff'; ctx.beginPath(); ctx.arc(50, 75, 20, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(255,230,0,.9)'; ctx.beginPath(); ctx.moveTo(52, 52); ctx.lineTo(38, 78); ctx.lineTo(49, 78); ctx.lineTo(46, 98); ctx.lineTo(62, 70); ctx.lineTo(51, 70); ctx.closePath(); ctx.fill();
+      ctx.lineWidth = 4; ctx.strokeStyle = g; ctx.setLineDash([19.5, 10.5]); rr(ctx, 2.5, 2.5, 95, 145, 10); ctx.stroke(); ctx.setLineDash([]);
+    } else {
+      ctx.lineWidth = 3; ctx.strokeStyle = spec.frame; rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.stroke();
+      const im = await loadImageEl(assetBase.replace(/3d\/$/, '') + 'skins-pack/textures/' + spec.tex + '.webp').catch(() => null);
+      if (im) { // single stretch across the card back (objectBoundingBox pattern in 2D), centre-cropped like xMidYMid slice
+        ctx.save(); rr(ctx, 5, 5, 90, 140, 8); ctx.clip();
+        const bw = 90, bh = 140, sc = Math.max(bw / im.width, bh / im.height), dw = im.width * sc, dh = im.height * sc;
+        ctx.drawImage(im, 5 + (bw - dw) / 2, 5 + (bh - dh) / 2, dw, dh); ctx.restore();
+      }
+      ctx.lineWidth = 1.2; ctx.strokeStyle = 'rgba(255,255,255,.22)'; rr(ctx, 5, 5, 90, 140, 8); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function sleeveEntry(id, art, pack) {
+    id = id || 'classic';
+    const key = pack ? 'pack:' + id : id;
+    let e = sleeveCache.get(key);
+    const sig = art || '';
+    if (e && (e.sig === sig || !sig)) return e;
+    if (!e) {
+      const cv = document.createElement('canvas'); cv.width = SLEEVE_W; cv.height = SLEEVE_H;
+      drawCardBack(cv.getContext('2d'), SLEEVE_W, SLEEVE_H); // placeholder until the sleeve art is painted
+      const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      e = { key, id, canvas: cv, tex, mat: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.55 }), sig: '', gen: 0, ready: false };
+      sleeveCache.set(key, e);
+    }
+    e.sig = sig;
+    const gen = ++e.gen;
+    const done = () => { if (disposed || e.gen !== gen || sleeveCache.get(key) !== e) return; e.tex.needsUpdate = true; e.mat.needsUpdate = true; e.ready = true; };
+    const spec = pack || /^sleeve-/.test(id) ? packSleeveTex(id) : null;
+    if (spec && !art) { paintPackSleeve(e, spec).then(done, () => {}); return e; }
+    if (!art) { if (id === 'classic') { const ctx = e.canvas.getContext('2d'); ctx.clearRect(0, 0, SLEEVE_W, SLEEVE_H); drawCardBack(ctx, SLEEVE_W, SLEEVE_H); e.ready = true; e.tex.needsUpdate = true; } return e; }
+    standaloneSleeveSvg(art).then(text => text && svgToImage(text)).then(im => {
+      if (!im || disposed || e.gen !== gen || sleeveCache.get(key) !== e) return;
+      const ctx = e.canvas.getContext('2d'); ctx.clearRect(0, 0, SLEEVE_W, SLEEVE_H);
+      ctx.drawImage(im, 0, 0, SLEEVE_W, SLEEVE_H);
+      done();
+    }).catch(() => {});
+    return e;
+  }
+  function seatSleeveMaterial(p) {
+    if (!p || !p.sleeveId) return null;
+    return sleeveEntry(p.sleeveId, p.sleeveArt, false).mat;
+  }
+  function deckBackMaterial() {
+    const d = state.cur.deckSleeve;
+    if (!d) return null;
+    return sleeveEntry(d.sleeveId, d.sleeveArt, d.pack).mat;
+  }
+  function isSleeveMat(m) { for (const e of sleeveCache.values()) if (e.mat === m) return true; return false; }
+  function disposeSleeveCache() {
+    for (const e of sleeveCache.values()) { e.gen++; e.tex.dispose(); e.mat.dispose(); e.canvas.width = e.canvas.height = 0; }
+    sleeveCache.clear(); sleeveImgData.clear();
+  }
+
   const CARD = { w: 0.2, h: 0.3, t: 0.004 };
   const PILE_SCALE = 2.0;
-  function makeCardMesh(card, faceUp = true) {
+  function makeCardMesh(card, faceUp = true, backMat = null) {
     if (!CARD_SIDE_MAT) CARD_SIDE_MAT = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.6 });
     const side = CARD_SIDE_MAT;
-    const front = new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : backTexture(), roughness: 0.55 });
-    const back = new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.55 });
+    const front = !faceUp && backMat ? backMat : new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : backTexture(), roughness: 0.55 });
+    const back = backMat || new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.55 });
+    // face-down card with its own sleeve: the hidden front side shows the same sleeve back (shared cached material)
+    const hidden = !faceUp && backMat ? backMat : front;
     // BoxGeometry material order: +x, -x, +y, -y, +z, -z
     if (!CARD_GEO) CARD_GEO = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t);
     const geo = CARD_GEO;
-    const mesh = new THREE.Mesh(geo, [side, side, side, side, faceUp ? front : back, faceUp ? back : front]);
+    const mesh = new THREE.Mesh(geo, [side, side, side, side, faceUp ? front : back, faceUp ? back : hidden]);
     mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.userData.card = card;
     return mesh;
@@ -551,7 +672,8 @@ export function createHeapstorm3D(opts) {
     const s = state.cur;
     releaseGroup(piles.deck);
     const n = Math.max(1, Math.min(14, Math.ceil(s.drawCount / 6)));
-    for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); }
+    const deckMat = deckBackMaterial();
+    for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false, deckMat); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); }
     releaseGroup(piles.discard);
     const trail = (s.trail || []).slice(-2);
     trail.forEach((c, i) => { const m = makeCardMesh(c, true); m.rotation.x = -Math.PI / 2; m.rotation.z = i === 0 ? 0.22 : -0.14; m.position.set(i === 0 ? -0.02 : 0.02, 0.003 + i * 0.005, i === 0 ? 0.01 : -0.01); piles.discard.add(m); });
@@ -684,12 +806,13 @@ export function createHeapstorm3D(opts) {
 
   function rebuildSeatFan(seat) {
     releaseGroup(seat.fan);
+    const sleeveMat = seatSleeveMaterial(seat.p);
     const n = Math.min(12, Math.max(0, seat.p.handCount));
     seat.fanCount = n;
     const arc = Math.min(1.15, 0.13 * n);           // total fan spread in radians
     const step = n > 1 ? Math.min(0.05, 0.42 / (n - 1)) : 0;
     for (let i = 0; i < n; i++) {
-      const m = makeCardMesh(null, false); m.scale.setScalar(0.5);
+      const m = makeCardMesh(null, false, sleeveMat); m.scale.setScalar(0.5);
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
       // upright in the hands: card back (+Z of the mesh) faces the table centre / camera, face toward the character
       m.rotation.x = -0.18;
@@ -697,6 +820,12 @@ export function createHeapstorm3D(opts) {
       m.position.set(t * step * (n - 1), -Math.abs(t) * 0.025, i * 0.0015);
       seat.fan.add(m);
     }
+  }
+
+  // COD-406: fan placement for characters without a usable arm rig (baked Meshy GLBs are a single mesh)
+  function placeStaticFan(seat, t) {
+    seat.fan.position.set(0, TABLE.top + 0.31 + Math.sin(t * 1.6 + seat.phase) * 0.006, 0.40);
+    seat.fan.rotation.set(-0.12, 0, 0);
   }
 
   // ---------- card-holding pose ----------
@@ -1440,6 +1569,10 @@ export function createHeapstorm3D(opts) {
       if (seat.model && seat.arms) {
         applyHoldPose(seat);
         if (!seat.p.out) { seat.fan.visible = true; placeHeldFan(seat, t); } else seat.fan.visible = false;
+      } else if (seat.model && !seat.arms) {
+        // COD-406: unrigged (baked, bone-less) Meshy characters have no hand bones, so their fan was left at the
+        // seat origin on the floor and hidden. Hold it up in front of the character, facing the table centre.
+        if (!seat.p.out) { seat.fan.visible = true; placeStaticFan(seat, t); } else seat.fan.visible = false;
       }
       // subtle breathing + idle sway
       if (seat.modelHolder && !reduced) { seat.modelHolder.scale.y = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05; }
@@ -1521,6 +1654,7 @@ export function createHeapstorm3D(opts) {
     });
     for (const t of faceTexCache.values()) touch(t);
     touch(backTex); touch(haloTex); touch(felt.tex);
+    for (const e of sleeveCache.values()) touch(e.tex); // COD-406 sleeve backs
     for (const pr of loaders.models.values()) Promise.resolve(pr).then(m => { if (disposed || !m || !m.gltf) return; m.gltf.scene.traverse(o => { if (o.isMesh && o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(touchMat); }); }).catch(() => {});
     if (scene) { scene.background && scene.background.isTexture && touch(scene.background); scene.environment && touch(scene.environment); }
     // rebuild procedural surfaces from their source canvases and re-sync the live game state
@@ -1551,7 +1685,7 @@ export function createHeapstorm3D(opts) {
     isVisible() { return visible; },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
-    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme, mem: renderer ? { ...renderer.info.memory, programs: renderer.info.programs ? renderer.info.programs.length : 0, pixelRatio: renderer.getPixelRatio(), mobile: IS_MOBILE, contextLost } : null }; },
+    debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  sleeves: [...sleeveCache.values()].map(e => ({ key: e.key, ready: e.ready })), seatSleeves: [...state.seats.values()].map(s => ({ id: s.p.id, sleeveId: s.p.sleeveId, fan: s.fan.children.map(m => { const a = Array.isArray(m.material) ? m.material[4] : m.material; return a && a.map && a.map.image ? a.map.image.width + 'x' + a.map.image.height : null; }) })), seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
     dispose() {
       disposed = true; visible = false; stop(); listeners.forEach(f => f()); listeners.length = 0;
       window.removeEventListener('hs-host-bg-change', onHostBgChange);
@@ -1566,6 +1700,7 @@ export function createHeapstorm3D(opts) {
       });
       if (scene) { scene.clear(); if (scene.environment) scene.environment.dispose?.(); }
       if (felt.tex) { felt.tex.dispose(); felt.tex = null; }
+      disposeSleeveCache(); // COD-406: release cached per-sleeve textures/materials (incl. ones still loading)
       loaders.draco?.dispose(); toggleBtn?.remove(); renderer?.dispose(); renderer?.forceContextLoss?.(); canvas?.remove(); overlay?.remove();
       renderer = null; scene = null;
     },

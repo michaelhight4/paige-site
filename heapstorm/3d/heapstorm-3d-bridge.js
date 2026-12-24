@@ -213,6 +213,49 @@
     return synthEmotes;
   }
 
+
+  // COD-406: per-seat card sleeves. The 2D table renders each seat's equipped sleeve inside its .sleevefan
+  // (native SVG sleeves, Quaternius image sleeves, classic storm back). Read the seat's OWN sleeve id from the
+  // SVG class and snapshot that sleeve's 2D markup so the 3D hand fan can paint exactly the same back.
+  const sleeveArtCache = new Map(); // sleeveId -> serialized standalone SVG
+  function svgSleeveId(svg) {
+    if (!svg) return null;
+    const m = /(?:^|\s)sleeve-([a-z0-9-]+?)(?=\s|$)/.exec((svg.getAttribute('class') || '').replace(/\bhs-sp-skinned\b/, ''));
+    return m ? m[1] : 'classic';
+  }
+  function serializeSleeve(svg) {
+    const c = svg.cloneNode(true);
+    // a local Skins Pack sleeve re-skins every 2D back; drop that overlay so each seat keeps its own sleeve
+    c.querySelectorAll('.hs-sp-layer').forEach(n => n.remove());
+    c.removeAttribute('data-hs-sp');
+    c.setAttribute('class', (c.getAttribute('class') || '').replace(/\bhs-sp-skinned\b/, '').trim());
+    c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    c.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+    c.setAttribute('width', '100'); c.setAttribute('height', '150');
+    c.querySelectorAll('image').forEach(im => {
+      const h = im.getAttribute('href') || im.getAttribute('xlink:href');
+      if (h && !/^data:/.test(h)) { try { im.setAttribute('href', new URL(h, location.href).href); } catch {} }
+    });
+    return new XMLSerializer().serializeToString(c);
+  }
+  function sleeveOfSeat(seatEl) {
+    const svg = seatEl && seatEl.querySelector('.sleevefan svg');
+    const id = svgSleeveId(svg);
+    if (!svg || !id) return { sleeveId: null, sleeveArt: null };
+    const skinned = svg.hasAttribute('data-hs-sp') || !!svg.querySelector('.hs-sp-layer');
+    let art = sleeveArtCache.get(id);
+    if (!art || !skinned) { art = serializeSleeve(svg); sleeveArtCache.set(id, art); }
+    return { sleeveId: id, sleeveArt: art };
+  }
+  function localSleeve() {
+    // your own equipped sleeve: the face-down backs in your hand (drawn cards) carry it
+    const svg = document.querySelector('.app.game .hand svg.card.back') || document.querySelector('.app.game .me-seat .sleevefan svg');
+    if (svg) { const id = svgSleeveId(svg); const skinned = svg.hasAttribute('data-hs-sp'); if (!sleeveArtCache.get(id) || !skinned) sleeveArtCache.set(id, serializeSleeve(svg)); return { sleeveId: id, sleeveArt: sleeveArtCache.get(id) }; }
+    const prof = readJSON(PROFILE_KEY, {});
+    const id = typeof prof.sleeveId === 'string' ? prof.sleeveId : 'classic';
+    return { sleeveId: id, sleeveArt: sleeveArtCache.get(id) || null };
+  }
+
   function gameRoot() { return document.querySelector('.app.game'); }
   function isTableScreen() { const g = gameRoot(); return !!(g && (g.classList.contains('table-screen') || !g.querySelector('.hand'))); }
 
@@ -224,7 +267,7 @@
     const players = [];
     // COD-398: personal background slices (2D wedge renderer rotates the seat list so the local player is first)
     const wedgeIds = [...document.querySelectorAll('svg.table-wedges > g.wedge-slice')].map(gg => { const m = /(?:^|\s)wedge-([a-z0-9-]+?)(?=\s|$)/.exec((gg.getAttribute('class') || '').replace(/wedge-slice/, '')); return m ? m[1] : null; });
-    players.push({ id: youId, wedgeId: wedgeIds[0] || prof0Wedge(), name: (me && me.querySelector('.oname') && me.querySelector('.oname').textContent.replace(/\s*⛈\s*$/, '')) || 'You', handCount: g.querySelectorAll('.hand .hcard').length, isTurn: !!(me && me.classList.contains('turn')), characterId: modelKey(cs.equipped) });
+    players.push({ id: youId, wedgeId: wedgeIds[0] || prof0Wedge(), name: (me && me.querySelector('.oname') && me.querySelector('.oname').textContent.replace(/\s*⛈\s*$/, '')) || 'You', handCount: g.querySelectorAll('.hand .hcard').length, isTurn: !!(me && me.classList.contains('turn')), characterId: modelKey(cs.equipped), ...localSleeve() });
     const opps = [...g.querySelectorAll('.seat.opp')];
     const emotes = [];
     const collectEmote = (seatEl, id) => {
@@ -252,7 +295,7 @@
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ wedgeId: wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: (() => { const pid = portraitOf(s); if (pid) { usedChars.add(pid); return pid; } let c = botFallback[botFallbackIdx++ % botFallback.length]; for (let g = 0; usedChars.has(c) && g < botFallback.length; g++) c = botFallback[botFallbackIdx++ % botFallback.length]; usedChars.add(c); return c; })(), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
+      players.push({ wedgeId: wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: (() => { const pid = portraitOf(s); if (pid) { usedChars.add(pid); return pid; } let c = botFallback[botFallbackIdx++ % botFallback.length]; for (let g = 0; usedChars.has(c) && g < botFallback.length; g++) c = botFallback[botFallbackIdx++ % botFallback.length]; usedChars.add(c); return c; })(), calledLast: !!(nm && /⛈/.test(nm.textContent)), ...sleeveOfSeat(s) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -268,8 +311,24 @@
     const pending = /Take \+/.test(deckTxt);
     return {
       theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
-      pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
+      pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), deckSleeve: deckSleeve(), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
     };
+  }
+
+
+  // COD-406: the centre draw pile keeps the table/host deck back (classic, or the local Skins Pack sleeve shown on the 2D deck)
+  function deckSleeve() {
+    const root = document.documentElement;
+    if (root.classList.contains('hs-sp-sleeve')) {
+      const pack = readJSON('hs_skins_pack_v1', null);
+      if (pack && typeof pack.sleeve === 'string') return { sleeveId: pack.sleeve, sleeveArt: null, pack: true };
+    }
+    const svg = document.querySelector('.app.game .pile.deck3d svg.card.back');
+    if (!svg) return null;
+    const id = svgSleeveId(svg);
+    const skinned = svg.hasAttribute('data-hs-sp');
+    if (!sleeveArtCache.get('deck:' + id) || !skinned) sleeveArtCache.set('deck:' + id, serializeSleeve(svg));
+    return { sleeveId: id, sleeveArt: sleeveArtCache.get('deck:' + id) };
   }
 
   // COD-399: Skins Pack personal slices (pink/charcoal animal variants) live in their own slot hs_skins_pack_v1.wedge
@@ -303,8 +362,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224r2');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s406');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
