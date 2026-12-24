@@ -52,7 +52,15 @@ export function spriteFor(spriteMap, mapName, d) {
   if (hit) return hit;
   if (d.sprite) { const e = Object.values(sm).find((v) => v?.sprite_id === d.sprite); if (e) return e; }
   if (d.kind === 'clerk' || d.variant_of === 'clerk' || /(^|_)clerk$/.test(d.id || '')) return sm['shop_int.clerk'] || null;
-  return null;
+  if (d.kind === 'object' || d.kind === 'spawn') return null;
+  // Deterministic fallback by kind so no active NPC can ever spawn invisible
+  const byKind = {
+    ron: 'house_1f.ron', rival: 'house_1f.ron', coach: 'brookhollow.brookhollow_practice_coach',
+    guard: 'brookhollow.rt_guard_east', villager_scholar: 'lab_brookhollow.lab_aide',
+    trainer: 'route1.trainer_1', trainer_hooded: 'route1.trainer_1',
+    kid: 'brookhollow.kid', villager: 'brookhollow.villager_garden', townsfolk: 'brookhollow.villager_garden',
+  };
+  return sm[byKind[d.kind]] || sm['brookhollow.villager_garden'] || Object.values(sm).find((v) => v?.overworld_sheet) || null;
 }
 
 export class NpcSystem {

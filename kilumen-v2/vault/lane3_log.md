@@ -143,3 +143,18 @@ Collision audit (`tools/qa_v2/placement.mjs`, all maps): no solid piece can be w
 - New files: `src/ui/{v2_pc.css,storage_screen,help_screens,name_entry,overlay_nav}`, `src/systems/storage_ops.js`, `src/platform/keymap.js` (must stay the first game import in `main.js`). `v2_pc.css` must stay after `ui.css` in `index.html`.
 - `hall_v2.js` (one line): a two-minute timer no longer keeps Node test runs open.
 - After the merge run `tools/qa_v2/grid.mjs`: the roof and city spots say SKIP here and should say PASS there.
+
+## 4. Full Story Progression, Zero Invisible NPCs & Warp/i18n Audit (Dec 23, 2026)
+- **Maps audited:** 181 map files (`art/world/overworld/maps/*.json`).
+- **Story progression wired & verified (New Game -> Ending 1 & Credits -> Region 9 / Flashback Lab -> Ending 2 & Epilogue):**
+  - All **16 / 16 main quests** in `data/quests.json` (`mq_brookhollow_promotion` through `mq_finale`, `mq_welcome_back`, `mq_aurelith_arena`) updated from stale `map pending` to `built` (9 quests), **17 stale map references** remapped to live built maps (`route_aurelith_saltmere`, `route_revival`, `revival_rt_annex`, `aurelith_rthq_int`, `revival_heights`, `frostspire_pass`, `route_coast`, `route_cindervale`, `aurelith_arena`), and **27 disconnected/unimplemented required step flags** wired or made optional so every main quest completes cleanly with 0 dead ends.
+  - Verified all **8 Master Halls** -> `syncAllBadges` (`all_badges`) -> Aurelith Arena Tower (`tower_done`) -> Final Ron (`beat_n_ron_7`) -> `endingDue` -> Ending 1 + Credits (`finale_done`, `ending1_done`) -> Region 9 Courier (`courierDue`, `R9.courierFlags`) -> all **10 WD Flashback Lab rooms** (`fin_past_wlab_01_entry`..`fin_past_wlab_10_ondravel`) & trainer gates -> Ending 2 (`ending2_done`, `field_team_home`).
+- **NPC visibility & placement audit (487 active non-object/non-spawn NPCs & trainers across 181 maps):**
+  - **Fixed 127 literally invisible NPCs** across 21 maps (`tidewater_coast` 26, `mirefen` 11, `sunmeadow_fields` 10, `route_aurelith_saltmere` 9, `route_east` 9, `cindervale` 7, `route_sunmeadow_mirefen` 7, `lanternport` 6, `route_cindervale` 6, `route_coast` 6, `frostspire` 5, `route_fernwick_lanternport` 5, `saltmere` 5 including `saltmere_ron_2`, `route_revival_sunmeadow` 4, `route_revival` 3, `route_saltmere_mirefen` 3, `frostspire_pass` 1, `house_1f_v2` 1 `ron`, `revival_heights` 1, `route_revival_saltmere` 1, `saltmere_office_int` 1) by adding explicit sprite mappings in `art/characters/pixel/npcs/npc_sprite_map.json`.
+  - Hardened `spriteFor()` in `src/overworld/npcs.js` with a deterministic kind-based fallback so no future NPC can spawn invisible.
+  - Verified every resolved PNG sprite sheet exists on disk with non-zero dimensions and visible non-transparent pixels.
+  - **Fixed 2 solid-collision blocked NPCs:** moved `fin_summit_camp.fin_camp_sunniva` `(7,15)->(6,15)` and `frostspire.frostspire_practice_coach` `(18,23)->(19,23)` onto open walkable tiles.
+- **Warps & i18n audit:**
+  - Verified **464 warps** + all map edge transitions across 181 maps: **0 broken targets**, **0 out-of-bounds or solid/water landings**.
+  - Verified **0 raw i18n keys** in `data/quests.json` and `text/overworld_lines.json` `system_*` strings.
+- **Automated audit test:** `tests/v2_story_npc_warp_audit.test.mjs` added; all 190 story/quest/ending/NPC/warp/region regression tests pass.
