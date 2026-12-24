@@ -282,8 +282,36 @@
 
   function liveCatchButtons() {
     return Array.prototype.filter.call(document.querySelectorAll("button.catch"), function (b) {
-      return !b.classList.contains("swap") && !b.disabled && b.offsetParent !== null;
+      if (b.classList.contains("swap") || b.disabled) return false;
+      if (b.offsetParent !== null) return true;
+      try {
+        var cs = getComputedStyle(b);
+        return cs.display !== "none" && cs.position === "fixed";
+      } catch (e) { return false; }
     });
+  }
+  function triggerCatchButton(btn) {
+    if (!btn) return;
+    // React's button.catch uses pointerdown+pointerup (no onClick handler), so .click() alone does nothing.
+    var r = btn.getBoundingClientRect();
+    var x = r.left + r.width / 2;
+    var y = r.top + r.height / 2;
+    var base = {
+      bubbles: true, cancelable: true,
+      clientX: x, clientY: y,
+      pointerId: 1, pointerType: "mouse", isPrimary: true, button: 0
+    };
+    try {
+      if (typeof PointerEvent === "function") {
+        btn.dispatchEvent(new PointerEvent("pointerdown", Object.assign({}, base, { buttons: 1 })));
+        btn.dispatchEvent(new PointerEvent("pointerup", Object.assign({}, base, { buttons: 0 })));
+        return;
+      }
+    } catch (err) {}
+    try {
+      btn.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    } catch (err) {}
+    try { btn.click(); } catch (err) {}
   }
   function catchName(btn) {
     if (btn.classList.contains("ho-catch")) {
@@ -300,13 +328,22 @@
     catchPill.id = "hs-catch-pill";
     catchPill.type = "button";
     catchPill.setAttribute("aria-live", "polite");
-    catchPill.addEventListener("click", function (e) {
-      e.preventDefault(); e.stopPropagation();
+    var lastPillFire = 0;
+    function fireCatchFromPill(e) {
+      var now = Date.now();
+      if (now - lastPillFire < 250) return;
+      lastPillFire = now;
+      if (e) { e.preventDefault(); e.stopPropagation(); }
       var btns = liveCatchButtons();
       var target = (catchTarget && btns.indexOf(catchTarget) >= 0) ? catchTarget : btns[0];
-      if (target) target.click();
+      if (target) triggerCatchButton(target);
       setTimeout(updateCatch, 60);
+    }
+    catchPill.addEventListener("pointerup", function (e) {
+      if (e.pointerType === "mouse" && e.button !== 0) return;
+      fireCatchFromPill(e);
     });
+    catchPill.addEventListener("click", fireCatchFromPill);
     document.body.appendChild(catchPill);
     return catchPill;
   }
