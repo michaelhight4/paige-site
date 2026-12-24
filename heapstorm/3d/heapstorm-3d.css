@@ -118,6 +118,9 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .seat[data-hs-dock][data-hs-two]>.nameplate{height:30px;line-height:12px}
 .app.game .seat[data-hs-dock][data-hs-two] .oname{display:block;white-space:normal;overflow-wrap:anywhere;line-height:9px;height:18px;overflow:hidden}
 .app.game .seat[data-hs-dock][data-hs-two] .oscore,.app.game .seat[data-hs-dock][data-hs-two]>.ocount,.app.game .seat[data-hs-dock][data-hs-two]>.ocount b{line-height:12px}
+/* round end with a reveal open: 28 to 30 px high */
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-low]{padding-top:0;padding-bottom:0}
+.app.game .seat[data-hs-dock][data-hs-low]>.avatar{margin-top:2px!important;align-self:center}
 /* picking a player to swap with: the whole small card is the Pick button, 44 px high */
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pick]{grid-template-rows:20px 18px;padding-top:3px;padding-bottom:3px;box-shadow:0 0 0 2px #a78bfa,0 2px 10px #5e3fd3aa}
 .app.game .seat[data-hs-dock][data-hs-pick]>.nameplate{height:38px;line-height:20px}
@@ -158,6 +161,8 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game:not(.hand-only)>.roulette-overlay.hs-scroll .roulette-strip[data-hs-more]:not([data-hs-more=""]) .roulette-cards{-webkit-mask-image:linear-gradient(#0003,#000 14px);mask-image:linear-gradient(#0003,#000 14px)}
 /* the heading alone, where a panel beside it leaves no room for cards */
 .app.game:not(.hand-only)>.roulette-overlay.hs-mini .roulette-cards{display:none}
+/* no room for it at a readable size: it waits */
+.hs3d-emote[data-hs-wait]{visibility:hidden}
 /* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */
 .app.game [data-hs-bub]{box-shadow:0 2px 8px #0009!important;z-index:9}
 .app.game .emote-bubble[data-hs-bub]:after{display:none}
@@ -168,7 +173,7 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .seat .emote-bubble[data-hs-bub=g] img,.hs3d-emote[data-hs-bub=g] img{width:64px!important;height:48px!important;object-fit:cover}
 /* low screens: heading beside the cards instead of above them, so the cards can be larger */
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-strip{flex-direction:row;align-items:center;gap:12px}
-.app.game>.roulette-overlay.hs-side .roulette-head{width:124px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px}
+.app.game>.roulette-overlay.hs-side .roulette-head{width:var(--hs3d-side,124px);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px}
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-title{gap:5px;font-size:13px;line-height:17px;flex-wrap:nowrap}
 .app.game>.roulette-overlay.hs-side .roulette-who{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app.game>.roulette-overlay.hs-side:not(.hs-tall) .roulette-verb{display:none}
@@ -182,6 +187,37 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-cards{flex:1 1 0;max-height:100%}
 .app.game:not(.hand-only)>.roulette-overlay.hs-side.hs-scroll .roulette-cards{max-height:var(--hs3d-rh)}
 .app.game>.roulette-overlay.hs-measure .roulette-title,.app.game>.roulette-overlay.hs-measure .roulette-meta{flex:0 0 auto;flex-wrap:nowrap;white-space:nowrap;width:max-content}
+
+/* a long name in the heading: smaller print, then two lines in the height of one (fitWho() in the bridge) */
+.app.game:not(.hand-only)>.roulette-overlay:is(.hs-duo,.hs-side) .roulette-who{font-size:var(--hs3d-wf,inherit)}
+.app.game:not(.hand-only)>.roulette-overlay:is(.hs-who2,.hs-who3) .roulette-who{white-space:normal;text-overflow:clip;line-height:1;letter-spacing:-.1px;max-height:20px}
+.app.game:not(.hand-only)>.roulette-overlay.hs-who3 .roulette-who{word-break:break-all}
+/* beside another panel: no wide shadow, which greyed the winner's line next to it */
+.app.game:not(.hand-only)>.roulette-overlay.hs-pair .roulette-strip{box-shadow:0 0 0 1px #ffffff26}
+/* round end: each player on one line, the points never wrap; all rows get the same print (fitScores() in the bridge) */
+.app.game .endpanel .score-row{flex-wrap:nowrap}
+.app.game .endpanel .score-row>span:first-child{min-width:0;overflow-wrap:anywhere}
+.app.game .endpanel .score-row>.score-meta{flex:none;white-space:nowrap}
+.app.game .endpanel[data-hs-fs="1"] .score-row{font-size:14px}
+.app.game .endpanel[data-hs-fs="1"] .score-meta{font-size:12px}
+.app.game .endpanel[data-hs-fs="2"] .score-row{font-size:13px;gap:6px}
+.app.game .endpanel[data-hs-fs="2"] .score-meta{font-size:11px}
+.app.game .endpanel[data-hs-fs="3"] .score-row{font-size:12px;gap:5px;line-height:14px}
+.app.game .endpanel[data-hs-fs="3"] .score-meta{font-size:10.5px;letter-spacing:-.1px}
+@media (max-width:699px),(max-height:520px){.app.game .endpanel .endbtns button{min-height:44px}}
+/* where a reveal leaves no room for scores: only the winner and the buttons, until it closes */
+.app.game .arena>.endpanel[data-hs-tight]{overflow:hidden}
+.app.game .arena>.endpanel[data-hs-tight]>:not(h3,.endbtns){display:none}
+.app.game .arena>.endpanel[data-hs-tight]{padding-top:3px;gap:0}
+.app.game .arena>.endpanel[data-hs-tight] h3{line-height:18px}
+.app.game .arena>.endpanel[data-hs-tight] .endbtns{padding-top:2px}
+@media (min-width:900px) and (min-height:600px){.app.game .arena>.endpanel[data-hs-q]{padding:14px 18px 8px}
+.app.game .arena>.endpanel[data-hs-q]:not([data-hs-tight]) h3{font-size:20px;line-height:26px}
+.app.game .arena>.endpanel[data-hs-q] .endbtns{gap:8px}
+.app.game .arena>.endpanel[data-hs-q] .endbtns button{font-size:16px;padding:4px 16px}}
+/* table view, name tags closed up into rows below the top bar while a panel needs the room (tagRows() in the bridge) */
+.hs3d-host .hs3d-badge[data-hs-mini]{left:var(--hst-x,0)!important;top:var(--hst-y,0)!important;transform:none!important;translate:none!important;max-width:none!important;padding:2px 6px!important;font-size:12px!important;line-height:15px!important;border-radius:9px!important}
+.hs3d-host .hs3d-badge[data-hs-mini]>b{display:inline!important;margin-right:4px}
 
 /* effect texts keep to one line where there is room */
 .app.game>.fxlayer .fx-banner.big{width:max-content}

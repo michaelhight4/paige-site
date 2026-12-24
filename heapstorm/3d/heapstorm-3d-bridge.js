@@ -305,11 +305,51 @@
     // tags: the names where they are now; names: where they belong, also while one has stepped aside for a pop-up
     o.plates = [...(three ? host : g).querySelectorAll(three ? '.hs3d-badge' : '.seat.opp .nameplate')].map(e => { const at = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0]; return { e, at, base: box(at.left - x, at.top - y, at.right - x, at.bottom - y) }; }).filter(q => q.at.width && q.at.height);
     o.tags = o.plates.map(q => q.at); o.names = o.plates.map(q => q.base); o.seats = three ? o.names : boxes(SEAT_PARTS, g);
-    o.controls = boxes('.app.game .quickacts > *, .hs3d-mycount, #hs-my-count.show, .hs3d-toggle, .app.game .me-seat').filter(r => !three || r.top > o.top);
+    o.controls = boxes('.app.game .quickacts > *, .hs3d-mycount, #hs-my-count.show, .hs3d-toggle' + (three ? '' : ', .app.game .me-seat')).filter(r => !three || r.top > o.top);   // table view: your own 2D seat is there, but not drawn
     if (o.tv) o.controls.push(...boxes('.tv-banner', g));   // Same Room TV: the line that says whose turn it is stays readable (the TURN sign belongs to its seat)
     // the round is over: its buttons stay free
     o.end = boxes('.endpanel', g)[0] || null; o.endBtns = boxes('.endpanel .endbtns button', g);
     return o;
+  }
+  // Table view: when a reveal, the swap choice or the round-end panel has no good place beside the name tags, all tags close up into small one-line tags in rows below the
+  // top bar (left to right as they sit) and go back when the panel closes. The names are whole there, also those that the table itself has to shorten.
+  // [BOT-DECIDED] Name tags under the swap or round-end panel in the table view? Options: leave them (lane 10), hide them, move each to a free spot, or close them up.
+  // Close up: in most sizes the single spots did not suffice for all of them, and a hidden name is a lost name. It also makes the reveal's cards larger.
+  let tagDock = null;   // { w, h, sig, home, low }
+  const badges = () => host ? [...host.querySelectorAll('.hs3d-badge')].filter(e => e.offsetWidth) : [];
+  const tagSig = room => [innerWidth, innerHeight, ...room.controls.map(r => [r.left, r.top, r.right, r.bottom].map(Math.round))].join('|') + badges().map(e => e.textContent).join('|');
+  function tagRows(room) {   // the places, in the order of room.plates; null when there is no room
+    const { L, E } = edges(room), R = innerWidth - E, G = 5, all = room.plates; if (!room.three || !all.length) return null;
+    const was = all.map(q => q.e.hasAttribute('data-hs-mini')); all.forEach(q => { q.e.dataset.hsMini = ''; }); const size = all.map(q => [q.e.offsetWidth, q.e.offsetHeight]); all.forEach((q, i) => { if (!was[i]) delete q.e.dataset.hsMini; });
+    const home = tagDock ? tagDock.home : new Map(all.map(q => [q.e, q.base])), x = q => { const b = home.get(q.e) || q.base; return b.left + b.right; };
+    const order = all.map((_, i) => i).sort((a, b) => x(all[a]) - x(all[b])), H = Math.max(...size.map(s => s[1])), out = [], stop = (room.hand ? room.hand.top : innerHeight) - 90; let k = 0;
+    for (let y = room.top + 4; k < order.length; y += H + 4) {
+      if (y + H > stop) return null;
+      let from = L; const spans = []; for (const r of room.controls.filter(r => r.top < y + H + 3 && r.bottom > y - 3).sort((a, b) => a.left - b.left)) { spans.push([from, r.left - 5]); from = Math.max(from, r.right + 5); } spans.push([from, R]);
+      for (const [a, b] of spans) {
+        const row = []; let w = 0; while (k < order.length && w + size[order[k]][0] + (row.length ? G : 0) <= b - a) { w += size[order[k]][0] + (row.length ? G : 0); row.push(order[k++]); }
+        const gap = Math.min(18, (b - a - w) / (row.length + 1)); let at = a + (b - a - w - gap * (row.length - 1)) / 2; for (const i of row) { out[i] = box(at, y, at + size[i][0], y + H); at += size[i][0] + G + gap; }
+      }
+    }
+    return out;
+  }
+  function dockTags(room, rows) {
+    const h = host.getBoundingClientRect(), home = tagDock ? tagDock.home : new Map(room.plates.map(q => [q.e, q.base]));
+    room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = ''; q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
+    tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home, low: Math.max(...rows.map(r => r.bottom)) }; room.tags = room.names = room.seats = rows;
+  }
+  function undockTags(room) {
+    if (!tagDock) return; const { home } = tagDock; tagDock = null;
+    for (const e of document.querySelectorAll('.hs3d-badge[data-hs-mini]')) { delete e.dataset.hsMini; e.style.removeProperty('--hst-x'); e.style.removeProperty('--hst-y'); }
+    if (room && room.three) { room.plates.forEach(q => { q.at = q.base = home.get(q.e) || q.base; }); room.tags = room.names = room.seats = room.plates.map(q => q.base); }   // the table puts them there in its next frame
+  }
+  function checkTags(room) {
+    if (!tagDock) return; const rv = revealOf(room), open = rv || pair || room.g.querySelector('.bottomseat > .emote-panel');
+    const all = room.plates.every(q => q.e.hasAttribute('data-hs-mini')), same = room.three && tagDock.w === innerWidth && tagDock.h === innerHeight && all;
+    if (open && same) {   // a count or the turn sign changed: the rows are set again, the panels stay where they are
+      if (tagSig(room) === tagDock.sig) return; const rows = tagRows(room), panels = popPanels(room); if (rows && !rows.some(r => panels.some(p => touch(p, r, 0)))) { dockTags(room, rows); return; }
+    }
+    undockTags(room); if (open) { dropPair(); if (rv) rv.hsPlace = null; const q = promptOf(room); if (q) q.e.hsTried = ''; }
   }
   // the space inside the screen edges; the padding of the page holds the phone's safe area
   function edges(room) { const css = getComputedStyle(room.g), v = k => parseFloat(css[k]) || 0; return { L: Math.max(8, v('paddingLeft')), E: Math.max(8, v('paddingRight')), floor: innerHeight - Math.max(6, v('paddingBottom')) }; }
@@ -354,16 +394,16 @@
   }
   function undock(room) {
     if (!docked) return; docked = null;
-    for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; delete e.dataset.hsPick; delete e.dataset.hsTwo; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hsd-' + k); }
+    for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; delete e.dataset.hsPick; delete e.dataset.hsLow; delete e.dataset.hsTwo; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hsd-' + k); }
     if (room && !room.three) readSeats(room);
   }
   // puts the seats where value(boxes of the seats) is highest; false when no place gives a value
-  function dock(room, value, keep = []) {
+  function dock(room, value, keep = [], low = false) {
     const arena = room.g.querySelector('.arena'), list = oppSeats(room); mode = dockMode(room); if (docked || !arena || !list.length) return false;
     const A = arena.getBoundingClientRect(), { L, E, floor } = edges(room), R = innerWidth - E, G = 4, n = list.length;
-    docked = { w: innerWidth, h: innerHeight, n, mode }; list.forEach(e => { e.style.removeProperty('--hsd-w'); if (mode === 'pick') e.dataset.hsPick = ''; });
+    docked = { w: innerWidth, h: innerHeight, n, mode }; list.forEach(e => { e.style.removeProperty('--hsd-w'); if (mode === 'pick') e.dataset.hsPick = ''; if (low) e.dataset.hsLow = ''; });   // low: 28 instead of 34 px
     const wide = small => { list.forEach(e => { e.dataset.hsDock = small; }); return Math.ceil(Math.max(...list.map(e => e.offsetWidth))); }, own = wide(''), less = wide('s'), H = Math.ceil(Math.max(...list.map(e => e.offsetHeight))), top = room.top + 6;
-    const fixed = [room.hand, ...room.controls, ...boxes('.arena > .status:not(.tv-banner)', room.g), ...keep].filter(Boolean), low = mode === 'pick' && room.hand ? Math.min(...ownRow(room).map(r => r.top)) : floor, clear = b => b.bottom <= Math.min(floor, low) && !fixed.some(r => touch(r, b, 3));
+    const fixed = [room.hand, ...room.controls, ...boxes('.arena > .status:not(.tv-banner)', room.g), ...keep].filter(Boolean), end = mode === 'pick' && room.hand ? Math.min(...ownRow(room).map(r => r.top)) : floor, clear = b => b.bottom <= Math.min(floor, end) && !fixed.some(r => touch(r, b, 3));
     const rows = w => {   // from the top down, spread over the width that is free in each row
       const out = [];
       for (let y = top; out.length < n; y += H + G) {
@@ -436,7 +476,7 @@
     for (const a of all.filter((a, i) => i < 6 || i % Math.ceil(all.length / 16) === 0)) { a.lost = a.hides ? findPlaces(room, [a]).lost : 0; if (!best || a.lost < best.lost) best = a; if (!a.lost) break; }
     return best;
   }
-  const popPanels = room => [...room.g.querySelectorAll(':scope > .roulette-overlay .roulette-strip, .bottomseat > .emote-panel' + (!pair ? '' : pair.kind === 'swap' ? ', .swap-pick-prompt' : pair.kind === 'end' && revealOf(room) ? ', .endpanel' : ''))].map(e => e.getBoundingClientRect()).filter(r => r.width);
+  const popPanels = room => [...room.g.querySelectorAll(':scope > .roulette-overlay .roulette-strip, .bottomseat > .emote-panel' + (room.three ? ', .arena > .swap-pick-prompt, .arena > .endpanel' : !pair ? '' : pair.kind === 'swap' ? ', .swap-pick-prompt' : pair.kind === 'end' && revealOf(room) ? ', .endpanel' : ''))].map(e => e.getBoundingClientRect()).filter(r => r.width);
   const shift = (e, d) => { if (String(e.hsShift || '') !== String(d || '')) { e.hsShift = d; e.style.translate = d ? d[0].toFixed(1) + 'px ' + d[1].toFixed(1) + 'px' : ''; } };
   // a moved name points to its own seat, so it is not taken for the one beside it
   const pointer = (e, d) => { const v = !d ? '' : Math.abs(d[0]) > Math.abs(d[1]) ? (d[0] > 0 ? 'left' : 'right') : (d[1] > 0 ? 'up' : 'down'); if ((e.dataset.hsAside || '') !== v) { if (v) e.dataset.hsAside = v; else delete e.dataset.hsAside; } };
@@ -461,7 +501,7 @@
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   function layoutBubbles(room, panels) {
     const all = [...(room.three ? host : room.g).querySelectorAll(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble')], done = [], list = [];
-    const plain = e => { if (e.hsShift) { shift(e, null); e.style.scale = ''; } if (e.dataset.hsBub) delete e.dataset.hsBub; e.hsKey = ''; };
+    const plain = e => { e.removeAttribute('data-hs-wait'); if (e.hsShift) { shift(e, null); e.style.scale = ''; } if (e.dataset.hsBub) delete e.dataset.hsBub; e.hsKey = ''; };
     for (const e of all) {
       if (!e.offsetWidth || !e.offsetHeight) { plain(e); continue; }
       const mine = e.classList.contains('hs3d-emote-local'), what = e.innerHTML + innerWidth + (e.querySelector('img') ? e.offsetWidth : '');
@@ -473,17 +513,18 @@
       const P = (e.offsetParent || room.g).getBoundingClientRect(), tag = room.three && !mine, [w, h] = e.hsSizes.n, l = P.left + e.offsetLeft - (tag ? w / 2 : 0), t = P.top + e.offsetTop - (tag ? h : e.offsetHeight ? h - e.offsetHeight : 0);
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
     }
-    crowd = !panels.length && list.length > 1 && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => list.some((b, j) => j > i && touch(a.at, b.at, 0))));
+    // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another) or run off the screen
+    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || room.names.some(r => touch(r, a.at, 0))) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
     spread = false; if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
     const place = room.three ? names : room.seats, seatKey = [...place, ...panels].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
     for (const q of list) {
       const { e, w, h } = q, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
-      const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
+      const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
       const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
       if (e.hsKey !== key) {
-        e.hsKey = key; let to = null, k = 1, small = false;
+        e.hsKey = key; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
         if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls].some(p => touch(p, at, 0))) {
           const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room)], free = freeBoxes(room, obs, 2, 14), x = at.left + w / 2 + d[0], y = at.top + h / 2 + d[1]; let far = Infinity;
@@ -492,22 +533,26 @@
           const [cw, ch] = e.hsSizes.s; if (!q.mine) for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
           const card = docked && seat && seat.getBoundingClientRect();
           if (card && far > 70) {   // no free place close by: on its own card
-            const kind = bubKind(e), pic = seat.querySelector('.avatar').getBoundingClientRect(), z = Math.min(1, (kind === 'q' ? 15 : card.bottom - card.top + 4) / ch, (card.right - card.left) / cw), W = cw * z, Hh = ch * z;
-            to = kind === 'e' ? box(pic.right + 3 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 3, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - 1, card.right - 1, card.bottom - 1); k = z; small = true;
+            const kind = bubKind(e), pic = seat.querySelector('.avatar').getBoundingClientRect(), z = Math.min(1, (kind === 'q' ? card.bottom - card.top < 32 ? 13.2 : 15 : card.bottom - card.top + 4) / ch, (card.right - card.left) / cw), W = cw * z, Hh = ch * z;
+            to = kind === 'e' ? box(pic.right + 3 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 3, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - (Hh < 14 ? 0 : 1), card.right - 1, card.bottom - (Hh < 14 ? 0 : 1)); k = z; small = true;
           }
-          for (const z of [0.7, 0.6, 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
+          // [BOT-DECIDED] Closed-up tags, and no free place for a bubble at a readable size? Options: tiny print (7 px), over a name, over the panel, or on the own tag. An emoji lies on
+          // the card count of its own tag; words would cover the name there, so they wait until there is room. Only seen at 320 px width with a reveal and another panel open.
+          const own = !to && tagDock && room.three && !q.mine && e.previousElementSibling, t = own && own.matches('.hs3d-badge') && own.getBoundingClientRect(); wait = false;
+          if (t && t.width) { if (bubKind(e) === 'q') wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
+          if (!wait) for (const z of [0.7, 0.6, 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
         }
         if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub;
-        e.hsBox = to || at; e.hsTo = to && { to, k };
+        e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
       }
       if (e.hsTo) {   // every frame, because its own top can change
         const { to, k } = e.hsTo;
         // centre of the bubble = its layout centre + translate + scale * its own transform (table view: -50%, -100%)
         const P = (e.offsetParent || room.g).getBoundingClientRect(), m = q.tag ? k : 0, w = e.offsetWidth, h = e.offsetHeight; e.style.transformOrigin = '50% 50%'; e.style.scale = k < 1 ? k.toFixed(2) : ''; shift(e, [(to.left + to.right) / 2 - (P.left + e.offsetLeft + w / 2 - m * w / 2), (to.top + to.bottom) / 2 - (P.top + e.offsetTop + h / 2 - m * h)]);
       } else { shift(e, null); e.style.scale = ''; }
-      done.push(e.hsBox);
+      if (e.hsBox) done.push(e.hsBox);
     }
-    spread = list.some(q => q.e.hsShift);
+    spread = list.some(q => q.e.hsShift || !q.e.hsBox);
   }
 
   // Roulette reveal: largest cards that fit. The heading goes above the cards, or beside them where that makes the cards larger (low screens).
@@ -517,27 +562,38 @@
   // the words "is flipping for" are left out on the lowest screens (name, colour, counter and result stay); the button keeps its 44 px.
   // [BOT-DECIDED] Heading on narrow screens? Options: two lines of 70 px, one line that cuts the name (lane 8), or two short lines beside the button. Chose the last
   // (hs-duo): it is as low as one line and shows the whole name. "is flipping for" is left out only where it does not fit. Small cards also stand closer together.
-  const SIDE = 124, gapOf = w => w > 40 ? 6 : w > 30 ? 4 : 3;
+  // [BOT-DECIDED] Long names in the heading on the narrowest places? Options: cut them (lane 10), a heading line more, or smaller print and two lines. The last one (fitWho): one line
+  // down to 11 px, then two lines of 10 to 9 px in the height of one. A line more would cost a row of cards. With the heading at the side, its column grows for a long name, up to 40 px.
+  const SIDE = 124, sideOf = hd => mid(SIDE, Math.ceil(hd.pill + 6 + (hd.who * 0.8 <= SIDE - hd.pill - 6 ? 0 : hd.who * 0.45)), SIDE + 40), gapOf = w => w > 40 ? 6 : w > 30 ? 4 : 3;
+  function fitWho(ov) {
+    const e = ov.querySelector('.roulette-who'); if (!e) return; const text = document.createRange(); text.selectNodeContents(e);
+    ov.classList.remove('hs-who2', 'hs-who3'); ov.style.removeProperty('--hs3d-wf'); if (!ov.matches('.hs-duo, .hs-side')) return;
+    const over = () => { const t = text.getBoundingClientRect(), r = e.getBoundingClientRect(); return t.width > r.width + 0.5 || t.height > r.height + 1 + parseFloat(getComputedStyle(e).fontSize) * 0.35; }, size = f => ov.style.setProperty('--hs3d-wf', f + 'px');
+    let f = parseFloat(getComputedStyle(e).fontSize); while (over() && f > 11) size(f = Math.max(11, f - 0.5));
+    if (over()) { ov.classList.add('hs-who2'); for (size(f = 10); over() && f > 9;) size(f -= 0.5); }
+    if (over()) { ov.classList.add('hs-who3'); for (size(f = 10); over() && f > 8;) size(f -= 0.5); }   // breaks inside a word
+  }
   // [BOT-DECIDED] 25 cards on the smallest screens? Options: scroll (lane 9), cards of 18 px, or let the rows overlap. Rows overlap: up to a third of a card lies under the next row,
   // so the number or sign in the middle of every card stays whole. Only when the cards would be under 28 px or not all fit.
   const LAPS = [0, 0.2, 0.28, 0.34];
   function fitReveal(b, total, hd, pad) {
     const inner = Math.min(680, b.right - b.left) - pad.x - 8; let best = null;
-    for (const mode of ['', 'duo', 'side']) {
-      const side = mode === 'side', padY = side ? pad.s : pad.y, tall = b.bottom - b.top - padY, duo = mode === 'duo', one = hd.title + hd.meta + 10 <= inner;
+    const grown = sideOf(hd);   // the wider column for a long name, or the usual one where that shows more or clearly larger cards
+    for (const mode of ['', 'duo', 'side', ...(grown > SIDE ? ['slim'] : [])]) {
+      const slim = mode === 'slim', side = slim || mode === 'side', col = slim ? SIDE : grown, padY = side ? pad.s : pad.y, tall = b.bottom - b.top - padY, duo = mode === 'duo', one = hd.title + hd.meta + 10 <= inner;
       if (!side && duo === one) continue;
       const headH = side ? 0 : (duo ? Math.max(hd.btnH, 44) : Math.max(hd.th, hd.mh)) + pad.gap;
       if (side ? tall < hd.side : inner < 205 || (duo ? hd.pill + 60 + hd.btn + 16 : hd.meta) > inner) continue;
-      const rw = inner - (side ? SIDE + 12 : 0), rh = tall - headH - 11; if (rw < 24 || rh < 33) continue;
+      const rw = inner - (side ? col + 12 : 0), rh = tall - headH - 11; if (rw < 24 || rh < 33) continue;
       let w = 0, lap = 0; const cols = () => Math.max(1, Math.floor((rw + gapOf(w)) / (w + gapOf(w)))), high = rows => rows * w * 1.5 + (rows - 1) * (lap ? -lap * w * 1.5 : gapOf(w)), need = () => high(Math.ceil(total / cols()));
       let top = null; for (lap of LAPS) { w = Math.min(68, Math.floor(rw)); while (w > 22 && need() > rh) w--; const ok = need() <= rh; if (!top || ok && (!top.ok || w > top.w + 1)) top = { w, lap, ok }; if (top.ok && top.w >= 28) break; }
       ({ w, lap } = top); if (!top.ok) lap = 0;
       const fits = top.ok; if (!fits) { w = rh >= 60 ? 24 : mid(22, Math.floor(rh / 1.5), 30); if (rh >= 60) lap = 0.34; }   // too many: the list scrolls, with at least the newest one or two rows in view
       const inView = 1 + Math.max(0, Math.floor((rh - w * 1.5) / (lap ? w * 1.5 * (1 - lap) : w * 1.5 + gapOf(w)))), seen = fits ? 0 : cols() * inView, h = (fits ? need() : Math.min(rh, high(inView))) + 11;   // whole rows
       // no wider than its contents, in steps of 40 px so that it does not twitch when the heading changes
-      const cards = Math.min(total, cols()) * (w + gapOf(w)), line = hd.title + hd.meta + 30, text = side ? cards + SIDE + 12 : duo ? Math.min(inner, Math.max(cards, hd.title + hd.btn + 14)) : Math.max(cards, Math.min(inner, line));
+      const cards = Math.min(total, cols()) * (w + gapOf(w)), line = hd.title + hd.meta + 30, text = side ? cards + col + 12 : duo ? Math.min(inner, Math.max(cards, hd.title + hd.btn + 14)) : Math.max(cards, Math.min(inner, line));
       const width = Math.min(680, b.right - b.left, Math.max(280, Math.ceil((text + pad.x + 14) / 40) * 40));
-      if (!best || (fits - best.fits || seen - best.seen || w - best.w - 1) > 0) best = { w, lap: lap * w * 1.5, list: h, side, duo, verb: !duo || hd.title + hd.btn + 10 <= Math.min(inner, width - pad.x), width, tall: tall >= 108, fits, seen, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + padY) };
+      if (!best || (fits - best.fits || seen - best.seen || w - best.w - (slim ? 4 : 1)) > 0) best = { col, w, lap: lap * w * 1.5, list: h, side, duo, verb: !duo || hd.title + hd.btn + 10 <= Math.min(inner, width - pad.x), width, tall: tall >= 108, fits, seen, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + padY) };
     }
     return best;
   }
@@ -562,19 +618,27 @@
   }
   function dropPair() {
     if (!pair) return; const { e, kind } = pair; pair = null;
-    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; e.removeAttribute('data-hs-cut'); for (const k of ['x', 'y', 'b', 'w', 'h']) e.style.removeProperty('--hsq-' + k); }
+    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; e.removeAttribute('data-hs-cut'); delete e.dataset.hsTight; for (const k of ['x', 'y', 'b', 'w', 'h']) e.style.removeProperty('--hsq-' + k); }
+  }
+  // [BOT-DECIDED] Points on a second line in a narrow round-end panel? Options: leave out the rounds and games, wider panel, or smaller print. Smaller print, the same for all rows
+  // (down to 12 px names and 10.5 px points), so that each player keeps one line. Only a name that is still too long takes two lines; the points never do.
+  function fitScores(e) {
+    const rows = [...e.querySelectorAll('.score-row')], two = r => { const n = r.firstElementChild, t = document.createRange(); t.selectNodeContents(n); return new Set([...t.getClientRects()].map(q => Math.round(q.top / 9))).size > 1 || r.scrollWidth > r.clientWidth + 1; };
+    for (const v of ['0', '1', '2', '3']) { e.dataset.hsFs = v; if (!rows.some(two)) return v; } return '3';
   }
   // the sizes a panel can take: { w, h, min (it scrolls below h), cost }
   function pairSizes(room, q) {
     const { e, kind } = q, wide = innerWidth - edges(room).L - edges(room).E;
     if (kind === 'picker') return pickerSizes(e, true).filter(s => s.w <= wide).map((s, i) => ({ ...s, min: s.h, some: s.h, h: Math.max(s.h, s.max || 0), cost: s.v[0] === 'hs-ep-strip' ? 70 : i * 5 }));
-    const title = titleOnly(kind, room), out = []; e.dataset.hsQ = title ? 'title' : kind; e.style.setProperty('--hsq-h', 'none');
+    delete e.dataset.hsTight; const title = titleOnly(kind, room), out = []; e.dataset.hsQ = title ? 'title' : kind; e.style.setProperty('--hsq-h', 'none');
     const inside = q => { const x = e.querySelector(q); return x ? x.offsetHeight : 0; }, cs = getComputedStyle(e), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 4;
     for (const w of title ? [0, 200, 150] : kind === 'swap' ? [460, 700, 580, 360, 304, 250, 200] : [460, 380, 320, 290, 270]) {
-      if (w > wide) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); const h = e.offsetHeight, ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
+      if (w > wide) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); const fs = kind === 'end' ? fitScores(e) : ''; const h = e.offsetHeight, ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
       const row = e.querySelector('.endbtns'); if (row && [...row.children].reduce((n, b) => n + b.offsetWidth + 5, 0) > row.clientWidth + 5) continue;   // its buttons need the width
-      const min = title ? h : Math.min(h, pad + (kind === 'end' ? inside('h3') + inside('.endbtns') : inside('.spp-title') + 78)), some = Math.min(h, min + (kind === 'end' ? 28 : 0));
-      out.push({ w: ow, h, min, some, cost: out.length * 4 });
+      // round end: at least one score in view, or (tight) only the winner and the buttons, without a strip of cut-off scores
+      const base = title ? h : Math.min(h, pad + (kind === 'end' ? inside('h3') + inside('.endbtns') : inside('.spp-title') + 78)), some = Math.min(h, base + (kind === 'end' ? 28 : 0)); let min = base;
+      if (kind === 'end') { e.dataset.hsTight = ''; min = Math.min(h, e.offsetHeight); delete e.dataset.hsTight; }
+      out.push({ w: ow, h, min, some, fs, cost: out.length * 4 + (+fs || 0) * 3 });
     }
     return out;
   }
@@ -601,32 +665,54 @@
       return best;
     };
     const good = r => r && (rv ? r.f.fits && r.f.w >= 28 && r.at.bottom - r.at.top >= r.s.some : r.at.bottom - r.at.top >= r.s.h - 1); let best = null, level = 0;
-    if (room.three) { best = solve(room.names); if (!good(best)) { const r = solve([]); const part = q => q.at.bottom - q.at.top < q.s.h - 1; if (r && (!best || kind === 'swap' && part(best) && !part(r) || r.v > best.v + 60 && !findPlaces(room, [r.at, r.show].filter(Boolean)).lost)) { best = r; level = 3; } } }
+    if (room.three) {   // beside the tags, else with the tags closed up, else over them
+      undockTags(room); best = solve(room.names);
+      if (!good(best)) {
+        const rows = tagRows(room), r = rows && solve(rows), o = r && good(r) ? null : solve([]), free = o && !findPlaces(room, [o.at, o.show].filter(Boolean)).lost;   // o: over some tags, when each of them finds a free spot beside the panels
+        if (free && o.v > Math.max(best ? best.v + 60 : 0, r ? r.v + 25 : 0)) { best = o; level = 3; } else if (r && (!best || r.v > best.v + 15)) { best = r; dockTags(room, rows); }
+      }
+      if (!best) { best = solve([]); level = 3; }
+    } else if (kind === 'end' && !rv) { best = solve([]); level = 3; }   // 2D view: the round-end panel lies over the seats by the game's own design
     else {
       if (kind !== 'swap') best = solve(room.seats);
-      if (!good(best)) { if (dock(room, at => { const r = solve(at); return r ? r.v : 0; })) best = solve(room.seats); else if (kind === 'swap') best = null; }
+      const seatsAt = at => { const r = solve(at); return r ? r.v : 0; };
+      if (!good(best)) { if (dock(room, seatsAt)) best = solve(room.seats); else if (kind === 'swap') best = null; }
+      if (kind === 'end' && docked && best && best.f.mini) { undock(room); if (dock(room, seatsAt, [], true)) best = solve(room.seats); }   // only the heading fits: the seat cards a little lower, so some cards do
       if (!best && kind !== 'swap') { best = solve([]); level = 3; }
     }
-    pair = { kind, e, w: innerWidth, h: innerHeight, three: room.three };
+    pair = { kind, e, w: innerWidth, h: innerHeight, three: room.three, grown: !rv };
     if (!best) { if (docked) undock(room); dropPair(); return null; }
     const a = best.at;
     if (picker) placePicker(e, best.s, a);
     else {
       const set = (k, v) => e.style.setProperty('--hsq-' + k, v + 'px'); set('w', best.s.w); set('h', Math.floor(a.bottom - a.top)); set('x', a.left);
-      if (kind === 'end') set('b', innerHeight - a.bottom); else set('y', a.top);
+      if (kind === 'end') { e.dataset.hsFs = best.s.fs; e.toggleAttribute('data-hs-tight', a.bottom - a.top < best.s.some - 1); set('b', innerHeight - a.bottom); } else set('y', a.top);
       const cut = () => e.toggleAttribute('data-hs-cut', e.scrollTop + e.clientHeight < e.scrollHeight - 6); cut();   // more below: faded edge
       if (!e.hsCut) { e.hsCut = true; e.addEventListener('scroll', cut, { passive: true }); }
     }
     return { ...best.f, at: best.show, level };
   }
   const titleOnly = (kind, room) => kind === 'swap' && !room.three;
+  // does the panel stand well where the game itself puts it? In the 2D view the round-end panel lies over the seats by the game's own design
+  const standsFree = (room, q, r) => r.top >= room.top && r.bottom <= innerHeight && !(q.kind === 'end' && q.e.scrollHeight > q.e.clientHeight + 1) && ![room.hand, ...room.controls, ...(q.kind === 'end' && !room.three ? [] : room.seats)].some(s => s && touch(s, r, 0));
   // the swap prompt without a reveal, and the round-end panel after the reveal has closed
   function layoutPrompt(room) {
     if (pair && (!pair.e.isConnected || pair.w !== innerWidth || pair.h !== innerHeight || pair.three !== room.three)) { if (docked && docked.mode !== 'pop') undock(room); dropPair(); }
     if (revealOf(room)) return; const q = promptOf(room);
-    if (pair) { if (pair.kind === 'end' && !pair.grown) { pair.grown = true; const r = pair.e.getBoundingClientRect(), top = Math.max(room.top, ...room.controls.filter(c => c.bottom <= r.top + 1 && c.left < r.right && c.right > r.left).map(c => c.bottom)); pair.e.style.setProperty('--hsq-h', Math.floor(r.bottom - top - 4) + 'px'); } return; }
-    if (!q || q.kind !== 'swap') return; const key = [innerWidth, innerHeight, room.three].join(); if (q.e.hsTried === key) return;
-    const r = q.e.getBoundingClientRect(); if (r.top >= room.top && r.bottom <= innerHeight && ![room.hand, ...room.controls, ...room.seats].some(s => s && touch(s, r, 0))) return;
+    if (pair) {
+      if (pair.kind === 'end' && !pair.grown) {   // upwards, as far as the scores need; in the table view only up to the tags, which close up when that is not enough
+        pair.grown = true; const { e } = pair, r = e.getBoundingClientRect(); delete e.dataset.hsTight; e.style.setProperty('--hsq-h', 'none'); const need = e.offsetHeight;
+        const space = () => r.bottom - 4 - Math.max(room.top, ...[...room.controls, ...(room.three ? room.names : [])].filter(c => c.top < r.top && c.left < r.right && c.right > r.left).map(c => c.bottom));
+        if (room.three && !tagDock && space() < need) { const rows = tagRows(room); if (rows && !rows.some(q => touch(q, r, 0))) dockTags(room, rows); }
+        e.style.setProperty('--hsq-h', Math.floor(Math.max(r.bottom - r.top, space())) + 'px');
+      }
+      return;
+    }
+    if (!q || q.kind === 'picker' || room.tv) return; const end = q.kind === 'end', key = [innerWidth, innerHeight, room.three].join(); if (q.e.hsTried === key) return;
+    if (end) fitScores(q.e);
+    // [BOT-DECIDED] The round-end panel without a reveal? On a 320x568 phone "Next Hand" lay below the edge of the panel, under the player's own controls. It is now placed like the others when
+    // its list does not fit, or when it touches the hand, a button or (table view) a name tag. In the 2D view it still lies over the seats: it names every player itself.
+    if (standsFree(room, q, q.e.getBoundingClientRect())) return;
     q.e.hsTried = key; pairUp(room, q, null);
   }
   function layoutReveal(room) {
@@ -643,11 +729,11 @@
       ov.classList.remove('hs-side', 'hs-duo', 'hs-noverb', 'hs-mini'); ov.classList.add('hs-measure');
       const cs = getComputedStyle(strip), px = v => parseFloat(v) || 0, badge = meta.querySelector('.roulette-badge') ? 0 : 56;   // room for the HIT or KO sign that comes last
       const pad = { x: px(cs.paddingLeft) + px(cs.paddingRight) + 2, y: px(cs.paddingTop) + px(cs.paddingBottom) + 2, gap: px(cs.rowGap) }; pad.s = Math.min(pad.y, 8);   // 3 px above and below with the heading at the side (CSS)
-      const hd = { title: title.offsetWidth, th: title.offsetHeight, meta: meta.offsetWidth + badge, mh: meta.offsetHeight, side: 86, pill: (title.querySelector('.roulette-color-pill') || {}).offsetWidth || 60, btn: 64, btnH: 0 };
+      const hd = { title: title.offsetWidth, th: title.offsetHeight, meta: meta.offsetWidth + badge, mh: meta.offsetHeight, side: 82, who: (title.querySelector('.roulette-who') || {}).offsetWidth || 0, pill: (title.querySelector('.roulette-color-pill') || {}).offsetWidth || 60, btn: 64, btnH: 0 };
       const btn = meta.querySelector('.roulette-btn'); if (btn) { hd.btn = Math.max(76, btn.offsetWidth); hd.btnH = btn.offsetHeight; }   // 76: "Continue" follows "Skip"
       ov.classList.remove('hs-measure');
       const pk = q && q.kind === 'picker' ? q.e : null, loose = pk && !docked && !pair && pk.hsPlace;   // the picker stands beside open seats
-      dropPair(); if (docked) { undock(room); if (pk) pk.hsPlace = null; }   // choose again: another reveal can need other places
+      dropPair(); undockTags(room); if (docked) { undock(room); if (pk) pk.hsPlace = null; }   // choose again: another reveal can need other places
       const c = tableMid(room);
       const place = (obs, level) => {
         // seats in one column: the panel goes to the other side, so emote bubbles have room beside their seat
@@ -662,7 +748,7 @@
       };
       let best = null; const qBox = q && (pk ? loose && loose.at : q.e.getBoundingClientRect());
       if (q) {   // beside the other panel as it is, else both together in the free space
-        const clear = qBox && qBox.top >= room.top && ![room.hand, ...room.controls, ...(q.kind === 'end' ? [] : room.seats)].some(r => r && touch(r, qBox, 0));
+        const clear = qBox && (pk ? qBox.top >= room.top && ![room.hand, ...room.controls, ...room.seats].some(r => r && touch(r, qBox, 0)) : standsFree(room, q, qBox));
         best = clear ? place([qBox, ...room.seats], 0) : null; if (best && !(best.fits && best.w >= 32)) best = null;
         if (!best) best = pairUp(room, q, { total, hd, pad });
       }
@@ -670,6 +756,9 @@
       if (!best) best = room.end ? place([room.end, ...room.seats], 3) : place(room.seats, 0);
       if (!paired && room.end && !(best && best.fits && best.w >= 32)) best = place([room.end], 3) || place([], 3);
       const worth = q => q ? (q.fits ? 1000 : q.seen) + q.w : 0;
+      if (!paired && room.three && !(best && best.fits)) {   // table view, not all cards fit: with the tags closed up (only then: the place it takes is where emote bubbles go)
+        const rows = tagRows(room), q = rows && place([...(room.end ? [room.end] : []), ...rows], 0); if (worth(q) > worth(best)) { best = q; dockTags(room, rows); }
+      }
       if (!paired && !room.three && !room.end && !(best && best.fits && best.w >= 32) && dock(room, at => worth(place(at, 0)))) {
         const q = place(room.seats, 0); if (worth(q) > worth(best)) best = q; else undock(room);
       }
@@ -685,7 +774,8 @@
       ov.style.setProperty('--hs3d-lap', (best.lap || 0).toFixed(1) + 'px'); ov.style.setProperty('--hs3d-rh', best.fits || best.mini || !best.list ? 'none' : best.list + 'px');
     }
     ov.classList.toggle('hs-side', !!ov.hsPlace.side); ov.classList.toggle('hs-duo', !!ov.hsPlace.duo); ov.classList.toggle('hs-noverb', !!ov.hsPlace.duo && !ov.hsPlace.verb); ov.classList.toggle('hs-tall', !!ov.hsPlace.tall);
-    ov.classList.toggle('hs-lap', !!ov.hsPlace.lap); ov.classList.toggle('hs-mini', !!ov.hsPlace.mini); ov.classList.toggle('hs-scroll', !ov.hsPlace.fits && !ov.hsPlace.mini);
+    if (ov.hsWho !== ov.hsPlace) { ov.hsWho = ov.hsPlace; ov.style.setProperty('--hs3d-side', (ov.hsPlace.col || SIDE) + 'px'); fitWho(ov); }
+    ov.classList.toggle('hs-pair', !!pair); ov.classList.toggle('hs-lap', !!ov.hsPlace.lap); ov.classList.toggle('hs-mini', !!ov.hsPlace.mini); ov.classList.toggle('hs-scroll', !ov.hsPlace.fits && !ov.hsPlace.mini);
     if (cards.dataset.n !== String(cards.childElementCount)) { cards.dataset.n = cards.childElementCount; cards.scrollTop = cards.scrollHeight; }
     if (!ov.hsPlace.fits) {   // a list that scrolls says how many cards are above
       const more = () => { const y = cards.getBoundingClientRect().top + 6, n = cards.scrollTop < 3 ? 0 : [...cards.children].filter(s => { const r = s.getBoundingClientRect(); return (r.top + r.bottom) / 2 < y; }).length; if (strip.dataset.hsMore !== (n ? '▲ ' + n : '')) strip.dataset.hsMore = n ? '▲ ' + n : ''; };
@@ -814,9 +904,9 @@
   // tags and hand can still move while something is open: follow them every frame until it closes
   let popRaf = 0;
   function layoutPopups() {
-    const room = readRoom(); if (!room) { dropPair(); undock(); return handOnlyEffects(); }
-    checkDock(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutAside(room); const fx = layoutEffects(room);
-    if (!popRaf && (fx || pair || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
+    const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); return handOnlyEffects(); }
+    checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutAside(room); const fx = layoutEffects(room);
+    if (!popRaf && (fx || pair || tagDock || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
   }
   function ensureHost() {
     const g = gameRoot(); if (!g) return null;
@@ -839,7 +929,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224x1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224y1');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
