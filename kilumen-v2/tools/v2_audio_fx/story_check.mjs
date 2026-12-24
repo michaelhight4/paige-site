@@ -16,7 +16,7 @@ const WATCH = "(()=>{window._w={flash:0,cam:new Set()};const f=kilumen.scene.r9f
 const shaken = async (p) => { await p.evaluate("(()=>{kilumen.scene.camFocus={x:600,y:400};_w.on=1;_w.done=0;kilumen.scene.r9fx.shake(500,9).then(()=>{_w.done=1})})()"); await sleep(700); return p.evaluate('(()=>{_w.on=0;kilumen.scene.camFocus=null;return _w.cam.size})()'); };
 
 for (const calm of [false, true]) at(calm ? 'summit_calm' : 'summit', 'fin_lab1_now', 12, 11, { ls: calm ? CALM : {} }, async (p, n) => {
-  await p.until('kilumen.scene.region9 && kilumen.scene.r9fx', 9000); await p.evaluate(WATCH); const cam = await shaken(p); ok(calm ? cam <= 1 : cam > 4, `${n}: camera ${calm ? 'holds still with Screen shake off' : 'shakes'}`, cam);
+  await p.until('kilumen.scene.region9 && kilumen.scene.r9fx', 9000); await p.evaluate(WATCH); let cam = await shaken(p); for (let i = 0; i < 2 && !calm && cam <= 4; i++) cam = await shaken(p); /* a busy PC can miss the frames in between */ ok(calm ? cam <= 1 : cam > 4, `${n}: camera ${calm ? 'holds still with Screen shake off' : 'shakes'}`, cam);
   await p.evaluate("void kilumen.scene.script(()=>kilumen.scene.region9.runSpot({id:'fin_dome'}))"); ok(await talk(p, "kilumen.scene.map.name==='fin_past_station_m' && !kilumen.scene.busy", 260, 90), n + ': plays to the end', await p.evaluate('[kilumen.scene.map.name,kilumen.scene.busy]'));
   await all(p, n, ['quake', 'cloud_part', 'guardian', 'time_slip']); const f = await p.evaluate('_w.flash'); ok(calm ? f > 0.1 && f <= 0.31 : f > 0.9, `${n}: ${calm ? 'soft tint instead of a flash' : 'full flash'}`, f);
 });

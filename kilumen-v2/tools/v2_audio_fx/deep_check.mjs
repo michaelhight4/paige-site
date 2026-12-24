@@ -39,7 +39,7 @@ async function pad(br) {
 }
 
 async function soak(br, seconds = 50, seed = 9) {
-  const p = await openGame(br, sv.url, { map: 'route1', x: 30, y: 28, party: [{ species: 'rillop', level: 60 }], w: 1920, h: 1080 });
+  const p = await openGame(br, sv.url, { map: 'route1', x: 30, y: 28, party: [{ species: 'rillop', level: 60 }], w: 1920, h: 1080, free: true });
   const MAPS = [['route1', 30, 28, 23], ['house_1f', 10, 4, 12], ['aurelith_cave_e', 6, 4, 12], ['r9_cloudway', 7, 5, 6], ['route_east', 36, 12, 19]], DIR = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], S = [], t0 = Date.now(); let n = 0, fights = 0;
   const r = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   while (Date.now() - t0 < seconds * 1000) {

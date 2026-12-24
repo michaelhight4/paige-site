@@ -3,7 +3,7 @@
 body{margin:0;background:#1a1226;color:#f4ecdc;font:16px/1.5 system-ui,sans-serif}header{position:sticky;top:0;background:#2a2038;padding:12px 24px;display:flex;gap:20px;align-items:center;flex-wrap:wrap}
 h1{font-size:20px;margin:0}h2{font-size:17px;margin:24px 0 8px}main{padding:0 24px 40px}button{font:inherit;color:inherit;background:#3a2f4e;border:1px solid #6a5c86;border-radius:6px;padding:6px 12px;margin:0 6px 6px 0;cursor:pointer}
 button:hover,button:focus-visible{background:#54457a}button.on{background:#ffd84a;color:#1a1226}label{display:flex;gap:8px;align-items:center}
-</style><header><h1>Kilumen V2 soundboard</h1><button id="stop">Stop music and ambience</button><label>Space <select id="space"><option>outdoor<option>room<option>hall<option>cave</select></label><label><input type="checkbox" id="night"> Night version</label><label>Low-HP layer (battle) <input type="range" id="tension" min="0" max="1" step="0.1" value="0"></label><span id="msg" role="status">Click any sound to start.</span></header><main></main>
+</style><header><h1>Kilumen V2 soundboard</h1><button id="stop">Stop music and ambience</button><label>Space <select id="space"><option>outdoor<option>room<option>hall<option>cave</select></label><label><input type="checkbox" id="night"> Night version</label><label>Low-HP layer (battle) <input type="range" id="tension" min="0" max="1" step="0.1" value="0"></label><label><input type="checkbox" id="boss"> Masters' drums (battle)</label><span id="msg" role="status">Click any sound to start.</span></header><main></main>
 <script type="module">
 // Lane 2 listening page: every V2 cue, song and ambience bed through the real game engine. Open with: node tools/v2_audio_fx/listen.mjs
 const q = '?v=v0.2.115-alpha', src = '../../src/audio/v2/';
@@ -20,6 +20,6 @@ group('Ambience (click to switch on and off)', Object.keys(BEDS), (id, b) => { b
 const NAMES = { ui: 'Menus', step: 'Footsteps', move: 'Movement and doors', hit: 'Hits', fx: 'Battle and world effects', jingle: 'Jingles', amb: 'Wildlife' };
 for (const [cat, name] of Object.entries(NAMES)) group(name, Object.keys(CUES).filter((k) => CUES[k].cat === cat), (id) => { eng().play(id); $('msg').textContent = 'Sound: ' + id; });
 $('stop').onclick = () => { stopMusic(); for (const k in beds) beds[k] = 0; E?.setBeds({}); document.querySelectorAll('.on').forEach((b) => b.classList.remove('on')); };
-$('space').onchange = () => eng().setSpace($('space').value); $('night').onchange = () => music?.setNight($('night').checked); $('tension').oninput = () => eng().setTension(+$('tension').value, music);
+$('space').onchange = () => eng().setSpace($('space').value); $('night').onchange = () => music?.setNight($('night').checked); $('boss').onchange = () => eng().setBoss($('boss').checked, music); $('tension').oninput = () => eng().setTension(+$('tension').value, music);
 document.body.dataset.ready = '1';
 </script></html>

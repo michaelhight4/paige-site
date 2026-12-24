@@ -13,13 +13,15 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const MIME = { txt: 'text/plain', md: 'text/plain', html: 'text/html', js: 'text/javascript', mjs: 'text/javascript', css: 'text/css', json: 'application/json', webmanifest: 'application/json', png: 'image/png', gif: 'image/gif', webp: 'image/webp', jpg: 'image/jpeg', svg: 'image/svg+xml', ico: 'image/x-icon', ogg: 'audio/ogg', m4a: 'audio/mp4', wasm: 'application/wasm' };
 
 export function serve(root = REPO) {
+  const kept = new Map(); // many games boot from one server: each file is read from disk once (again when it changes)
   const srv = http.createServer((req, res) => {
     let p; try { p = path.normalize(path.join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname))); } catch { res.writeHead(400).end(); return; }
     if (p !== root && !p.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
     if (fs.existsSync(p) && fs.statSync(p).isDirectory()) p = path.join(p, 'index.html');
     if (!fs.existsSync(p)) { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'content-type': MIME[path.extname(p).slice(1)] || 'application/octet-stream', 'cache-control': 'no-store' });
-    fs.createReadStream(p).pipe(res);
+    const at = fs.statSync(p).mtimeMs; let k = kept.get(p); if (k?.at !== at) { k = { at, body: fs.promises.readFile(p) }; kept.set(p, k); }
+    k.body.then((b) => res.end(b), () => { kept.delete(p); res.destroy(); });
   });
   return new Promise((r) => srv.listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${srv.address().port}`, close: () => { srv.closeAllConnections?.(); srv.close(); } })));
 }
