@@ -105,6 +105,7 @@ export const PORTRAIT_TO_3D = {
 };
 const SEAT_Y = 0.46;   // chair seat height
 const CHAR_H = 1.22;   // chibi height in metres
+const TARGET_SEATED_H = 1.00; // target seated height (chair cushion -> head top) for rigged Meshy models
 const MODEL_V = '?v=20261224r2'; // bump when any models3d/*.glb changes, the file names stay the same
 const BOT_CYCLE = ['cowboy', 'witch', 'ninja', 'cow', 'pirate', 'chef', 'goblin', 'knight', 'viking', 'shiba', 'wizard', 'samurai', 'detective', 'rogue', 'skeleton', 'farmer', 'madscientist', 'ranger', 'elf', 'monk', 'cleric', 'casual', 'warrior'];
 
@@ -411,7 +412,7 @@ export function createHeapstorm3D(opts) {
     scene = new THREE.Scene();
     scene.background = new THREE.Color('#0b0e18');
     scene.fog = new THREE.Fog('#0b0e18', 9, 18);
-    camera = new THREE.PerspectiveCamera(55, 1, 0.05, 60);
+    camera = new THREE.PerspectiveCamera(55, 1, 0.15, 60);
 
     // warm room lighting
     scene.add(new THREE.HemisphereLight('#ffe9cf', '#2a1d16', 1.35));
@@ -718,10 +719,15 @@ export function createHeapstorm3D(opts) {
       loaders.gltf = new GLTFLoader().setDRACOLoader(loaders.draco); // Meshy characters are Draco-compressed
     }
     const pr = loaders.gltf.loadAsync(assetBase + def.file + MODEL_V).then(g => {
-      // normalise: feet at y=0, height ~ 1.0
-      const box = new THREE.Box3().setFromObject(g.scene);
-      const h = box.max.y - box.min.y;
-      return { gltf: g, height: h, minY: box.min.y };
+      // normalise: feet at y=0, height ~ 1.0 (ignore weapon meshes hidden at the table)
+      g.scene.updateWorldMatrix(true, true);
+      const box = new THREE.Box3();
+      g.scene.traverse(o => {
+        if (o.isMesh && !/(sword|staff|dagger|weapon)/i.test(o.name)) box.expandByObject(o);
+      });
+      if (box.isEmpty()) box.setFromObject(g.scene);
+      const h = Math.max(0.01, box.max.y - box.min.y);
+      return { gltf: g, height: h, minY: box.min.y, maxY: box.max.y };
     });
     loaders.models.set(id, pr); return pr;
   }
@@ -817,7 +823,9 @@ export function createHeapstorm3D(opts) {
       // upright in the hands: card back (+Z of the mesh) faces the table centre / camera, face toward the character
       m.rotation.x = -0.18;
       m.rotation.z = -t * arc;
-      m.position.set(t * step * (n - 1), -Math.abs(t) * 0.025, i * 0.0015);
+      // Z step (0.0055) > scaled card thickness (0.002) so adjacent cards never intersect or z-fight when viewed straight-on
+      m.position.set(t * step * (n - 1), -Math.abs(t) * 0.025, i * 0.0055);
+      m.renderOrder = i;
       seat.fan.add(m);
     }
   }
@@ -891,12 +899,15 @@ export function createHeapstorm3D(opts) {
     return { upperL: v(d.uL), lowerL: v(d.lL), upperR: v(d.uR), lowerR: v(d.lR) };
   }
   // raise the chair to the sitter's thighs so the shoulders clear the table rim (rigs without "hs" keep the standard chair)
-  function fitChair(seat, scale) {
+  function fitChair(seat, scale, m) {
     const d = rigData(seat.model);
-    const y = d ? Math.min(0.74, Math.max(SEAT_Y, TABLE.top + 0.25 - (d.shoulder - d.under) * scale)) : SEAT_Y;
+    const y = d ? Math.min(0.68, Math.max(SEAT_Y, TABLE.top + 0.25 - (d.shoulder - d.under) * scale)) : SEAT_Y;
     seat.sitY = d ? y - 0.008 - d.under * scale : null;
-    seat.fanFwd = d ? d.reach * scale + 0.012 : 0.25;
+    seat.fanFwd = d ? Math.min(0.32, d.reach * scale + 0.012) : 0.25;
+    const modelBaseY = seat.sitY ?? (SEAT_Y - m.minY * scale - SIT_DROP);
+    seat.headTopY = modelBaseY + m.maxY * scale;
     seat.chairBase.scale.y = y / 0.46; seat.chairBase.position.y = y / 2; seat.chairBack.position.y = y + 0.28;
+    if (seat.halo) seat.halo.position.y = (y + seat.headTopY) * 0.5;
   }
   function applyHoldPose(seat) {
     const b = seat.arms; if (!b || !seat.model) return;
@@ -979,13 +990,17 @@ export function createHeapstorm3D(opts) {
       if (disposed || seat.charId !== cid) return;
       releaseSeatModel(seat);
       const clone = SkeletonUtils.clone(m.gltf.scene);
-      const scale = CHAR_H / m.height;
+      const d = rigData(clone);
+      const baseScale = CHAR_H / m.height;
+      const scale = d
+        ? Math.max(baseScale * 0.92, Math.min(baseScale * 1.68, TARGET_SEATED_H / Math.max(0.45, m.maxY - d.under)))
+        : baseScale;
       clone.scale.setScalar(scale);
       clone.position.y = SEAT_Y - m.minY * scale; // seated: hips on chair seat
       clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); if (o.material.isMeshStandardMaterial && !o.material.map) { o.material.emissive = o.material.color.clone(); o.material.emissiveIntensity = 0.38; } } } });
       // Quaternius RPG characters face +Z in glTF; seat.root.lookAt faces its +Z toward the centre.
       seat.modelHolder.add(clone);
-      seat.model = clone; fitChair(seat, scale);
+      seat.model = clone; fitChair(seat, scale, m);
       const mixer = new THREE.AnimationMixer(clone);
       const clips = m.gltf.animations || [];
       const idle = clips.find(c => c.name === 'Idle') || clips.find(c => /idle/i.test(c.name));
@@ -1041,8 +1056,8 @@ export function createHeapstorm3D(opts) {
       const ang = -t * THREE.MathUtils.degToRad(arcDeg);
       const x = t * spread;
       const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06 + (m.userData.lift || 0);
-      m.userData.base = { x, y: -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06, ang, z: -dist + i * 0.002 };
-      m.position.set(x, y, -dist + i * 0.002);
+      m.userData.base = { x, y: -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06, ang, z: -dist + i * 0.003 };
+      m.position.set(x, y, -dist + i * 0.003);
       m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
       m.scale.setScalar(portrait ? 0.43 : 0.56);
     });
@@ -1585,7 +1600,7 @@ export function createHeapstorm3D(opts) {
       if (seat.badge) { seat.badge.style.boxShadow = on ? '0 0 0 3px #ffd23a, 0 0 22px 6px rgba(255,200,40,.85)' : '0 4px 14px rgba(0,0,0,.45)'; seat.badge.style.background = on ? 'rgba(60,42,4,.92)' : 'rgba(10,12,20,.78)'; }
       if (seat.model) seat.model.traverse(o => { if (o.isMesh && o.material && 'emissive' in o.material === false) {} });
       // badges (COD-403: anchors are collected here, laid out together after the seat loop)
-      const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += SEAT_Y + CHAR_H + 0.12;
+      const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += (seat.headTopY ?? (SEAT_Y + CHAR_H * 0.85)) + 0.14;
       const pr = projectToOverlay(head);
       const W = container.clientWidth, H = container.clientHeight;
       badgeAnchors.push({ seat, pr });
