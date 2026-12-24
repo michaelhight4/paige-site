@@ -5,6 +5,7 @@ import {
 } from './quote-math.js?v=11';
 import { isDemoForced, portalCall, accountCall } from './store.js?v=11';
 import { mountSpaceBackground } from './space-bg.js';
+import { attachServiceAreaGuard, blockedSubmitMessage } from './service-area.js?v=20261224sa1';
 
 mountSpaceBackground(document.getElementById('space-bg'));
 
@@ -447,6 +448,13 @@ async function startAuth() {
   else showSignedOut();
 }
 
+// 35-mile service-area check on the address on file (account scheduling books at the saved address).
+const scheduleArea = $('schedule-profile') ? attachServiceAreaGuard({
+  fixedAddress: () => profile()?.address || '',
+  noticeHost: $('schedule-profile'),
+  buttons: [$('sched-submit')],
+}) : null;
+
 function openSchedule() {
   if (!canScheduleFromAccount(profile())) {
     location.href = bookFirstVisitUrl();
@@ -526,6 +534,15 @@ $('schedule-form')?.addEventListener('submit', async (e) => {
   const services = selectedScheduleServices();
   if (!services.length) { $('sched-err').textContent = 'Pick at least one service.'; return; }
   if (!$('sched-date').value) { $('sched-err').textContent = 'Pick a preferred date.'; return; }
+  if (scheduleArea) {
+    const area = await scheduleArea.guard(p.address);
+    if (area?.status === 'non_serviceable') {
+      $('sched-err').textContent = blockedSubmitMessage(area);
+      $('sched-submit').disabled = true;
+      $('sched-submit').classList.add('ww-sa-blocked');
+      return;
+    }
+  }
   const sq = Number(p.sqft || 0);
   const est = sq > 0 ? buildPreEstimate(sq, services, !!$('sched-whole-home').checked) : { combined: { low: 0, high: 0 } };
   $('sched-submit').disabled = true;
@@ -560,7 +577,7 @@ $('schedule-form')?.addEventListener('submit', async (e) => {
   } catch (err) {
     $('sched-err').textContent = err.message || 'Could not save the visit.';
   } finally {
-    $('sched-submit').disabled = false;
+    $('sched-submit').disabled = !!scheduleArea?.isBlocked();
   }
 });
 $('pay-balance-confirm')?.addEventListener('click', () => { confirmBalancePay(); });

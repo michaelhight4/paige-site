@@ -17,7 +17,10 @@ import {
 import {
   FIELD_TAB_ID, loadFieldState, saveFieldState, fieldReferenceHtml, bindFieldReference,
 } from './field-reference.js?v=14';
-import { mountQuickQuote, googleKeySettingsHtml, bindGoogleKeySettings } from './satellite-measure.js?v=18';
+import { mountQuickQuote, googleKeySettingsHtml, bindGoogleKeySettings } from './satellite-measure.js?v=19';
+import {
+  checkServiceArea, checkPoint, homeBaseFrom, adminBadgeHtml, adminWarningHtml, ensureServiceAreaStyle,
+} from '../service-area.js?v=20261224sa1';
 
 // [BOT-DECIDED] Default landing tab is 'overview' so Gary, Kevin, or any new admin sees Company Combined Totals + Per-Person Breakdown immediately.
 // [BOT-DECIDED] Active admin identity ('gary', 'kevin', etc.) persists in localStorage ('pw_active_admin_id') so each phone stays signed into its own queue.
@@ -179,6 +182,7 @@ export async function mountAdmin(root, opts) {
     renderTeamBar();
     updateTabCounts();
     RENDER[id]();
+    decorateServiceArea();
   }
 
   const RENDER = {
@@ -223,7 +227,8 @@ export async function mountAdmin(root, opts) {
           home: quickIntel.projected_home_sqft || '',
           roof: quickIntel.projected_roof_sqft || quickIntel.projected_home_sqft || '',
         };
-        out.innerHTML = `${propertyIntelHtml(quickIntel)}${phoneQuoteHtml(sq, quickIntel, db().settings, { costHtml: quickCostHtml(sq) })}`;
+        out.innerHTML = `<div data-sa-qq></div>${propertyIntelHtml(quickIntel)}${phoneQuoteHtml(sq, quickIntel, db().settings, { costHtml: quickCostHtml(sq) })}`;
+        flagQuickQuoteArea(address, quickIntel);
         bindQuickSqft();
       } catch (e) {
         quickIntel = null;
@@ -944,6 +949,114 @@ export async function mountAdmin(root, opts) {
     </details>`;
   }
 
+
+  // ==================== 35-mile service-area flags (Non-Serviceable) ====================
+  // [BOT-DECIDED] Question: which coordinates decide an admin record's distance? Options: saved client lat/lng
+  // (often a rough city guess from guessGeo), saved property intel, or a fresh lookup of the address text.
+  // Choice: saved property intel first (precise), otherwise look the address text up with the same
+  // geocoder the booking page uses, cached per address in this browser. Rough client pins are not trusted.
+  const SA_CACHE_KEY = 'pw_service_area_geo_v1';
+  const saResults = new Map(); // result key -> result
+  const saInflight = new Map();
+  const saKey = (a) => String(a || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  let saGeoCache = null;
+  function saLoadCache() {
+    if (saGeoCache) return saGeoCache;
+    try { saGeoCache = JSON.parse(localStorage.getItem(SA_CACHE_KEY) || '{}') || {}; } catch { saGeoCache = {}; }
+    return saGeoCache;
+  }
+  function saSaveCache() {
+    try { localStorage.setItem(SA_CACHE_KEY, JSON.stringify(saGeoCache || {})); } catch { /* storage full or blocked */ }
+  }
+  const saHome = () => homeBaseFrom(db().settings);
+  const saHomeKey = () => { const h = saHome(); return `${h.lat.toFixed(5)},${h.lng.toFixed(5)}`; };
+  function saIntelPoint(intel) {
+    if (!intel || intel.demo || intel.lat == null || intel.lng == null) return null;
+    const lat = Number(intel.lat), lng = Number(intel.lng);
+    return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+  }
+  function saJobIntel(j) {
+    const c = j?.client_id ? api.client(j.client_id) : null;
+    return saIntelPoint(j?.property_intel) || saIntelPoint(c?.property_intel);
+  }
+  function saJobSlot(j) {
+    if (!j) return '';
+    const pt = saJobIntel(j);
+    return `<span class="sa-slot" data-sa-addr="${esc(j.req_address || j.address || '')}"${pt ? ` data-sa-lat="${pt.lat}" data-sa-lng="${pt.lng}"` : ''}></span>`;
+  }
+  function saClientSlot(c, warn = false) {
+    if (!c) return '';
+    const pt = saIntelPoint(c.property_intel);
+    return `<span class="sa-slot" data-sa-addr="${esc(c.address || '')}"${pt ? ` data-sa-lat="${pt.lat}" data-sa-lng="${pt.lng}"` : ''}${warn ? ' data-sa-warn="1"' : ''}></span>`;
+  }
+  function saSlotPoint(slot) {
+    return slot.dataset.saLat != null && slot.dataset.saLng != null ? { lat: Number(slot.dataset.saLat), lng: Number(slot.dataset.saLng) } : null;
+  }
+  function saResultKey(addr, pt) {
+    return `${saHomeKey()}|${saKey(addr)}${pt ? `@${pt.lat.toFixed(5)},${pt.lng.toFixed(5)}` : ''}`;
+  }
+  function saResolve(addr, pt) {
+    const key = saResultKey(addr, pt);
+    if (saResults.has(key)) return Promise.resolve(saResults.get(key));
+    if (saInflight.has(key)) return saInflight.get(key);
+    const home = saHome();
+    const run = (async () => {
+      let point = pt;
+      if (!point) {
+        const cached = saLoadCache()[saKey(addr)];
+        if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lng)) point = cached;
+      }
+      let res;
+      if (point) {
+        res = await checkPoint(point, home, addr);
+      } else {
+        res = await checkServiceArea(addr, home);
+        if (res?.point) { saLoadCache()[saKey(addr)] = { lat: res.point.lat, lng: res.point.lng }; saSaveCache(); }
+      }
+      if (res && (res.status === 'serviceable' || res.status === 'non_serviceable')) saResults.set(key, res);
+      return res;
+    })().finally(() => saInflight.delete(key));
+    saInflight.set(key, run);
+    return run;
+  }
+  function saPaintSlot(slot) {
+    const addr = slot.dataset.saAddr;
+    const res = saResults.get(saResultKey(addr, saSlotPoint(slot)));
+    if (!res) return false;
+    const html = res.status !== 'non_serviceable' ? '' : (slot.dataset.saWarn ? adminWarningHtml(res) : adminBadgeHtml(res));
+    if (slot.innerHTML !== html) slot.innerHTML = html;
+    slot.dataset.saDone = '1';
+    return true;
+  }
+  function decorateServiceArea() {
+    ensureServiceAreaStyle();
+    root.querySelectorAll('.sa-slot[data-sa-addr]').forEach((slot) => {
+      const addr = slot.dataset.saAddr;
+      if (!addr || saKey(addr).length < 6) return;
+      if (saPaintSlot(slot)) return;
+      saResolve(addr, saSlotPoint(slot)).then(() => {
+        root.querySelectorAll('.sa-slot[data-sa-addr]').forEach((el) => { if (!el.dataset.saDone) saPaintSlot(el); });
+      }).catch(() => {});
+    });
+  }
+  async function flagQuickQuoteArea(address, intel) {
+    const box = root.querySelector('#qq-results [data-sa-qq]');
+    if (!box) return;
+    const pt = saIntelPoint(intel);
+    try {
+      const res = pt ? await checkPoint(pt, saHome(), address) : await checkServiceArea(address, saHome());
+      if (box.isConnected && res?.status === 'non_serviceable') box.innerHTML = adminWarningHtml(res);
+    } catch { /* lookup failure leaves the quote unflagged */ }
+  }
+  // Slots that appear after async renders (route manifest, history search, client filter) get decorated too.
+  let saDecorTimer = 0;
+  new MutationObserver((muts) => {
+    const added = muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !n.classList?.contains('ww-sa-admin') && !n.classList?.contains('ww-sa-admin-warn')));
+    if (!added) return;
+    clearTimeout(saDecorTimer);
+    saDecorTimer = setTimeout(() => { decorateServiceArea(); }, 150);
+  }).observe(root, { childList: true, subtree: true });
+
   // ==================== 2. INBOX TAB ====================
   function inbox() {
     const allPending = api.jobs().filter((j) => j.status === 'pending_review');
@@ -969,7 +1082,7 @@ export async function mountAdmin(root, opts) {
     return `<article class="jobcard">
       <div class="job-top">
         <div>
-          <h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span></h3>
+          <h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span> ${saJobSlot(j)}</h3>
           <p class="meta"><b>Step 1:</b> ${esc(j.req_address)} · <a href="tel:${esc(j.req_phone)}">${esc(j.req_phone)}</a><br>
           ${esc(j.request_type === 'repeat_booking' ? 'Repeat · ' + (j.service_id || '') : 'Needs on-site quote')} · Preferred ${esc(ctDate(j.preferred_date))}<br>
           ${esc(svcText(j.req_services) || 'No surfaces selected yet')}${j.req_notes ? `<br>Note: ${esc(j.req_notes)}` : ''}<br>
@@ -1133,7 +1246,7 @@ export async function mountAdmin(root, opts) {
       const clist = panel.querySelector('#clist');
       const cedit = panel.querySelector('#cedit');
       clist.innerHTML = list.length
-        ? list.map((c) => `<button class="clientcard" data-c="${esc(c.id)}" style="width:100%;text-align:left;cursor:pointer;${client?.id === c.id ? 'border-color:#fde047' : ''}"><h3>${esc(c.name)}</h3><p class="meta">${esc(c.service_id)} · ${esc(c.address)}</p></button>`).join('')
+        ? list.map((c) => `<button class="clientcard" data-c="${esc(c.id)}" data-sa-client="${esc(c.id)}" style="width:100%;text-align:left;cursor:pointer;${client?.id === c.id ? 'border-color:#fde047' : ''}"><h3>${esc(c.name)}</h3><p class="meta">${esc(c.service_id)} · ${esc(c.address)}</p>${saClientSlot(c)}</button>`).join('')
         : '<div class="empty-state"><h3>No matching clients</h3><p>Try a different search or click Add Client.</p></div>';
       cedit.innerHTML = client ? clientEditor(client) : '<div class="empty-state"><h3>Select or add a client</h3><p>Pick a client on the left to build a quote.</p></div>';
       clist.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => {
@@ -1177,7 +1290,7 @@ export async function mountAdmin(root, opts) {
       <div class="f"><label>Phone</label><input id="cp" value="${esc(c.phone)}"></div>
       <div class="f"><label>Email</label><input id="ce" value="${esc(c.email || '')}"></div>
       <div class="f"><label>Address</label><input id="ca" value="${esc(c.address)}"></div>
-      <p class="meta">Service ID <b>${esc(c.service_id)}</b> · Round trip ${esc(String(c.round_trip_miles || 0))} mi from ${esc(db().settings.home_base_address)}</p>
+      <p class="meta">Service ID <b>${esc(c.service_id)}</b> · Round trip ${esc(String(c.round_trip_miles || 0))} mi from ${esc(db().settings.home_base_address)}</p>${saClientSlot(c, true)}
       ${surfaces.map((s, i) => surfaceEditor(s, i, q)).join('')}
       ${q.discountApplied ? `<p>Subtotal ${moneyFmt(q.subtotal)}</p><p>${esc(q.discountLabel || WHOLE_HOME_DISCOUNT_LABEL)} −${moneyFmt(q.discount)}</p>` : ''}
       <p><b>Job total ${moneyFmt(q.total)}</b>${q.minimum_applied ? ' · $' + db().settings.minimum_charge + ' minimum applied' : ''}</p>
@@ -1412,7 +1525,7 @@ export async function mountAdmin(root, opts) {
     return `<article class="jobcard">
       <div class="job-top">
         <div>
-          <h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span></h3>
+          <h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span> ${saJobSlot(j)}</h3>
           <p class="meta"><b>Step 1:</b> ${esc(j.req_address)} · <a href="tel:${esc(j.req_phone)}">${esc(j.req_phone)}</a><br>
           Visit: ${esc(ctDate(j.scheduled_date || j.preferred_date))}${j.scheduled_time ? ' at ' + esc(String(j.scheduled_time).slice(0, 5)) : ''} · Quoted ${moneyFmt(j.adjusted_total ?? j.quoted_total ?? 0)} · Paid ${moneyFmt(jobPaidCents(j) / 100)} · Due <b>${moneyFmt(dueCents / 100)}</b>
           ${j.completed_at ? `<br>Completed ${esc(ct(j.completed_at))}` : ''}</p>
@@ -1506,7 +1619,7 @@ export async function mountAdmin(root, opts) {
           const d = j.scheduled_date || j.preferred_date;
           if (!last[key] || d > last[key].d) last[key] = { d, label: `${SURFACE_LABEL[s.surface_type]} ${[s.pressure_wash && 'Classic Wash', s.soft_wash && 'Soft Wash'].filter(Boolean).join(' + ')}` };
         }
-        return `<article class="clientcard"><h3>${esc(client.name)} · ${esc(client.service_id)}</h3><p class="meta">${esc(client.address)}</p>
+        return `<article class="clientcard"><h3>${esc(client.name)} · ${esc(client.service_id)}</h3><p class="meta">${esc(client.address)}</p>${saClientSlot(client)}
           <p>${Object.values(last).map((x) => `${esc(x.label)} — last done ${esc(ctDate(x.d))}`).join('<br>') || 'No visits yet.'}</p>
           <ol>${jobs.map((j) => `<li>${esc(ctDate(j.scheduled_date || j.preferred_date))} · ${esc(STATUS_LABEL[j.status] || j.status)} · ${moneyFmt(j.adjusted_total ?? j.quoted_total ?? 0)} · ${esc(j.assigned_admin_name || 'Unassigned')} · ${esc(svcText(j.req_services))}</li>`).join('')}</ol></article>`;
       }).join('') || '<div class="empty-state"><h3>No matching properties</h3><p>Try searching by street name or customer name.</p></div>';
@@ -1539,7 +1652,7 @@ export async function mountAdmin(root, opts) {
       <div class="actions" style="align-items:center;margin-bottom:10px"><button class="btn ghost sm" id="prev-m" type="button">← Previous</button><b style="font:800 18px var(--disp)">${esc(calMonth)}</b><button class="btn ghost sm" id="next-m" type="button">Next →</button></div>
       ${cells}
       <h3 style="margin-top:16px">${esc(ctDate(calDay))}</h3>
-      ${dayJobs.map((j) => `<article class="jobcard"><h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span></h3>
+      ${dayJobs.map((j) => `<article class="jobcard"><h3>${esc(j.req_name)} <span class="badge status-${esc(j.status)}">${esc(STATUS_LABEL[j.status] || j.status)}</span> ${saJobSlot(j)}</h3>
         <p class="meta">${esc(j.req_address)} · Tech: <b>${esc(j.assigned_admin_name || 'Unassigned')}</b></p></article>`).join('') || '<p class="hint">No jobs scheduled on this day for this queue.</p>'}
       <form id="sched" class="box" style="margin-top:14px"><h2>Schedule cleaning</h2>
       <div class="surf-grid-admin">
@@ -1625,7 +1738,7 @@ export async function mountAdmin(root, opts) {
       const man = await buildManifest(home, dayJobs);
       panel.querySelector('#rout').innerHTML = `<p class="meta">Source: ${esc(man.source)} · Clustered day <b>${esc(String(man.clustered_miles))} mi</b> · Standalone ${esc(String(man.standalone_miles))} mi · Saved ${esc(String(man.saved_miles))} mi</p>
         <div class="actions">${man.maps.map((leg, i) => `<a class="btn" target="_blank" rel="noopener" href="${esc(leg.url)}">Launch Route in Google Maps${man.maps.length > 1 ? ' · Leg ' + (i + 1) : ''}</a>`).join('')}</div>
-        ${man.stops.map((s) => `<article class="stop"><h3>Stop ${s.stop} · ${esc(s.name)}</h3>
+        ${man.stops.map((s) => `<article class="stop"><h3>Stop ${s.stop} · ${esc(s.name)} ${saJobSlot(s)}</h3>
           <p class="meta">${esc(s.region)} · ${esc(s.address)} · ${esc(String(s.drive_min_from_prev))} min from previous · Tech: ${esc(s.assigned_admin_name || 'Unassigned')}<br>${esc(svcText(s.req_services))} · ${moneyFmt(s.adjusted_total ?? s.quoted_total ?? 0)}</p>
           <div class="actions"><a class="btn sm" href="tel:${esc(s.phone)}">Call</a>
           <a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(s.address)}">Navigate This Stop</a>
@@ -1959,7 +2072,7 @@ export async function mountAdmin(root, opts) {
       <h3>Mileage Tracker</h3>
       ${mileage.trips.map((t) => `<article class="jobcard mile-row">
         <h3>${esc(ctDate(t.date))} · ${esc(t.customer)}</h3>
-        <p class="meta">${esc(home)} → ${esc(t.address)} → ${esc(home)}</p>
+        <p class="meta">${esc(home)} → ${esc(t.address)} → ${esc(home)}</p>${saJobSlot(t.job)}
         <p class="hint">${t.source === 'odometer' ? 'Odometer override' : 'Estimated round trip'} · Est. Fuel ${esc(String(t.gallons))} gal</p>
         <div class="mile-edit">
           <div class="f"><label for="mi-${esc(t.job.id)}">Round-Trip Miles</label>

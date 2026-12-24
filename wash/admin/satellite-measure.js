@@ -3,6 +3,7 @@
 // touched when mountQuickQuote() is called, so this module can be imported by Node tests unchanged.
 import { esc, moneyFmt, SURFACES, quoteLines, techJobBreakdown } from '../quote-math.js?v=18';
 import { guessGeo } from '../store.js?v=18';
+import { checkServiceArea, checkPoint, homeBaseFrom, adminWarningHtml, ensureServiceAreaStyle } from '../service-area.js?v=20261224sa1';
 
 // ======================= PURE MATH =======================
 export const SQ_METERS_TO_SQ_FEET = 10.763910416709722;
@@ -547,7 +548,8 @@ export function mountQuickQuote(root, ctx) {
     try {
       const intel = await lookupProperty(address, { demoFallback: api.mode === 'demo' });
       state.intel = intel;
-      intelBox.innerHTML = propertyIntelHtml(intel);
+      intelBox.innerHTML = '<div data-sa-qq></div>' + propertyIntelHtml(intel);
+      flagServiceArea(address, intel.demo ? null : intel);
       // [BOT-DECIDED] Public-record sq ft fills a surface box only when that surface has no measured shapes,
       // so a satellite measurement is never overwritten by the lookup.
       const measured = summarizeMeasuredShapes(state.shapes, state.pitch);
@@ -566,7 +568,8 @@ export function mountQuickQuote(root, ctx) {
       renderOutput();
     } catch (e) {
       state.intel = null;
-      intelBox.innerHTML = '';
+      intelBox.innerHTML = '<div data-sa-qq></div>';
+      flagServiceArea(address, null);
       err.textContent = (e.message || 'Property lookup failed.') + ' You can still type square footage or measure on the satellite map.';
       try {
         const g = await api.geocodeAddress(address);
@@ -577,6 +580,20 @@ export function mountQuickQuote(root, ctx) {
       if (btn) btn.disabled = false;
     }
   };
+  // 35-mile service-area flag: warn when the looked-up address is more than 35 miles from Home Base.
+  async function flagServiceArea(address, intel) {
+    const slot = box.querySelector('#qq2-intel [data-sa-qq]');
+    if (!slot) return;
+    try {
+      ensureServiceAreaStyle();
+      const home = homeBaseFrom(db().settings);
+      const lat = Number(intel?.lat), lng = Number(intel?.lng);
+      const res = intel && intel.lat != null && Number.isFinite(lat) && Number.isFinite(lng)
+        ? await checkPoint({ lat, lng }, home, address)
+        : await checkServiceArea(address, home);
+      if (slot.isConnected && res?.status === 'non_serviceable') slot.innerHTML = adminWarningHtml(res);
+    } catch { /* a failed distance check leaves the quote unflagged */ }
+  }
   form.onsubmit = (e) => { e.preventDefault(); runLookup(); };
   box.querySelector('#qq-address').addEventListener('input', () => { if (!state.intel) renderOutput(); });
 

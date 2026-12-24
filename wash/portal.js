@@ -3,6 +3,7 @@ import { esc, moneyFmt, SURFACE_LABEL, SERVICE_LABEL, SURFACES, todayCT, buildPr
 import { isDemoForced, portalCall, setupIntentCall, accountCall } from './store.js?v=10';
 import { lookupProperty, hasPropertyIntel, MIN_LOOKUP_CHARS } from './property-lookup.js?v=10';
 import { mountSpaceBackground } from './space-bg.js';
+import { attachServiceAreaGuard, blockedSubmitMessage } from './service-area.js?v=20261224sa1';
 
 mountSpaceBackground(document.getElementById('space-bg'));
 
@@ -632,6 +633,13 @@ function schedulePropertyLookup() {
   propertyLookupTimer = setTimeout(() => { runPropertyLookup(); }, 350);
 }
 
+// 35-mile service-area check: marks addresses outside 35 miles of Home Base as Non-Serviceable and blocks booking.
+const serviceArea = $('address') ? attachServiceAreaGuard({
+  input: $('address'),
+  noticeHost: $('address').closest('.f') || $('address'),
+  buttons: [$('submit-btn')],
+}) : null;
+
 $('address')?.addEventListener('blur', schedulePropertyLookup);
 $('address')?.addEventListener('input', () => {
   const address = ($('address')?.value || '').trim();
@@ -679,6 +687,17 @@ $('book-form').addEventListener('submit', async (e) => {
   if (!name || !address || !phone) { $('form-err').textContent = 'Name, address, and phone are required.'; return; }
   if (mode === 'repeat' && !lookup) { $('form-err').textContent = 'Find your previous visit with a phone number or street address first.'; return; }
   $('submit-btn').disabled = true;
+  if (serviceArea) {
+    // Hard guard: re-check the submitted address so a Non-Serviceable booking cannot slip through.
+    const area = await serviceArea.guard(address);
+    if (area?.status === 'non_serviceable') {
+      $('form-err').textContent = blockedSubmitMessage(area);
+      $('submit-btn').disabled = true;
+      $('submit-btn').classList.add('ww-sa-blocked');
+      serviceArea.refresh();
+      return;
+    }
+  }
   try {
     const card = await collectCard(name, email, phone, address);
     const quoted = isRepeatBooking() ? lockedTotal() : 0;
@@ -717,7 +736,7 @@ $('book-form').addEventListener('submit', async (e) => {
   } catch (err) {
     $('form-err').textContent = err.message || 'Something went wrong.';
   } finally {
-    $('submit-btn').disabled = false;
+    $('submit-btn').disabled = !!serviceArea?.isBlocked();
   }
 });
 
