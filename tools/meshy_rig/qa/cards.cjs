@@ -4,6 +4,7 @@
 //    Each 3D face must also be closest to its own 2D card and not to another one, and no two different cards may share a 3D face.
 // 2. Matches on phones and desktop: a dealt hand with every special card, the discard pile with the cards under it, a real Color Swap (new colours in the hand), a real
 //    Roulette reveal and the opponents' fans (backs only). The textures on the 3D cards are compared with the 2D cards on the page.
+// Sleeves and the round edge of the 3D cards: sleeves.cjs.
 // REPORT=1 : only list the differences, exit code 0 (for a look at an older version). The page is patched in this browser only, to reach the card component and to deal the cards.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out = 'cards_out', sizes = '1366x768,390x844,844x390'] = process.argv; fs.mkdirSync(out, { recursive: true });
 // Limits: share of pixels that clearly differ. The same drawing gives about 0 (edge smoothing only); another logo gives 5 % and more in the middle.
@@ -25,7 +26,8 @@ const LIMIT = { all: 0.01, mid: 0.015, corner: 0.03 };
       const px = cv => cv.getContext('2d').getImageData(0, 0, 256, 384).data;
       // share of clearly different pixels in the whole card, the middle (logo and name) and the two corners
       const diff = (a, z) => { const n = { all: 0, mid: 0, corner: 0 }, t = { all: 0, mid: 0, corner: 0 };
-        for (let y = 0; y < 384; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4, d = Math.max(Math.abs(a[i] - z[i]), Math.abs(a[i + 1] - z[i + 1]), Math.abs(a[i + 2] - z[i + 2]), Math.abs(a[i + 3] - z[i + 3])) > 72, in_ = [['all', true], ['mid', x > 14 && x < 242 && y > 100 && y < 312], ['corner', x > 20 && x < 118 && y > 20 && y < 102 || x > 138 && x < 236 && y > 282 && y < 364]];
+        for (let y = 0; y < 384; y++) for (let x = 0; x < 256; x++) { const i = (y * 256 + x) * 4; if (a[i + 3] < 250) continue;   // outside the round edge there is no card, see sleeves.cjs
+          const d = Math.max(Math.abs(a[i] - z[i]), Math.abs(a[i + 1] - z[i + 1]), Math.abs(a[i + 2] - z[i + 2]), Math.abs(a[i + 3] - z[i + 3])) > 72, in_ = [['all', true], ['mid', x > 14 && x < 242 && y > 100 && y < 312], ['corner', x > 20 && x < 118 && y > 20 && y < 102 || x > 138 && x < 236 && y > 282 && y < 364]];
           for (const [k, on] of in_) if (on) { t[k]++; if (d) n[k]++; } }
         return { all: n.all / t.all, mid: n.mid / t.mid, corner: n.corner / t.corner }; };
       window.__qa = { paint, px, diff };
