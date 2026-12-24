@@ -1,0 +1,21 @@
+/* COD-415 (Gary: "Address bar covers top on mobile still"): keep the in-game top bar fully below the
+   mobile browser UI on Android Chrome and iOS Safari, in both 2D and 3D.
+   Root cause: COD-403 pinned .app.game with top: var(--hs-vv-top) = visualViewport.offsetTop. On phones that
+   offset can be reported negative / stale, which drags the whole fixed game shell upward so the top ~24px
+   (the top of every top-bar button) is clipped at y = 0. The shell top is now never allowed above 0, the JS
+   below clamps the offset and pushes the shell back down if it still ends up above the visible top, and phones
+   get a little top breathing room. */
+
+.app.game {
+  top: max(0px, var(--hs-vv-top, 0px)) !important;
+  /* keep the bottom edge inside the visible viewport when the shell is pushed down */
+  height: calc(var(--hs-vv-h, 100dvh) - max(0px, var(--hs-vv-top, 0px))) !important;
+  max-height: calc(var(--hs-vv-h, 100dvh) - max(0px, var(--hs-vv-top, 0px))) !important;
+}
+
+/* [BOT-DECIDED] Top breathing room on phones. Q: how much space above the top bar on mobile portrait?
+   Options: (a) keep 6px, (b) 12px on phones so the bar never touches the browser toolbar even if the
+   browser UI overlaps a few px. Chose (b): 12px on portrait phones/tablets up to 900px wide; desktop unchanged. */
+@media (max-width: 900px) and (orientation: portrait) {
+  .app.game { padding-top: max(12px, env(safe-area-inset-top, 0px)) !important; }
+}
