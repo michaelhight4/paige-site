@@ -242,3 +242,18 @@ button.catch.ho-catch.hs-catch-live { animation-name: hsCatchPulseHo !important;
 
 /* 3D mode already ships its own .hs3d-mycount badge: avoid a duplicate */
 html.hs3d-on #hs-my-count { display: none !important; }
+
+/* 3D mode: the bridge hides everything in the arena and its canvas host covers what is left, which
+   blocked the hand-swap picker, Take +N, the draw-stack total and the end-of-round panel.
+   Lift the arena over the canvas, let taps fall through it, and re-show only what the player needs. */
+html.hs3d-on .app.game > .arena { z-index: 25; pointer-events: none; }
+html.hs3d-on .app.game .arena > .swap-pick-prompt,
+html.hs3d-on .app.game .arena > .endpanel { visibility: visible !important; pointer-events: auto; }
+html.hs3d-on .app.game .arena .felt-inner > .stack.fire,
+html.hs3d-on .app.game .arena .felt-inner > .pile-callout { visibility: visible; }
+html.hs3d-on .app.game .arena .felt-inner > .take-btn { visibility: visible; pointer-events: auto; top: calc(50% + 23vh); bottom: auto; left: 50%; right: auto; }
+html.hs3d-on .app.game .arena .felt-inner > .stack.fire { top: calc(50% + 6vh); left: 50%; right: auto; }
+/* keep the draw-stack total and Take +N on one line on narrow phones */
+.felt-inner > .stack.fire, .felt-inner > .take-btn { white-space: nowrap; }
+/* phone landscape 3D: sit beside the deck, clear of the status line */
+@media (max-height: 520px) { html.hs3d-on .app.game .arena .felt-inner > .take-btn { top: calc(50% + 10vh); left: calc(50% - 120px); } }
