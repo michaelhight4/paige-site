@@ -589,9 +589,10 @@ export function createHeapstorm3D(opts) {
     seat.badge = el; seat.bubble = bub;
   }
 
+  const TAG_NAME = 'display:block;overflow:hidden;text-overflow:ellipsis;';
   function updateBadge(seat) {
     const p = seat.p; if (!seat.badge) return;
-    seat.badge.innerHTML = '<b style="display:block;overflow:hidden;text-overflow:ellipsis">' + escapeHtml((p.bot ? '\u{1F916} ' : '') + (p.bot && tags.compact ? p.name.replace(/^Bot (?=\S)/, '') : p.name)) + (p.calledLast ? ' \u26C8' : '') + '</b><span style="opacity:.85">\u{1F0A0} ' + p.handCount + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6' + (tags.compact ? '' : ' TURN') + '</span>' : '') + '</span>';
+    seat.badge.innerHTML = '<b style="' + TAG_NAME + (seat.tagCss || '') + '">' + escapeHtml((p.bot ? '\u{1F916} ' : '') + (p.bot && tags.compact ? p.name.replace(/^Bot (?=\S)/, '') : p.name)) + (p.calledLast ? ' \u26C8' : '') + '</b><span style="opacity:.85">\u{1F0A0} ' + p.handCount + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6' + (tags.compact ? '' : ' TURN') + '</span>' : '') + '</span>';
     seat.badge.style.borderColor = p.isTurn ? '#ffe27a' : 'rgba(255,255,255,.18)';
     seat.badge.style.opacity = p.out ? '0.5' : '1';
   }
@@ -1315,7 +1316,19 @@ export function createHeapstorm3D(opts) {
 
   // ---------- name tags: never overlap, whatever the screen size or number of opponents ----------
   // Tags sit above their own head. When they would collide they slide apart sideways by the smallest amount; on phones they
-  // also use smaller type, shorten long names and, with many opponents, alternate between two or three rows.
+  // also use smaller type and, with many opponents, alternate between two or three rows.
+  // [BOT-DECIDED] Names that are too long for a phone tag? Options: shorten them ("Thu...", lane 11), wider tags in more rows, or smaller print and two lines. The last one: one line down to
+  // 11 px, then two or three lines down to 9 px; only a very long word breaks. The tag keeps its width, so the rows stay as they are, and only tags with long names get higher.
+  const TAG_FIT = [[13, 1], [12, 1], [11, 1], [12, 2], [11, 2], [10, 2], [10, 3], [9, 3], [9, 3, 'anywhere'], [8.5, 9, 'anywhere']];
+  function fitTag(seat, compact) {
+    const b = seat.badge.firstElementChild, key = seat.badge.style.maxWidth + '|' + b.textContent; if (seat.tagKey === key || seat.badge.hasAttribute('data-hs-mini')) return;   // data-hs-mini: closed up by the bridge
+    const text = document.createRange(); text.selectNodeContents(b); const wide = () => text.getBoundingClientRect().width > b.getBoundingClientRect().width + 0.1;   // to a tenth of a pixel: whole pixels hide a "..."
+    seat.tagKey = key; b.style.cssText = TAG_NAME + (seat.tagCss = ''); if (!compact) return;
+    for (const [px, lines, wrap = 'normal'] of TAG_FIT) {
+      b.style.cssText = TAG_NAME + (seat.tagCss = 'font-size:' + px + 'px;' + (lines > 1 ? 'white-space:normal;line-height:1.1;overflow-wrap:' + wrap + ';' : ''));
+      if (!wide() && (lines === 1 || b.offsetHeight <= px * 1.1 * lines + 2)) return;
+    }
+  }
   function layoutTags() {
     const W = container.clientWidth, H = container.clientHeight, GAP = 6, EDGE = 5, MIN = 72;
     const list = [...state.seats.values()].filter(s => s.badge && s.anchor && !s.anchor.behind).sort((a, b) => a.anchor.x - b.anchor.x);
@@ -1335,10 +1348,13 @@ export function createHeapstorm3D(opts) {
     if (compact !== tags.compact) { tags.compact = compact; for (const s of state.seats.values()) updateBadge(s); }
     for (const s of list) {
       const st = s.badge.style, mw = compact ? maxW + 'px' : 'none';
-      if (st.maxWidth !== mw) { st.maxWidth = mw; st.fontSize = compact ? '13px' : '16px'; st.padding = compact ? '3px 7px' : '4px 10px'; }
+      if (st.maxWidth !== mw) { st.maxWidth = mw; st.width = 'max-content';   // else a tag at the right edge would be squeezed to the space beside it
+        st.fontSize = compact ? '13px' : '16px'; st.padding = compact ? '3px 7px' : '4px 10px'; }
+      fitTag(s, compact);
     }
     const w = list.map(s => s.badge.offsetWidth), h = Math.max(...list.map(s => s.badge.offsetHeight));
-    const base = Math.min(...list.map(s => s.anchor.y)), stackH = rows * h + (rows - 1) * GAP;
+    const rowH = []; list.forEach((s, i) => { rowH[i % rows] = Math.max(rowH[i % rows] || 0, s.badge.offsetHeight); });   // each row as high as its own tags
+    const base = Math.min(...list.map(s => s.anchor.y)), stackH = rowH.reduce((n, v) => n + v + GAP, -GAP);
     for (let r = 0; r < rows; r++) {
       const idx = list.map((_, i) => i).filter(i => i % rows === r); if (!idx.length) continue;
       // smallest sideways shift that keeps the order: pool neighbours that collide, then keep the row on screen
@@ -1352,7 +1368,7 @@ export function createHeapstorm3D(opts) {
       let k = 0;
       for (const q of pools) for (let j = 0; j < q.n; j++, k++) {
         const s = list[idx[k]], x = Math.max(lo, Math.min(hi, q.sum / q.n)) + off[k];
-        const y = rows > 1 ? Math.max(base, stackH + 4) - r * (h + GAP) : Math.max(h + 4, s.anchor.y);
+        const y = rows > 1 ? Math.max(base, stackH + 4) - rowH.slice(0, r).reduce((n, v) => n + v + GAP, 0) : Math.max(h + 4, s.anchor.y);
         s.badge.style.left = x.toFixed(1) + 'px'; s.badge.style.top = y.toFixed(1) + 'px';
         s.tagTop = rows > 1 ? Math.max(base, stackH + 4) - stackH : y - h;
       }
