@@ -861,6 +861,17 @@ export function createHeapstorm3D(opts) {
     // face the fan toward the table centre: seat.root already looks at the centre, so local +Z is toward the camera side
   }
 
+  // The characters are full of thin two-sided parts (cloth, hair, folds) whose front and back lie in the same place, and the graphics card picked one or the other from pixel to pixel: a
+  // flickering seam. So front and back are drawn one after the other, the back a hair further away, and the front always wins. The shape and the model files stay as they are.
+  // [BOT-DECIDED] How to stop the seams? Options: repair 50 model files, draw the front only (holes in open cloth), or this order. This order: nothing is lost, new characters are covered as well.
+  // Only a fixed offset: one that grows with the slope changed the picture along thin parts. 16 is the smallest step that left (almost) nothing in qa/seams.cjs.
+  function splitSides(mesh) {
+    const front = mesh.material, g = mesh.geometry; if (Array.isArray(front) || front.side !== THREE.DoubleSide || front.transparent) return;
+    const back = front.clone(); front.side = THREE.FrontSide; back.side = THREE.BackSide; back.polygonOffset = true; back.polygonOffsetUnits = 16;
+    if (!g.groups.length) { const n = (g.index || g.attributes.position).count; g.addGroup(0, n, 0); g.addGroup(0, n, 1); }   // the geometry is shared by all seats with this character
+    mesh.material = [front, back];
+  }
+
   async function attachCharacter(seat, cid) {
     try {
       const m = await loadModel(cid);
@@ -870,7 +881,7 @@ export function createHeapstorm3D(opts) {
       const scale = CHAR_H / m.height;
       clone.scale.setScalar(scale);
       clone.position.y = SEAT_Y - m.minY * scale; // seated: hips on chair seat
-      clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); if (o.material.isMeshStandardMaterial && !o.material.map) { o.material.emissive = o.material.color.clone(); o.material.emissiveIntensity = 0.38; } } } });
+      clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); if (o.material.isMeshStandardMaterial && !o.material.map) { o.material.emissive = o.material.color.clone(); o.material.emissiveIntensity = 0.38; } splitSides(o); } } });
       // Quaternius RPG characters face +Z in glTF; seat.root.lookAt faces its +Z toward the centre.
       seat.modelHolder.add(clone);
       seat.model = clone; fitChair(seat, scale);
