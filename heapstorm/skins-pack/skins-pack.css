@@ -22,9 +22,72 @@ g.wedge-slice.hs-sp-wedge-on > :not(.hs-sp-wedge){opacity:0}
 .hs-sp-prev{position:absolute;inset:0;border-radius:6px;background-size:cover;background-position:center;background-repeat:no-repeat;border:2px solid #f2c144;box-sizing:border-box;z-index:2}
 .hs-sp-prev-sleeve{border-radius:4px}
 
-.hs-sp-item .store-prev{display:flex;align-items:center;justify-content:center}
-.hs-sp-item .hs-sp-thumb{display:block}
+.home-store-card .hs-sp-hide{display:none}
 
-#hs-sp-toast{position:fixed;left:50%;top:auto;bottom:max(18px,4vh);transform:translate(-50%,-10px);background:#11182bee;color:#fff;border:1px solid #7ea3ff;border-radius:12px;padding:10px 18px;font:700 15px system-ui,sans-serif;z-index:99999;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 6px 24px #000a}
+/* Store previews: one cropped copy of the print, straight from the full-size texture */
+.hs-sp-card{display:block;box-sizing:border-box;padding:3px;border-radius:8px;background:var(--hs-sp-f,#f2c144);box-shadow:0 3px 8px #0007}
+.hs-sp-card img{display:block;width:100%;height:100%;object-fit:cover;border-radius:5px}
+.hs-sp-slice{display:block;width:100%;height:150px;object-fit:cover;border-radius:10px}
+.store-item .wedge-thumb>rect:last-child{display:none}
+.store-item.is-wedge .store-prev{position:relative}
+.store-item.is-wedge .store-prev::after{content:"";position:absolute;inset:0;border-radius:10px;box-shadow:inset 0 0 0 1.5px #ffffff33;pointer-events:none}
+
+/* ---------- Store layout ---------- */
+.store-modal{box-sizing:border-box;width:min(100%,760px);max-width:none;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px)}
+.store-modal .store-head{text-align:left}
+.store-modal .store-head>div:first-child{flex:1;min-width:0}
+.store-modal .store-head p{margin:4px 0 0}
+.store-modal .store-tabs{flex-wrap:nowrap}
+.store-modal .store-tabs button{min-width:0;min-height:44px;margin:0}
+.store-modal .store-info{text-align:left}
+.store-modal .store-item.is-wedge{align-content:start}
+.store-modal .store-desc{color:#b4bedb}
+.store-modal .store-item:not(.is-wedge) .store-prev>*{width:64px;height:96px}
+.store-modal .store-act .mini{min-height:40px;min-width:76px;margin:0;padding:6px 12px;white-space:nowrap}
+.store-modal .store-act .mini.on:disabled{background:#1d4b46;color:#a9f5ea;opacity:1}
+.store-modal .hs3d-char-panel{max-height:none}
+.store-modal .store-grid,.store-modal .hs3d-char-panel{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.store-modal>.big{flex:0 0 auto}
+/* a pack item is worn in this slot, so the app's own item is not the equipped one */
+.store-modal.hs-sp-wedge-override .store-item.is-wedge.eq:not(.hs-sp-item),
+.store-modal.hs-sp-sleeve-override .store-item.eq:not(.is-wedge):not(.hs-sp-item){border-color:#2b3552;box-shadow:none}
+
+/* My Locker: owned items only, equipped one first */
+.hs-sp-locker-btn{flex:0 0 auto;min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #f2c14488;background:#241d0c;color:#ffe7a8;font-weight:800;font-size:.85rem;white-space:nowrap}
+.hs-sp-locker-btn[aria-pressed="true"]{background:#f2c144;color:#1b1202}
+.store-modal.hs-sp-locker .store-item:has(.mini.buy){display:none}
+.store-modal.hs-sp-locker .hs-sp-item.eq,
+.store-modal.hs-sp-locker:not(.hs-sp-wedge-override) .store-item.is-wedge.eq,
+.store-modal.hs-sp-locker:not(.hs-sp-sleeve-override) .store-item.eq:not(.is-wedge){order:-1}
+.store-modal.hs3d-chars-open .hs-sp-locker-btn{display:none}
+
+@media (max-width:699px) and (orientation:portrait){
+  .modal:has(>.store-modal){padding:8px}
+  .store-modal{height:calc(100vh - 16px);height:calc(100dvh - 16px);max-height:none;padding:12px;gap:10px}
+  .store-modal .store-head{gap:8px}
+  .store-modal .store-head p{font-size:11.5px;line-height:1.3}
+  .store-modal .store-bal{font-size:.85rem;padding:6px 10px}
+  .store-modal .store-tabs{gap:6px}
+  .store-modal .store-tabs button{padding:6px;font-size:13px;line-height:1.2}
+  .store-modal .store-grid{flex:1 1 auto;align-content:start;padding-right:0;grid-template-columns:minmax(0,1fr)}
+}
+/* short screens (phone landscape): title, tabs and Done share one row so the list gets the height */
+@media (max-height:520px){
+  .modal:has(>.store-modal){padding:6px}
+  .modal .panel.store-modal{display:grid;width:min(100%,960px);height:calc(100vh - 12px);height:calc(100dvh - 12px);max-height:none;
+    grid-template:"head tabs done" auto "list list list" minmax(0,1fr)/auto minmax(0,1fr) auto;gap:8px;padding:8px}
+  .store-modal .store-head{grid-area:head;gap:6px}
+  .store-modal .store-head p{display:none}
+  .store-modal .store-head h3{font-size:16px;white-space:nowrap}
+  .store-modal .store-bal{font-size:.8rem;padding:5px 9px}
+  .store-modal .store-tabs{grid-area:tabs;gap:5px}
+  .store-modal .store-tabs button{padding:4px 6px;font-size:12.5px;line-height:1.15}
+  .store-modal>.big{grid-area:done;padding:6px 16px;min-height:44px;font-size:15px}
+  .store-modal>.store-grid,.store-modal>.hs3d-char-panel{grid-area:list;align-content:start}
+  .store-modal .store-grid:not(:has(.is-wedge)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .store-modal .hs-sp-slice,.store-modal .store-item.is-wedge .wedge-thumb{height:112px}
+}
+
+#hs-sp-toast{position:fixed;left:50%;top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translate(-50%,-10px);background:#11182bee;color:#fff;border:1px solid #7ea3ff;border-radius:12px;padding:10px 18px;font:700 15px system-ui,sans-serif;z-index:99999;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 6px 24px #000a}
 #hs-sp-toast.show{opacity:1;transform:translate(-50%,0)}
-.store-modal .store-item.eq .mini.hs-sp-reequip{cursor:pointer}
+.store-modal .store-item.eq .mini.hs-sp-reequip{cursor:pointer;background:#2a3150;color:inherit}
