@@ -105,7 +105,7 @@ export const PORTRAIT_TO_3D = {
 };
 const SEAT_Y = 0.46;   // chair seat height
 const CHAR_H = 1.22;   // chibi height in metres
-const MODEL_V = '?v=20261224r1'; // bump when any models3d/*.glb changes, the file names stay the same
+const MODEL_V = '?v=20261224s1'; // bump when any models3d/*.glb changes, the file names stay the same
 const BOT_CYCLE = ['cowboy', 'witch', 'ninja', 'cow', 'pirate', 'chef', 'goblin', 'knight', 'viking', 'shiba', 'wizard', 'samurai', 'detective', 'rogue', 'skeleton', 'farmer', 'madscientist', 'ranger', 'elf', 'monk', 'cleric', 'casual', 'warrior'];
 
 // Table themes keyed by the Store "wedge" id used by the 2D table.
@@ -352,6 +352,7 @@ export function createHeapstorm3D(opts) {
   const TABLE = { rx: 2.25, rz: 1.42, top: 0.76, railW: 0.17, railH: 0.10 };
   const raycaster = { rc: null, ndc: null };
   const listeners = [];
+  const tags = { key: '', tight: false, compact: false };   // name tag layout
   const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const ready = (async () => {
@@ -579,7 +580,7 @@ export function createHeapstorm3D(opts) {
   function makeBadge(seat) {
     const el = document.createElement('div');
     el.className = 'hs3d-badge';
-    Object.assign(el.style, { position: 'absolute', transform: 'translate(-50%,-100%)', padding: '4px 10px', borderRadius: '12px', background: 'rgba(10,12,20,.78)', color: '#fff', fontSize: '16px', lineHeight: '1.2', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.18)', textAlign: 'center', boxShadow: '0 4px 14px rgba(0,0,0,.45)' });
+    Object.assign(el.style, { position: 'absolute', transform: 'translate(-50%,-100%)', padding: '4px 10px', borderRadius: '12px', background: 'rgba(10,12,20,.78)', color: '#fff', fontSize: '16px', lineHeight: '1.2', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.18)', textAlign: 'center', boxSizing: 'border-box', boxShadow: '0 4px 14px rgba(0,0,0,.45)' });
     overlay.appendChild(el);
     const bub = document.createElement('div');
     bub.className = 'hs3d-emote';
@@ -590,7 +591,7 @@ export function createHeapstorm3D(opts) {
 
   function updateBadge(seat) {
     const p = seat.p; if (!seat.badge) return;
-    seat.badge.innerHTML = '<b>' + escapeHtml((p.bot ? '\u{1F916} ' : '') + p.name) + (p.calledLast ? ' \u26C8' : '') + '</b><br><span style="opacity:.85">\u{1F0A0} ' + p.handCount + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6 TURN</span>' : '') + '</span>';
+    seat.badge.innerHTML = '<b style="display:block;overflow:hidden;text-overflow:ellipsis">' + escapeHtml((p.bot ? '\u{1F916} ' : '') + (p.bot && tags.compact ? p.name.replace(/^Bot (?=\S)/, '') : p.name)) + (p.calledLast ? ' \u26C8' : '') + '</b><span style="opacity:.85">\u{1F0A0} ' + p.handCount + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6' + (tags.compact ? '' : ' TURN') + '</span>' : '') + '</span>';
     seat.badge.style.borderColor = p.isTurn ? '#ffe27a' : 'rgba(255,255,255,.18)';
     seat.badge.style.opacity = p.out ? '0.5' : '1';
   }
@@ -1260,6 +1261,52 @@ export function createHeapstorm3D(opts) {
     }
   }
 
+  // ---------- name tags: never overlap, whatever the screen size or number of opponents ----------
+  // Tags sit above their own head. When they would collide they slide apart sideways by the smallest amount; on phones they
+  // also use smaller type, shorten long names and, with many opponents, alternate between two or three rows.
+  function layoutTags() {
+    const W = container.clientWidth, H = container.clientHeight, GAP = 6, EDGE = 5, MIN = 72;
+    const list = [...state.seats.values()].filter(s => s.badge && s.anchor && !s.anchor.behind).sort((a, b) => a.anchor.x - b.anchor.x);
+    const n = list.length; if (!n || !W) return;
+    const free = W - 2 * EDGE;
+    const key = W + 'x' + H + '|' + list.map(s => s.p.id + s.p.name).join('|');
+    if (key !== tags.key) { tags.key = key; tags.tight = false; }   // re-measure after a resize or a change of players
+    if (!tags.tight && list.reduce((w, s) => w + s.badge.offsetWidth + GAP, -GAP) > free) tags.tight = true;
+    const compact = W < 900 || H < 430 || tags.tight;
+    let rows = 1, maxW = Infinity;
+    if (compact) {
+      const pitch = n > 1 ? (list[n - 1].anchor.x - list[0].anchor.x) / (n - 1) : W;
+      const room = r => Math.min(n > r ? pitch * r : W, (free + GAP) / Math.ceil(n / r)) - GAP;
+      while (rows < 3 && room(rows) < MIN) rows++;
+      maxW = Math.floor(Math.max(Math.min(MIN, (free + GAP) / Math.ceil(n / rows) - GAP), Math.min(150, room(rows))));
+    }
+    if (compact !== tags.compact) { tags.compact = compact; for (const s of state.seats.values()) updateBadge(s); }
+    for (const s of list) {
+      const st = s.badge.style, mw = compact ? maxW + 'px' : 'none';
+      if (st.maxWidth !== mw) { st.maxWidth = mw; st.fontSize = compact ? '13px' : '16px'; st.padding = compact ? '3px 7px' : '4px 10px'; }
+    }
+    const w = list.map(s => s.badge.offsetWidth), h = Math.max(...list.map(s => s.badge.offsetHeight));
+    const base = Math.min(...list.map(s => s.anchor.y)), stackH = rows * h + (rows - 1) * GAP;
+    for (let r = 0; r < rows; r++) {
+      const idx = list.map((_, i) => i).filter(i => i % rows === r); if (!idx.length) continue;
+      // smallest sideways shift that keeps the order: pool neighbours that collide, then keep the row on screen
+      const off = [0]; for (let k = 1; k < idx.length; k++) off[k] = off[k - 1] + (w[idx[k - 1]] + w[idx[k]]) / 2 + GAP;
+      const pools = [];
+      idx.forEach((i, k) => {
+        pools.push({ sum: list[i].anchor.x - off[k], n: 1 });
+        while (pools.length > 1 && pools[pools.length - 2].sum / pools[pools.length - 2].n > pools[pools.length - 1].sum / pools[pools.length - 1].n) { const q = pools.pop(), o = pools[pools.length - 1]; o.sum += q.sum; o.n += q.n; }
+      });
+      const lo = EDGE + w[idx[0]] / 2, hi = W - EDGE - w[idx[idx.length - 1]] / 2 - off[idx.length - 1];
+      let k = 0;
+      for (const q of pools) for (let j = 0; j < q.n; j++, k++) {
+        const s = list[idx[k]], x = Math.max(lo, Math.min(hi, q.sum / q.n)) + off[k];
+        const y = rows > 1 ? Math.max(base, stackH + 4) - r * (h + GAP) : Math.max(h + 4, s.anchor.y);
+        s.badge.style.left = x.toFixed(1) + 'px'; s.badge.style.top = y.toFixed(1) + 'px';
+        s.tagTop = rows > 1 ? Math.max(base, stackH + 4) - stackH : y - h;
+      }
+    }
+  }
+
   // ---------- loop ----------
   function frame() {
     if (disposed || !visible) { raf = 0; return; }
@@ -1286,20 +1333,14 @@ export function createHeapstorm3D(opts) {
       const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += SEAT_Y + CHAR_H + 0.12;
       const pr = projectToOverlay(head);
       const W = container.clientWidth, H = container.clientHeight;
-      let bx = pr.x;
-      if (seat.badge) {
-        seat.badge.style.display = pr.behind ? 'none' : 'block';
-        const bw = seat.badge.offsetWidth || 90, bh = seat.badge.offsetHeight || 40;
-        bx = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, pr.x));
-        seat.badge.style.left = bx + 'px'; seat.badge.style.top = Math.max(bh + 4, pr.y) + 'px';
-      }
+      seat.anchor = pr;
+      if (seat.badge) seat.badge.style.display = pr.behind ? 'none' : 'block';
       if (seat.bubble) {
         // COD-398: emote/GIF bubble directly over the top of this opponent's head (stacked above the name badge)
         const bbw = seat.bubble.offsetWidth || 60, bbh = seat.bubble.offsetHeight || 40;
-        const badgeH = seat.badge && seat.badge.style.display !== 'none' ? (seat.badge.offsetHeight || 40) : 0;
         const ux = Math.max(bbw / 2 + 6, Math.min(W - bbw / 2 - 6, pr.x));
-        let uy = pr.y - badgeH - 10;
-        if (uy - bbh < 4) uy = pr.y + bbh + 6; // no room above: tuck just under the head anchor instead of leaving the viewport
+        let uy = Math.min(pr.y, seat.tagTop ?? pr.y) - 10;
+        if (uy - bbh < -14) uy = pr.y + bbh + 6; // no room above: tuck just under the head anchor instead of leaving the viewport
         uy = Math.max(bbh + 4, Math.min(H - 4, uy));
         seat.bubble.style.left = ux + 'px'; seat.bubble.style.top = uy + 'px';
         if (pr.behind) seat.bubble.style.display = 'none';
@@ -1307,6 +1348,7 @@ export function createHeapstorm3D(opts) {
       }
       
     }
+    layoutTags();
     // hover lift easing
     updateEmotes();
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;

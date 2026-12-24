@@ -1,0 +1,17 @@
+// node tags.cjs <port> <outdir> : seats 1-9 opponents on the real table module at phone/tablet/desktop sizes and measures name-tag overlaps
+const {chromium}=require('playwright');const fs=require('fs');const [,,port,out]=process.argv;fs.mkdirSync(out,{recursive:true});
+const S=[[320,568],[360,640],[360,800],[375,667],[390,844],[412,915],[430,932],[568,320],[667,375],[844,390],[932,430],[768,1024],[1920,1080]];
+const IDS=['meshy-the-watcher','cowboy','meshy-ember-fox-rogue','chef','suited-pug','meshy-crimson-rift-wraith','zombie','pirate','witch'];
+const NM=['Stormbringer_Max','Bot Thunder','Captain Longname','Ana','WWWWWWWWWWWWWW','Bot Cyclone','Zed','Lightning Lucy','Bot Squall'];
+(async()=>{const b=await chromium.launch({args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});const errs=[];let bad=0,tot=0;
+await Promise.all([0,1,2,3].map(async lane=>{for(const [W,H] of S.filter((_,i)=>i%4===lane)){const c=await b.newContext({viewport:{width:W,height:H},deviceScaleFactor:W<900?2:1});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message));p.on('console',m=>m.type()==='error'&&errs.push(m.text()));
+await p.route('**/heapstorm/blank.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><meta name=viewport content="width=device-width"><script type=importmap>{"imports":{"three":"/heapstorm/3d/vendor/three/three.module.js"}}</script><body style="margin:0;background:#000">'}));await p.goto(`http://127.0.0.1:${port}/heapstorm/blank.html`);
+await p.evaluate(async()=>{const m=await import('/heapstorm/3d/heapstorm-3d.js?t=1');const d=document.createElement('div');d.className='hs3d-host';d.style.cssText='position:fixed;left:0;right:0;bottom:0;top:52px;overflow:hidden';document.body.append(d);window.V=m.createHeapstorm3D({container:d,assetBase:'/heapstorm/3d/',threeBase:'/heapstorm/3d/vendor/three/',toggle:false,startVisible:true});await V.ready});
+for(const n of [1,2,3,4,5,6,7,9]){for(const turn of [0,Math.floor(n/2)]){
+await p.evaluate(({n,turn,IDS,NM})=>V.update({theme:'emerald',youId:'me',players:[{id:'me',name:'me',handCount:7},...IDS.slice(0,n).map((c,i)=>({id:'p'+i,name:NM[i],bot:i%2===1,handCount:12+i,characterId:c,calledLast:i===2,isTurn:i===turn,wedgeId:'slate'}))],hand:[1,2,3,4,5,6,7].map(i=>({id:'h'+i,kind:'number',color:'teal',value:i,playable:i%2===0})),top:{kind:'number',color:'teal',value:3},drawCount:60,activeColor:'teal'}),{n,turn,IDS,NM});
+await p.waitForTimeout(turn?160:260);
+const r=await p.evaluate(()=>{const h=document.querySelector('.hs3d-host').getBoundingClientRect();const R=[...document.querySelectorAll('.hs3d-badge')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.getBoundingClientRect());let o=0,off=0,dbg=[];for(let i=0;i<R.length;i++){const a=R[i];if(a.left<h.left-.5||a.right>h.right+.5||a.top<h.top-.5||a.bottom>h.bottom){off++;dbg.push([a.left,a.top,a.right,a.bottom,h.right,h.bottom].map(Math.round))}for(let j=i+1;j<R.length;j++){const q=R[j];if(a.left<q.right&&q.left<a.right&&a.top<q.bottom&&q.top<a.bottom)o++}}return{n:R.length,o,off,dbg}});
+tot++;if(r.o||r.off||r.n!==n){bad++;console.log(`BAD ${W}x${H} opp=${n} turn=${turn}`,JSON.stringify(r))}
+if(turn===Math.floor(n/2)&&[4,6].includes(n)&&(W===390||W===320||W===844)){await p.waitForTimeout(1200);await p.screenshot({path:`${out}/t_${W}_${n}.png`})}}}
+await c.close()}}));
+console.log('cases',tot,'bad',bad,'errors',errs.length,errs.slice(0,3));await b.close();process.exit(bad||errs.length?1:0)})();
