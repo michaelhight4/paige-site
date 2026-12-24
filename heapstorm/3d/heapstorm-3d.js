@@ -1,0 +1,818 @@
+// Heapstorm: No Quarter — true first-person "seated at the table" 3D view (Three.js).
+// Self-contained ES module. Renders an oval felt table from the player's own seat at eye level,
+// 3D chibi opponents (Quaternius RPG Characters, CC0) around the far side, centre piles, and the
+// player's own hand fanned in the lower foreground with full click/hover interactivity.
+//
+// Usage (host app):
+//   import { createHeapstorm3D } from './heapstorm-3d.js';
+//   const view = createHeapstorm3D({ container, assetBase: '/heapstorm/', threeBase: '/heapstorm/vendor/three/',
+//                                    onPlayCard: id => ..., onDraw: () => ..., onToggle: mode => ... });
+//   view.update(state);   // see normalizeState() for the shape
+//   view.setVisible(true|false);  view.dispose();
+//
+// threeBase must contain three.module.js and addons/loaders/GLTFLoader.js + addons/utils/SkeletonUtils.js
+// (vendored Three r170). Models live at assetBase + 'models3d/chibi_<id>.glb'.
+
+export const CHIBI_CHARACTERS = [
+  { id: 'warrior', name: 'Warrior',  file: 'models3d/chibi_warrior.glb', idle: ['Idle'] },
+  { id: 'wizard',  name: 'Wizard',   file: 'models3d/chibi_wizard.glb',  idle: ['Idle'] },
+  { id: 'ranger',  name: 'Ranger',   file: 'models3d/chibi_ranger.glb',  idle: ['Idle'] },
+  { id: 'rogue',   name: 'Rogue',    file: 'models3d/chibi_rogue.glb',   idle: ['Idle'] },
+  { id: 'monk',    name: 'Monk',     file: 'models3d/chibi_monk.glb',    idle: ['Idle'] },
+  { id: 'cleric',  name: 'Cleric',   file: 'models3d/chibi_cleric.glb',  idle: ['Idle'] },
+];
+const SEAT_Y = 0.46;   // chair seat height
+const CHAR_H = 1.22;   // chibi height in metres
+const BOT_CYCLE = ['rogue', 'wizard', 'monk', 'ranger', 'cleric', 'warrior'];
+
+// Table themes keyed by the Store "wedge" id used by the 2D table.
+export const TABLE_THEMES = {
+  slate:              { felt: '#1f5a4a', felt2: '#0c2a25', rail: '#3a2416', railHi: '#7a5436' },
+  crimson:            { felt: '#7a1f2b', felt2: '#3d0d14', rail: '#3a2416', railHi: '#7a5436' },
+  indigo:             { felt: '#2f2f8f', felt2: '#151545', rail: '#3a2416', railHi: '#7a5436' },
+  emerald:            { felt: '#1ea86a', felt2: '#0b4a2e', rail: '#3a2416', railHi: '#7a5436' },
+  solar:              { felt: '#b07d1c', felt2: '#5a3c08', rail: '#3a2416', railHi: '#9a6a36' },
+  cyber:              { felt: '#0b4f55', felt2: '#04262a', rail: '#0e1a1c', railHi: '#00c8c8', neon: '#00e5e5' },
+  underwater:         { felt: '#0f6f86', felt2: '#063243', rail: '#2b3a44', railHi: '#6fa8b8' },
+  desert:             { felt: '#b98a4a', felt2: '#6e4a1e', rail: '#5a3a1e', railHi: '#c9a26a' },
+  volcanic:           { felt: '#2a2326', felt2: '#100c0e', rail: '#1a1214', railHi: '#ff5226', neon: '#ff5226' },
+  void:               { felt: '#1d1740', felt2: '#08061a', rail: '#14102a', railHi: '#9d7dff', neon: '#9d7dff' },
+  forest:             { felt: '#2f6b34', felt2: '#123016', rail: '#3a2a16', railHi: '#7a5a36' },
+  'q-belltowers':     { felt: '#2d5a3a', felt2: '#142a1c', rail: '#3a2416', railHi: '#7a5436', art: 'quaternius/wedge-belltowers.webp' },
+  'q-treasure':       { felt: '#155a78', felt2: '#082a3c', rail: '#3a2416', railHi: '#7a5436', art: 'quaternius/wedge-treasure.webp' },
+  'q-cult':           { felt: '#8a6536', felt2: '#3e2a12', rail: '#3a2416', railHi: '#7a5436', art: 'quaternius/wedge-cult.webp' },
+  'q-seamonster':     { felt: '#167a74', felt2: '#083834', rail: '#3a2416', railHi: '#7a5436', art: 'quaternius/wedge-seamonster.webp' },
+  'animal-cheetah':   { felt: '#c9902f', felt2: '#8a5e18', rail: '#3a2416', railHi: '#8a6036', pattern: 'cheetah' },
+  'animal-leopard':   { felt: '#c69a55', felt2: '#8a6630', rail: '#3a2416', railHi: '#8a6036', pattern: 'leopard' },
+  'animal-tiger':     { felt: '#c9651f', felt2: '#7a3a0e', rail: '#2a1a0c', railHi: '#7a4a26', pattern: 'tiger' },
+  'animal-zebra':     { felt: '#e6e1d6', felt2: '#a8a39a', rail: '#1b1b1f', railHi: '#5a5a60', pattern: 'zebra' },
+  'animal-cowhide':   { felt: '#efe9dc', felt2: '#bdb5a4', rail: '#2a1e16', railHi: '#6a5444', pattern: 'cowhide' },
+  'animal-giraffe':   { felt: '#e0b25a', felt2: '#9a7430', rail: '#4a2e16', railHi: '#8a5a2a', pattern: 'giraffe' },
+  'chasing-rgb':      { felt: '#262933', felt2: '#090a0e', rail: '#15161b', railHi: '#2a2c34', rgb: true },
+};
+
+export const PALETTE = {
+  coral:  { fill: '#e53935', ink: '#4a0d0b', label: 'Red',    suit: '\u25CF' },
+  teal:   { fill: '#1e88e5', ink: '#06294a', label: 'Blue',   suit: '\u25B2' },
+  violet: { fill: '#2e9e4f', ink: '#0b3318', label: 'Green',  suit: '\u25C6' },
+  amber:  { fill: '#f4b400', ink: '#3f2c00', label: 'Yellow', suit: '\u2605' },
+};
+const COLOR_ORDER = ['teal', 'coral', 'violet', 'amber'];
+
+const VIEW_KEY = 'hs_view_mode';
+export function getSavedViewMode() { try { return localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d'; } catch { return '2d'; } }
+export function saveViewMode(m) { try { localStorage.setItem(VIEW_KEY, m === '3d' ? '3d' : '2d'); } catch {} }
+
+// ---------- small utilities ----------
+function mulberry(seed) { let t = seed | 0; return () => { t = (t + 0x6d2b79f5) | 0; let r = Math.imul(t ^ (t >>> 15), t | 1); r ^= r + Math.imul(r ^ (r >>> 7), r | 61); return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+// ---------- card art (canvas 2D, mirrors the 2D CardFace look) ----------
+function faceInfo(c) {
+  switch (c.kind) {
+    case 'number': return { big: String(c.value ?? '') };
+    case 'skip': return { icon: 'skip', sub: 'SKIP' };
+    case 'reverse': return { icon: 'reverse', sub: 'REVERSE' };
+    case 'draw2': return { big: '+2' };
+    case 'draw4': return { big: '+4' };
+    case 'discardAll': return { icon: 'discardAll', sub: 'DISCARD ALL' };
+    case 'universalDump': return { icon: 'discardAll', sub: 'DISCARD ALL', banner: 'MATCH WIDE' };
+    case 'skipAll': return { icon: 'skipAll', sub: 'SKIP ALL' };
+    case 'wildRevDraw4': return { big: '+4', icon: 'reverse' };
+    case 'wildDraw6': return { big: '+6' };
+    case 'wildDraw10': return { big: '+10' };
+    case 'wildRoulette': return { icon: 'roulette', sub: 'ROULETTE' };
+    case 'colorSwap': return { swap: true };
+    case 'handReset': return { icon: 'handReset', sub: 'STORM RESET' };
+    default: return { big: '?' };
+  }
+}
+const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7' };
+const cornerOf = c => c.kind === 'number' ? String(c.value ?? '') : (CORNER[c.kind] ?? '');
+
+function drawIcon(ctx, kind, color) {
+  ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (kind === 'skip' || kind === 'skipAll') {
+    ctx.beginPath(); ctx.arc(50, 72, kind === 'skipAll' ? 17 : 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(36, 86); ctx.lineTo(64, 58); ctx.stroke();
+    if (kind === 'skipAll') { ctx.setLineDash([5, 6]); ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(50, 72, 28, 0, Math.PI * 2); ctx.stroke(); }
+  } else if (kind === 'reverse') {
+    ctx.beginPath(); ctx.moveTo(30, 64); ctx.lineTo(66, 64); ctx.moveTo(58, 55); ctx.lineTo(67, 64); ctx.lineTo(58, 73); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(70, 84); ctx.lineTo(34, 84); ctx.moveTo(42, 75); ctx.lineTo(33, 84); ctx.lineTo(42, 93); ctx.stroke();
+  } else if (kind === 'discardAll') {
+    ctx.lineWidth = 5; rr(ctx, 30, 52, 24, 34, 4); ctx.stroke(); rr(ctx, 40, 56, 24, 34, 4); ctx.stroke();
+    rr(ctx, 50, 60, 24, 34, 4); ctx.save(); ctx.globalAlpha = 0.25; ctx.fill(); ctx.restore(); ctx.stroke();
+  } else if (kind === 'roulette') {
+    COLOR_ORDER.forEach((k, i) => { const a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180; ctx.beginPath(); ctx.moveTo(50, 72); ctx.arc(50, 72, 24, a0, a1); ctx.closePath(); ctx.fillStyle = PALETTE[k].fill; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); });
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(50, 72, 7, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'handReset') {
+    ctx.strokeStyle = '#7fe9ff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(50, 72, 26, Math.PI, Math.PI * 1.8, false); ctx.stroke();
+    ctx.fillStyle = '#7fe9ff'; ctx.beginPath(); ctx.moveTo(22, 52); ctx.lineTo(34, 63); ctx.lineTo(18, 68); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 28px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('7', 50, 74);
+  }
+  ctx.restore();
+}
+
+export function drawCardFace(ctx, card, W = 256, H = 384) {
+  const s = W / 100; ctx.save(); ctx.scale(s, s);
+  const pal = card.color ? PALETTE[card.color] : null;
+  const fill = pal ? pal.fill : '#1c2030';
+  rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.fillStyle = '#fbf7ef'; ctx.fill(); ctx.strokeStyle = 'rgba(0,0,0,.27)'; ctx.lineWidth = 1.5; ctx.stroke();
+  rr(ctx, 6, 6, 88, 138, 8); ctx.fillStyle = fill; ctx.fill();
+  if (!pal) COLOR_ORDER.forEach((k, i) => { ctx.beginPath(); ctx.arc(56 + i * 8, 15, 3, 0, Math.PI * 2); ctx.fillStyle = PALETTE[k].fill; ctx.fill(); });
+  ctx.beginPath(); ctx.moveTo(50, 30); ctx.lineTo(80, 47); ctx.lineTo(80, 103); ctx.lineTo(50, 120); ctx.lineTo(20, 103); ctx.lineTo(20, 47); ctx.closePath();
+  if (pal) { ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fill(); } else { ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.33)'; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.stroke(); }
+  const f = faceInfo(card);
+  if (f.icon) {
+    ctx.save();
+    if (card.kind === 'universalDump') { ctx.translate(0, 9); ctx.translate(50, 70); ctx.scale(0.62, 0.62); ctx.translate(-50, -72); }
+    else if (f.big) ctx.translate(0, -14);
+    else { ctx.translate(50, 70); ctx.scale(0.8, 0.8); ctx.translate(-50, -72); }
+    drawIcon(ctx, f.icon, pal ? pal.fill : '#ffffff'); ctx.restore();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  if (f.big) { const L = f.big.length; const size = f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, f.icon ? 108 : 90 - size * 0.0 + size * 0.0); }
+  if (f.sub && !(f.big && f.icon)) { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
+  if (f.swap) {
+    COLOR_ORDER.forEach((k, i) => { ctx.save(); ctx.translate(50, 75); ctx.rotate(i * Math.PI / 2 + Math.PI / 4); ctx.fillStyle = PALETTE[k].fill; ctx.fillRect(2, -22, 20, 20); ctx.restore(); });
+    ctx.font = '900 9px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText('COLOR SWAP', 50, 112);
+  }
+  if (f.banner) {
+    ctx.fillStyle = '#0d1324'; ctx.fillRect(6, 40, 88, 15); ctx.strokeStyle = '#ffd978'; ctx.lineWidth = 1.6; ctx.strokeRect(6, 40, 88, 15);
+    ctx.fillStyle = '#b8892a'; ctx.beginPath(); ctx.moveTo(6, 40); ctx.lineTo(1, 47.5); ctx.lineTo(6, 55); ctx.fill(); ctx.beginPath(); ctx.moveTo(94, 40); ctx.lineTo(99, 47.5); ctx.lineTo(94, 55); ctx.fill();
+    ctx.font = '900 10.5px system-ui, sans-serif'; ctx.fillStyle = '#ffd978'; ctx.fillText('MATCH WIDE', 50, 51.5);
+  }
+  const suit = pal ? pal.suit : '\u2726';
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
+  for (const flip of [false, true]) {
+    ctx.save(); if (flip) { ctx.translate(50, 75); ctx.rotate(Math.PI); ctx.translate(-50, -75); }
+    ctx.font = '900 16px system-ui, sans-serif'; ctx.fillText(cornerOf(card), 12, 24);
+    ctx.font = '900 12px system-ui, sans-serif'; ctx.fillText(suit, 13, 38);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+export function drawCardBack(ctx, W = 256, H = 384, sleeveImg = null) {
+  const s = W / 100; ctx.save(); ctx.scale(s, s);
+  rr(ctx, 1.5, 1.5, 97, 147, 11); ctx.fillStyle = '#0e1424'; ctx.fill();
+  ctx.save(); rr(ctx, 4, 4, 92, 142, 8.5); ctx.clip();
+  if (sleeveImg) { ctx.drawImage(sleeveImg, 4, 4, 92, 142); }
+  else {
+    const g = ctx.createLinearGradient(0, 0, 100, 150); g.addColorStop(0, '#1a2450'); g.addColorStop(1, '#0a0f24'); ctx.fillStyle = g; ctx.fillRect(0, 0, 100, 150);
+    // Layered storm waves emblem (simplified Option C look)
+    const cols = ['#e53935', '#1e88e5', '#2e9e4f', '#f4b400'];
+    for (let layer = 0; layer < 4; layer++) {
+      ctx.beginPath(); const y0 = 62 + layer * 9;
+      ctx.moveTo(0, y0); for (let x = 0; x <= 100; x += 5) ctx.lineTo(x, y0 + Math.sin((x / 100) * Math.PI * 2 + layer) * 6);
+      ctx.lineTo(100, 150); ctx.lineTo(0, 150); ctx.closePath(); ctx.fillStyle = cols[layer]; ctx.globalAlpha = 0.85 - layer * 0.12; ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(50, 50, 18, 0, Math.PI * 2); ctx.fillStyle = '#0e1424'; ctx.fill(); ctx.strokeStyle = '#f2c144'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#f2c144'; ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('\u26C8', 50, 56);
+  }
+  ctx.restore();
+  rr(ctx, 4.5, 4.5, 91, 141, 8); ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.2; ctx.stroke();
+  ctx.restore();
+}
+
+// ---------- felt textures ----------
+function feltTextureCanvas(theme, W = 1024, H = 768) {
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  const g = ctx.createRadialGradient(W * 0.5, H * 0.42, W * 0.05, W * 0.5, H * 0.5, W * 0.62);
+  g.addColorStop(0, theme.felt); g.addColorStop(1, theme.felt2); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  const rnd = mulberry(1337);
+  const P = theme.pattern;
+  if (P === 'cheetah') {
+    for (let i = 0; i < 150; i++) { const x = rnd() * W, y = rnd() * H, r = 9 + rnd() * 9; ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * Math.PI); ctx.fillStyle = rnd() > 0.5 ? 'rgba(29,18,10,.78)' : 'rgba(36,22,9,.75)'; ctx.beginPath(); ctx.ellipse(0, 0, r, r * (0.65 + rnd() * 0.3), 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
+  } else if (P === 'leopard') {
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * W, y = rnd() * H, s = 1.6 + rnd() * 0.9; ctx.save(); ctx.translate(x, y); ctx.rotate(rnd() * Math.PI * 2); ctx.scale(s, s);
+      ctx.beginPath(); const n = 5 + Math.floor(rnd() * 3);
+      for (let k = 0; k < n; k++) { const a0 = (k / n) * Math.PI * 2, a1 = ((k + 0.72) / n) * Math.PI * 2; ctx.moveTo(Math.cos(a0) * 17, Math.sin(a0) * 15); ctx.quadraticCurveTo(Math.cos((a0 + a1) / 2) * 22, Math.sin((a0 + a1) / 2) * 20, Math.cos(a1) * 17, Math.sin(a1) * 15); }
+      ctx.strokeStyle = 'rgba(42,26,12,.8)'; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+      ctx.fillStyle = 'rgba(138,90,34,.55)'; ctx.beginPath(); ctx.ellipse(0, 0, 6, 5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  } else if (P === 'tiger' || P === 'zebra') {
+    const tiger = P === 'tiger'; const step = tiger ? 78 : 64;
+    for (let x = -40; x < W + 40; x += step) {
+      for (const top of [true, false]) {
+        ctx.beginPath(); const dir = top ? 1 : -1; const y0 = top ? -10 : H + 10; const len = H * (0.35 + rnd() * 0.3);
+        const w = tiger ? 16 + rnd() * 10 : 20 + rnd() * 8;
+        ctx.moveTo(x, y0); ctx.bezierCurveTo(x + 14, y0 + dir * len * 0.35, x - 12, y0 + dir * len * 0.7, x + 6, y0 + dir * len);
+        ctx.lineTo(x + 6 + w * 0.4, y0 + dir * len * 0.92); ctx.bezierCurveTo(x + w, y0 + dir * len * 0.6, x + w - 10, y0 + dir * len * 0.3, x + w, y0);
+        ctx.closePath(); ctx.fillStyle = tiger ? 'rgba(26,15,8,.82)' : 'rgba(27,27,31,.88)'; ctx.fill();
+      }
+    }
+  } else if (P === 'cowhide') {
+    for (let i = 0; i < 16; i++) {
+      const cx = rnd() * W, cy = rnd() * H, R = 50 + rnd() * 70; ctx.beginPath();
+      const pts = 9; for (let k = 0; k <= pts; k++) { const a = (k / pts) * Math.PI * 2; const r = R * (0.65 + rnd() * 0.55); const x = cx + Math.cos(a) * r * 1.25, y = cy + Math.sin(a) * r; if (k === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.closePath(); ctx.fillStyle = 'rgba(23,23,26,.88)'; ctx.fill();
+    }
+  } else if (P === 'giraffe') {
+    const cw = 120, ch = 100;
+    for (let y = -ch; y < H + ch; y += ch) for (let x = -cw; x < W + cw; x += cw) {
+      const ox = x + (rnd() - 0.5) * 20, oy = y + (rnd() - 0.5) * 20; ctx.beginPath();
+      ctx.moveTo(ox + 8, oy + 10); ctx.lineTo(ox + cw * 0.55, oy + 4); ctx.lineTo(ox + cw * 0.8, oy + ch * 0.35); ctx.lineTo(ox + cw * 0.5, oy + ch * 0.7); ctx.lineTo(ox + 4, oy + ch * 0.55); ctx.closePath();
+      ctx.fillStyle = 'rgba(138,79,31,.82)'; ctx.fill(); ctx.strokeStyle = theme.felt; ctx.lineWidth = 6; ctx.lineJoin = 'round'; ctx.stroke();
+    }
+  }
+  if (theme.rgb) { ctx.strokeStyle = 'rgba(255,255,255,.045)'; ctx.lineWidth = 2; for (let x = 0; x < W; x += 46) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); } for (let y = 0; y < H; y += 46) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); } }
+  // felt fibre noise
+  const img = ctx.getImageData(0, 0, W, H); const d = img.data;
+  for (let i = 0; i < d.length; i += 4) { const n = (rnd() - 0.5) * 16; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  ctx.putImageData(img, 0, 0);
+  return cv;
+}
+
+function woodTextureCanvas() {
+  const W = 512, H = 128, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, W, H); const rnd = mulberry(7);
+  for (let i = 0; i < 70; i++) { const y = rnd() * H; ctx.strokeStyle = 'rgba(0,0,0,' + (0.05 + rnd() * 0.16) + ')'; ctx.lineWidth = 0.6 + rnd() * 2; ctx.beginPath(); ctx.moveTo(0, y); for (let x = 0; x <= W; x += 16) ctx.lineTo(x, y + Math.sin(x * 0.02 + i) * 2.5); ctx.stroke(); }
+  return cv;
+}
+
+// ---------- state normalisation ----------
+export function normalizeState(s = {}) {
+  const players = Array.isArray(s.players) ? s.players : [];
+  return {
+    theme: s.theme || 'slate',
+    youId: s.youId ?? null,
+    players: players.map((p, i) => ({ id: p.id ?? String(i), name: p.name ?? 'Player', handCount: p.handCount ?? 0, isTurn: !!p.isTurn, out: !!p.out, bot: !!p.bot, characterId: p.characterId || null, score: p.score ?? 0, calledLast: !!p.calledLast })),
+    hand: (s.hand || []).map(c => ({ ...c, playable: c.playable !== false })),
+    top: s.top || null,
+    trail: s.trail || [],
+    drawCount: s.drawCount ?? 0,
+    activeColor: s.activeColor || null,
+    pendingDraw: s.pendingDraw ?? 0,
+    canDraw: s.canDraw !== false,
+    direction: s.direction ?? 1,
+    emotes: s.emotes || [],
+    sleeveId: s.sleeveId || 'classic',
+  };
+}
+
+// ---------- main ----------
+export function createHeapstorm3D(opts) {
+  const container = opts.container;
+  const assetBase = opts.assetBase ?? '/heapstorm/';
+  const threeBase = (opts.threeBase ?? (assetBase + 'vendor/three/')).replace(/\/?$/, '/');
+  let THREE, GLTFLoader, SkeletonUtils;
+  let renderer, scene, camera, canvas, overlay, toggleBtn;
+  let disposed = false, visible = false, raf = 0;
+  const clock = { last: performance.now(), t: 0 };
+  const state = { cur: normalizeState({}), seats: new Map(), handCards: [], hover: null, selected: null };
+  const loaders = { gltf: null, models: new Map(), texLoader: null };
+  const felt = {}; const rgbMats = [];
+  const TABLE = { rx: 2.25, rz: 1.42, top: 0.76, railW: 0.17, railH: 0.10 };
+  const raycaster = { rc: null, ndc: null };
+  const listeners = [];
+  const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const ready = (async () => {
+    THREE = await import(/* @vite-ignore */ threeBase + 'three.module.js');
+    ({ GLTFLoader } = await import(/* @vite-ignore */ threeBase + 'addons/loaders/GLTFLoader.js'));
+    SkeletonUtils = await import(/* @vite-ignore */ threeBase + 'addons/utils/SkeletonUtils.js');
+    if (disposed) return;
+    build();
+  })();
+
+  function on(el, ev, fn, o) { el.addEventListener(ev, fn, o); listeners.push(() => el.removeEventListener(ev, fn, o)); }
+
+  function build() {
+    canvas = document.createElement('canvas');
+    canvas.className = 'hs3d-canvas';
+    Object.assign(canvas.style, { position: 'absolute', inset: '0', width: '100%', height: '100%', display: 'block', touchAction: 'none' });
+    overlay = document.createElement('div');
+    overlay.className = 'hs3d-overlay';
+    Object.assign(overlay.style, { position: 'absolute', inset: '0', pointerEvents: 'none', overflow: 'hidden', fontFamily: 'system-ui, sans-serif' });
+    if (getComputedStyle(container).position === 'static') container.style.position = 'relative';
+    container.appendChild(canvas); container.appendChild(overlay);
+
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.NoToneMapping;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color('#0b0e18');
+    scene.fog = new THREE.Fog('#0b0e18', 9, 18);
+    camera = new THREE.PerspectiveCamera(55, 1, 0.05, 60);
+
+    // warm room lighting
+    scene.add(new THREE.HemisphereLight('#ffe9cf', '#2a1d16', 1.35));
+    const key = new THREE.DirectionalLight('#fff1dc', 1.9); key.position.set(-1.8, 4.2, 2.6); key.castShadow = true;
+    key.shadow.mapSize.set(1024, 1024); key.shadow.camera.left = -4; key.shadow.camera.right = 4; key.shadow.camera.top = 4; key.shadow.camera.bottom = -4; key.shadow.bias = -0.0008;
+    scene.add(key);
+    const rim = new THREE.DirectionalLight('#9fc4ff', 0.55); rim.position.set(2.5, 2.5, -3.5); scene.add(rim);
+    const lamp = new THREE.PointLight('#ffd9a0', 6, 9, 1.6); lamp.position.set(0, 2.6, -0.2); scene.add(lamp);
+
+    buildRoom();
+    buildTable();
+    buildPiles();
+    handGroup = new THREE.Group(); camera.add(handGroup); scene.add(camera);
+
+    tmpV = new THREE.Vector3(); raycaster.rc = new THREE.Raycaster(); raycaster.ndc = new THREE.Vector2();
+    on(canvas, 'pointermove', onPointerMove);
+    on(canvas, 'pointerdown', onPointerDown);
+    on(canvas, 'pointerleave', () => setHover(null));
+    on(window, 'resize', resize);
+    resize();
+    applyTheme(state.cur.theme);
+    rebuildSeats(); rebuildHand();
+    if (visible) start();
+  }
+
+  let handGroup;
+  const piles = {};
+
+  function buildRoom() {
+    // floor + back wall: a dim tavern-like room so the seated view feels enclosed, not floating
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(14, 48), new THREE.MeshStandardMaterial({ color: '#2a1d15', roughness: 0.9 }));
+    floor.rotation.x = -Math.PI / 2; floor.position.y = -0.02; floor.receiveShadow = true; scene.add(floor);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(11, 11, 7, 48, 1, true), new THREE.MeshStandardMaterial({ color: '#1a1410', roughness: 1, side: THREE.BackSide }));
+    wall.position.y = 3.4; scene.add(wall);
+    // warm wall sconces glow
+    for (const a of [-2.2, -0.8, 0.8, 2.2]) { const s = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: '#ffc978' })); s.position.set(Math.sin(a) * 10.6, 2.6, -Math.cos(a) * 10.6); scene.add(s); }
+  }
+
+  function ellipseShape(rx, rz, hole) {
+    const sh = hole ? null : new THREE.Shape();
+    const path = hole || sh; path.absellipse(0, 0, rx, rz, 0, Math.PI * 2, false, 0); return sh;
+  }
+
+  function buildTable() {
+    const wood = new THREE.CanvasTexture(woodTextureCanvas()); wood.wrapS = wood.wrapT = THREE.RepeatWrapping; wood.colorSpace = THREE.SRGBColorSpace;
+    // table body (apron) — elliptical cylinder
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.0, TABLE.top - 0.08, 96, 1, true), new THREE.MeshStandardMaterial({ color: '#2b1b11', roughness: 0.7, map: wood }));
+    body.scale.set(TABLE.rx + TABLE.railW, 1, TABLE.rz + TABLE.railW); body.position.y = (TABLE.top - 0.08) / 2; body.castShadow = true; scene.add(body);
+    // pedestal
+    const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.55, TABLE.top - 0.1, 24), new THREE.MeshStandardMaterial({ color: '#241710', roughness: 0.8 }));
+    ped.position.y = (TABLE.top - 0.1) / 2 - 0.05; scene.add(ped);
+
+    // felt
+    const feltGeo = new THREE.ShapeGeometry(ellipseShape(TABLE.rx, TABLE.rz), 96);
+    // remap UVs to 0..1
+    const pos = feltGeo.attributes.position, uv = feltGeo.attributes.uv;
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / (2 * TABLE.rx) + 0.5, pos.getY(i) / (2 * TABLE.rz) + 0.5);
+    felt.mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.95, metalness: 0 });
+    felt.mesh = new THREE.Mesh(feltGeo, felt.mat); felt.mesh.rotation.x = -Math.PI / 2; felt.mesh.position.y = TABLE.top; felt.mesh.receiveShadow = true; scene.add(felt.mesh);
+
+    // rail: ring between outer and inner ellipse, extruded slightly
+    const railShape = ellipseShape(TABLE.rx + TABLE.railW, TABLE.rz + TABLE.railW);
+    const hole = new THREE.Path(); hole.absellipse(0, 0, TABLE.rx - 0.005, TABLE.rz - 0.005, 0, Math.PI * 2, true, 0); railShape.holes.push(hole);
+    const railGeo = new THREE.ExtrudeGeometry(railShape, { depth: TABLE.railH, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.025, bevelSegments: 3, curveSegments: 96 });
+    felt.railMat = new THREE.MeshStandardMaterial({ color: '#3a2416', roughness: 0.45, map: wood });
+    const rail = new THREE.Mesh(railGeo, felt.railMat); rail.rotation.x = -Math.PI / 2; rail.position.y = TABLE.top - 0.03; rail.castShadow = true; rail.receiveShadow = true; scene.add(rail);
+    // rail highlight trim (outer lip)
+    const lipShape = ellipseShape(TABLE.rx + TABLE.railW + 0.03, TABLE.rz + TABLE.railW + 0.03);
+    const lipHole = new THREE.Path(); lipHole.absellipse(0, 0, TABLE.rx + TABLE.railW - 0.01, TABLE.rz + TABLE.railW - 0.01, 0, Math.PI * 2, true, 0); lipShape.holes.push(lipHole);
+    felt.lipMat = new THREE.MeshStandardMaterial({ color: '#7a5436', roughness: 0.4 });
+    const lip = new THREE.Mesh(new THREE.ExtrudeGeometry(lipShape, { depth: 0.05, bevelEnabled: false, curveSegments: 96 }), felt.lipMat);
+    lip.rotation.x = -Math.PI / 2; lip.position.y = TABLE.top - 0.075; scene.add(lip);
+
+    // Chasing RGB ring: a thin emissive band on the outer rail, hue scrolls with time
+    const rgbGeo = new THREE.ExtrudeGeometry((() => { const s = ellipseShape(TABLE.rx + TABLE.railW + 0.035, TABLE.rz + TABLE.railW + 0.035); const h = new THREE.Path(); h.absellipse(0, 0, TABLE.rx + TABLE.railW - 0.03, TABLE.rz + TABLE.railW - 0.03, 0, Math.PI * 2, true, 0); s.holes.push(h); return s; })(), { depth: TABLE.railH + 0.07, bevelEnabled: false, curveSegments: 128 });
+    felt.rgbMat = new THREE.MeshBasicMaterial({ color: '#ffffff', toneMapped: false });
+    felt.rgbMat.onBeforeCompile = (sh) => {
+      sh.uniforms.uTime = { value: 0 }; felt.rgbUniform = sh.uniforms.uTime;
+      sh.vertexShader = 'varying vec3 vRgbPos;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vRgbPos = position;');
+      sh.fragmentShader = 'uniform float uTime; varying vec3 vRgbPos;\n vec3 hsHue(float h){ return clamp(abs(mod(h*6.0+vec3(0.0,4.0,2.0),6.0)-3.0)-1.0,0.0,1.0); }\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n float hsA = atan(vRgbPos.y / ' + (TABLE.rz + TABLE.railW).toFixed(3) + ', vRgbPos.x / ' + (TABLE.rx + TABLE.railW).toFixed(3) + ') / 6.2831853;\n diffuseColor.rgb = hsHue(fract(hsA * 2.0 - uTime * 0.25)) * 1.35;');
+    };
+    felt.rgb = new THREE.Mesh(rgbGeo, felt.rgbMat); felt.rgb.rotation.x = -Math.PI / 2; felt.rgb.position.y = TABLE.top - 0.08; felt.rgb.visible = false; scene.add(felt.rgb);
+    // glow halo under the RGB ring
+    felt.rgbGlowMat = felt.rgbMat.clone(); felt.rgbGlowMat.onBeforeCompile = felt.rgbMat.onBeforeCompile; felt.rgbGlowMat.transparent = true; felt.rgbGlowMat.opacity = 0.35; felt.rgbGlowMat.blending = THREE.AdditiveBlending; felt.rgbGlowMat.depthWrite = false;
+    const glowShape = ellipseShape(TABLE.rx + TABLE.railW + 0.22, TABLE.rz + TABLE.railW + 0.22); const gh = new THREE.Path(); gh.absellipse(0, 0, TABLE.rx + TABLE.railW + 0.02, TABLE.rz + TABLE.railW + 0.02, 0, Math.PI * 2, true, 0); glowShape.holes.push(gh);
+    felt.rgbGlow = new THREE.Mesh(new THREE.ShapeGeometry(glowShape, 96), felt.rgbGlowMat); felt.rgbGlow.rotation.x = -Math.PI / 2; felt.rgbGlow.position.y = TABLE.top - 0.079; felt.rgbGlow.visible = false; scene.add(felt.rgbGlow);
+  }
+
+  function cardTexture(draw) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 384; draw(cv.getContext('2d'));
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
+  }
+  const faceTexCache = new Map();
+  function faceTexture(card) {
+    const k = card.kind + ':' + card.color + ':' + (card.value ?? '');
+    if (!faceTexCache.has(k)) faceTexCache.set(k, cardTexture(ctx => drawCardFace(ctx, card)));
+    return faceTexCache.get(k);
+  }
+  let backTex = null; let haloTex = null;
+  function makeHaloTexture() { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'); const g = c.createRadialGradient(128,128,10,128,128,126); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.35,'rgba(255,220,90,.75)'); g.addColorStop(0.7,'rgba(255,170,30,.25)'); g.addColorStop(1,'rgba(255,150,0,0)'); c.fillStyle = g; c.fillRect(0,0,256,256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
+  function backTexture() { if (!backTex) backTex = cardTexture(ctx => drawCardBack(ctx)); return backTex; }
+
+  const CARD = { w: 0.2, h: 0.3, t: 0.004 };
+  const PILE_SCALE = 2.0;
+  function makeCardMesh(card, faceUp = true) {
+    const side = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.6 });
+    const front = new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : backTexture(), roughness: 0.55 });
+    const back = new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.55 });
+    // BoxGeometry material order: +x, -x, +y, -y, +z, -z
+    const geo = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t);
+    const mesh = new THREE.Mesh(geo, [side, side, side, side, faceUp ? front : back, faceUp ? back : front]);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    mesh.userData.card = card;
+    return mesh;
+  }
+
+  function buildPiles() {
+    piles.group = new THREE.Group(); scene.add(piles.group);
+    // draw deck stack (face down)
+    piles.deck = new THREE.Group(); piles.deck.scale.setScalar(PILE_SCALE); piles.deck.position.set(-0.5, TABLE.top, -0.66); piles.group.add(piles.deck);
+    piles.deckHit = new THREE.Mesh(new THREE.BoxGeometry((CARD.w + 0.16) * PILE_SCALE, 0.14, (CARD.h + 0.16) * PILE_SCALE), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    piles.deckHit.position.set(-0.5, TABLE.top + 0.05, -0.66); piles.deckHit.userData.draw = true; piles.group.add(piles.deckHit);
+    piles.deckGlow = new THREE.Mesh(new THREE.RingGeometry(0.17, 0.21, 40), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0.0, side: THREE.DoubleSide }));
+    piles.deckGlow.rotation.x = -Math.PI / 2; piles.deckGlow.scale.set(PILE_SCALE, 1.35 * PILE_SCALE, 1); piles.deckGlow.position.set(-0.5, TABLE.top + 0.002, -0.66); piles.group.add(piles.deckGlow);
+    // discard pile
+    piles.discard = new THREE.Group(); piles.discard.scale.setScalar(PILE_SCALE); piles.discard.position.set(0.18, TABLE.top, -0.64); piles.group.add(piles.discard);
+    // active colour disc
+    piles.colorMat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, emissive: '#000000' });
+    piles.color = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.012, 40), piles.colorMat);
+    piles.color.scale.setScalar(1.4); piles.color.position.set(0.74, TABLE.top + 0.006, -0.60); piles.group.add(piles.color);
+    // direction ring
+    piles.dir = new THREE.Mesh(new THREE.RingGeometry(0.62, 0.66, 64, 1, 0, Math.PI * 1.7), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16, side: THREE.DoubleSide }));
+    piles.dir.rotation.x = -Math.PI / 2; piles.dir.scale.y = 0.7; piles.dir.scale.set(1.35, 0.7 * 1.35, 1); piles.dir.position.set(-0.14, TABLE.top + 0.0015, -0.65); piles.group.add(piles.dir);
+  }
+
+  function rebuildPiles() {
+    const s = state.cur;
+    piles.deck.clear();
+    const n = Math.max(1, Math.min(14, Math.ceil(s.drawCount / 6)));
+    for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); }
+    piles.discard.clear();
+    const trail = (s.trail || []).slice(-2);
+    trail.forEach((c, i) => { const m = makeCardMesh(c, true); m.rotation.x = -Math.PI / 2; m.rotation.z = i === 0 ? 0.22 : -0.14; m.position.set(i === 0 ? -0.02 : 0.02, 0.003 + i * 0.005, i === 0 ? 0.01 : -0.01); piles.discard.add(m); });
+    if (s.top) { const m = makeCardMesh(s.top, true); m.rotation.x = -Math.PI / 2; m.rotation.z = 0.05; m.position.set(0, 0.004 + trail.length * 0.005, 0); piles.discard.add(m); }
+    const col = s.activeColor && PALETTE[s.activeColor] ? PALETTE[s.activeColor].fill : '#777';
+    piles.colorMat.color.set(col); piles.colorMat.emissive.set(col); piles.colorMat.emissiveIntensity = 0.35;
+    piles.deckGlow.material.color.set(s.pendingDraw > 0 ? '#ff6a3d' : '#ffe27a');
+  }
+
+  // ---------- seats / characters ----------
+  function seatLayout() {
+    const s = state.cur; const n = Math.max(2, s.players.length);
+    let yi = s.players.findIndex(p => p.id === s.youId); if (yi < 0) yi = 0;
+    const out = [];
+    for (let k = 1; k < s.players.length; k++) {
+      const p = s.players[(yi + k) % s.players.length];
+      // spread opponents across the far arc; phi measured from +x axis, far side is around pi/2... use angle from camera
+      const frac = k / n; // 0..1 around table, you at 0 (near, +z)
+      // spread opponents across the visible arc in front of you (side seats would otherwise fall outside the view)
+      const portrait = camera && camera.aspect < 0.9;
+      const a0 = THREE.MathUtils.degToRad(portrait ? 147 : 104);
+      const a = n <= 2 ? Math.PI : a0 + (frac * n - 1) / (n - 2) * (Math.PI * 2 - 2 * a0);
+      out.push({ p, a, k });
+    }
+    return { yi, out, n };
+  }
+
+  function characterFor(p, idx) {
+    if (p.characterId && CHIBI_CHARACTERS.some(c => c.id === p.characterId)) return p.characterId;
+    return BOT_CYCLE[(hashStr(String(p.id)) + idx) % BOT_CYCLE.length];
+  }
+
+  async function loadModel(id) {
+    if (loaders.models.has(id)) return loaders.models.get(id);
+    const def = CHIBI_CHARACTERS.find(c => c.id === id) || CHIBI_CHARACTERS[0];
+    if (!loaders.gltf) loaders.gltf = new GLTFLoader();
+    const pr = loaders.gltf.loadAsync(assetBase + def.file).then(g => {
+      // normalise: feet at y=0, height ~ 1.0
+      const box = new THREE.Box3().setFromObject(g.scene);
+      const h = box.max.y - box.min.y;
+      return { gltf: g, height: h, minY: box.min.y };
+    });
+    loaders.models.set(id, pr); return pr;
+  }
+
+  function makeBadge(seat) {
+    const el = document.createElement('div');
+    el.className = 'hs3d-badge';
+    Object.assign(el.style, { position: 'absolute', transform: 'translate(-50%,-100%)', padding: '4px 10px', borderRadius: '12px', background: 'rgba(10,12,20,.78)', color: '#fff', fontSize: '16px', lineHeight: '1.2', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.18)', textAlign: 'center', boxShadow: '0 4px 14px rgba(0,0,0,.45)' });
+    overlay.appendChild(el);
+    const bub = document.createElement('div');
+    bub.className = 'hs3d-emote';
+    Object.assign(bub.style, { position: 'absolute', transform: 'translate(-50%,-100%)', display: 'none', padding: '6px 10px', borderRadius: '16px', background: '#fff', color: '#111', fontSize: '30px', boxShadow: '0 6px 18px rgba(0,0,0,.4)', transition: 'opacity .2s' });
+    overlay.appendChild(bub);
+    seat.badge = el; seat.bubble = bub;
+  }
+
+  function updateBadge(seat) {
+    const p = seat.p; if (!seat.badge) return;
+    seat.badge.innerHTML = '<b>' + escapeHtml((p.bot ? '\u{1F916} ' : '') + p.name) + (p.calledLast ? ' \u26C8' : '') + '</b><br><span style="opacity:.85">\u{1F0A0} ' + p.handCount + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6 TURN</span>' : '') + '</span>';
+    seat.badge.style.borderColor = p.isTurn ? '#ffe27a' : 'rgba(255,255,255,.18)';
+    seat.badge.style.opacity = p.out ? '0.5' : '1';
+  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+  function rebuildSeats() {
+    if (!scene) return;
+    const { out } = seatLayout();
+    const keep = new Set(out.map(o => o.p.id));
+    for (const [id, seat] of state.seats) if (!keep.has(id)) { scene.remove(seat.root); seat.badge?.remove(); seat.bubble?.remove(); state.seats.delete(id); }
+    out.forEach(({ p, a, k }, idx) => {
+      let seat = state.seats.get(p.id);
+      if (!seat) {
+        seat = { p, root: new THREE.Group(), mixer: null, charId: null, phase: Math.random() * 6.28 };
+        // chair
+        const chairMat = new THREE.MeshStandardMaterial({ color: '#3b2618', roughness: 0.7 });
+        const chair = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.25, 0.46, 20), chairMat); chair.position.y = SEAT_Y / 2; chair.scale.y = SEAT_Y / 0.46; chair.castShadow = true; seat.root.add(chair);
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.62, 0.07), chairMat); back.position.set(0, SEAT_Y + 0.28, -0.27); back.castShadow = true; seat.root.add(back);
+        // turn glow ring on the floor
+        seat.glow = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.5, 40), new THREE.MeshBasicMaterial({ color: '#ffe27a', transparent: true, opacity: 0, side: THREE.DoubleSide }));
+        seat.glow.rotation.x = -Math.PI / 2; seat.glow.position.y = 0.006; seat.glow.scale.setScalar(1.15);
+        seat.aura = new THREE.PointLight('#ffe27a', 0, 2.2, 1.5); seat.aura.position.set(0, 1.2, -0.3); seat.root.add(seat.aura); seat.root.add(seat.glow);
+        seat.modelHolder = new THREE.Group(); seat.root.add(seat.modelHolder);
+        // bold active-turn halo: additive radial glow billboard behind the character, facing the camera
+        if (!haloTex) haloTex = makeHaloTexture();
+        seat.halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: '#ffd23a', transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        seat.halo.scale.set(1.9, 1.9, 1); seat.halo.position.set(0, SEAT_Y + CHAR_H * 0.55, -0.22); seat.root.add(seat.halo);
+        seat.turnRing = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 48), new THREE.MeshBasicMaterial({ color: '#ffe066', transparent: true, opacity: 0, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
+        seat.turnRing.rotation.x = -Math.PI / 2; seat.turnRing.position.set(0, TABLE.top + 0.004, -0.62); seat.root.add(seat.turnRing);
+        // opponent card fan on the table edge in front of them (backs)
+        seat.fan = new THREE.Group(); seat.root.add(seat.fan);
+        makeBadge(seat);
+        scene.add(seat.root); state.seats.set(p.id, seat);
+      }
+      seat.p = p;
+      // position: just outside the rail
+      const rx = TABLE.rx + TABLE.railW + 0.36, rz = TABLE.rz + TABLE.railW + 0.34;
+      seat.root.position.set(Math.sin(a) * rx, 0, Math.cos(a) * rz);
+      seat.root.lookAt(0, 0, 0);
+      // fan placement: between the character and the table centre, on the felt edge
+      seat.fan.position.set(0, TABLE.top + 0.004, -0.5);
+      const cid = characterFor(p, idx);
+      if (seat.charId !== cid) { seat.charId = cid; attachCharacter(seat, cid); }
+      rebuildSeatFan(seat);
+      updateBadge(seat);
+    });
+  }
+
+  function rebuildSeatFan(seat) {
+    seat.fan.clear();
+    const n = Math.min(7, Math.max(0, seat.p.handCount));
+    for (let i = 0; i < n; i++) {
+      const m = makeCardMesh(null, false); m.scale.setScalar(0.62);
+      const t = n > 1 ? i / (n - 1) - 0.5 : 0;
+      m.rotation.x = -Math.PI / 2 + 0.95; // tilted up toward the opponent, backs facing the viewer
+      m.rotation.z = -t * 0.55;
+      m.position.set(t * 0.26, 0.07, Math.abs(t) * 0.03);
+      seat.fan.add(m);
+    }
+  }
+
+  async function attachCharacter(seat, cid) {
+    try {
+      const m = await loadModel(cid);
+      if (disposed || seat.charId !== cid) return;
+      seat.modelHolder.clear();
+      const clone = SkeletonUtils.clone(m.gltf.scene);
+      const scale = CHAR_H / m.height;
+      clone.scale.setScalar(scale);
+      clone.position.y = SEAT_Y - m.minY * scale; // seated: hips on chair seat
+      clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); } } });
+      // Quaternius RPG characters face +Z in glTF; seat.root.lookAt faces its +Z toward the centre.
+      seat.modelHolder.add(clone);
+      seat.model = clone;
+      const mixer = new THREE.AnimationMixer(clone);
+      const clips = m.gltf.animations || [];
+      const idle = clips.find(c => c.name === 'Idle') || clips.find(c => /idle/i.test(c.name));
+      if (idle) { const act = mixer.clipAction(idle); act.play(); act.time = Math.random() * idle.duration; }
+      seat.mixer = mixer; seat.clips = clips;
+    } catch (e) { console.warn('[heapstorm-3d] model load failed', cid, e); }
+  }
+
+  // ---------- your hand ----------
+  function rebuildHand() {
+    if (!handGroup) return;
+    handGroup.clear(); state.handCards = [];
+    const hand = state.cur.hand; const n = hand.length;
+    hand.forEach((c, i) => {
+      const m = makeCardMesh(c, true);
+      m.userData.handIndex = i; m.userData.cardId = c.id; m.userData.playable = c.playable;
+      if (c.playable) {
+        const glow = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w + 0.025, CARD.h + 0.025), new THREE.MeshBasicMaterial({ color: '#8dff9a', transparent: true, opacity: 0.55, depthWrite: false }));
+        glow.position.z = -CARD.t; m.add(glow);
+      }
+      handGroup.add(m); state.handCards.push(m);
+    });
+    layoutHand(true);
+  }
+
+  function layoutHand() {
+    const n = state.handCards.length; if (!camera) return;
+    const aspect = camera.aspect;
+    const portrait = aspect < 0.9;
+    const dist = portrait ? 0.62 : 0.58;           // distance in front of camera
+    const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
+    const halfW = halfH * aspect;
+    const spread = Math.min(halfW * 1.7, n * (portrait ? 0.075 : 0.105));
+    const arcDeg = Math.min(46, 5.5 * n);
+    state.handCards.forEach((m, i) => {
+      const t = n > 1 ? i / (n - 1) - 0.5 : 0;
+      const ang = -t * THREE.MathUtils.degToRad(arcDeg);
+      const x = t * spread;
+      const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06 + (m.userData.lift || 0);
+      m.userData.base = { x, y: -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06, ang, z: -dist + i * 0.002 };
+      m.position.set(x, y, -dist + i * 0.002);
+      m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
+      m.scale.setScalar(portrait ? 0.5 : 0.56);
+    });
+  }
+
+  // ---------- interaction ----------
+  function pick(ev) {
+    const r = canvas.getBoundingClientRect();
+    raycaster.ndc.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    raycaster.rc.setFromCamera(raycaster.ndc, camera);
+    const hits = raycaster.rc.intersectObjects(state.handCards, false);
+    if (hits.length) return { type: 'card', mesh: hits[0].object };
+    const dh = raycaster.rc.intersectObject(piles.deckHit, false);
+    if (dh.length) return { type: 'draw' };
+    return null;
+  }
+  function setHover(mesh) {
+    if (state.hover === mesh) return;
+    if (state.hover) state.hover.userData.lift = 0;
+    state.hover = mesh;
+    if (mesh) mesh.userData.lift = 0.06;
+    canvas.style.cursor = mesh || false ? 'pointer' : 'default';
+    layoutHand();
+  }
+  function onPointerMove(ev) { if (!visible) return; const h = pick(ev); setHover(h && h.type === 'card' ? h.mesh : null); if (h && h.type === 'draw') canvas.style.cursor = 'pointer'; }
+  function onPointerDown(ev) {
+    if (!visible) return;
+    const h = pick(ev); if (!h) return;
+    if (h.type === 'draw') { opts.onDraw && opts.onDraw(); return; }
+    const c = h.mesh.userData;
+    // first tap selects/raises on touch; tapping the raised card plays it. Mouse click plays directly.
+    if (ev.pointerType === 'touch' && state.selected !== c.cardId) {
+      state.selected = c.cardId; state.handCards.forEach(m => { m.userData.lift = m.userData.cardId === c.cardId ? 0.08 : 0; }); layoutHand();
+      opts.onSelectCard && opts.onSelectCard(c.cardId); return;
+    }
+    state.selected = null;
+    opts.onPlayCard && opts.onPlayCard(c.cardId, c.card);
+  }
+
+  // ---------- theme ----------
+  function applyTheme(id) {
+    if (!felt.mat) return;
+    const th = TABLE_THEMES[id] || TABLE_THEMES.slate;
+    if (felt.tex) felt.tex.dispose();
+    felt.tex = new THREE.CanvasTexture(feltTextureCanvas(th)); felt.tex.colorSpace = THREE.SRGBColorSpace; felt.tex.anisotropy = 8;
+    felt.mat.map = felt.tex; felt.mat.needsUpdate = true;
+    felt.railMat.color.set(th.rail); felt.lipMat.color.set(th.railHi);
+    if (th.neon) { felt.lipMat.emissive = new THREE.Color(th.neon); felt.lipMat.emissiveIntensity = 0.8; } else { felt.lipMat.emissive = new THREE.Color('#000'); }
+    felt.lipMat.needsUpdate = true;
+    felt.rgb.visible = !!th.rgb; felt.rgbGlow.visible = !!th.rgb;
+    if (th.art) {
+      if (!loaders.texLoader) loaders.texLoader = new THREE.TextureLoader();
+      loaders.texLoader.load(assetBase + th.art, t => { if (disposed || state.cur.theme !== id) return; t.colorSpace = THREE.SRGBColorSpace; felt.mat.map = t; felt.mat.needsUpdate = true; }, undefined, () => {});
+    }
+    scene.background.set(th.rgb ? '#05060a' : '#0b0e18');
+  }
+
+  // ---------- camera: seated, eye level ----------
+  function placeCamera() {
+    const aspect = camera.aspect;
+    const portrait = aspect < 0.9;
+    camera.fov = portrait ? 76 : 60;
+    // eye just behind the near rail, ~45 cm above the felt: natural seated eye height
+    const eyeZ = TABLE.rz + TABLE.railW + (portrait ? 1.7 : 1.55);
+    camera.position.set(0, TABLE.top + (portrait ? 0.5 : 0.46), eyeZ);
+    // look across the felt toward the far players, only slightly downward
+    camera.lookAt(0, TABLE.top + (portrait ? 0.2 : 0.34), -TABLE.rz * 0.9);
+    camera.updateProjectionMatrix();
+  }
+
+  function resize() {
+    if (!renderer) return;
+    const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand();
+  }
+
+  // ---------- overlay projection ----------
+  let tmpV = null;
+  function projectToOverlay(v) {
+    tmpV.copy(v).project(camera);
+    const w = container.clientWidth, h = container.clientHeight;
+    return { x: (tmpV.x * 0.5 + 0.5) * w, y: (-tmpV.y * 0.5 + 0.5) * h, behind: tmpV.z > 1 };
+  }
+
+  function updateEmotes() {
+    const now = Date.now();
+    const list = state.cur.emotes || [];
+    for (const seat of state.seats.values()) {
+      const e = [...list].reverse().find(x => x.seatId === seat.p.id);
+      const b = seat.bubble; if (!b) continue;
+      if (e && (!e.at || now - e.at < 3500)) {
+        if (e.kind === 'gif') { if (b.dataset.v !== e.value) { b.innerHTML = ''; const img = document.createElement('img'); img.src = e.value; img.alt = 'Reaction GIF'; img.style.cssText = 'display:block;max-width:140px;max-height:110px;border-radius:10px'; img.onerror = () => { b.textContent = '\u{1F602}'; }; b.appendChild(img); b.dataset.v = e.value; } b.style.padding = '4px'; }
+        else { if (b.dataset.v !== e.value) { b.textContent = e.value; b.dataset.v = e.value; } b.style.padding = e.kind === 'quip' ? '6px 12px' : '6px 10px'; b.style.fontSize = e.kind === 'quip' ? '18px' : '30px'; b.style.fontWeight = '800'; }
+        b.style.display = 'block';
+      } else { b.style.display = 'none'; }
+    }
+  }
+
+  // ---------- loop ----------
+  function frame() {
+    if (disposed || !visible) { raf = 0; return; }
+    raf = requestAnimationFrame(frame);
+    const now = performance.now(); const dt = Math.min(0.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
+    const t = clock.t;
+    for (const seat of state.seats.values()) {
+      if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
+      // subtle breathing + idle sway
+      if (seat.modelHolder && !reduced) { seat.modelHolder.scale.y = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05; }
+      const on = seat.p.isTurn && !seat.p.out;
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
+      seat.glow.material.opacity = on ? 0.85 + pulse * 0.15 : 0;
+      seat.aura.intensity = on ? 4 + pulse * 2 : 0;
+      if (seat.halo) { seat.halo.material.opacity = on ? 0.7 + pulse * 0.3 : 0; const sc = 1.85 + pulse * 0.25; seat.halo.scale.set(sc, sc, 1); }
+      if (seat.turnRing) { seat.turnRing.material.opacity = on ? 0.65 + pulse * 0.35 : 0; const rs = 1 + pulse * 0.12; seat.turnRing.scale.set(rs, rs, 1); seat.turnRing.rotation.z = t * 0.8; }
+      if (seat.badge) { seat.badge.style.boxShadow = on ? '0 0 0 3px #ffd23a, 0 0 22px 6px rgba(255,200,40,.85)' : '0 4px 14px rgba(0,0,0,.45)'; seat.badge.style.background = on ? 'rgba(60,42,4,.92)' : 'rgba(10,12,20,.78)'; }
+      if (seat.model) seat.model.traverse(o => { if (o.isMesh && o.material && 'emissive' in o.material === false) {} });
+      // badges
+      const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += SEAT_Y + CHAR_H + 0.12;
+      const pr = projectToOverlay(head);
+      const W = container.clientWidth, H = container.clientHeight;
+      let bx = pr.x;
+      if (seat.badge) {
+        seat.badge.style.display = pr.behind ? 'none' : 'block';
+        const bw = seat.badge.offsetWidth || 90, bh = seat.badge.offsetHeight || 40;
+        bx = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, pr.x));
+        seat.badge.style.left = bx + 'px'; seat.badge.style.top = Math.max(bh + 4, pr.y) + 'px';
+      }
+      if (seat.bubble) {
+        const bbw = seat.bubble.offsetWidth || 60;
+        // keep bubbles away from the top-right toggle corner and inside the viewport
+        let ux = bx + 46; const avoidRight = W - 150, avoidTop = 110;
+        let uy = pr.y - 44;
+        if (ux + bbw / 2 > avoidRight && uy < avoidTop) ux = bx - 46 - bbw;
+        ux = Math.max(bbw / 2 + 4, Math.min(W - bbw / 2 - 4, ux));
+        seat.bubble.style.left = ux + 'px'; seat.bubble.style.top = Math.max((seat.bubble.offsetHeight || 40) + 4, uy) + 'px';
+      }
+      
+    }
+    // hover lift easing
+    updateEmotes();
+    if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
+    piles.dir.rotation.z += dt * 0.25 * (state.cur.direction === 1 ? -1 : 1);
+    const myTurn = state.cur.players.find(p => p.id === state.cur.youId)?.isTurn;
+    piles.deckGlow.material.opacity = (myTurn && state.cur.canDraw) ? 0.45 + Math.sin(t * 4) * 0.25 : 0;
+    renderer.render(scene, camera);
+  }
+  function start() { if (!raf && renderer) { clock.last = performance.now(); raf = requestAnimationFrame(frame); } }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+
+  // ---------- public API ----------
+  const api = {
+    ready,
+    update(next) {
+      const prev = state.cur; state.cur = normalizeState(next);
+      if (!scene) { ready.then(() => {}); return; }
+      if (prev.theme !== state.cur.theme || !felt.tex) applyTheme(state.cur.theme);
+      rebuildSeats(); rebuildHand(); rebuildPiles();
+    },
+    setTheme(id) { state.cur.theme = id; applyTheme(id); },
+    setVisible(v) {
+      visible = !!v;
+      ready.then(() => { if (disposed) return; canvas.style.display = visible ? 'block' : 'none'; overlay.style.display = visible ? 'block' : 'none'; if (visible) { resize(); start(); } else stop(); });
+    },
+    isVisible() { return visible; },
+    showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
+    screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
+    debug() { return { seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },
+    dispose() {
+      disposed = true; stop(); listeners.forEach(f => f());
+      for (const seat of state.seats.values()) { seat.badge?.remove(); seat.bubble?.remove(); }
+      toggleBtn?.remove(); renderer?.dispose(); canvas?.remove(); overlay?.remove();
+    },
+  };
+
+  // optional built-in 2D/3D toggle button
+  if (opts.toggle !== false) {
+    toggleBtn = document.createElement('button');
+    toggleBtn.className = 'hs3d-toggle';
+    toggleBtn.type = 'button';
+    Object.assign(toggleBtn.style, { position: 'absolute', zIndex: '40', right: '10px', top: '52px', padding: '8px 12px', borderRadius: '999px', border: '1px solid rgba(255,255,255,.25)', background: 'rgba(12,14,24,.82)', color: '#fff', fontWeight: '800', fontSize: '16px', cursor: 'pointer', pointerEvents: 'auto' });
+    const sync = () => { toggleBtn.textContent = visible ? '\u{1F5BC} 2D View' : '\u{1F3B2} 3D Table'; toggleBtn.setAttribute('aria-pressed', String(visible)); };
+    toggleBtn.addEventListener('click', () => { api.setVisible(!visible); saveViewMode(visible ? '3d' : '2d'); sync(); opts.onToggle && opts.onToggle(visible ? '3d' : '2d'); });
+    (opts.toggleParent || container).appendChild(toggleBtn);
+    api.setVisible(opts.startVisible ?? false); sync();
+    api.syncToggle = sync;
+  } else api.setVisible(opts.startVisible ?? false);
+
+  api.pickAt = (x, y) => { const h = pick({ clientX: x, clientY: y }); return h ? h.type + ':' + (h.mesh?.userData.cardId ?? '') : null; };
+  return api;
+}
+
+// Creates just the toggle button for hosts that manage their own 2D/3D switching.
+export function createViewToggle(parent, onChange, initial = getSavedViewMode()) {
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'hs3d-toggle';
+  let mode = initial;
+  const sync = () => { b.textContent = mode === '3d' ? '\u{1F5BC} 2D View' : '\u{1F3B2} 3D Table'; b.setAttribute('aria-pressed', String(mode === '3d')); };
+  Object.assign(b.style, { padding: '8px 12px', borderRadius: '999px', border: '1px solid rgba(255,255,255,.25)', background: 'rgba(12,14,24,.82)', color: '#fff', fontWeight: '800', cursor: 'pointer' });
+  b.addEventListener('click', () => { mode = mode === '3d' ? '2d' : '3d'; saveViewMode(mode); sync(); onChange && onChange(mode); });
+  sync(); parent.appendChild(b); return { el: b, get mode() { return mode; } };
+}

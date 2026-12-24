@@ -1,0 +1,49 @@
+/* Heapstorm: No Quarter — 3D first-person table overlay + 3D Characters store tab */
+.hs3d-host{position:fixed;left:0;right:0;bottom:0;top:52px;z-index:3;display:none;overflow:hidden}
+html.hs3d-on .hs3d-host{display:block}
+/* keep the 2D table in the DOM (game logic + click forwarding) but hide its visuals while 3D is on */
+html.hs3d-on .app.game .arena>*:not(.hs3d-host){visibility:hidden!important}
+html.hs3d-on .app.game .arena{background:transparent!important}
+html.hs3d-on .app.game .bottomseat .hand{opacity:0!important;pointer-events:none!important}
+html.hs3d-on .app.game .bottomseat .me-seat{visibility:hidden!important}
+html.hs3d-on .app.game .hud{position:relative;z-index:20}
+html.hs3d-on .app.game .bottomseat .quickacts{position:relative;z-index:20}
+html.hs3d-on .app.game .arena .status{visibility:visible!important;z-index:20}
+html.hs3d-on .app.game .bottomseat{pointer-events:none}
+html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat .quickacts *{pointer-events:auto}
+.hs3d-toggle{position:fixed;z-index:60;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px);padding:8px 13px;border-radius:999px;border:1px solid rgba(255,255,255,.28);background:rgba(12,14,24,.86);color:#fff;font:800 14px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.45)}
+.hs3d-toggle:hover{border-color:#ffe27a}
+@media (max-height:480px) and (orientation:landscape){.hs3d-toggle{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);right:8px;padding:6px 10px;font-size:12px}}
+@media (max-width:699px) and (orientation:portrait){.hs3d-toggle{top:calc(env(safe-area-inset-top,0px) + 50px);right:6px;padding:7px 10px;font-size:12px}}
+
+.hs3d-store-tab{margin-left:6px}
+.hs3d-store-tab.on{background:linear-gradient(180deg,#ffd86b,#e0a526)!important;color:#1a1200!important;border-color:#ffe9a8!important}
+.store-modal.hs3d-chars-open > .store-grid{display:none!important}
+.store-modal.hs3d-chars-open > .hs3d-char-panel{flex:1 1 auto;min-height:0}
+.modal.hs3d-chars-open .store-tabs button.on:not(.hs3d-store-tab){opacity:.7}
+.hs3d-char-panel{padding:6px 2px 4px;overflow:auto;max-height:62vh}
+.hs3d-char-head{display:flex;flex-direction:column;gap:2px;margin:4px 4px 10px;color:#fff}
+.hs3d-char-head span{opacity:.8;font-size:13px}
+.hs3d-char-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+@media (max-width:699px){.hs3d-char-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+.hs3d-char-card{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:2px solid color-mix(in srgb,var(--acc,#fff) 55%,transparent);color:#fff;text-align:center}
+.hs3d-char-card.equipped{box-shadow:0 0 0 2px #ffe27a,0 0 18px rgba(255,210,80,.45)}
+.hs3d-char-thumb{width:100%;aspect-ratio:4/5;display:flex;align-items:center;justify-content:center;border-radius:10px;background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--acc,#88a) 35%,#141828),#0c0f1a)}
+.hs3d-char-thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.hs3d-char-name{font-weight:900;font-size:15px}
+.hs3d-char-desc{font-size:12px;opacity:.8;min-height:2.6em}
+.hs3d-char-act{margin-top:auto;padding:6px 12px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:#2a3350;color:#fff;font-weight:800;cursor:pointer}
+.hs3d-char-act:disabled{background:#3d6b3a;cursor:default}
+
+/* local player's own live card-count badge (3D mode) */
+.hs3d-mycount{position:fixed;z-index:25;left:calc(env(safe-area-inset-left,0px) + 10px);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);display:flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;background:rgba(10,12,20,.86);border:2px solid rgba(255,255,255,.25);color:#fff;font:800 15px/1 system-ui,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.5);pointer-events:none}
+.hs3d-mycount b{font-size:20px;color:#ffe27a}
+.hs3d-mycount.turn{border-color:#ffe27a}
+.hs3d-mycount.last{border-color:#ff5a3c;background:rgba(80,14,6,.92);animation:hs3d-last 1s ease-in-out infinite}
+.hs3d-mycount em{font-style:normal;color:#ffd2c4;font-size:12px;letter-spacing:.5px}
+.hs3d-mycount.bump{animation:hs3d-bump .35s ease-out;transform-origin:left center}
+@keyframes hs3d-bump{0%{transform:scale(1.25)}100%{transform:scale(1)}}
+@keyframes hs3d-last{0%,100%{box-shadow:0 0 0 0 rgba(255,90,60,.7)}50%{box-shadow:0 0 0 8px rgba(255,90,60,0)}}
+@media (max-width:699px){.hs3d-mycount{padding:6px 10px;font-size:13px}.hs3d-mycount b{font-size:17px}}
+.hs3d-char-msg{margin:8px 4px 0;color:#ffb4a6;font-weight:700}
+.store-tabs{flex-wrap:wrap}
