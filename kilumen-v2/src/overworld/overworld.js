@@ -15,6 +15,7 @@ import { GameMap, exitSpawn, warpSpawn, isToCome } from './map.js?v=v0.2.115-alp
 import { frameFor } from '../look/view_scale.js?v=v0.2.115-alpha'; // V2 desktop framing
 import { Stage } from '../look/stage.js?v=v0.2.115-alpha';
 import { applyBaseCollision } from '../look/base_collision.js?v=v0.2.115-alpha';
+import { buildPropColliders, makePropQuery } from '../look/prop_colliders.js?v=v0.2.115-alpha';
 import { Presenter } from '../look/present.js?v=v0.2.115-alpha';
 import { GridMover } from './movement.js?v=v0.2.115-alpha';
 import { DEV } from '../dev/runtime.js?v=v0.2.115-alpha';
@@ -371,9 +372,24 @@ export class Overworld {
   }
 
   // ---- world callbacks for the mover -------------------------------------------------------
+  /** V2 tight per-prop collision for the player (look/prop_colliders.js). Built once per map revision. */
+  _propApi(m) {
+    const furn = this.stage?.furn, byId = this.tilesetIndex?.byId; if (!m || !furn || !byId) return null;
+    if (!m._v2props || m._v2propsFurn !== furn) {
+      const model = buildPropColliders(m, byId, furn), f = this.follower;
+      const q = makePropQuery(m, model, { npcAt: (x, y) => !!m.npcAt(x, y) || !!(this.follower?.static && this.follower.x === x && this.follower.y === y) });
+      const near = new Set(); for (const r of model.rects) for (let y = Math.floor(r.y0 / TILE) - 1; y <= Math.floor(r.y1 / TILE) + 1; y++) for (let x = Math.floor(r.x0 / TILE) - 1; x <= Math.floor(r.x1 / TILE) + 1; x++) near.add(x + ',' + y);
+      m._v2props = { model, blocked: q.blocked, relaxed: model.relaxed, inBounds: (x, y) => m.inBounds(x, y),
+        nearProp: (x, y, nx, ny) => model.relaxed.has(nx + ',' + ny) || near.has(x + ',' + y) || near.has(nx + ',' + ny) };
+      m._v2propsFurn = furn;
+    }
+    return m._v2props;
+  }
+
   worldApi() {
     const m = this.map;
     return {
+      props: this._propApi(m),
       query: (x, y, dir, mode) => { const q = m.query(x, y, dir, mode), f = this.follower; // the bedroom companion (static) is solid
         return f?.static && q && (q.type === 'walk' || q.type === 'ledge') && q.x === f.x && q.y === f.y ? { type: 'block', code: m.code(q.x, q.y), kilu: true } : q; },
       onBump: (x, y, dir, who, q) => { if ((!who || who === this.player) && this._beatenSwap(dir)) return; this._onBump(q); },

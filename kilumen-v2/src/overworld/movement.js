@@ -35,10 +35,59 @@ export class GridMover {
     this.parity = 0;
     this.still = CARRY_TICKS + 1; // ticks since the last step ended
     this.live = false;            // ticked in the latest sim step (pixel(alpha) draws ahead only then)
+    /** V2 tight prop collision: sub-tile offset (native px) from the logical tile, and the pixel step in progress. */
+    this.ox = 0; this.oy = 0; this.propStep = null;
+  }
+
+  get offset() { return !!(this.ox || this.oy); }
+
+  /** Tight-prop pixel step toward dir (world.props from look/prop_colliders.js). Returns px actually moved. */
+  _propStep(dir, world, ev) {
+    const P = world.props, d = DELTA[dir], mode = this.mode;
+    let vx = this.x * TILE + this.ox, vy = this.y * TILE + this.oy;
+    const sx = vx, sy = vy, horiz = d.x !== 0;
+    const clear = (x, y) => !P.blocked(x, y, mode);
+    const settle = () => { // ease back toward the grid line across the travel direction while that stays clear
+      let off = horiz ? vy - Math.round(vy / TILE) * TILE : vx - Math.round(vx / TILE) * TILE;
+      for (let i = 0; i < TILE && off !== 0; i++) { const st = off > 0 ? -1 : 1; const nx = horiz ? vx : vx + st, ny = horiz ? vy + st : vy; if (!clear(nx, ny)) break; vx = nx; vy = ny; off += st; }
+    };
+    let budget = TILE; const along = horiz ? vx : vy, rem = ((along % TILE) + TILE) % TILE;
+    if (rem !== 0) { const fwd = d.x + d.y > 0; budget = fwd ? TILE - rem : rem; } // stop on the next grid line
+    for (let i = 0; i < budget; i++) {
+      if (clear(vx + d.x, vy + d.y)) { vx += d.x; vy += d.y; settle(); continue; }
+      let slipped = false; // corner slide: slip up to 6 px sideways when a prop corner grazes the feet
+      for (let k = 1; k <= 6 && !slipped; k++) for (const sgn of [-1, 1]) {
+        const ax = horiz ? 0 : sgn, ay = horiz ? sgn : 0; let ok = true;
+        for (let j = 1; j <= k && ok; j++) if (!clear(vx + ax * j, vy + ay * j)) ok = false;
+        if (ok && clear(vx + ax * k + d.x, vy + ay * k + d.y)) { vx += ax * k + d.x; vy += ay * k + d.y; slipped = true; settle(); break; }
+      }
+      if (!slipped) break;
+    }
+    const dist = Math.abs(vx - sx) + Math.abs(vy - sy);
+    if (!dist) return 0;
+    const ccx = vx + TILE / 2, ccy = vy + TILE / 2; let best = null;
+    for (let ty = Math.floor(vy / TILE) - 1; ty <= Math.floor(vy / TILE) + 1; ty++) for (let tx = Math.floor(vx / TILE) - 1; tx <= Math.floor(vx / TILE) + 1; tx++) {
+      if (!P.inBounds(tx, ty) || !clear(tx * TILE, ty * TILE)) continue;
+      const dd = Math.hypot(tx * TILE + TILE / 2 - ccx, ty * TILE + TILE / 2 - ccy) + (tx === this.x && ty === this.y ? 0.01 : 0);
+      if (!best || dd < best.dd) best = { tx, ty, dd };
+    }
+    let tx = best ? best.tx : this.x, ty = best ? best.ty : this.y;
+    { const fx = tx * TILE, fy = ty * TILE, n = Math.max(Math.abs(vx - fx), Math.abs(vy - fy));
+      for (let i = 1; i <= n; i++) if (!clear(Math.round(fx + (vx - fx) * i / n), Math.round(fy + (vy - fy) * i / n))) { tx = this.x; ty = this.y; break; } }
+    this.stepMode = mode; this.holdSteps = (this.holdSteps || 0) + 1;
+    const partial = vx !== tx * TILE || vy !== ty * TILE;
+    if (!partial && dist === TILE && tx === this.x + d.x && ty === this.y + d.y && !this.offset) { // an ordinary full step
+      this.state = 'step'; this.t = 0; this.dur = this._nextDur(1); this.tx = tx; this.ty = ty;
+      ev.push({ type: 'stepStart', x: tx, y: ty, dir }); world.onStepStart?.(tx, ty, this); return dist;
+    }
+    this.propStep = { sx, sy, ex: vx, ey: vy, tx, ty, dist };
+    this.state = 'prop'; this.t = 0; this.dur = Math.max(2, Math.round(this._nextDur(1) * Math.min(1, dist / TILE)));
+    ev.push({ type: 'stepStart', x: tx, y: ty, dir, prop: true });
+    return dist;
   }
 
   place(x, y, facing = this.facing) {
-    this.x = x; this.y = y; this.facing = facing;
+    this.x = x; this.y = y; this.facing = facing; this.ox = 0; this.oy = 0; this.propStep = null;
     this.state = 'idle'; this.t = 0; this.dur = 0; this.tx = x; this.ty = y;
     this.dist = 0; this.distBase = 0; this.hopKind = null; this.still = CARRY_TICKS + 1;
   }
@@ -60,7 +109,7 @@ export class GridMover {
   /** Real-time scale for the input gates (turn pause, hold repeat): 1 for players. */
   _gateScale() { return Math.max(this.worldSpeed > 1 ? this.worldSpeed : 1, 1 / Math.min(1, this.speedMultiplier || 1)); }
 
-  get moving() { return this.state === 'step' || this.state === 'hop'; }
+  get moving() { return this.state === 'step' || this.state === 'hop' || this.state === 'prop'; }
 
   /** Advance one 60 Hz tick. Returns the list of events that happened (for tests, audio and debug). */
   tick(input, world) {
@@ -74,6 +123,20 @@ export class GridMover {
     // step repeat gate (REPEAT_TICKS): after a standing start's first step, the next one waits until the key has been held 150 ms
     const dir = raw && !this.rolling && this.holdSteps > 0 && this.holdT < REPEAT_TICKS * this._gateScale() ? null : raw;
     switch (this.state) {
+      case 'prop': {
+        this.t++;
+        const q = this.propStep, f = Math.min(1, this.t / this.dur);
+        this.dist = this.distBase + Math.round(q.dist * f);
+        if (this.t < this.dur) return ev;
+        this.x = q.tx; this.y = q.ty; this.ox = q.ex - q.tx * TILE; this.oy = q.ey - q.ty * TILE;
+        this.state = 'idle'; this.t = 0; this.parity ^= 1; this.propStep = null;
+        this.distBase += q.dist; this.dist = this.distBase;
+        ev.push({ type: 'stepEnd', x: this.x, y: this.y, prop: true });
+        if (!this.offset && world.onArrive?.(this.x, this.y, this, 'step') === 'stop') { this._stopAnim(); ev.push({ type: 'stopped' }); return ev; }
+        this._decide(dir, true, world, ev);
+        if (!this.moving) this._stopAnim();
+        return ev;
+      }
       case 'step':
       case 'hop': {
         this.t++;
@@ -132,6 +195,16 @@ export class GridMover {
   _attempt(dir, world, ev) {
     const q = world.query(this.x, this.y, dir, this.mode);
     this.stepMode = this.mode;
+    if (world.props && this.mode !== 'bike' && (this.offset || (q.type === 'block' && !q.npc && world.props.relaxed.has((this.x + DELTA[dir].x) + ',' + (this.y + DELTA[dir].y)))
+        || (q.type === 'walk' && world.props.nearProp(this.x, this.y, q.x, q.y)))) {
+      if (this._propStep(dir, world, ev)) return;
+      if (q.type !== 'walk') {
+        this.state = 'bump'; this.t = 0; this.dur = BUMP_TICKS;
+        ev.push({ type: 'bump', dir, code: q.code, gate: q.gate?.id });
+        world.onBump?.(this.x, this.y, dir, this, q);
+        return;
+      }
+    }
     if (q.type === 'walk') {
       this.state = 'step'; this.t = 0; this.dur = this._nextDur(1); this.tx = q.x; this.ty = q.y; this.holdSteps = (this.holdSteps || 0) + 1;
       ev.push({ type: 'stepStart', x: q.x, y: q.y, dir });
@@ -160,7 +233,11 @@ export class GridMover {
    *  alpha 0..1 = how far the screen frame is into the next tick: draws the step that far ahead, so motion is even on 60, 120
    *  and 144 Hz screens. Steps always finish, so drawing ahead never has to jump back. */
   pixel(alpha = 0) {
-    let px = this.x * TILE, py = this.y * TILE, lift = 0;
+    if (this.state === 'prop' && this.propStep) {
+      const q = this.propStep, f = Math.min(1, (this.t + (this.live ? alpha : 0)) / this.dur);
+      return { px: Math.round(q.sx + (q.ex - q.sx) * f), py: Math.round(q.sy + (q.ey - q.sy) * f), lift: 0 };
+    }
+    let px = this.x * TILE + (this.ox || 0), py = this.y * TILE + (this.oy || 0), lift = 0;
     if (this.moving && this.dur > 0) {
       const f = Math.min(1, (this.t + (this.live ? alpha : 0)) / this.dur);
       const d = { x: this.tx - this.x, y: this.ty - this.y };

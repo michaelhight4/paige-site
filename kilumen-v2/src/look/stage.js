@@ -136,6 +136,8 @@ export function wallDecorOffset(m, byId, x, y) {
   const dy = targetTop - (y * TILE + topLocal);
   return dy ? [0, dy] : null;
 }
+/** Fishing-rod racks are drawn this many px lower so the rod tips never clip the furniture standing in the row above. */
+export const ROD_RACK = /(^|_)(fishing_)?rods(_|$)|rods_worn/, ROD_DROP = 16;
 export const SNUG = 30;
 /** Where one piece of furniture stands (pure): sprite name, left edge and base line in native px.
  *  room = {width} of an indoor map: a piece beside a wall is pushed flush against it. Its squares, collision and sort line do not change.
@@ -231,6 +233,8 @@ export class Stage {
     return e;
   }
 
+  /** Rod racks are drawn ROD_DROP px lower than their anchor (their base line stays put for sorting, shadows and the anchor tests). */
+  rodShift(b) { return b.furn && ROD_RACK.test(b.s === b.o && '' || b.name || b.o?.name || '') ? ROD_DROP : 0; }
   fsheet(v) { return v.grade && !v.grade.identity ? gradeImage(this.fimg, v.grade, 'map') : this.fimg; }
   /** A rug sheet picture is 3x3 squares: corners and borders are kept, the plain field repeats, the medallion sits in the middle. */
   _rug(ctx, b, cam, img) {
@@ -242,7 +246,7 @@ export class Stage {
     d(0, 0, C, C, 0, 0, C, C); d(192 - C, 0, C, C, W - C, 0, C, C); d(0, 192 - C, C, C, 0, H - C, C, C); d(192 - C, 192 - C, C, C, W - C, H - C, C, C);
     if (Math.min(W, H) >= 128) d(60, 60, 72, 72, W / 2 - 36, H / 2 - 36, 72, 72);
   }
-  _furn(ctx, b, cam, img, v = null) { if (b.o.rug) { this._rug(ctx, b, cam, img); return; } ctx.drawImage(img, b.s.x, b.s.y, b.s.w, b.s.h, b.X - cam.x, b.Y - cam.y, b.s.w, b.s.h);
+  _furn(ctx, b, cam, img, v = null) { if (b.o.rug) { this._rug(ctx, b, cam, img); return; } ctx.drawImage(img, b.s.x, b.s.y, b.s.w, b.s.h, b.X - cam.x, b.Y - cam.y + this.rodShift(b), b.s.w, b.s.h);
     if (b.s.lit && img !== this.fimg && v && lampLevel(v.minute ?? 0)) for (const [x, y, w, h] of b.s.lit) ctx.drawImage(this.fimg, b.s.x + x, b.s.y + y, w, h, b.X - cam.x + x, b.Y - cam.y + y, w, h); } // lamp glass keeps its own light
   /** A visiting piece that is not in the map (the scheduled merchant ship): drawn here, then sorted against people like any furniture. */
   drawGuest(ctx, v, name, x, y, w, h) {
@@ -290,6 +294,10 @@ export class Stage {
     for (const b of e.stand) { const x0 = b.X + b.s.b[0] + 1, x1 = b.X + b.s.b[1], y = b.at; q.beginPath(); q.moveTo(x0, y); q.lineTo(x1, y); q.lineTo(x1 + 11, y + 6); q.lineTo(x1 + 11, y - 12); q.lineTo(x1, y - 22); q.lineTo(x0, y - 22); q.fill(); q.fillRect(x0 + 6, y, x1 - x0, 5); }
     q.globalCompositeOperation = 'source-in'; q.fillStyle = 'rgb(18,24,52)'; q.fillRect(0, 0, lay.width, lay.height); g.globalAlpha = 0.27; g.drawImage(lay, 0, 0); g.globalAlpha = 1;
     for (const b of e.stand) { g.fillStyle = sh(0.42); g.fillRect(b.X + b.s.b[0] + 1, b.at - 1, b.s.b[1] - b.s.b[0] - 1, 3); } // tight contact line
+    for (const b of e.stand) if (/sofa|couch/.test(b.o.name)) { // grounded floor shadow under couches: soft pool in front of and under the base
+      const x0 = b.X + b.s.b[0] - 2, x1 = b.X + b.s.b[1] + 4, y = b.at;
+      for (const [inset, dy, hh, a] of [[0, -2, 9, 0.16], [3, -1, 7, 0.2], [6, 0, 5, 0.24]]) { g.fillStyle = sh(a); g.fillRect(x0 + inset, y + dy, x1 - x0 - inset * 2, hh); }
+    }
     for (const b of e.stand) if (b.back) { g.save(); g.beginPath(); g.rect(b.X, 0, b.w + 12, b.back - 1); g.clip(); g.globalAlpha = 0.24; g.drawImage(this.tinted(this.fimg, '#121834'), b.s.x, b.s.y, b.s.w, b.s.h, b.X + 6, b.Y + 3, b.w, b.h); g.restore(); } // soft shadow on the wall behind
     for (const b of e.stand) if (b.side) { const x = b.side < 0 ? b.X + b.s.v[0] : b.X + b.s.v[1], h = Math.min(b.h, 40); for (const [d, a] of [[3, 0.3], [7, 0.16]]) { g.fillStyle = sh(a); g.fillRect(b.side < 0 ? x : x - d, b.at - h, d, h + 4); } } // and where it touches the side wall
     for (const [x, y] of windowsOf(m, N)) { // daylight falls in a slanted pane on the floor and a faint shaft down the wall
