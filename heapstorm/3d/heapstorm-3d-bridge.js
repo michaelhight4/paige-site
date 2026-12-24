@@ -257,6 +257,7 @@
     const top = hud ? Math.max(0, Math.round(hud.getBoundingClientRect().bottom + 2)) : 0;
     host.style.top = top + 'px';
   }
+  let revealRaf = 0;
   // Tell the table where the page's own controls are, so the fanned hand never sits under them, and fit the Roulette reveal
   // into the free area between the name tags and the hand.
   function layoutControls() {
@@ -266,24 +267,33 @@
     root.classList.toggle('hs3d-tall', h.width / h.height < 0.9);   // same limit as the upright camera in heapstorm-3d.js
     if (!view || !view.setControls) return;
     const els = [...document.querySelectorAll('.app.game .quickacts > *, .hs3d-mycount, .hs3d-toggle')];
-    view.setControls(els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.top > h.top + h.height / 2));
-    layoutReveal(h);
+    const rects = els.map(e => e.getBoundingClientRect()).filter(r => r.width && r.top > h.top + h.height / 2);
+    view.setControls(rects);
+    layoutReveal(h, rects);
+    // tags and hand can still move while cards are flipped: follow them every frame until the reveal closes
+    if (!revealRaf && document.querySelector('.app.game > .roulette-overlay')) revealRaf = requestAnimationFrame(() => { revealRaf = 0; layoutControls(); });
   }
-  function layoutReveal(h) {
+  function layoutReveal(h, rects) {
     const ov = document.querySelector('.app.game > .roulette-overlay'); if (!ov) return;
     const a = view.freeArea(); if (!a) return;
-    const top = Math.round(h.top + a.top + 6), bottom = Math.round(window.innerHeight - h.top - a.bottom + 6);
-    ov.style.top = top + 'px'; ov.style.bottom = bottom + 'px';
     const head = ov.querySelector('.roulette-head'), cards = ov.querySelector('.roulette-cards'), strip = ov.querySelector('.roulette-strip');
     if (!head || !cards || !strip) return;
-    // largest card size at which every card of this reveal fits without scrolling (the total is known from the start: "3 / 12")
+    // largest card size at which every card of this reveal fits; below 24 px the list scrolls to the newest card instead (the total is known from the start: "3 / 12")
     const total = Math.max(1, +((ov.querySelector('.roulette-count') || {}).textContent || '').split('/')[1] || cards.childElementCount);
-    const cs = getComputedStyle(strip), padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 2, gap = 6;
-    const roomH = window.innerHeight - top - bottom - padY - head.offsetHeight - parseFloat(cs.rowGap || 0) - 8 - 18;   // 8: list padding, 18: MATCH tag
-    const roomW = strip.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 4;
-    let w = 68;
-    while (w > 20 && Math.ceil(total / Math.max(1, Math.floor((roomW + gap) / (w + gap)))) * (w * 1.5 + gap) - gap > roomH) w -= 2;
-    ov.style.setProperty('--hs3d-rc', w + 'px');
+    const cs = getComputedStyle(strip), px = v => parseFloat(v) || 0, gap = 6, top = h.top + a.top + 6;
+    const fit = box => {
+      const roomW = Math.min(680, box.right - box.left) - px(cs.paddingLeft) - px(cs.paddingRight) - 8;
+      const roomH = box.bottom - top - px(cs.paddingTop) - px(cs.paddingBottom) - head.offsetHeight - px(cs.rowGap) - 14;
+      let w = 68; while (w > 24 && Math.ceil(total / Math.max(1, Math.floor((roomW + gap) / (w + gap)))) * (w * 1.5 + gap) - gap > roomH) w -= 1;
+      return { ...box, w };
+    };
+    // stay off the buttons too: either end above them or, on low wide screens, stop to the left of them; the larger cards win
+    const handTop = h.top + a.bottom - 6, inWay = rects.filter(r => r.top < handTop);
+    let best = fit({ left: 8, right: innerWidth - 8, bottom: Math.min(handTop, ...inWay.map(r => r.top - 6)) });
+    if (inWay.length && inWay.every(r => r.left > innerWidth / 2)) { const beside = fit({ left: 8, right: Math.min(...inWay.map(r => r.left)) - 8, bottom: handTop }); if (beside.w > best.w) best = beside; }
+    Object.assign(ov.style, { top: Math.round(top) + 'px', bottom: Math.round(innerHeight - best.bottom) + 'px', left: Math.round(best.left) + 'px', right: Math.round(innerWidth - best.right) + 'px' });
+    ov.style.setProperty('--hs3d-rc', best.w + 'px');
+    if (cards.dataset.n !== String(cards.childElementCount)) { cards.dataset.n = cards.childElementCount; cards.scrollTop = cards.scrollHeight; }
   }
   function ensureHost() {
     const g = gameRoot(); if (!g) return null;

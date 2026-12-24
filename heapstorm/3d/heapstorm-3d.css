@@ -57,14 +57,18 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 
 /* Roulette reveal: the 2D table's own panel (who flips, colour, counter, cards, MATCH, Skip / Continue), shown over the middle of the
    table. The bridge sets top, bottom and card size so it stays between the name tags and the hand. */
-html.hs3d-on .app.game>.roulette-overlay{position:fixed;inset:130px 0 36% 0;z-index:68;padding:0 8px;background:none}
-html.hs3d-on .roulette-overlay .roulette-strip{max-height:100%;box-sizing:border-box;gap:8px;padding:10px 12px}
+html.hs3d-on .app.game>.roulette-overlay{position:fixed;inset:130px 8px 36% 8px;z-index:68;padding:0;background:none}
+html.hs3d-on .app.game>.roulette-overlay:not([style*="--hs3d-rc"]){opacity:0}
+html.hs3d-on .roulette-overlay .roulette-strip{width:min(680px,100%);max-height:100%;box-sizing:border-box;gap:8px;padding:10px 12px}
 html.hs3d-on .roulette-overlay .roulette-head{flex:0 0 auto}
 html.hs3d-on .roulette-overlay .roulette-cards{gap:6px;max-height:none;min-height:0}
-html.hs3d-on .roulette-overlay .roulette-card-slot .card{width:var(--hs3d-rc,48px)!important;height:calc(var(--hs3d-rc,48px)*1.5)!important}
+html.hs3d-on .roulette-overlay .roulette-card-slot .card{width:var(--hs3d-rc,48px)!important;height:calc(var(--hs3d-rc,48px)*1.5)!important;border-radius:calc(var(--hs3d-rc,48px)*.12)!important}
+html.hs3d-on .roulette-overlay .roulette-hit-tag{position:absolute;bottom:-3px;margin:0;z-index:1;font-size:9px;padding:1px 4px}
 @media (max-width:699px),(max-height:520px){html.hs3d-on .roulette-overlay .roulette-btn{min-height:44px;min-width:64px}
 html.hs3d-on .roulette-overlay .roulette-strip{gap:5px;padding:6px 10px}
 html.hs3d-on .roulette-overlay .roulette-title{font-size:14px;gap:5px}}
+@media (max-height:350px){html.hs3d-on .roulette-overlay .roulette-btn{min-height:32px}
+html.hs3d-on .roulette-overlay .roulette-strip{gap:2px;padding:4px 10px}}
 
 /* Emote, Playable and log buttons never cover the hand. Wide screens: right of the cards. Upright screens (hs3d-tall): in a strip below them.
    heapstorm-3d.js keeps the fanned cards out of the space these buttons really take (setControls). */
@@ -72,9 +76,10 @@ html.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{position:fixed;z-i
 html.hs3d-tall.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{flex-flow:row wrap;justify-content:flex-end;max-width:204px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 html.hs3d-tall.hs3d-on .app.game .quickacts .call{order:-1;min-height:44px}
 /* card count badge: "LAST CARD!" goes on a second line so it never reaches the buttons */
-html.hs3d-tall .hs3d-mycount{flex-wrap:wrap;max-width:104px;box-sizing:border-box}
+html.hs3d-tall .hs3d-mycount{flex-wrap:wrap;gap:4px;padding:6px 8px;max-width:110px;box-sizing:border-box}
 @media (max-height:520px) and (orientation:landscape){
-html.hs3d-on .hs3d-mycount{flex-wrap:wrap;max-width:104px;box-sizing:border-box;padding:6px 10px;font-size:13px}
+html.hs3d-on .hs3d-mycount{flex-wrap:wrap;gap:4px;max-width:110px;box-sizing:border-box;padding:6px 8px;font-size:13px}
+html.hs3d-on .hs3d-mycount b{font-size:17px}
 /* two columns: [Emote | Playable] above [log | 2D View] */
 html.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{display:grid;grid-template-columns:44px minmax(92px,auto);gap:6px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 html.hs3d-on .app.game .quickacts .call{order:-1;grid-column:1 / -1;min-height:44px}
@@ -86,3 +91,10 @@ html.hs3d-on .hs3d-toggle{bottom:calc(env(safe-area-inset-bottom,0px) + 8px);rig
 .app.game .quickacts .mini-log summary{width:44px;height:44px}
 .app.game .mini-log .logbody{bottom:50px}}
 html.hs3d-tall.hs3d-on .app.game .quickacts .sort-toggle{min-height:44px}
+/* small landscape phones, 2D view: buttons at the top of the row, clear of the "3D Table" switch in the corner */
+@media (max-height:520px) and (max-width:760px) and (orientation:landscape){html:not(.hs3d-on) .app.game:not(.hand-only) .bottomseat .quickacts{align-self:flex-start}}
+
+/* The swap prompt (after a 7) and the round-end panel live inside the hidden 2D arena, but the match cannot go on without them: show them over the table. */
+html.hs3d-on .app.game .arena>.swap-pick-prompt,html.hs3d-on .app.game .arena>.endpanel{visibility:visible!important;pointer-events:auto}
+html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel){z-index:40;pointer-events:none}
+html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel)>.status{visibility:hidden!important}
