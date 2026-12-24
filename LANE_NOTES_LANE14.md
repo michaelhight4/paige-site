@@ -40,7 +40,7 @@ Version value: `20261224ln14` for heapstorm-3d.css, the bridge and heapstorm-3d.
 
 **On the lane 11 code (90dfb96d3)** the extended `dock.cjs` fails in all 9 set-ups and `tags.cjs` in 134 of 208 cases. Every leftover marked as fixed above shows up there.
 New faults in `dock.cjs`: a list that scrolls, only the heading of a reveal, seats under the round-end panel, cut names on open tags and seats, win text on scores, buttons, seats or hand, half a row of scores, a panel that jumps in a storm. The swap buttons in the test now carry the card count, as in the game.
-Panels in the combinations, long names and the win text are the game's own markup, added to a running match by the test. `reveal.cjs` met five real round ends in two runs.
+Panels in the combinations, long names and the win text are the game's own markup, added to a running match by the test. `reveal.cjs` met three real round ends in the final run, one of them in 2D.
 
 Speed with 9 opponents at 430x932 and a CPU slowed 4 times: slowest frame on opening, middle of 5, two runs. The numbers vary a lot between runs.
 
