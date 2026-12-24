@@ -108,6 +108,61 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .seat[data-hs-dock]>.ko{top:auto;bottom:3px;left:auto;right:4px;width:max-content;transform:none;font-size:10px;line-height:13px;padding:0 5px;z-index:3}
 .app.game .seat[data-hs-dock]>.tv-turn-tag{grid-area:2/2;justify-self:end;font-size:9px;line-height:12px;padding:0 5px;z-index:2}
 .app.game .seat[data-hs-dock]>.catch{top:auto;bottom:0;left:auto;right:0;transform:none}
+/* a player who is out: the seat is greyed, its KO sign is not */
+.app.game .arena>.seat.opp.out{opacity:1;filter:none}
+.app.game .arena>.seat.opp.out>*:not(.ko){opacity:.45;filter:grayscale(.7)}
+/* a name that is too long for one line at 10 px takes two lines; the card keeps its size (fitNames() in the bridge) */
+.app.game .arena>.seat.opp[data-hs-dock] .oname{font-size:var(--hsd-f,12px)!important}
+.app.game .arena>.seat.opp[data-hs-dock=s] .oname{font-size:var(--hsd-f,11px)!important}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-two]{grid-template-rows:18px 12px;padding-top:2px;padding-bottom:2px}
+.app.game .seat[data-hs-dock][data-hs-two]>.nameplate{height:30px;line-height:12px}
+.app.game .seat[data-hs-dock][data-hs-two] .oname{display:block;white-space:normal;overflow-wrap:anywhere;line-height:9px;height:18px;overflow:hidden}
+.app.game .seat[data-hs-dock][data-hs-two] .oscore,.app.game .seat[data-hs-dock][data-hs-two]>.ocount,.app.game .seat[data-hs-dock][data-hs-two]>.ocount b{line-height:12px}
+/* picking a player to swap with: the whole small card is the Pick button, 44 px high */
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pick]{grid-template-rows:20px 18px;padding-top:3px;padding-bottom:3px;box-shadow:0 0 0 2px #a78bfa,0 2px 10px #5e3fd3aa}
+.app.game .seat[data-hs-dock][data-hs-pick]>.nameplate{height:38px;line-height:20px}
+.app.game .seat[data-hs-dock][data-hs-pick] .oname{line-height:20px}
+.app.game .seat[data-hs-dock][data-hs-pick][data-hs-two] .oname{line-height:10px;height:20px}
+.app.game .seat[data-hs-dock][data-hs-pick] .oscore{visibility:hidden}
+.app.game .seat[data-hs-dock][data-hs-pick]>.avatar{align-self:center;margin-top:0!important}
+.app.game .seat[data-hs-dock][data-hs-pick]>.catch.swap.pick-btn{inset:0!important;margin:0!important;width:100%;height:100%;min-height:0;box-sizing:border-box;transform:none!important;animation:none;padding:0 7px 5px!important;border:0;border-radius:10px;background:none!important;box-shadow:none;display:flex;align-items:flex-end;justify-content:flex-end;color:#d8ccff!important;font-size:12px!important;line-height:15px;letter-spacing:0}
+/* on the narrowest cards the sign alone, beside the card count */
+.app.game .seat[data-hs-dock=s][data-hs-pick]>.catch.swap.pick-btn{font-size:0!important}
+.app.game .seat[data-hs-dock=s][data-hs-pick]>.catch.swap.pick-btn:before{content:"⇄";font-size:17px;line-height:17px}
+/* a panel that shares the free space with a reveal: swap prompt and round-end panel (pairUp() in the bridge sets place and size) */
+.app.game .arena>[data-hs-q]{position:fixed!important;left:var(--hsq-x,0)!important;top:var(--hsq-y,0)!important;width:var(--hsq-w,max-content)!important;max-width:none!important;max-height:var(--hsq-h,none)!important;height:auto;transform:none!important;box-sizing:border-box;overflow:hidden auto;overscroll-behavior:contain}
+.app.game .arena>.endpanel[data-hs-q]{top:auto!important;bottom:var(--hsq-b,0)!important;padding:8px 12px;gap:4px;background:#141a2e}
+.app.game .arena>.endpanel[data-hs-q]>*{flex:none}
+.app.game .arena>.endpanel[data-hs-q] h3{font-size:16px;line-height:20px;margin:0}
+.app.game .arena>.endpanel[data-hs-q] .endbtns{position:sticky;bottom:-8px;margin:0 0 -8px;padding:4px 0 8px;gap:5px;flex-wrap:nowrap;background:#141a2e}
+.app.game .arena>.endpanel[data-hs-q] .endbtns button{min-height:44px;padding:4px 7px;font-size:13px;margin:0;white-space:nowrap}
+.app.game .arena>.swap-pick-prompt[data-hs-q]{padding:8px 10px;gap:8px;border-radius:14px;display:block}
+.app.game .arena>.swap-pick-prompt[data-hs-q] .spp-title{font-size:13px;line-height:16px;letter-spacing:.02em}
+.app.game .arena>.swap-pick-prompt[data-hs-q=title]{padding:5px 10px;border-radius:12px;pointer-events:none}
+.app.game .arena>.swap-pick-prompt[data-hs-q=title] .spp-title{font-size:12px}
+.app.game .arena>.swap-pick-prompt[data-hs-q=title] .spp-btns{display:none}
+.app.game .arena>.swap-pick-prompt[data-hs-q=swap] .spp-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:5px;margin-top:6px}
+.app.game .arena>.swap-pick-prompt[data-hs-q=swap] .spp-pick{margin:0;padding:3px 5px;font-size:13px;line-height:15px;letter-spacing:0;min-height:44px;overflow-wrap:anywhere}
+/* long reveals on small screens: the rows overlap, the middle of every card stays whole */
+.app.game:not(.hand-only)>.roulette-overlay.hs-lap .roulette-cards{gap:0 var(--hs3d-rg,3px);padding-bottom:calc(4px + var(--hs3d-lap,0px))}
+.app.game:not(.hand-only)>.roulette-overlay.hs-lap .roulette-card-slot{margin-bottom:calc(-1*var(--hs3d-lap,0px))}
+@media (max-width:699px),(max-height:520px){.app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-strip{padding-top:3px;padding-bottom:3px}}
+/* a list that scrolls: scrollbar, faded edge and the number of cards above */
+.app.game:not(.hand-only)>.roulette-overlay.hs-scroll .roulette-cards{max-height:var(--hs3d-rh,none)}
+.app.game:not(.hand-only)>.roulette-overlay.hs-scroll .roulette-cards{touch-action:pan-y;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#8fa4d8 #ffffff18}
+.app.game:not(.hand-only)>.roulette-overlay.hs-scroll .roulette-strip{position:relative}
+.app.game:not(.hand-only)>.roulette-overlay.hs-scroll .roulette-strip[data-hs-more]:not([data-hs-more=""]):after{content:attr(data-hs-more);position:absolute;top:calc(var(--hs3d-lt,0px) - 5px);right:14px;padding:0 6px;border-radius:99px;background:#ffe08a;color:#2a1700;font:900 11px/15px system-ui,sans-serif;pointer-events:none;z-index:2}
+.app.game:not(.hand-only)>.roulette-overlay.hs-scroll .roulette-strip[data-hs-more]:not([data-hs-more=""]) .roulette-cards{-webkit-mask-image:linear-gradient(#0003,#000 14px);mask-image:linear-gradient(#0003,#000 14px)}
+/* the heading alone, where a panel beside it leaves no room for cards */
+.app.game:not(.hand-only)>.roulette-overlay.hs-mini .roulette-cards{display:none}
+/* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */
+.app.game [data-hs-bub]{box-shadow:0 2px 8px #0009!important;z-index:9}
+.app.game .emote-bubble[data-hs-bub]:after{display:none}
+.app.game .seat .emote-bubble[data-hs-bub=e],.hs3d-emote[data-hs-bub=e]{font-size:22px!important;line-height:24px;padding:1px 2px!important;border-radius:9px!important}
+.app.game .seat .emote-bubble[data-hs-bub=e]{border-width:1px}
+.app.game .seat .emote-bubble[data-hs-bub=q],.hs3d-emote[data-hs-bub=q]{font-size:12px!important;line-height:13px;padding:0 5px!important;border-radius:9px!important;letter-spacing:0;white-space:nowrap}
+.app.game .seat .emote-bubble[data-hs-bub=q]{border-width:1px}
+.app.game .seat .emote-bubble[data-hs-bub=g] img,.hs3d-emote[data-hs-bub=g] img{width:64px!important;height:48px!important;object-fit:cover}
 /* low screens: heading beside the cards instead of above them, so the cards can be larger */
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-strip{flex-direction:row;align-items:center;gap:12px}
 .app.game>.roulette-overlay.hs-side .roulette-head{width:124px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px}
@@ -122,6 +177,7 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game>.roulette-overlay.hs-side .roulette-count,.app.game>.roulette-overlay.hs-side .roulette-badge{padding:1px 7px;line-height:15px}
 .app.game>.roulette-overlay.hs-side .roulette-btn{flex:1 0 100%}
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-cards{flex:1 1 0;max-height:100%}
+.app.game:not(.hand-only)>.roulette-overlay.hs-side.hs-scroll .roulette-cards{max-height:var(--hs3d-rh)}
 .app.game>.roulette-overlay.hs-measure .roulette-title,.app.game>.roulette-overlay.hs-measure .roulette-meta{flex:0 0 auto;flex-wrap:nowrap;white-space:nowrap;width:max-content}
 
 /* effect texts keep to one line where there is room */
@@ -157,6 +213,22 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .emote-panel.hs-ep-flow .quip{padding:0;font-size:9.5px;letter-spacing:-.2px;line-height:1.1;white-space:normal}
 @media (min-width:900px) and (min-height:600px){.app.game .emote-panel.hs-ep-grid .emote-btn{width:68px;height:68px;font-size:38px}
 .app.game .emote-panel.hs-ep-grid .quip{font-size:15px;padding:6px 10px}}
+/* one row, swiped sideways: only while a reveal is open too */
+.app.game .bottomseat .emote-panel.hs-ep-strip{display:flex;align-items:center;gap:4px;padding:4px;height:54px;overflow:auto hidden;overscroll-behavior:contain;touch-action:pan-x;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 22px),#0005);mask-image:linear-gradient(90deg,#000 calc(100% - 22px),#0005)}
+.app.game .emote-panel.hs-ep-strip>.emote-tabs,.app.game .emote-panel.hs-ep-strip>.emote-wheel,.app.game .emote-panel.hs-ep-strip>.quips{display:contents}
+.app.game .emote-panel.hs-ep-strip .emote-core{display:none}
+.app.game .emote-panel.hs-ep-strip button{margin:0;position:static;transform:none;box-sizing:border-box;flex:0 0 46px;width:46px;height:44px}
+.app.game .emote-panel.hs-ep-strip .emote-tabs button{padding:0 0 0 13px;overflow:hidden;font-size:16px;text-align:left;word-spacing:40px}
+.app.game .emote-panel.hs-ep-strip .emote-tabs .emote-x{padding:0;text-align:center;order:-1;position:sticky;left:0;z-index:2;background:#2a3350}
+.app.game .emote-panel.hs-ep-strip .emote-btn{order:1}
+.app.game .emote-panel.hs-ep-strip .quip{order:2;flex:0 0 auto;width:auto;padding:0 9px;font-size:12px}
+.app.game .emote-panel.hs-ep-strip .emote-cool{position:sticky;right:0;bottom:auto;left:auto;transform:none;order:3}
+/* the same row on the GIF tab: search field, then the pictures */
+.app.game .emote-panel.hs-ep-strip:has(.gif-grid){flex-direction:row!important}
+.app.game .emote-panel.hs-ep-strip .gif-search{order:1;flex:0 0 104px!important;width:104px;margin:0!important}
+.app.game .emote-panel.hs-ep-strip .gif-tags,.app.game .emote-panel.hs-ep-strip .gif-credit{display:none}
+.app.game .emote-panel.hs-ep-strip .gif-grid{display:contents}
+.app.game .emote-panel.hs-ep-strip .gif-cell{order:2;flex:0 0 66px!important;width:66px!important}
 /* GIF tab: the pictures take the height that is left */
 .app.game .emote-panel.hs-ep:has(.gif-grid):not(.hs-ep-bar){display:flex;flex-direction:column}
 .app.game .emote-panel.hs-ep .gif-search{min-height:44px;box-sizing:border-box;flex:0 0 auto;margin:0 0 6px;font-size:16px}
@@ -209,6 +281,9 @@ html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel)>.status{visibil
 @media (max-height:520px){.table-screen .arena[data-players]>.tv-seat:not(.tv-seat~.tv-seat):not([data-hs-dock]){flex-direction:row;align-items:center;gap:6px;max-width:none}
 /* the TURN sign takes no width in these rows, which ran off the screen with it: it stands above the name */
 .table-screen .arena>.tv-seat:is([data-zone=top],:not(.tv-seat~.tv-seat)):not([data-hs-dock])>.tv-turn-tag{position:absolute;left:calc(50% - 24px);bottom:calc(50% + 14px);white-space:nowrap}
+/* KO on the picture instead of below the seat, where the next seat covered it */
+.table-screen .arena>.tv-seat:not([data-hs-dock])>.ko{top:10px;right:auto;width:max-content;z-index:4}
+.table-screen .arena>.tv-seat:is([data-zone=top],:not(.tv-seat~.tv-seat)):not([data-hs-dock])>.ko{top:calc(50% - 8px);left:20px}
 /* 7 to 10 players on a low screen: a little smaller, so no picture lies on the card count above it */
 .table-screen .arena:is([data-players="7"],[data-players="8"],[data-players="9"],[data-players="10"])>.tv-seat:not([data-hs-dock])>.avatar{width:38px;height:32px;margin-top:8px}
 .table-screen .arena:is([data-players="7"],[data-players="8"],[data-players="9"],[data-players="10"])>.tv-seat~.tv-seat:not([data-hs-dock])>.tv-turn-tag{position:absolute;left:calc(50% + 18px);bottom:0;white-space:nowrap}}
