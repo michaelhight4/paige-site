@@ -1,6 +1,7 @@
 // Kilumen V2 overworld FX (lane 2): footsteps by terrain and distance, dust, hop landings, water rings, drifting ambience.
 // Wraps scene.life's tick / under / over / top, so the renderer, tiles and layouts stay untouched.
 import { Particles } from './v2_particles.js?v=v0.2.115-alpha';
+import { slideCue } from './v2_dispatch.js?v=v0.2.115-alpha';
 import { fxPrefs } from './v2_settings.js?v=v0.2.115-alpha';
 import { terrainAt, placeOf, isIndoorName, isCaveName } from '../audio/v2/scape.js?v=v0.2.115-alpha';
 const TILE = 64, DT = 1 / 60;
@@ -17,6 +18,8 @@ export const STEP_FX = {
 const DUSTY = C(['#6a6478', '#b8b0b8', '#e8e0dc'], { n: 2 }); // hard floors: only for running, riding and landing
 const RING = { shape: 'ring', pal: ['#4692ce', '#a8e0f0', '#e8faff'], n: 1, r: [4, 20], life: 0.6, size: 2, flat: 0.45 };
 
+/** Foam left behind while riding on water: two arms trailing back from the mount. */
+const WAKE = { shape: 'px', pal: ['#7cc4e4', '#d8f4fc', '#ffffff'], n: 3, size: [3, 5], life: [0.6, 1.2], drag: 2, box: [8, 4] }, BACK = { up: 90, down: -90, left: 0, right: 180 };
 /** Ambient recipe for a place. -> [{ kind, want (count at 960x540), layer }] ; pure, node-testable. */
 export function ambientFor({ map = '', place = null, phase = 'day', wet = false, reduced = false, flowers = 0 } = {}) {
   const out = [], night = phase === 'night' || phase === 'dusk', cave = place?.cave ?? isCaveName(map);
@@ -71,10 +74,13 @@ export class V2WorldFx {
     if (landed) this.land(x, y, p.x, p.y);
     if (hopped) { this.stats.hops++; this.cue('hop'); this.puff(x, y, DUSTY, 1); }
     if (bumped && s60(this, 'bump', 16)) { this.stats.bumps++; this.cue('bump', { gain: 0.8 }); }
-    if (p.moving && p.state === 'step') {
+    if (p.gliding && p.moving && p.state === 'step') this.ride(x, y, q, p);
+    else if (p.moving && p.state === 'step' && this.scene.progression?.hallV2?.chaining?.()) this.slide(x, y, q, p);
+    else if (p.moving && p.state === 'step') {
       const n = footfalls(q.dist, p.dist, STRIDE[p.stepMode] || STRIDE.walk) || (q.state === 'idle' || q.state === 'turn' ? 1 : 0);
       if (n) this.step(x, y, p.t / p.dur < 0.5 ? p.x : p.tx, p.t / p.dur < 0.5 ? p.y : p.ty, p.stepMode, p.facing);
     }
+    if (!(p.moving && p.state === 'step') || !this.scene.progression?.hallV2?.chaining?.()) this._sliding = false;
     this.prev = { state: p.state, t: p.t, dist: p.dist };
   }
   puff(x, y, layer, mult = 1, where = 'under') { if (layer) this.L[where].emit(x, y, layer, { mult: mult * Math.max(0.5, this.pr.density), tint: this.tint }); }
@@ -82,6 +88,25 @@ export class V2WorldFx {
     const t = terrainAt(this.scene, tx, ty), side = facing === 'left' || facing === 'right' ? 0 : (this.foot *= -1) * 7, fast = mode !== 'walk'; this.stats.steps++; this.stats.terrain = t;
     if (mode === 'bike') { if (this.stats.steps % 2) this.cue('bike', { gain: 0.7 }); } else this.cue('step_' + t, { gain: fast ? 1 : 0.8, pan: side / 60 });
     this.puff(x + side, y, STEP_FX[t] || (fast ? DUSTY : null), fast ? 1.7 : 1); if (t === 'water') this.L.under.emit(x, y - 2, RING, { tint: this.tint });
+  }
+  /** Riding on water: the water parts and closes behind you; nobody is walking. */
+  ride(x, y, q, p) {
+    y -= 14; // the mount is drawn cut at its waterline (renderer.js SWIM.CLINE), not standing on the square's floor
+    const from = q.state === 'step' ? q.dist : 0, a = BACK[p.facing] ?? 90;
+    if (footfalls(from, p.dist, 144) || q.state === 'idle' || q.state === 'turn' || q.state === 'hop') { this.stats.rides = (this.stats.rides || 0) + 1; this.cue('glide'); this.stats.terrain = 'water'; }
+    if (footfalls(from, p.dist, 20)) for (const s of [-1, 1]) { const r = (a * Math.PI) / 180, side = r + s * Math.PI / 2; this.puff(x + Math.cos(r) * 14 + Math.cos(side) * 16, y + Math.sin(r) * 8 + Math.sin(side) * 8, { ...WAKE, sp: [22, 46], ang: [a + s * 38 - 10, a + s * 38 + 10] }); }
+    if (footfalls(from, p.dist, 128)) this.L.under.emit(x, y, { ...RING, size: 1, r: [14, 34] }, { tint: this.tint });
+  }
+  /** A hall floor carries you (ice, push tiles): one long scrape instead of footsteps. */
+  slide(x, y, q, p) {
+    const t = terrainAt(this.scene, p.x, p.y), from = q.state === 'step' ? q.dist : 0;
+    if (!this._sliding || footfalls(from, p.dist, 128)) { this.stats.slides = (this.stats.slides || 0) + 1; this.cue(slideCue(t)); }
+    this._sliding = true; if (footfalls(from, p.dist, 32)) this.puff(x, y, t === 'ice' ? { ...STEP_FX.ice, n: 3, sp: [20, 60] } : DUSTY);
+  }
+  /** A slab goes under (Fernwick hall): stone groans, then bubbles where it was. */
+  sink(tx, ty) {
+    const x = tx * TILE + 32, y = ty * TILE + 34; this.cue('sink'); for (const [delay, r1] of [[0.45, 22], [0.7, 30], [0.95, 20]]) this.L.under.emit(x, y, { ...RING, r: [4, r1], delay }, { tint: this.tint });
+    this.L.under.emit(x, y, { shape: 'bubble', pal: ['#2c64a8', '#a8e0f0', '#ffffff'], n: 9, box: [36, 20], sp: [8, 20], ang: [-110, -70], size: [1, 2], life: [0.4, 0.8], delay: [0.4, 1.1] }, { tint: this.tint });
   }
   land(x, y, tx, ty) {
     const t = terrainAt(this.scene, tx, ty), wet = t === 'water'; this.stats.lands++; this.cue(wet ? 'land_water' : 'land'); if (!wet) this.cue('step_' + t, { gain: 0.8, delay: 0.02 });

@@ -53,12 +53,18 @@ export function logCues(e = {}) {
   if (e.type === 'hall_gate_hint') return [['bump', {}], ['error', { delay: 0.07, gain: 0.6 }]]; // a shut gate you tried
   if (e.type === 'contactAdded' || e.type === 'contactPing') return [['phone_ping', {}]];
   if (e.type === 'open2' && e.step === 'joined') return [['fetch', {}]]; // your companion joins the team (v2_fx.js adds its call)
+  if (e.type === 'crystalResupply') return [['pickup', {}]]; // the company tops up your crystals
+  if (e.type === 'toast' && /^New objective/.test(e.text)) return [['task_new', {}]];
   if (e.type === 'boulder') return [['boulder', {}]];
   if (e.type === 'current_sweep') return [['current', {}]];
   if (e.type === 'puzzle') return e.solved ? [['plate', {}], ['gate', { delay: 0.18 }]] : [['plate', {}]]; // a field switch; the last one opens the way
   if (e.type === 'hall_gate_news' && !e.opened) return [['gate_shut', {}]];
   return [];
 }
+/** The fights that get the Masters' music and entrance: hall Masters (and rematches), the last arena room, Ron's last match, the Guardian. who: hooks.onBattle({ map, id }) */
+export const isBoss = (who) => !!who && (!!who.masterRematch || /^master_|_hall_int_master$|_ron_final$|^arena_fighter_8$|^fin_ondravel_p/.test(who.id || ''));
+/** Forced movement in a Master's hall: the floor carries you, so no footsteps. t: terrain -> cue */
+export const slideCue = (t) => (t === 'ice' ? 'ice_scrape' : 'push_tile');
 /** Team / Pack / Storage result -> cues. what: 'use' | 'store' | 'fetch' | 'lead' | 'hold' | 'take' | 'skill'. */
 export function menuCues(what, r) {
   if (what === 'lead') return [['hold', {}]];

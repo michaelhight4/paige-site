@@ -308,6 +308,8 @@ export async function mountAudio({ profile, platformId, storage = null, enabled 
     get v2() { return st.v2 || null; },
     /** 0..1: the driving low-HP layer under the battle loop. */
     tension(v) { st.v2?.setTension(v, st.music?.howl); },
+    /** The big drums under the battle loop, for Masters and the last fights. */
+    boss(v) { st.v2?.setBoss(v, st.music?.howl); },
     settings, cfg, platformId,
     get unlocked() { return st.unlocked; },
     get track() { return st.track; },

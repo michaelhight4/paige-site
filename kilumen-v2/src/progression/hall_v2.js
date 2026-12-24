@@ -195,7 +195,7 @@ export function attachHallV2(scene, ui, pg) {
   hv.leave = (fx, fy) => {
     const c = hv.cur, a = c?.json.hall_v2.anim; if (!c || !a?.slab || !hallAnimOn() || !tileOk(a.slab_tile)) return;
     if (!a.slab.some(([x, y]) => x === fx && y === fy) || c.sunk.has(`${fx},${fy}`)) return;
-    c.sunk.add(`${fx},${fy}`); scene.rustles?.set(`${fx},${fy}`, scene.ms);
+    c.sunk.add(`${fx},${fy}`); scene.rustles?.set(`${fx},${fy}`, scene.ms); scene.fx2?.world?.sink?.(fx, fy);
     const map = scene.map;
     c.timers.push(setTimeout(() => { if (scene.map !== map) return; map.setTile('ground', fx, fy, 'water'); map.layers.collision[fy][fx] = 3; scene.rustles?.delete(`${fx},${fy}`); scene._dirty = true; }, a.slab_ms || 880));
   };

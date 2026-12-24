@@ -88,6 +88,9 @@ export function groove(kind, t0, b, bar, r) {
   if (kind === 'drive') { for (const i of [0, 3, 4]) o.push(kick(e(i), 0.52)); for (const i of [2, 6]) o.push(...snr(e(i), 0.23)); for (let i = 0; i < 16; i++) o.push(hat(t0 + i * b / 4, (i % 4 === 2 ? 0.2 : 0.09) * h(), i % 4 === 2 ? 0.06 : 0.025)); if (bar % 4 === 3) for (const k of [6.5, 7, 7.5]) o.push(...snr(e(k), 0.17)); }
   return o;
 }
+/** Masters' layer for the battle loop: big toms, an anvil and a crash every four bars. Unpitched, so it can never clash with the approved tune. */
+const boss = (t0, b, bar) => [...[0, 0.75, 1.5, 2, 2.75, 3.5].map((k, i) => ({ w: 'sine', at: t0 + k * b, f: [[0, 190 - (i % 3) * 22], [0.05, 92 - (i % 3) * 10], [0.3, 58]], a: 0.001, h: 0.03, r: 0.26, g: i % 3 ? 0.4 : 0.62, pan: (i % 3 - 1) * 0.35, drive: 0.8 })),
+  ...[1, 3].map((k) => ({ w: 'sine', at: t0 + k * b, f: 910, fm: [2.76, 2.2, 0.05], a: 0.001, r: 0.16, g: 0.1, pan: 0.4 })), ...(bar % 4 === 0 ? [{ w: 'noise', at: t0, a: 0.001, r: 1.5, g: 0.26, hp: 3600, pan: -0.2 }] : []), ...(bar % 4 === 3 ? [2, 2.25, 2.5, 2.75, 3, 3.25, 3.5, 3.75].flatMap((k, i) => snr(t0 + k * b, 0.07 + i * 0.018)) : [])];
 /** Low-HP layer for the battle loop: a tom pulse and a rising tick, faded in while your creature is nearly out. */
 const tension = (t0, b) => [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5].flatMap((k, i) => [{ w: 'sine', at: t0 + k * b, f: [[0, 120 + (i % 4) * 6], [0.08, 74 + (i % 4) * 4]], a: 0.002, r: 0.13, g: i % 2 ? 0.22 : 0.4 }, hat(t0 + (k + 0.25) * b, 0.12, 0.02, -0.3)]);
 
@@ -111,7 +114,7 @@ export function renderLoop(layers, n, rate, seed = 1) {
 }
 const level = (o, target, rate) => { const l = lufs(o.L, o.R, rate); if (Number.isFinite(l) && l > -70) scale(o.L, o.R, Math.min(db(target - l), 0.84 / Math.max(1e-6, peak(o.L, o.R)))); return o; };
 
-/** Stems under an approved loop of `n` samples: { pad, perc, tension? }, quieter than the lead by design. */
+/** Stems under an approved loop of `n` samples: { pad, perc, tension?, boss? }, quieter than the lead by design. */
 export function renderBacking(id, n, rate) {
   const B = BACKING[id]; if (!B) return null;
   const b = 60 / B.bpm, bars = B.beats / 4, r = rng(hash(id)), out = {}, harm = [], perc = [];
@@ -121,7 +124,8 @@ export function renderBacking(id, n, rate) {
   for (let k = 0; k < bars; k++) perc.push(...groove(B.groove, k * 4 * b, b, k, r));
   if (harm.length) out.pad = level(renderLoop(harm, n, rate, 3), -27, rate);
   if (perc.length) out.perc = level(renderLoop(perc, n, rate, 5), id === 'battle' ? -24 : -28, rate);
-  if (id === 'battle') { const t = []; for (let k = 0; k < bars; k++) t.push(...tension(k * 4 * b, b)); out.tension = level(renderLoop(t, n, rate, 7), -23, rate); }
+  if (id === 'battle') { const t = []; for (let k = 0; k < bars; k++) t.push(...tension(k * 4 * b, b)); out.tension = level(renderLoop(t, n, rate, 7), -23, rate);
+    const m = []; for (let k = 0; k < bars; k++) m.push(...boss(k * 4 * b, b, k)); out.boss = level(renderLoop(m, n, rate, 9), -23, rate); }
   return out;
 }
 

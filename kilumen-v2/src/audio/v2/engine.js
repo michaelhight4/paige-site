@@ -62,7 +62,7 @@ class Loop {
       if (S.loop) { const more = await e.stems({ kind: 'backing', id: S.loop, rate: STEM_RATE, seconds: this.dur }); if (!this.dead && more) for (const [k, b] of Object.entries(more)) this._add(k, b); }
     } catch (err) { e.fail = 'music: ' + (err?.message || err); console.warn('v2 music:', err?.message || err); }
   }
-  _gain(k) { return k === 'tension' ? this.eng.tension : k === 'perc' ? (this.night ? 0 : 1) : k === 'pad' ? (this.night ? 1.6 : 1) : 1; }
+  _gain(k) { return k === 'tension' ? this.eng.tension : k === 'boss' ? this.eng.boss : k === 'perc' ? (this.night ? 0 : 1) : k === 'pad' ? (this.night ? 1.6 : 1) : 1; }
   _add(k, buffer) { // every stem starts on the same clock, so late stems drop in exactly on the beat
     const s = node(this.ctx, 'createBufferSource', { buffer, loop: true }), g = node(this.ctx, 'createGain', { gain: 0 }); s.loopEnd = this.dur;
     const at = Math.max(this.t0, this.ctx.currentTime + 0.02); s.connect(g).connect(this.tone); s.start(at, (at - this.t0) % this.dur);
@@ -83,7 +83,7 @@ class Loop {
 export class V2Engine {
   /** o: { ctx, master (howler master gain), srcOf(path) -> [urls], settings } */
   constructor({ ctx, master, srcOf, settings }) {
-    this.ctx = ctx; this.srcOf = srcOf; this.settings = settings; this.cues = new Map(); this.voices = []; this.last = {}; this.tension = 0; this.beds = {}; this.jobs = new Map(); this.jobN = 0; this.stemCache = new Map(); this.fail = null; this.played = {};
+    this.ctx = ctx; this.srcOf = srcOf; this.settings = settings; this.cues = new Map(); this.voices = []; this.last = {}; this.tension = 0; this.boss = 0; this.beds = {}; this.jobs = new Map(); this.jobN = 0; this.stemCache = new Map(); this.fail = null; this.played = {};
     this.limiter = node(ctx, 'createDynamicsCompressor', { threshold: -4, knee: 3, ratio: 16, attack: 0.002, release: 0.12 }); this.limTrim = node(ctx, 'createGain', { gain: 0.77 }); // trim undoes the node's built-in make-up gain
     try { master.disconnect(); master.connect(this.limiter).connect(this.limTrim).connect(ctx.destination); } catch { master.connect(ctx.destination); }
     this.music = buildMusicBus(ctx, master);
@@ -116,6 +116,8 @@ export class V2Engine {
   loop(src) { return new Loop(this, src); }
   /** Low-HP layer of the battle loop, 0..1. */
   setTension(v, loop) { this.tension = Math.max(0, Math.min(1, v)); loop?.refresh?.(0.4); }
+  /** Masters' layer of the battle loop, 0 or 1. */
+  setBoss(v, loop) { this.boss = v ? 1 : 0; loop?.refresh?.(0.4); }
 
   // ---- effects ----
   /** o: { gain, rate, pan, delay (s), v (variant), jitter }. -> true when a voice started. */
@@ -166,5 +168,5 @@ export class V2Engine {
       if (want && !b.s && !b.loading) { b.loading = true; this.stems({ kind: 'bed', id, rate: STEM_RATE }).then((o) => { b.loading = false; if (!o || this.beds[id] !== b) return; b.s = node(this.ctx, 'createBufferSource', { buffer: o.main, loop: true }); b.s.connect(b.g); b.s.start(0, Math.random() * o.main.duration); }).catch(() => { b.loading = false; }); }
     }
   }
-  state() { return { rate: this.ctx.sampleRate, cues: this.cues.size, voices: this.voices.length, space: this.space, beds: Object.fromEntries(Object.entries(this.beds).map(([k, b]) => [k, b.want])), tension: this.tension, worker: !!this.worker, fail: this.fail, played: { ...this.played } }; }
+  state() { return { rate: this.ctx.sampleRate, cues: this.cues.size, voices: this.voices.length, space: this.space, beds: Object.fromEntries(Object.entries(this.beds).map(([k, b]) => [k, b.want])), tension: this.tension, boss: this.boss, worker: !!this.worker, fail: this.fail, played: { ...this.played } }; }
 }
