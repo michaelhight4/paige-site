@@ -347,6 +347,7 @@ export function normalizeState(s = {}) {
     top: s.top || null,
     trail: s.trail || [],
     drawCount: s.drawCount ?? 0,
+    deckSleeve: s.deckSleeve || 'classic',
     activeColor: s.activeColor || null,
     pendingDraw: s.pendingDraw ?? 0,
     canDraw: s.canDraw !== false,
@@ -581,7 +582,7 @@ export function createHeapstorm3D(opts) {
     const s = state.cur;
     piles.deck.clear();
     const n = Math.max(1, Math.min(14, Math.ceil(s.drawCount / 6)));
-    for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); }
+    for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false, s.deckSleeve); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); }
     piles.discard.clear();
     const trail = (s.trail || []).slice(-2);
     trail.forEach((c, i) => { const m = makeCardMesh(c, true); m.rotation.x = -Math.PI / 2; m.rotation.z = i === 0 ? 0.22 : -0.14; m.position.set(i === 0 ? -0.02 : 0.02, 0.003 + i * 0.005, i === 0 ? 0.01 : -0.01); piles.discard.add(m); });

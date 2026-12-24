@@ -203,10 +203,10 @@
   function gameRoot() { return document.querySelector('.app.game'); }
   function isTableScreen() { const g = gameRoot(); return !!(g && (g.classList.contains('table-screen') || !g.querySelector('.hand'))); }
 
-  // Card sleeves: the 3D cards of an opponent get the picture of the 2D card back at that seat, so both views always show the same one (Store sleeves and Skins Pack).
+  // Card sleeves: the 3D cards of an opponent and the 3D draw pile get the picture of the 2D card back at that seat or on the 2D draw pile, so both views always show the same one (Store sleeves and Skins Pack).
   const sleeveArt = new Map(); // sleeve id -> Promise of a picture
-  function sleeveOf(seatEl) {
-    const svg = seatEl.querySelector('.sleevefan svg.card.back'); if (!svg) return 'classic';
+  function sleeveOf(svg) {   // a 2D card back
+    if (!svg) return 'classic';
     const id = svg.getAttribute('data-hs-sp') || (/^(\S+) card sleeve$/.exec(svg.getAttribute('aria-label') || '') || [])[1] || 'classic';
     if (id !== 'classic' && !sleeveArt.has(id)) { const p = sleevePicture(svg); sleeveArt.set(id, p); p.catch(() => sleeveArt.delete(id)); }   // failed: tried again later
     return id;
@@ -251,7 +251,7 @@
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ wedgeId: wedgeIds[i + 1] || null, sleeveId: sleeveOf(s), id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
+      players.push({ wedgeId: wedgeIds[i + 1] || null, sleeveId: sleeveOf(s.querySelector('.sleevefan svg.card.back')), id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -266,7 +266,7 @@
     const prof = readJSON(PROFILE_KEY, {});
     const pending = /Take \+/.test(deckTxt);
     return {
-      theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
+      theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, deckSleeve: sleeveOf(g.querySelector('.pile.deck3d svg.card.back')), activeColor: LABEL_COLOR[activeName] || null,
       pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
     };
   }
@@ -855,7 +855,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224ln12');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224ln13');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
