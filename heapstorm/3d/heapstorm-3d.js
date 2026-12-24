@@ -958,13 +958,18 @@ export function createHeapstorm3D(opts) {
       const id = String(p.id);
       let b = buzz.items.get(id);
       if (!b) { b = makeBuzzer(id, false); buzz.items.set(id, b); }
-      b.root.position.set(-Math.sin(a) * TABLE.rx * k, TABLE.top, Math.cos(a) * TABLE.rz * k);
+      const bx = -Math.sin(a) * TABLE.rx * k, bz = Math.cos(a) * TABLE.rz * k;
+      b.root.position.set(bx, TABLE.top, bz);
+      // Gary (Dec 24): each buzzer's laughing face turns outward to face its own seated player (the unrotated face looks toward +z, you).
+      // Outward = the buzzer's own radial direction on the oval table, from the table centre through the buzzer to its seat.
+      b.cap.rotation.y = Math.atan2(bx, bz);
       b.root.scale.setScalar(oppScale);
     });
     if (!buzz.local) { buzz.local = makeBuzzer(String(state.cur.youId), true); }
     buzz.local.id = String(state.cur.youId);
     // Gary (Dec 24): your buzzer is centred in front of you, dead centre on the near felt (replaces the earlier left-of-centre spot).
     buzz.local.root.position.set(0, TABLE.top, portrait ? 0.84 : 0.86);
+    buzz.local.cap.rotation.y = 0; // your buzzer's face looks toward you (+z)
     // Gary (Dec 24): slightly smaller than the first chunky version (~22% down), still comfortably clickable/tappable
     buzz.local.root.scale.setScalar(portrait ? 0.172 : 0.195);
   }
