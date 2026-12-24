@@ -280,6 +280,8 @@ export function normalizeState(s = {}) {
     canDraw: s.canDraw !== false,
     direction: s.direction ?? 1,
     emotes: s.emotes || [],
+    log: Array.isArray(s.log) ? s.log : [],   // table log, oldest first; drives the card flights
+    instant: !!s.instant,
     sleeveId: s.sleeveId || 'classic',
   };
 }
@@ -344,6 +346,7 @@ export function createHeapstorm3D(opts) {
     buildTable();
     buildPiles();
     buildRimFx(); buildDirFx();
+    fx.group = new THREE.Group(); scene.add(fx.group); _qf = new THREE.Quaternion(); _yAxis = new THREE.Vector3(0, 1, 0);
     handGroup = new THREE.Group(); camera.add(handGroup); scene.add(camera);
 
     tmpV = new THREE.Vector3(); raycaster.rc = new THREE.Raycaster(); raycaster.ndc = new THREE.Vector2();
@@ -357,7 +360,7 @@ export function createHeapstorm3D(opts) {
     if (visible) start();
   }
 
-  let handGroup;
+  let handGroup, camBase = null, _qf = null, _yAxis = null;
   const piles = {};
 
   function buildRoom() {
@@ -513,10 +516,10 @@ export function createHeapstorm3D(opts) {
     if (piles.deckN !== n) { piles.deckN = n; piles.deck.clear();
     for (let i = 0; i < n; i++) { const m = makeCardMesh(null, false); m.rotation.x = -Math.PI / 2; m.position.set((i % 2) * 0.003, 0.003 + i * (CARD.t + 0.0006), 0); m.rotation.z = (i % 3 - 1) * 0.01; piles.deck.add(m); } }
     piles.discard.clear();
-    const trail = (s.trail || []).slice(-2);
+    const trail = (shown.trail || []).slice(-2);
     trail.forEach((c, i) => { const m = makeCardMesh(c, true); m.rotation.x = -Math.PI / 2; m.rotation.z = i === 0 ? 0.22 : -0.14; m.position.set(i === 0 ? -0.02 : 0.02, 0.003 + i * 0.005, i === 0 ? 0.01 : -0.01); piles.discard.add(m); });
-    if (s.top) { const m = makeCardMesh(s.top, true); m.rotation.x = -Math.PI / 2; m.rotation.z = 0.05; m.position.set(0, 0.004 + trail.length * 0.005, 0); piles.discard.add(m); }
-    const col = s.activeColor && PALETTE[s.activeColor] ? PALETTE[s.activeColor].fill : '#777';
+    if (shown.top) { const m = makeCardMesh(shown.top, true); m.rotation.x = -Math.PI / 2; m.rotation.z = 0.05; m.position.set(0, 0.004 + trail.length * 0.005, 0); piles.discard.add(m); }
+    const col = PALETTE[shown.activeColor] ? PALETTE[shown.activeColor].fill : '#777';
     piles.colorMat.color.set(col); piles.colorMat.emissive.set(col); piles.colorMat.emissiveIntensity = 0.35;
     piles.deckGlow.material.color.set(s.pendingDraw > 0 ? '#ff6a3d' : '#ffe27a');
   }
@@ -572,12 +575,15 @@ export function createHeapstorm3D(opts) {
     bub.className = 'hs3d-emote';
     Object.assign(bub.style, { position: 'absolute', transform: 'translate(-50%,-100%)', display: 'none', padding: '6px 10px', borderRadius: '16px', background: '#fff', color: '#111', fontSize: '30px', boxShadow: '0 6px 18px rgba(0,0,0,.4)', transition: 'opacity .2s' });
     overlay.appendChild(bub);
-    seat.badge = el; seat.bubble = bub;
+    seat.badge = el; seat.bubble = bub; sizeBadge(seat);
   }
 
+  function sizeBadge(seat) { const small = camera && camera.aspect < 0.9; if (seat.badge) { seat.badge.style.fontSize = small ? '12px' : '16px'; seat.badge.style.padding = small ? '3px 7px' : '4px 10px'; } }
   function updateBadge(seat) {
     const p = seat.p; if (!seat.badge) return;
-    seat.badge.innerHTML = '<b>' + escapeHtml((p.bot ? '\u{1F916} ' : '') + p.name) + (p.calledLast ? ' \u26C8' : '') + '</b><br><span style="opacity:.85">\u{1F0A0} ' + p.handCount + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6 TURN</span>' : '') + '</span>';
+    const cnt = Math.max(0, p.handCount - (seat.inbound || 0)), sig = [p.name, p.bot, p.calledLast, cnt, p.out, p.isTurn].join('|');
+    if (seat.badgeSig === sig) return; seat.badgeSig = sig;
+    seat.badge.innerHTML = '<b>' + escapeHtml((p.bot ? '\u{1F916} ' : '') + p.name) + (p.calledLast ? ' \u26C8' : '') + '</b><br><span style="opacity:.85">\u{1F0A0} ' + cnt + (p.out ? ' \u00B7 KO' : '') + (p.isTurn ? ' \u00B7 <span style="color:#ffe27a">\u25B6 TURN</span>' : '') + '</span>';
     seat.badge.style.borderColor = p.isTurn ? '#ffe27a' : 'rgba(255,255,255,.18)';
     seat.badge.style.opacity = p.out ? '0.5' : '1';
   }
@@ -651,7 +657,7 @@ export function createHeapstorm3D(opts) {
   }
 
   function rebuildSeatFan(seat) {
-    const n = Math.min(12, Math.max(0, seat.p.handCount));
+    const n = Math.min(12, Math.max(0, seat.p.handCount - (seat.inbound || 0)));
     if (seat.fanCount === n) return;
     seat.fanCount = n; seat.fan.clear();
     const arc = Math.min(1.15, 0.13 * n);           // total fan spread in radians
@@ -1087,7 +1093,7 @@ export function createHeapstorm3D(opts) {
     // sit face-on across the table while the centre felt and discard pile stay visible above your own hand
     const eyeZ = TABLE.rz + TABLE.railW + (portrait ? 1.55 : 1.45);
     camera.position.set(0, TABLE.top + (portrait ? 1.55 : 1.25), eyeZ);
-    camera.lookAt(0.0, TABLE.top + (portrait ? -0.05 : 0.02), -0.35);
+    camera.lookAt(0.0, TABLE.top + (portrait ? -0.05 : 0.02), -0.35); camBase = camera.position.clone();
     camera.updateProjectionMatrix();
   }
 
@@ -1095,6 +1101,7 @@ export function createHeapstorm3D(opts) {
     if (!renderer) return;
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; placeCamera(); layoutHand(true); rebuildPanels();
+    for (const seat of state.seats.values()) sizeBadge(seat);
   }
 
 
@@ -1255,7 +1262,7 @@ export function createHeapstorm3D(opts) {
     const rgb = rgbRimActive();
     rimFx.band.visible = !rgb; rimFx.glow.visible = !rgb;
     if (rgb) return;
-    const ac = state.cur.activeColor;
+    const ac = shown.activeColor;
     const hex = ac && RIM_COLORS[ac] ? RIM_COLORS[ac] : '#c4b5fd';
     rimFx.target.set(hex);
     rimFx.cur.lerp(rimFx.target, reduced ? 1 : Math.min(1, dt * 4.5));
@@ -1266,7 +1273,8 @@ export function createHeapstorm3D(opts) {
   }
 
   // ---------- COD-398: direction arrows orbiting the outer edge of the felt ----------
-  const dirFx = { group: null, arrows: [], phase: 0, flip: 1 };
+  let _cyan = null;
+  const dirFx = { group: null, arrows: [], phase: 0, anim: null };
   function arrowShape() {
     const s = new THREE.Shape();
     // chevron arrow pointing along +X (direction of travel)
@@ -1288,9 +1296,13 @@ export function createHeapstorm3D(opts) {
   }
   function updateDirFx(dt) {
     if (!dirFx.group) return;
-    const d = state.cur.direction === -1 ? -1 : 1;
-    dirFx.flip = d;
-    dirFx.phase += (reduced ? 0 : dt) * 0.22 * d;
+    let d = shown.direction === -1 ? -1 : 1, turn = 0, boost = 0, speed = d;
+    if (dirFx.anim) { // reverse: arrows brake, swing round to the new heading, then surge off the other way
+      const an = dirFx.anim; an.t += dt; const k = Math.min(1, an.t / 1.1), f = smooth(k / 0.45);
+      d = an.from; turn = Math.PI * f; boost = Math.sin(Math.PI * k); speed = (an.from + (an.to - an.from) * f) * (1 + 6 * boost);
+      if (k >= 1) dirFx.anim = null;
+    }
+    dirFx.phase += (reduced ? 0 : dt) * 0.22 * speed;
     const ax = TABLE.rx - 0.11, az = TABLE.rz - 0.11;
     const N = dirFx.arrows.length;
     dirFx.arrows.forEach((g, i) => {
@@ -1300,8 +1312,364 @@ export function createHeapstorm3D(opts) {
       // tangent in direction of increasing theta: (-ax sin th, az cos th); flip for reverse
       const tx = -ax * Math.sin(th) * d, tz = az * Math.cos(th) * d;
       // shape lies in local XY; after rotation.x=-90 local +X stays world +X and local +Y maps to world -Z
-      const ang = Math.atan2(-tz, tx);
+      const ang = Math.atan2(-tz, tx) + turn;
+      g.scale.setScalar(1 + 0.4 * boost); g.children[1].material.color.set('#fff1b0').lerp(_cyan || (_cyan = new THREE.Color('#5fe3ff')), boost);
       g.rotation.set(-Math.PI / 2, 0, ang);
+    });
+  }
+
+  // ---------- motion: card flights and special-card pops ----------
+  // Everything transient lives in fx.group and is owned by fx.flights / fx.items, so flushFx() can always return the table to
+  // the exact current state with nothing left floating. The table shows `shown`; it catches up with the game state when the
+  // played card lands.
+  const PLAY_T = 0.6, DRAW_T = 0.5;
+  const fx = { group: null, flights: [], items: [], shake: 0, live: null, mySource: null, text: new Map(), dot: null };
+  const shown = { top: null, trail: [], activeColor: null, pendingDraw: 0, direction: 1 };
+  const snapOf = s => ({ top: s.top, trail: s.trail, activeColor: s.activeColor, pendingDraw: s.pendingDraw, direction: s.direction });
+  const fxOn = () => !!(scene && fx.group && visible && !reduced && !document.hidden);
+  const smooth = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+  const fillOf = c => (PALETTE[c] ? PALETTE[c].fill : '#ffffff');
+  const ALL_FILLS = COLOR_ORDER.map(fillOf);
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const QE = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+
+  function commitTable(snap) {
+    Object.assign(shown, snap);
+    rebuildPiles(); updateStackCounter();
+  }
+  function flushFx() {
+    for (const f of fx.flights) fx.group.remove(f.mesh);
+    for (const it of fx.items) if (it.obj) dropObj(it.obj);
+    fx.flights.length = 0; fx.items.length = 0; fx.live = null; fx.shake = 0; dirFx.anim = null; fx.mySource = null;
+    for (const seat of state.seats.values()) { seat.inbound = 0; seat.shake = 0; }
+    for (const m of state.handCards) m.visible = true;
+  }
+  function dropObj(o) { fx.group.remove(o); disposeTree(o); }
+
+  // --- poses (world space) ---
+  const poseOf = m => { m.updateWorldMatrix(true, false); const p = V3(), q = new THREE.Quaternion(), s = V3(); m.matrixWorld.decompose(p, q, s); return { p, q, s: s.x }; };
+  function fanPose(id) {
+    const seat = state.seats.get(id); if (!seat) return null;
+    seat.root.updateWorldMatrix(true, false);
+    const p = seat.model ? seat.fan.position.clone() : V3(0, TABLE.top + 0.28, 0.36);
+    return { p: p.applyMatrix4(seat.root.matrixWorld), q: seat.root.quaternion.clone(), s: 0.5 };
+  }
+  const deckPose = () => ({ p: V3(piles.deck.position.x, TABLE.top + 0.02 + (piles.deckN || 1) * 0.0092, 0), q: QE(Math.PI / 2, 0, 0), s: PILE_SCALE });
+  const pilePose = (under) => ({ p: V3(piles.discard.position.x, TABLE.top + (under ? 0.014 : 0.03), 0), q: QE(-Math.PI / 2, 0, 0).multiply(QE(0, 0, 0.05)), s: PILE_SCALE });
+  const myPose = () => { camera.updateWorldMatrix(true, false); return { p: V3(0, -0.2, -0.75).applyMatrix4(camera.matrixWorld), q: camera.quaternion.clone(), s: 0.5 }; };
+  const seatPose = id => (id === state.cur.youId ? myPose() : fanPose(id));
+  const slotPose = cardId => { const m = state.handCards.find(x => x.userData.cardId === cardId); return m ? poseOf(m) : null; };
+  function headPos(id) {
+    if (id === state.cur.youId) return V3(0, TABLE.top + 0.16, TABLE.rz * 0.8);
+    const seat = state.seats.get(id); if (!seat) return null;
+    return V3(seat.root.position.x, (seat.cal ? seat.cal.top : 1.5) - 0.12, seat.root.position.z).lerp(V3(0, 1.2, 0), 0.16);
+  }
+
+  // --- flights ---
+  // { card, from: pose, to: () => pose|null, delay, dur, arc, flip (radians unwound in flight), swirl, onStart, onLand }
+  function fly(o) {
+    if (!o.from) { o.onLand && o.onLand(); return; }
+    const mesh = makeCardMesh(o.card || null); mesh.visible = false; fx.group.add(mesh);
+    fx.flights.push({ dur: DRAW_T, arc: 0.3, flip: 0, ...o, mesh, t: -(o.delay || 0), a: { p: o.from.p, q: o.from.q.clone().multiply(QE(0, -(o.flip || 0), 0)), s: o.from.s } });
+  }
+  function updateFlights(dt) {
+    if (!fx.flights.length) return;
+    const done = [];
+    for (const f of fx.flights) {
+      f.t += dt; if (f.t < 0) continue;
+      if (!f.started) { f.started = true; f.mesh.visible = true; f.onStart && f.onStart(); }
+      const u = Math.min(1, f.t / f.dur), e = smooth(u), b = f.to();
+      if (!b) { done.push(f); continue; }
+      const m = f.mesh;
+      if (f.swirl) {
+        // spiral through the storm: shrink the orbit to the vortex and back out while going round the table centre
+        const ra = Math.hypot(f.a.p.x, f.a.p.z), rb = Math.hypot(b.p.x, b.p.z), ta = Math.atan2(f.a.p.z, f.a.p.x);
+        let d = Math.atan2(b.p.z, b.p.x) - ta; while (d * f.swirl < 0.4) d += f.swirl * Math.PI * 2; if (Math.abs(d) < Math.PI) d += f.swirl * Math.PI * 2;
+        const bell = Math.sin(Math.PI * e), r = (ra + (rb - ra) * e) * (1 - bell) + (0.3 + (f.lane || 0) * 0.12) * bell, th = ta + d * e;
+        m.position.set(Math.cos(th) * r, f.a.p.y + (b.p.y - f.a.p.y) * e + bell * (0.35 + (f.lane || 0) * 0.14), Math.sin(th) * r);
+      } else {
+        m.position.lerpVectors(f.a.p, b.p, e); m.position.y += f.arc * 4 * e * (1 - e);
+      }
+      m.quaternion.slerpQuaternions(f.a.q, b.q, e);
+      if (f.flip) m.quaternion.multiply(_qf.setFromAxisAngle(_yAxis, f.flip * (1 - smooth((e - 0.15) / 0.75))));
+      m.scale.setScalar(f.a.s + (b.s - f.a.s) * e);
+      if (u >= 1) done.push(f);
+    }
+    for (const f of done) { const i = fx.flights.indexOf(f); if (i < 0) continue; fx.flights.splice(i, 1); fx.group.remove(f.mesh); f.onLand && f.onLand(); }
+  }
+
+  // --- timed effect items: { obj?, t, dur, step(k, dt), end() } ---
+  function addItem(it) { it.t = -(it.delay || 0); if (it.obj) { it.obj.visible = false; fx.group.add(it.obj); } fx.items.push(it); return it; }
+  const after = (delay, end) => addItem({ delay, dur: 0, end });
+  function updateItems(dt) {
+    for (const it of fx.items.slice()) {
+      it.t += dt; if (it.t < 0) continue;
+      const k = it.dur ? Math.min(1, it.t / it.dur) : 1;
+      if (it.obj) it.obj.visible = true;
+      it.step && it.step(k, dt);
+      if (k >= 1) { const i = fx.items.indexOf(it); if (i < 0) continue; fx.items.splice(i, 1); if (it.obj) dropObj(it.obj); it.end && it.end(); }
+    }
+  }
+  function updateFx(dt) {
+    if (!fx.group) return;
+    updateFlights(dt); updateItems(dt);
+    if (!fx.flights.length && !fx.items.length) { // safety net: nothing in the air means nothing may still be held back
+      for (const seat of state.seats.values()) if (seat.inbound) { seat.inbound = 0; rebuildSeatFan(seat); updateBadge(seat); }
+      for (const m of state.handCards) m.visible = true;
+      if (fx.live) { fx.live = null; commitTable(snapOf(state.cur)); }
+    }
+    // camera shake decays quickly; the hand is a child of the camera so it stays steady and readable
+    if (fx.shake > 0.0004) {
+      fx.shake *= Math.exp(-dt * 7);
+      camera.position.set(camBase.x + (Math.random() - 0.5) * fx.shake, camBase.y + (Math.random() - 0.5) * fx.shake, camBase.z);
+      if (fx.shake <= 0.0004) { fx.shake = 0; camera.position.copy(camBase); }
+    }
+    if (stackFx.sprite && stackFx.sprite.visible) { stackFx.pop = Math.max(0, stackFx.pop - dt * 3); const s = stackFx.size * (1 + 0.04 * Math.sin(clock.t * 5) + 0.45 * stackFx.pop); stackFx.sprite.scale.set(s * 2, s, 1); }
+    if (piles.colorPop > 0) { piles.colorPop = Math.max(0, piles.colorPop - dt * 2.2); const s = 1.4 * (1 + 0.5 * Math.sin(Math.PI * piles.colorPop)); piles.color.scale.set(s, 1.4, s); }
+    if (piles.deckPop > 0) { piles.deckPop = Math.max(0, piles.deckPop - dt * 2); piles.deck.position.y = TABLE.top + Math.abs(Math.sin(piles.deckPop * Math.PI * 2)) * 0.09 * piles.deckPop; }
+  }
+  const shakeCam = a => { fx.shake = Math.min(0.09, Math.max(fx.shake, a)); };
+
+  // --- building blocks ---
+  function dotTexture() {
+    if (fx.dot) return fx.dot;
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d');
+    const g = c.createRadialGradient(32, 32, 4, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.55, 'rgba(255,255,255,.95)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 64, 64); fx.dot = new THREE.CanvasTexture(cv); fx.dot.colorSpace = THREE.SRGBColorSpace; return fx.dot;
+  }
+  function textTexture(text, color) {
+    const key = text + '|' + color; if (fx.text.has(key)) return fx.text.get(key);
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 256; const c = cv.getContext('2d');
+    let size = 190; c.font = '900 ' + size + 'px system-ui, sans-serif'; size = Math.min(size, size * 470 / c.measureText(text).width);
+    c.font = '900 ' + size + 'px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    c.lineWidth = size * 0.2; c.strokeStyle = '#1a0d08'; c.strokeText(text, 256, 134); c.lineWidth = size * 0.08; c.strokeStyle = '#ffffff'; c.strokeText(text, 256, 134);
+    c.fillStyle = color; c.fillText(text, 256, 134);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; fx.text.set(key, t); return t;
+  }
+  function textSprite(text, color) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, color), transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+    s.renderOrder = 20; return s;
+  }
+  // text that slams in, holds long enough to read, then floats away
+  function popText(text, color, pos, size, delay = 0, dur = 1.25) {
+    const s = textSprite(text, color); s.position.copy(pos);
+    addItem({ obj: s, delay, dur, step: k => { const z = size * (k < 0.16 ? 2 - smooth(k / 0.16) : 1); s.scale.set(z * 2, z, 1); s.position.y = pos.y + Math.max(0, k - 0.5) * 0.22; s.material.opacity = Math.min(1, k * 12) * (1 - smooth((k - 0.7) / 0.3)); } });
+  }
+  // flat shockwave on the felt
+  function ring(pos, color, r1, delay = 0, dur = 0.6, opacity = 0.85) {
+    const m = new THREE.Mesh(sharedGeo('fx:ring', () => new THREE.RingGeometry(0.86, 1, 56)), new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+    m.rotation.x = -Math.PI / 2; m.position.copy(pos);
+    addItem({ obj: m, delay, dur, step: k => { const e = 1 - (1 - k) * (1 - k); m.scale.setScalar(0.12 + (r1 - 0.12) * e); m.material.opacity = opacity * (1 - k); } });
+  }
+  function particles(pos, colors, n, o = {}) {
+    const { speed = 1.5, up = 1.7, size = 0.05, dur = 1.1, delay = 0, gravity = 3.4 } = o;
+    const p = new Float32Array(n * 3), c = new Float32Array(n * 3), v = [], col = new THREE.Color();
+    for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = speed * (0.35 + Math.random() * 0.65); v.push([Math.cos(a) * s, up * (0.5 + Math.random() * 0.7), Math.sin(a) * s]); col.set(colors[i % colors.length]).toArray(c, i * 3); p.set([pos.x, pos.y, pos.z], i * 3); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
+    const m = new THREE.Points(g, new THREE.PointsMaterial({ size, map: dotTexture(), vertexColors: true, transparent: true, depthWrite: false, toneMapped: false })); m.frustumCulled = false;
+    addItem({ obj: m, delay, dur, step: k => { const t = k * dur; for (let i = 0; i < n; i++) { p[i * 3] = pos.x + v[i][0] * t; p[i * 3 + 1] = Math.max(TABLE.top + 0.01, pos.y + v[i][1] * t - gravity * t * t / 2); p[i * 3 + 2] = pos.z + v[i][2] * t; } g.attributes.position.needsUpdate = true; m.material.opacity = 1 - smooth((k - 0.55) / 0.45); } });
+  }
+
+  // --- the pops ---
+  const pileTop = () => V3(piles.discard.position.x, TABLE.top + 0.035, 0);
+  function colorBurst(color, rainbow) {
+    const c = pileTop(), f = fillOf(color);
+    ring(c, f, 1.25, 0, 0.75); ring(c, f, 0.85, 0.12, 0.7, 0.6);
+    if (rainbow) ALL_FILLS.forEach((x, i) => ring(c, x, 0.7 + i * 0.22, 0.05 * i, 0.8, 0.7));
+    particles(c, rainbow ? ALL_FILLS : [f, f, f, '#ffffff'], 70);
+    piles.colorPop = 1;
+  }
+  function reverseFlourish(dir, hot) {
+    dirFx.anim = { t: 0, from: -dir, to: dir };
+    const col = hot ? '#ff9d5c' : '#7fe9ff', g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide });
+    for (let i = 0; i < 2; i++) {
+      const arm = new THREE.Group(); arm.rotation.z = i * Math.PI;
+      arm.add(new THREE.Mesh(sharedGeo('fx:arc', () => new THREE.RingGeometry(0.95, 1.05, 48, 1, 0, 2.2)), mat));
+      arm.add(new THREE.Mesh(sharedGeo('fx:arrow', () => { const s = new THREE.Shape(); s.moveTo(0.82, 0.01); s.lineTo(1.18, 0.01); s.lineTo(1, -0.28); s.closePath(); return new THREE.ShapeGeometry(s); }), mat));
+      g.add(arm);
+    }
+    // the arcs are drawn for clockwise travel; mirrored for counter-clockwise
+    g.rotation.x = -Math.PI / 2; g.position.set(0.1, TABLE.top + 0.05, 0); 
+    addItem({ obj: g, dur: 1.15, step: (k, dt) => { g.scale.set(1, dir, 1); g.rotation.z -= dir * dt * (2 + 7 * Math.sin(Math.PI * k)); mat.opacity = 0.9 * Math.sin(Math.PI * Math.min(1, k * 1.05)); g.position.y = TABLE.top + 0.05 + 0.1 * Math.sin(Math.PI * k); } });
+  }
+  // the threat travels from the pile to whoever has to answer it
+  function streak(id, color, delay, onHit) {
+    const to = headPos(id); if (!to) return; const from = pileTop();
+    const g = new THREE.Group(), balls = [];
+    for (let i = 0; i < 6; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotTexture(), color, transparent: true, opacity: 0.95 - i * 0.14, depthWrite: false, toneMapped: false })); s.scale.setScalar(0.17 - i * 0.02); g.add(s); balls.push(s); }
+    addItem({ obj: g, delay, dur: 0.42, step: k => balls.forEach((s, i) => { const e = smooth(k - i * 0.05); s.position.lerpVectors(from, to, e); s.position.y += 1.2 * e * (1 - e); }), end: onHit });
+  }
+  function hitSeat(id, power, text) {
+    const pos = headPos(id); if (!pos) return;
+    if (id === state.cur.youId) shakeCam(0.02 + power * 0.05);
+    else { const seat = state.seats.get(id); if (seat) seat.shake = Math.max(seat.shake || 0, 0.35 + power * 0.65); }
+    if (text) popText(text, '#ff5a2c', V3(pos.x, pos.y + 0.12, pos.z), (0.3 + power * 0.12) * (id === state.cur.youId ? 0.6 : 1));
+    particles(pos, ['#ff5a2c', '#ffb02e', '#ffe27a'], 22, { speed: 1, up: 1.1, size: 0.04, dur: 0.7 });
+  }
+  const powerOf = n => Math.min(1, n / 12);
+  function slam(value, total, target) {
+    const c = pileTop(), p = powerOf(value);
+    ring(c, '#ff7a3c', 0.9 + p * 0.6, 0, 0.55); ring(c, '#ffd23a', 0.6 + p * 0.4, 0.08, 0.5);
+    if (!total) popText('+' + value, '#ff5a2c', V3(c.x, c.y + 0.3, c.z + 0.12), 0.34 + p * 0.12, 0, 0.95); // otherwise the running total slams in
+    particles(c, ['#ff7a3c', '#ffd23a'], 26, { speed: 1.3, up: 1.2, size: 0.04, dur: 0.7 });
+    shakeCam(0.012 + p * 0.04);
+    if (target) streak(target, '#ff7a3c', 0.22, () => hitSeat(target, p * 0.5, total > value ? '+' + total + '!' : null));
+  }
+  function skipStamp(id, delay) {
+    const pos = headPos(id); if (!pos) return;
+    after(delay, () => { const seat = state.seats.get(id); if (seat) seat.shake = Math.max(seat.shake || 0, 0.4); });
+    popText('SKIP', '#ff4d4d', pos, 0.26, delay, 1.15);
+  }
+  function tornado(dir) {
+    const g = new THREE.Group(), rings = [];
+    for (let i = 0; i < 8; i++) {
+      const m = new THREE.Mesh(sharedGeo('fx:swirl', () => new THREE.TorusGeometry(1, 0.035, 6, 40, 4.4)), new THREE.MeshBasicMaterial({ color: ['#c8fff8', '#7fe9ff', '#ffffff', '#5fd3c6'][i % 4], transparent: true, depthWrite: false, toneMapped: false }));
+      m.rotation.x = -Math.PI / 2; m.position.y = i * 0.12; m.userData.r = 0.14 + i * 0.07; m.rotation.z = i * 1.3; g.add(m); rings.push(m);
+    }
+    g.position.set(0, TABLE.top + 0.05, 0);
+    addItem({ obj: g, dur: 2, step: (k, dt) => {
+      const env = smooth(k / 0.15) * (1 - smooth((k - 0.8) / 0.2));
+      rings.forEach((m, i) => { m.rotation.z -= dir * dt * (13 - i); m.scale.setScalar(m.userData.r * (0.4 + 0.6 * env)); m.position.x = Math.sin(clock.t * 5 + i * 0.6) * 0.03 * i; m.material.opacity = 0.8 * env; });
+    } });
+    shakeCam(0.02);
+  }
+
+  // running draw-stack total, always readable above the discard pile while a stack is live
+  const stackFx = { sprite: null, value: 0, pop: 0, size: 0.3 };
+  function updateStackCounter() {
+    const n = shown.pendingDraw | 0;
+    if (!stackFx.sprite) { if (!n) return; stackFx.sprite = textSprite('+' + n, '#ffb02e'); stackFx.sprite.renderOrder = 19; piles.group.add(stackFx.sprite); }
+    stackFx.sprite.visible = n > 0;
+    if (!n) { stackFx.value = 0; return; }
+    if (n !== stackFx.value) { stackFx.value = n; stackFx.pop = 1; stackFx.size = 0.27 + powerOf(n) * 0.1; stackFx.sprite.material.map = textTexture('+' + n, n >= 12 ? '#ff2a1a' : n >= 6 ? '#ff5a2c' : '#ffb02e'); stackFx.sprite.scale.set(stackFx.size * 2, stackFx.size, 1); }
+    stackFx.sprite.position.set(piles.discard.position.x, TABLE.top + 0.42, -0.3);
+  }
+
+  // --- turning game log lines into motion ---
+  function newLogLines(a, b) {
+    for (let k = Math.min(a.length, b.length); k > 0; k--) if (a.slice(a.length - k).every((x, i) => x === b[i])) return b.slice(k);
+    return a.length ? b : [];
+  }
+  const nextFrom = (s, id, dir) => { const P = s.players, n = P.length; let i = P.findIndex(p => p.id === id); if (i < 0) return null; for (let k = 0; k < n; k++) { i = (i + dir + n) % n; if (!P[i].out) return P[i].id; } return null; };
+  const stagger = n => (state.cur.instant ? 0.03 : n <= 4 ? 0.2 : n <= 10 ? 0.14 : 0.09);
+
+  function sendDraws(id, n, T, from, swirl) {
+    const seat = state.seats.get(id); if (!seat || n <= 0) return 0;
+    const st = stagger(n), dur = state.cur.instant ? 0.32 : DRAW_T;
+    seat.inbound = (seat.inbound || 0) + n;
+    for (let i = 0; i < n; i++) fly({ from: from ? from() : deckPose(), to: () => fanPose(id), delay: T + i * st, dur: swirl ? 1.3 : dur, swirl, lane: i % 3, flip: swirl ? Math.PI * 2 : 0,
+      onLand: () => { if (seat.inbound > 0) seat.inbound--; seat.shake = Math.max(seat.shake || 0, 0.14); rebuildSeatFan(seat); updateBadge(seat); } });
+    return (n - 1) * st + dur;
+  }
+  // cards leaving a hand face down (or face up when they are ours) toward the pile or another seat
+  function sendCards(from, cards, n, to, T, o = {}) { for (let i = 0; i < n; i++) { const own = cards && cards[i]; fly({ card: own && o.faces ? own.card : null, from: own ? own.pose : from, to, delay: T + i * 0.05, dur: 0.5, flip: own ? 0 : Math.PI, ...o }); } return n ? (n - 1) * 0.05 : 0; }
+
+  // Runs before the table is rebuilt for `cur`; returns when our own new cards should start flying and from where.
+  function runEvents(prev, cur) {
+    const me = cur.youId, ids = new Map(); cur.players.forEach(p => { if (!ids.has(p.name)) ids.set(p.name, p.id); });
+    const idOf = n => ids.get(n) ?? null, countOf = (s, id) => s.players.find(p => p.id === id)?.handCount ?? 0;
+    const kept = new Set(cur.hand.map(c => c.id));
+    const gone = state.handCards.filter(m => !kept.has(m.userData.cardId)).map(m => ({ card: m.userData.card, pose: poseOf(m) }));
+    let lines = newLogLines(prev.log, cur.log);
+    if (!cur.log.length) { // no table log on screen: infer the basics from the card counts
+      const topNew = cur.top && cardKey(cur.top) !== cardKey(prev.top);
+      const actor = topNew && cur.players.find(p => countOf(prev, p.id) > p.handCount);
+      if (actor) lines = [actor.name + ' played ' + (cur.top.label || '')];
+      else lines = cur.players.filter(p => p.id !== me && p.handCount > countOf(prev, p.id) && prev.players.length === cur.players.length).map(p => p.name + ' drew ' + (p.handCount - countOf(prev, p.id)) + ' card(s)');
+    }
+    const plays = lines.filter(l => / played /.test(l)).length;
+    const turn = cur.players.find(p => p.isTurn)?.id ?? null;
+    let T = 0, seen = 0, landed = false, m;
+    const launch = (who, label, delay, last) => {
+      const mine = who === me;
+      let from = null, card = last ? cur.top : (opts.parseLabel ? opts.parseLabel(label) : null);
+      if (mine) { let i = gone.findIndex(g => cardKey(g.card) === cardKey(card)); if (i < 0) i = 0; from = gone.length ? gone.splice(i, 1)[0].pose : myPose(); }
+      else from = fanPose(who);
+      const snap = last ? snapOf(cur) : null; if (snap) fx.live = snap;
+      const land = () => {
+        if (snap) { const before = shown.activeColor; commitTable(snap); if (fx.live === snap) fx.live = null; if (before !== shown.activeColor) piles.colorPop = 1; }
+        const c = pileTop(); ring(c, '#fff4d8', 0.42, 0, 0.35, 0.5);
+        const wild = /^(Wild|Color Swap|Storm Reset)/.test(label), dm = label.match(/Draw (\d+)$/);
+        if (wild && !/Roulette/.test(label)) colorBurst(cur.activeColor, /^(Color Swap|Storm Reset)/.test(label));
+        if (/Reverse/.test(label)) reverseFlourish(cur.direction, prev.pendingDraw > 0);
+        if (dm) slam(+dm[1], cur.pendingDraw, turn !== who ? turn : null);
+        if (/Skip Everyone$/.test(label)) cur.players.filter(p => p.id !== who && !p.out).forEach((p, i) => skipStamp(p.id, i * 0.09));
+        else if (/Skip$/.test(label)) { const t = nextFrom(prev, who, prev.direction); if (t) skipStamp(t, 0.05); }
+      };
+      if (!from) { land(); return; }
+      fly({ card, from, to: () => pilePose(), delay, dur: PLAY_T, arc: mine ? 0.22 : 0.42, flip: mine ? Math.PI * 2 : Math.PI, onLand: land });
+      landed = true;
+    };
+    for (const line of lines) {
+      if (/^First card:/.test(line)) { // fresh round: deal every hand from the deck, one card per seat at a time
+        flushFx(); commitTable(snapOf(cur));
+        const opp = cur.players.filter(p => p.id !== me && !p.out && state.seats.has(p.id)), N = opp.length + 1;
+        opp.forEach((p, s) => { const seat = state.seats.get(p.id); seat.inbound = p.handCount; for (let i = 0; i < p.handCount; i++) fly({ from: deckPose(), to: () => fanPose(p.id), delay: (i * N + s + 1) * 0.034, dur: 0.38, onLand: () => { if (seat.inbound > 0) seat.inbound--; rebuildSeatFan(seat); updateBadge(seat); } }); });
+        return { T: 0, step: N * 0.034, from: deckPose };
+      }
+      if ((m = line.match(/^(.+) played (.+)$/))) {
+        const who = idOf(m[1]), label = m[2]; seen++; if (!who) continue;
+        // extra cards of a Discard All / match-wide dump slide in first so the played card ends on top
+        let extra = 0; const ex = lines.find(l => l.startsWith(m[1] + ' discarded '));
+        if (/^MATCH-WIDE/m.test(lines.join('\n')) && /Match-Wide/.test(label)) {
+          for (const p of cur.players) { const n = Math.min(8, Math.max(0, countOf(prev, p.id) - p.handCount - (p.id === who ? 1 : 0))); if (!n) continue;
+            if (p.id === me) { const rest = gone.filter(g => g.card.kind !== 'universalDump' || who !== me); extra = Math.max(extra, sendCards(null, rest, Math.min(n, rest.length), () => pilePose(true), T, { faces: true })); } else extra = Math.max(extra, sendCards(fanPose(p.id), null, n, () => pilePose(true), T)); }
+        } else if (ex && / Discard All$/.test(label)) {
+          const n = +(ex.match(/discarded (\d+)/) || [0, 0])[1];
+          if (who === me) { const rest = gone.filter(g => cardKey(g.card) !== cardKey(cur.top)); extra = sendCards(null, rest, rest.length, () => pilePose(true), T, { faces: true }); }
+          else extra = sendCards(fanPose(who), null, Math.min(10, n), () => pilePose(true), T);
+        }
+        launch(who, label, T + extra, seen === plays);
+        T += extra + PLAY_T;
+      } else if ((m = line.match(/^(.+) takes the stack: \+(\d+)$/)) || (m = line.match(/^(.+) drew (\d+) card/)) || (m = line.match(/^.+ caught (.+) without a STORM! call: \+(\d+)$/))) {
+        const who = idOf(m[1]), n = +m[2]; if (!who) continue;
+        if (who === me) fx.mySource = null;
+        if (!/ drew /.test(line)) after(T + 0.3, () => hitSeat(who, powerOf(n), '+' + n));
+        T += who === me ? 0 : sendDraws(who, Math.min(25, n), T);
+      } else if ((m = line.match(/^(.+) named (\w+) and flipped (\d+)/))) {
+        const who = idOf(m[1]); after(T, () => colorBurst(cur.activeColor));
+        if (who === me) fx.mySource = null; else if (who) T += sendDraws(who, Math.min(25, +m[3]), T + 0.15);
+      } else if ((m = line.match(/^(.+) triggered STORM RESET! Discarded (\d+) and drew (\d+)$/))) {
+        const who = idOf(m[1]); if (!who) continue;
+        if (who === me) { fx.mySource = null; T += sendCards(null, gone, gone.length, () => pilePose(true), T, { faces: true }); }
+        else { T += sendCards(fanPose(who), null, Math.min(8, +m[2]), () => pilePose(true), T) + 0.4; T += sendDraws(who, Math.min(25, +m[3]), T); }
+      } else if ((m = line.match(/^(.+) swapped hands with (.+)$/))) {
+        const a = idOf(m[1]), b = idOf(m[2]); if (!a || !b) continue;
+        for (const [x, y] of [[a, b], [b, a]]) {
+          const n = Math.min(6, countOf(prev, x)), src = seatPose(x);
+          if (y === me) { fx.mySource = { pose: src }; if (x !== me) continue; }
+          if (x === me) { gone.slice(0, 6).forEach(g => { g.pose = src; }); }
+          const seat = state.seats.get(y); if (!seat) continue;
+          sendDraws(y, Math.min(n, countOf(cur, y)), T, () => src);
+        }
+        T += 0.4;
+      } else if ((m = line.match(/^Everyone passes their hand (forward|backward)$/)) || /^COLOR SWAP! All hands scrambled!/.test(line)) {
+        const dir = cur.direction, step = m ? (m[1] === 'forward' ? 1 : -1) : dir;
+        const at = T; after(at, () => tornado(dir));
+        for (const p of prev.players.filter(q => !q.out)) {
+          const to = nextFrom(prev, p.id, step), src = seatPose(p.id); if (!to || !src) continue;
+          if (to === me) { fx.mySource = { pose: { p: V3(0, TABLE.top + 0.6, 0), q: src.q, s: 0.7 } }; for (let i = 0; i < 3; i++) fly({ from: src, to: myPose, delay: at + i * 0.1, dur: 1.3, swirl: dir, lane: i, flip: Math.PI * 2 }); continue; }
+          sendDraws(to, Math.min(3, countOf(prev, p.id), countOf(cur, to)), at, () => src, dir);
+        }
+        T += 1.1;
+      } else if (/^Fresh deck shuffled in!$/.test(line)) { after(T, () => { piles.deckPop = 1; ring(V3(piles.deck.position.x, TABLE.top + 0.03, 0), '#7fe9ff', 0.8); }); }
+      else if ((m = line.match(/^(.+) hit \d+ cards and is KNOCKED OUT$/))) {
+        const who = idOf(m[1]); if (!who) continue; const src = seatPose(who);
+        after(T, () => { hitSeat(who, 1, 'KO!'); }); if (src && who !== me) sendCards(src, null, 12, () => pilePose(true), T);
+      } else if ((m = line.match(/^(.+) wins \(/))) { after(T, () => { particles(V3(0, TABLE.top + 0.3, 0), [...ALL_FILLS, '#ffffff'], 160, { speed: 2.4, up: 3, size: 0.06, dur: 2 }); }); }
+    }
+    if (!landed && fx.live) Object.assign(fx.live, snapOf(cur));       // a card is still in the air: land with the newest state
+    else if (!landed) { if (shown.activeColor !== cur.activeColor) piles.colorPop = 1; commitTable(snapOf(cur)); }
+    return { T, step: stagger(2), from: fx.mySource ? () => fx.mySource.pose : deckPose };
+  }
+  // our own drawn cards: each new card flies from its source and turns face up into its slot
+  function flyMine(fresh, plan) {
+    const quick = state.cur.instant;
+    fresh.forEach((id, i) => {
+      const mesh = state.handCards.find(m => m.userData.cardId === id); if (!mesh) return;
+      mesh.visible = false;
+      fly({ card: mesh.userData.card, from: plan.from(), to: () => slotPose(id), delay: plan.T + i * (quick ? 0.03 : plan.step), dur: quick ? 0.32 : DRAW_T, arc: 0.12, onLand: () => { const m = state.handCards.find(x => x.userData.cardId === id); if (m) m.visible = true; } });
     });
   }
 
@@ -1355,12 +1723,15 @@ export function createHeapstorm3D(opts) {
   function frame() {
     if (disposed || !visible) { raf = 0; return; }
     raf = requestAnimationFrame(frame);
-    const now = performance.now(); const dt = Math.min(0.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
-    const t = clock.t;
+    const now = performance.now(); const real = (now - clock.last) / 1000, dt = Math.min(0.05, real); clock.last = now; clock.t += dt;
+    const t = clock.t, tags = [];
     for (const seat of state.seats.values()) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
       // subtle breathing + idle sway, pivoting on the cushion so the hips never lift off it
-      if (seat.modelHolder && !reduced) { const sy = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.scale.y = sy; seat.modelHolder.position.y = seat.cushionY * (1 - sy); seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05; }
+      if (seat.modelHolder && !reduced) { const sy = 1 + Math.sin(t * 1.6 + seat.phase) * 0.012; seat.modelHolder.scale.y = sy; seat.modelHolder.position.y = seat.cushionY * (1 - sy); seat.modelHolder.rotation.y = Math.sin(t * 0.5 + seat.phase) * 0.05;
+        const sh = seat.shake || 0, rz = Math.sin(t * 34) * 0.09 * sh, rx = -0.16 * sh, c = seat.cushionY;
+        seat.modelHolder.rotation.z = rz; seat.modelHolder.rotation.x = rx; seat.modelHolder.position.x = Math.sin(rz) * c; seat.modelHolder.position.z = -Math.sin(rx) * c;
+        seat.shake = sh > 0.01 ? sh * Math.exp(-dt * 5) : 0; }
       if (seat.model) {
         if (seat.arms) applyHoldPose(seat);
         else if (seat.legs) { seat.model.updateWorldMatrix(true, false); applySitPose(seat, seat.model.getWorldQuaternion(new THREE.Quaternion())); plantSeat(seat); }
@@ -1382,14 +1753,15 @@ export function createHeapstorm3D(opts) {
         seat.badge.style.display = pr.behind ? 'none' : 'block';
         const bw = seat.badge.offsetWidth || 90, bh = seat.badge.offsetHeight || 40;
         bx = Math.max(bw / 2 + 4, Math.min(W - bw / 2 - 4, pr.x));
-        seat.badge.style.left = bx + 'px'; seat.badge.style.top = Math.max(bh + 4, pr.y) + 'px';
+        seat.badge.style.left = bx + 'px'; const by = Math.max(bh + 4, pr.y); seat.badge.style.top = by - (seat.badgeLift || 0) + 'px';
+        if (!pr.behind) tags.push({ seat, x: bx, y: by, w: bw, h: bh });
       }
       if (seat.bubble) {
         // COD-398: emote/GIF bubble directly over the top of this opponent's head (stacked above the name badge)
         const bbw = seat.bubble.offsetWidth || 60, bbh = seat.bubble.offsetHeight || 40;
         const badgeH = seat.badge && seat.badge.style.display !== 'none' ? (seat.badge.offsetHeight || 40) : 0;
         const ux = Math.max(bbw / 2 + 6, Math.min(W - bbw / 2 - 6, pr.x));
-        let uy = pr.y - badgeH - 10;
+        let uy = pr.y - (seat.badgeLift || 0) - badgeH - 10;
         if (uy - bbh < 4) uy = pr.y + bbh + 6; // no room above: tuck just under the head anchor instead of leaving the viewport
         uy = Math.max(bbh + 4, Math.min(H - 4, uy));
         seat.bubble.style.left = ux + 'px'; seat.bubble.style.top = uy + 'px';
@@ -1398,7 +1770,12 @@ export function createHeapstorm3D(opts) {
       }
       
     }
-    easeHand(dt);
+    // narrow screens: raise a name badge just enough to clear its neighbours
+    tags.sort((a, b) => a.x - b.x).forEach((g, i) => {
+      let y = g.y; for (let pass = 0; pass < 3; pass++) for (let j = 0; j < i; j++) { const o = tags[j]; if (Math.abs(o.x - g.x) < (o.w + g.w) / 2 + 3 && Math.abs(o.py - y) < Math.max(o.h, g.h) + 3) y = o.py - Math.max(o.h, g.h) - 4; }
+      g.py = Math.max(g.h + 4, y); g.seat.badgeLift = g.y - g.py;
+    });
+    easeHand(dt); updateFx(Math.min(0.12, real));
     updateEmotes();
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
     updateDirFx(dt);
@@ -1408,7 +1785,7 @@ export function createHeapstorm3D(opts) {
     renderer.render(scene, camera);
   }
   function start() { if (!raf && renderer) { clock.last = performance.now(); raf = requestAnimationFrame(frame); } }
-  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+  function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; if (fx.group && !disposed) { flushFx(); commitTable(snapOf(state.cur)); for (const seat of state.seats.values()) { rebuildSeatFan(seat); updateBadge(seat); } } }
 
   // ---------- public API ----------
   const api = {
@@ -1418,7 +1795,15 @@ export function createHeapstorm3D(opts) {
       const prev = state.cur; state.cur = normalizeState(next);
       if (!scene) { ready.then(() => {}); return; }
       if (prev.theme !== state.cur.theme || !felt.tex) applyTheme(state.cur.theme);
-      rebuildSeats(); rebuildHand(); rebuildPiles();
+      let plan = null, fresh = [];
+      if (fxOn() && prev.players.length && prev.youId === state.cur.youId) {
+        if (fx.flights.length > 90) flushFx();
+        const had = new Set(prev.hand.map(c => c.id)); fresh = state.cur.hand.filter(c => !had.has(c.id)).map(c => c.id);
+        plan = runEvents(prev, state.cur);
+      } else { flushFx(); commitTable(snapOf(state.cur)); }
+      rebuildSeats(); rebuildHand();
+      if (plan && fresh.length) flyMine(fresh, plan);
+      rebuildPiles();
     },
     setTheme(id) { state.cur.theme = id; applyTheme(id); },
     setVisible(v) {
@@ -1438,6 +1823,7 @@ export function createHeapstorm3D(opts) {
       });
     },
     get internals() { return { scene, camera, renderer, THREE, state }; }, // QA only
+    fxState() { return { flights: fx.flights.length, items: fx.items.length, objects: fx.group ? fx.group.children.length : 0, inbound: [...state.seats.values()].reduce((n, s) => n + (s.inbound || 0), 0), hidden: state.handCards.filter(m => !m.visible).length, shown: { ...shown }, stack: stackFx.sprite?.visible ? stackFx.value : 0 }; },
     memory() { return { ...renderer.info.memory, calls: renderer.info.render.calls }; },
     dispose() {
       disposed = true; visible = false; stop(); listeners.forEach(f => f()); listeners.length = 0;
@@ -1452,7 +1838,7 @@ export function createHeapstorm3D(opts) {
         if (o.isSprite && o.material) o.material.dispose();
       });
       for (const g of shared.geo.values()) g.dispose(); for (const m of shared.mat.values()) m.dispose();
-      for (const tx of faceTexCache.values()) tx.dispose(); backTex?.dispose(); haloTex?.dispose();
+      for (const tx of faceTexCache.values()) tx.dispose(); backTex?.dispose(); haloTex?.dispose(); fx.dot?.dispose(); for (const tx of fx.text.values()) tx.dispose();
       shared.geo.clear(); shared.mat.clear(); faceTexCache.clear();
       for (const pr of loaders.models.values()) pr.then(m => m.gltf.scene.traverse(o => { if (o.isMesh) { o.geometry.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach(x => { x.map?.dispose(); x.dispose(); }); } }), () => {});
       loaders.models.clear();

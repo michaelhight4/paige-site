@@ -23,21 +23,21 @@
   const DEFAULT_CHAR = 'chibi-warrior';
   // 3D roster matched to the 2D pop-out portraits (Quaternius CC0 models). price 0 = free to equip for everyone.
   const PORTRAIT_CHARS = [
-    { id: 'knight',       name: 'Knight',        price: 0, thumb: '../portraits/knight.webp',       desc: 'Golden-armoured knight. 3D version of the Knight portrait.', accent: '#d4af37' },
-    { id: 'pirate',       name: 'Pirate',        price: 0, thumb: '../portraits/pirate.webp',       desc: 'Tricorn swashbuckler. 3D version of the Pirate portrait.', accent: '#d94b4b' },
-    { id: 'samurai',      name: 'Samurai',       price: 0, thumb: '../portraits/samurai.webp',      desc: 'Kimono warrior. 3D stand-in for the Samurai portrait.', accent: '#c93b44' },
-    { id: 'farmer',       name: 'Farmer',        price: 0, thumb: '../portraits/farmer.webp',       desc: 'Straw-hat farmhand. 3D version of the Farmer portrait.', accent: '#e39a2b' },
-    { id: 'viking',       name: 'Viking',        price: 0, thumb: '../portraits/viking.webp',       desc: 'Horned-helm raider. 3D version of the Viking portrait.', accent: '#d97236' },
-    { id: 'cowboy',       name: 'Cowboy',        price: 0, thumb: '../portraits/cowboy.webp',       desc: 'Hat, bandana and vest. 3D version of the Cowboy portrait.', accent: '#b5763a' },
-    { id: 'ninja',        name: 'Ninja',         price: 0, thumb: '../portraits/ninja.webp',        desc: 'Shadow shinobi. 3D version of the Ninja portrait.', accent: '#3c4666' },
-    { id: 'chef',         name: 'Chef',          price: 0, thumb: '../portraits/chef.webp',         desc: 'Tall chef hat. 3D version of the Chef portrait.', accent: '#e8e2d0' },
-    { id: 'witch',        name: 'Witch',         price: 0, thumb: '../portraits/witch.webp',        desc: 'Pointed hat spellcaster. 3D version of the Witch portrait.', accent: '#7b4fd6' },
-    { id: 'detective',    name: 'Detective',     price: 0, thumb: '../portraits/detective.webp',    desc: 'Suited sleuth. 3D stand-in for the Detective portrait.', accent: '#a8895a' },
-    { id: 'madscientist', name: 'Mad Scientist', price: 0, thumb: '../portraits/madscientist.webp', desc: 'Lab-coated scientist. 3D stand-in for the Mad Scientist portrait.', accent: '#5fd36b' },
-    { id: 'cow',          name: 'Barnyard Cow',  price: 0, thumb: '../portraits/cow.webp',          desc: 'Upright cow. 3D version of the Barnyard Cow portrait.', accent: '#9c6b4e' },
-    { id: 'shiba',        name: 'Shiba Dog',     price: 0, thumb: '../portraits/shiba.webp',        desc: 'Upright pup. 3D stand-in for the Shiba Dog portrait.', accent: '#e0a04a' },
-    { id: 'goblin',       name: 'Grumpy Goblin', price: 0, thumb: '../portraits/goblin.webp',       desc: 'Pointy-eared goblin. 3D version of the Grumpy Goblin portrait.', accent: '#6f9a3a' },
-    { id: 'skeleton',     name: 'Skeleton',      price: 0, thumb: '../portraits/skeleton.webp',     desc: 'Shambling bones. 3D stand-in for the Skeleton portrait.', accent: '#cfd6e0' },
+    { id: 'knight',       name: 'Knight',        price: 0, thumb: '../portraits/knight.webp',       desc: 'Golden-armoured knight. Matches the Knight portrait.', accent: '#d4af37' },
+    { id: 'pirate',       name: 'Pirate',        price: 0, thumb: '../portraits/pirate.webp',       desc: 'Tricorn swashbuckler. Matches the Pirate portrait.', accent: '#d94b4b' },
+    { id: 'samurai',      name: 'Samurai',       price: 0, thumb: '../portraits/samurai.webp',      desc: 'Kimono warrior. Pairs with the Samurai portrait.', accent: '#c93b44' },
+    { id: 'farmer',       name: 'Farmer',        price: 0, thumb: '../portraits/farmer.webp',       desc: 'Straw-hat farmhand. Matches the Farmer portrait.', accent: '#e39a2b' },
+    { id: 'viking',       name: 'Viking',        price: 0, thumb: '../portraits/viking.webp',       desc: 'Horned-helm raider. Matches the Viking portrait.', accent: '#d97236' },
+    { id: 'cowboy',       name: 'Cowboy',        price: 0, thumb: '../portraits/cowboy.webp',       desc: 'Hat, bandana and vest. Matches the Cowboy portrait.', accent: '#b5763a' },
+    { id: 'ninja',        name: 'Ninja',         price: 0, thumb: '../portraits/ninja.webp',        desc: 'Shadow shinobi. Matches the Ninja portrait.', accent: '#3c4666' },
+    { id: 'chef',         name: 'Chef',          price: 0, thumb: '../portraits/chef.webp',         desc: 'Tall chef hat. Matches the Chef portrait.', accent: '#e8e2d0' },
+    { id: 'witch',        name: 'Witch',         price: 0, thumb: '../portraits/witch.webp',        desc: 'Pointed hat spellcaster. Matches the Witch portrait.', accent: '#7b4fd6' },
+    { id: 'detective',    name: 'Detective',     price: 0, thumb: '../portraits/detective.webp',    desc: 'Suited sleuth. Pairs with the Detective portrait.', accent: '#a8895a' },
+    { id: 'madscientist', name: 'Mad Scientist', price: 0, thumb: '../portraits/madscientist.webp', desc: 'Lab-coated scientist. Pairs with the Mad Scientist portrait.', accent: '#5fd36b' },
+    { id: 'cow',          name: 'Barnyard Cow',  price: 0, thumb: '../portraits/cow.webp',          desc: 'Upright cow. Matches the Barnyard Cow portrait.', accent: '#9c6b4e' },
+    { id: 'shiba',        name: 'Shiba Dog',     price: 0, thumb: '../portraits/shiba.webp',        desc: 'Upright pup. Pairs with the Shiba Dog portrait.', accent: '#e0a04a' },
+    { id: 'goblin',       name: 'Grumpy Goblin', price: 0, thumb: '../portraits/goblin.webp',       desc: 'Pointy-eared goblin. Matches the Grumpy Goblin portrait.', accent: '#6f9a3a' },
+    { id: 'skeleton',     name: 'Skeleton',      price: 0, thumb: '../portraits/skeleton.webp',     desc: 'Shambling bones. Pairs with the Skeleton portrait.', accent: '#cfd6e0' },
     { id: 'elf',          name: 'Elf',           price: 0, thumb: 'models3d/thumb_elf.webp',         desc: 'Pointy-eared elf in green.', accent: '#3f8f5a' },
     { id: 'casual',       name: 'Casual Guy',    price: 0, thumb: 'models3d/thumb_casual.webp',      desc: 'Everyday card-night regular.', accent: '#4f86f7' },
   ];
@@ -184,10 +184,13 @@
     const active = g.querySelector('.discard .activecol');
     const activeName = active ? active.textContent.trim().split(/\s+/).pop() : '';
     const prof = readJSON(PROFILE_KEY, {});
-    const pending = /Take \+/.test(deckTxt);
+    // running draw-stack total: the 2D stack chip, or the deck label while it is our turn to answer
+    const chip = g.querySelector('.arena .stack'), pm = ((chip && chip.textContent) || '').match(/\+(\d+)/) || deckTxt.match(/Take \+(\d+)/);
+    const log = [...g.querySelectorAll('.mini-log .logbody > div')].map(d => d.textContent).reverse(); // oldest first
+    let instant = false; try { instant = localStorage.getItem('hs_instant_draw') === '1'; } catch {}
     return {
       theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
-      pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
+      pendingDraw: pm ? +pm[1] : 0, log, instant, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
     };
   }
 
@@ -222,11 +225,11 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224e');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224f');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
-          container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,
+          container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true, parseLabel: l => parseLabel(l, 'log'),
           onPlayCard: (id) => { const el = document.querySelector('.app.game .hand .hcard[data-card="' + CSS.escape(id) + '"]'); tapElement(el); setTimeout(sync, 60); },
           onDraw: () => { tapElement(document.querySelector('.app.game .pile.deck3d')); setTimeout(sync, 60); },
         });
@@ -243,11 +246,16 @@
     return viewLoading;
   }
 
+  // The 3D table animates these itself; the 2D versions aim at hidden 2D seats, so they are muted while it runs (text banners stay).
+  const reducedMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+  { const st = document.createElement('style'); st.textContent = ['.fly-layer', '.fx-flycard', '.fx-tcard', '.fx-tornado', '.fx-slam', '.fx-reverse', '.fx-skip>svg'].map(c => 'html.hs3d-fx ' + c).join(',') + '{display:none!important}html.hs3d-fx .fx-banner.big:has(+.fx-reverse){margin-top:11vh}'; // keep the reverse banner off the discard pile
+    document.head.appendChild(st); }
   let lastSig = '';
   function sync() {
     const g = gameRoot();
     const active = mode === '3d' && g && !isTableScreen() && !failed;
     document.documentElement.classList.toggle('hs3d-on', !!active);
+    document.documentElement.classList.toggle('hs3d-fx', !!active && !!view && !reducedMotion);
     syncMyCount(active);
     if (toggle) toggle.style.display = g && !isTableScreen() ? '' : 'none';
     if (!active) {
@@ -297,7 +305,7 @@
     if (panel.dataset.sig === sig && panel.childElementCount) { panel.style.display = storeTab === 'chars' ? '' : 'none'; return; }
     panel.innerHTML = '';
     const head = document.createElement('div'); head.className = 'hs3d-char-head';
-    head.innerHTML = '<b>3D Chibi Characters</b><span>Sit at the 3D table as your chibi. Available: ⚡ ' + available + '</span>';
+    head.innerHTML = '<b>Chibi Characters</b><span>Sit at the table as your chibi. Available: ⚡ ' + available + '</span>';
     panel.appendChild(head);
     const grid = document.createElement('div'); grid.className = 'hs3d-char-grid';
     CHARACTERS.forEach(c => {
@@ -324,7 +332,7 @@
     const tabs = modal.querySelector('.store-tabs');
     let t = tabs.querySelector('.hs3d-store-tab');
     if (!t) {
-      t = document.createElement('button'); t.type = 'button'; t.className = 'hs3d-store-tab'; t.textContent = '3D Characters';
+      t = document.createElement('button'); t.type = 'button'; t.className = 'hs3d-store-tab'; t.textContent = 'Characters';
       t.addEventListener('click', e => { e.stopPropagation(); storeTab = 'chars'; syncStore(); });
       tabs.appendChild(t);
       tabs.querySelectorAll('button:not(.hs3d-store-tab)').forEach(b => b.addEventListener('click', () => { storeTab = 'native'; setTimeout(syncStore, 0); }));
