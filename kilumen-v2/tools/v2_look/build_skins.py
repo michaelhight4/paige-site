@@ -207,7 +207,7 @@ def snowice():  # pond ice, thawed grass and the snow that drifts over the edge 
             for lo, hi, c in ((0, 2, '4f6f94'), (2, 5, '6f9abc' if s in (0, 3) else 'cfe8f1')): k = (S[s] >= lo) & (S[s] < hi); q[k] = [*hx(c), 255]
         P[f'ice_rim_{m}'] = q
     return P
-def pier():  # quay and jetty: calm cross boards; towards open water a lit rim, a curb and, in front, a beam on post heads
+def pier():  # quay and jetty: calm cross boards; towards open water a lit rim; the front face hangs below the deck square, never inside it
     P = {}; r = np.random.default_rng(77); w = ramp('b08a60'); deck = np.zeros((128, 256, 3)); m = lambda a, b, t: a + (b - a) * t; calm = m(w[3], w[4], .25)
     for j in range(8):  # boards 16 px wide, joints staggered over 4 squares
         cuts = sorted((int(q) // 8 * 8 + (j % 2) * 48) % 256 for q in (r.integers(0, 60), r.integers(118, 190))); y = j * 16
@@ -223,12 +223,15 @@ def pier():  # quay and jetty: calm cross boards; towards open water a lit rim, 
         if k & 1: put(0, 1, 0, 64, w[1]); put(1, 4, 0, 64, w[5]); put(4, 5, 0, 64, w[2])
         if k & 8: put(0, 64, 0, 1, w[1]); put(0, 64, 1, 4, w[5]); put(0, 64, 4, 5, w[2])
         if k & 2: put(0, 64, 59, 60, w[2]); put(0, 64, 60, 63, w[4]); put(0, 64, 63, 64, w[1])
-        if k & 4:
-            put(42, 45, 0, 64, w[5]); put(45, 46, 0, 64, w[1]); put(46, 55, 0, 64, w[2]); put(46, 47, 0, 64, w[3]); put(53, 55, 0, 64, w[1]); put(55, 64, 0, 64, hx('1d2f5c'))
-            for x in (6, 46): put(46, 64, x, x + 12, w[0]); put(47, 63, x + 1, x + 11, w[2]); put(47, 63, x + 1, x + 4, w[3]); put(47, 49, x + 1, x + 11, w[4]); put(58, 63, x + 1, x + 11, w[1])
-            if k & 8: put(42, 64, 0, 1, w[0])
-            if k & 2: put(42, 64, 63, 64, w[0])
-        P[f'pier_edge_{k}'] = q; b = q.copy(); b[(q[..., :3] == hx('1d2f5c')).all(-1)] = [*hx('1b2d30'), 255]; P[f'pier_edge_bog_{k}'] = b  # murky shade below a boardwalk in the bog
+        if k & 4: put(58, 59, 0, 64, w[2]); put(59, 63, 0, 64, w[5]); put(63, 64, 0, 64, w[1])  # planks to the very edge: whoever stands here has wood under both feet
+        P[f'pier_edge_{k}'] = q
+    for k in range(4):  # front of the deck, hung into the water square below it: beam on post heads, shade behind (1 = left end, 2 = right end)
+        q = np.zeros((64, 64, 4)); put = lambda y0, y1, x0, x1, c, a=255: q.__setitem__((slice(y0, y1), slice(x0, x1)), [*c, a])
+        put(9, 20, 0, 64, hx('1d2f5c')); put(0, 1, 0, 64, w[1]); put(1, 9, 0, 64, w[2]); put(1, 2, 0, 64, w[3]); put(7, 9, 0, 64, w[1])
+        for x in (6, 46): put(0, 23, x, x + 12, w[0]); put(1, 22, x + 1, x + 11, w[2]); put(1, 22, x + 1, x + 4, w[3]); put(1, 3, x + 1, x + 11, w[4]); put(15, 22, x + 1, x + 11, w[1])
+        if k & 1: put(0, 20, 0, 1, w[0])
+        if k & 2: put(0, 20, 63, 64, w[0])
+        P[f'pier_front_{k}'] = q; b = q.copy(); b[(q[..., :3] == hx('1d2f5c')).all(-1)] = [*hx('1b2d30'), 255]; P[f'pier_front_bog_{k}'] = b  # murky shade below a boardwalk in the bog
     return P
 def roofs():  # the city far below a roof terrace: streets with a few lights, hazy blocks with a lit edge; quiet and cool so the terrace stands high
     P = {}; r = np.random.default_rng(404); im = np.zeros((256, 256, 3)); im[:] = hx('6d7793'); m = lambda a, b, t: a + (b - a) * t; haze = hx('8f9dbb')

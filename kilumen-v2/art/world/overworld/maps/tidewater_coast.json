@@ -13280,8 +13280,8 @@
   {
    "id": "tidewater_coast_dock_fisher_2", 
    "x": 41, 
-   "y": 38, 
-   "facing": "down", 
+   "y": 37, 
+   "facing": "left", 
    "kind": "villager", 
    "gd_class": "angler", 
    "text_ref": "overworld_lines.json maps.tidewater_coast.tidewater_coast_dock_fisher_2", 
@@ -13412,7 +13412,7 @@
   }, 
   {
    "id": "tidewater_coast_dock_worker_2", 
-   "x": 36, 
+   "x": 35, 
    "y": 35, 
    "facing": "right", 
    "kind": "villager", 
@@ -13434,7 +13434,7 @@
   {
    "id": "tidewater_coast_dock_worker_4", 
    "x": 14, 
-   "y": 41, 
+   "y": 40, 
    "facing": "down", 
    "kind": "villager", 
    "gd_class": "harbour_hand", 
@@ -13444,7 +13444,7 @@
   {
    "id": "tidewater_coast_dock_worker_5", 
    "x": 22, 
-   "y": 41, 
+   "y": 40, 
    "facing": "down", 
    "kind": "villager", 
    "gd_class": "harbour_hand", 

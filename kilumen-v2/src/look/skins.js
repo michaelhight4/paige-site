@@ -25,7 +25,7 @@ export function skinNames(m, byId, name, x, y) {
   const at = (a, b) => (m.inBounds(a, b) ? byId.get(m.tile('ground', a, b))?.name || '' : null), sides = (f) => (f(x, y - 1) ? 1 : 0) | (f(x + 1, y) ? 2 : 0) | (f(x, y + 1) ? 4 : 0) | (f(x - 1, y) ? 8 : 0);
   if (PIER.test(name)) { // neighbouring deck squares join; a side over open water gets its edge
     const wet = (a, b) => { const n = at(a, b), d = m.inBounds(a, b) ? byId.get(m.tile('decoration', a, b))?.name || '' : ''; return !!n && SEA.test(n) && !/bridge|boardwalk/.test(d); }, k = sides(wet);
-    return [`pier_${mod(x, 4)}${mod(y, 2)}`, ...(k ? [`pier_edge_${/^x_bog/.test(at(x, y + 1) || '') ? 'bog_' : ''}${k}`] : [])];
+    return [`pier_${mod(x, 4)}${mod(y, 2)}`, ...(k ? [`pier_edge_${k}`] : [])];
   }
   if (HALL.test(name)) {
     const st = hallStone(m.name); if (!st) return null; const open = (a, b) => { const n = at(a, b); return n !== null && n !== '' && !HALL.test(n); };

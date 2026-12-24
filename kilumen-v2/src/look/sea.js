@@ -56,16 +56,18 @@ export function drawSea(ctx, v, t, idx, x, y) {
   if (wd) ctx.drawImage(v.grade && !v.grade.identity && v.gradeImage ? v.gradeImage(v.stage.simg, v.grade, 'map') : v.stage.simg, wd[0], wd[1], TILE, TILE, X, Y, D, D);
   const m = v.map, byId = v.tileset.byId; // a pier to the north keeps the sun off the water at its feet
   if (m._v2pierRev !== (m._v2rev || 0)) { m._v2pierRev = m._v2rev || 0; m._v2pier = new Map(); }
-  const k = y * 4096 + x; let p = m._v2pier.get(k); if (p === undefined) { const is = (a, b) => PIER.test(nameAt(m, byId, 'ground', a, b)) || PIER.test(nameAt(m, byId, 'decoration', a, b)); m._v2pier.set(k, p = is(x, y) ? 0 : (is(x, y - 1) ? 1 : 0) | (is(x - 1, y) ? 2 : 0) | (is(x - 1, y - 1) ? 4 : 0)); }
+  const k = y * 4096 + x; let p = m._v2pier.get(k); if (p === undefined) { const is = (a, b) => PIER.test(nameAt(m, byId, 'ground', a, b)) || PIER.test(nameAt(m, byId, 'decoration', a, b)); m._v2pier.set(k, p = is(x, y) ? 0 : (is(x, y - 1) ? 1 : 0) | (is(x - 1, y) ? 2 : 0) | (is(x - 1, y - 1) ? 4 : 0) | (is(x + 1, y - 1) ? 8 : 0)); }
   if (kind === 'open' && cls === 'water') { // a low earth bank with a foam line where land has no shore tile of its own
     let b = m._v2pier.get(-1 - k); if (b === undefined) m._v2pier.set(-1 - k, b = bareSides(m, byId, x, y));
     if (b) for (let i = 0; i < TILE; i += 4) for (let s = 0; s < 4; s++) { if (!(b >> s & 1)) continue; const w = Math.round(Math.sin(i * 0.2 + s * 2) * 1.6 + Math.sin(i * 0.49) * 1.2) + (s === 0 ? 8 : 5);
       for (const [o, t, c] of [[0, w, rampColour('trail', 0x87604d, v.grade)], [w, 2, rampColour('trail', 0x6a442e, v.grade)], [w + 2, 2, rampColour('water', 0x7ac2e8, v.grade)]]) { ctx.fillStyle = '#' + c.toString(16).padStart(6, '0'); const j = s === 0 || s === 3 ? o : TILE - o - t; if (s & 1) ctx.fillRect(X + j * z, Y + i * z, t * z, 4 * z); else ctx.fillRect(X + i * z, Y + j * z, 4 * z, t * z); } }
   }
   if (p) { const q = (a, i, j, w, h) => { ctx.fillStyle = `rgba(${bog ? '10,24,30' : '14,24,62'},${a})`; ctx.fillRect(X + i * z, Y + j * z, w * z, h * z); };
-    if (p & 1) { const i = p & 6 ? 0 : 10; q(0.4, i, 0, TILE - i, 12); q(0.24, i + (i ? 4 : 0), 12, TILE - i - (i ? 4 : 0), 6); } // under the deck
-    if (p & 2) { const j = p & 1 ? 18 : p & 4 ? 0 : 12; q(0.26, 0, j, 12, TILE - j); q(0.14, 12, j, 5, TILE - j); } // beside it
-    else if ((p & 4) && !(p & 1)) q(0.26, 0, 0, 12, 12); }
+    if (p & 1) { const i = p & 6 ? 0 : 8; q(0.4, i, 0, TILE - i, 30); q(0.22, i + (i ? 4 : 0), 30, TILE - i - (i ? 4 : 0), 7); } // the deck's shade on the water
+    if (p & 2) { const j = p & 1 ? 37 : p & 4 ? 0 : 12; q(0.26, 0, j, 12, TILE - j); q(0.14, 12, j, 5, TILE - j); } // beside it
+    else if ((p & 4) && !(p & 1)) { q(0.4, 0, 0, 10, 30); q(0.22, 0, 30, 6, 7); }
+    if (p & 1) { const f = v.stage.skins?.[`pier_front_${bog ? 'bog_' : ''}${(p & 4 ? 0 : 1) | (p & 8 ? 0 : 2)}`]; // front beam and pilings hang below the deck square, so the deck itself is planks to its last pixel
+      if (f) ctx.drawImage(v.grade && !v.grade.identity && v.gradeImage ? v.gradeImage(v.stage.simg, v.grade, 'map') : v.stage.simg, f[0], f[1], TILE, TILE, X, Y, D, D); } }
   return true;
 }
 
