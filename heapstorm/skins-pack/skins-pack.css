@@ -1,0 +1,30 @@
+/* Heapstorm: No Quarter — Skins Pack add-on (COD-394) */
+svg.card.back.hs-sp-skinned > :not(.hs-sp-layer){opacity:0!important}
+.hs-sp-layer{pointer-events:none}
+
+/* draw-pile under-cards (the two <i> layers beneath the top card) */
+html.hs-sp-sleeve .deck-stack i{background-color:#0e1424;background-image:var(--hs-sp-deck);background-size:cover;background-position:center;border-color:var(--hs-sp-frame,#d9def0)}
+
+/* Chasing RGB sleeve: rainbow dashes chase around the card-back edge + soft glow */
+@keyframes hsSpChase{to{stroke-dashoffset:-200}}
+@keyframes hsSpGlow{0%,100%{stroke-opacity:.35}50%{stroke-opacity:.85}}
+.hs-sp-rgb-chase{stroke-dashoffset:0;animation:hsSpChase 2.4s linear infinite}
+.hs-sp-rgb-glow{filter:blur(2px);animation:hsSpGlow 2.4s ease-in-out infinite}
+html.hs-sp-sleeve-rgb .deck-stack i{box-shadow:0 0 6px 1px #ff3df0aa,0 0 10px 2px #00d4ff66}
+@media (prefers-reduced-motion:reduce){.hs-sp-rgb-chase,.hs-sp-rgb-glow{animation:none}}
+
+/* personal background slice */
+g.wedge-slice.hs-sp-wedge-on > :not(.hs-sp-wedge){opacity:0}
+.hs-sp-wedge{pointer-events:none}
+
+/* home store card previews */
+.home-store-card .hsc-sleeve,.home-store-card .hsc-wedge{position:relative}
+.hs-sp-prev{position:absolute;inset:0;border-radius:6px;background-size:cover;background-position:center;border:2px solid #f2c144;box-sizing:border-box;z-index:2}
+.hs-sp-prev-sleeve{border-radius:4px}
+
+.hs-sp-item .store-prev{display:flex;align-items:center;justify-content:center}
+.hs-sp-item .hs-sp-thumb{display:block}
+
+#hs-sp-toast{position:fixed;left:50%;top:auto;bottom:max(18px,4vh);transform:translate(-50%,-10px);background:#11182bee;color:#fff;border:1px solid #7ea3ff;border-radius:12px;padding:10px 18px;font:700 15px system-ui,sans-serif;z-index:99999;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 6px 24px #000a}
+#hs-sp-toast.show{opacity:1;transform:translate(-50%,0)}
+.store-modal .store-item.eq .mini.hs-sp-reequip{cursor:pointer}
