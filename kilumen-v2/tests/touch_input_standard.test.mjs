@@ -136,13 +136,14 @@ test('3d. second finger, other mouse buttons, detached rows and presses outside 
   row.fire('pointerdown', { pointerType: 'mouse' }); row.fire('pointerup', { pointerType: 'mouse' }); assert.equal(hits.length, 1, 'mouse click still works');
 });
 
-test('3f. a press held longer than TAP_HOLD_MS never activates, even without moving (touch and mouse)', async () => {
+test('3f. a press held longer than TAP_HOLD_MS never activates, even without moving (touch and pen); a slow mouse click still counts (V2, PC)', async () => {
   const { row, hits } = await setup({ hold: 40 });
-  for (const pointerType of ['touch', 'mouse', 'pen']) {
+  for (const pointerType of ['touch', 'pen']) {
     row.fire('pointerdown', { pointerType }); await new Promise((r) => setTimeout(r, 70)); row.fire('pointerup', { pointerType });
   }
   assert.equal(hits.length, 0, 'held presses');
   row.fire('pointerdown'); row.fire('pointerup'); assert.equal(hits.length, 1, 'a quick tap still works');
+  row.fire('pointerdown', { pointerType: 'mouse' }); await new Promise((r) => setTimeout(r, 70)); row.fire('pointerup', { pointerType: 'mouse' }); assert.equal(hits.length, 2, 'a slow mouse click works');
   const { TAP_HOLD_MS } = await import('../src/shared/tap_guard.js'); assert.ok(TAP_HOLD_MS >= 200 && TAP_HOLD_MS <= 400, 'hold limit ~300 ms');
 });
 

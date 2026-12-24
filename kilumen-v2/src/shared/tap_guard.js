@@ -28,7 +28,7 @@ export function onTap(root, selector, handler, opts = {}) {
   const up = (e) => {
     const q = p; p = null;
     if (!q || e.pointerId !== q.id || Math.hypot(e.clientX - q.x, e.clientY - q.y) > slop) return;
-    if (now() - q.t > hold) return; // held, not tapped
+    if (e.pointerType !== 'mouse' && now() - q.t > hold) return; // held, not tapped. V2: a slow mouse click is still a click
     if (q.el.isConnected === false) return; // the screen changed under the finger
     if (opts.stop) e.stopPropagation?.();
     if (opts.ghostClick !== false && e.pointerType !== 'mouse') armGhost(root, e.clientX, e.clientY);
@@ -51,7 +51,7 @@ const now = () => (globalThis.performance?.now ? performance.now() : Date.now())
 
 /**
  * installDragGuard(doc) -> off()   (once per document; ui.js calls it)
- * 1. Click guard: a press (mouse, touch or pen) that moved more than TAP_SLOP or was held longer than TAP_HOLD_MS swallows the
+ * 1. Click guard: a press (mouse, touch or pen) that moved more than TAP_SLOP or (touch, pen) was held longer than TAP_HOLD_MS swallows the
  *    browser's click that follows it (capture phase), so plain `click` / `onclick` handlers never fire after a drag or hold.
  *    Keyboard clicks (no press) are untouched.
  * 2. Mouse drag-to-scroll: a left-button mouse drag scrolls the nearest scrollable ancestor (like a finger does natively), except
@@ -85,7 +85,7 @@ export function installDragGuard(doc = globalThis.document) {
   const up = (e) => {
     if (!p || e.pointerId !== p.id) return;
     const q = p; p = null;
-    if (q.moved || Math.hypot(e.clientX - q.x, e.clientY - q.y) > TAP_SLOP || now() - q.t > TAP_HOLD_MS) eatUntil = Date.now() + 400;
+    if (q.moved || Math.hypot(e.clientX - q.x, e.clientY - q.y) > TAP_SLOP || (e.pointerType !== 'mouse' && now() - q.t > TAP_HOLD_MS)) eatUntil = Date.now() + 400;
   };
   const cancel = (e) => { if (p && e.pointerId === p.id) { p = null; eatUntil = Date.now() + 400; } };
   const click = (e) => { if (Date.now() <= eatUntil && e.detail !== 0) { eatUntil = 0; e.preventDefault(); e.stopImmediatePropagation(); } };

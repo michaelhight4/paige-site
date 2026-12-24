@@ -99,7 +99,7 @@ export const breakoutType = (P, el = '') => P?.hooks?.breakout_type_by_element?.
 export function captureList(n, caught, type) { return ['raise', 'beam', 'absorb', `pulse_${n}`, caught ? 'lock_bloom' : `breakout_${type}`]; }
 export async function loadCapture(n, caught, el) { const P = await piece('capture'); if (!P) return null;
   const type = breakoutType(P, el), names = captureList(n, caught, type), set = await preload(names.map((k) => ['capture', k]));
-  poseCoverage(); // once, in the background: logs which roster characters fall back to the old pose
+  // V2: poseCoverage() (which characters have no capture pose yet) is for tools only; in the game it asked for three missing files
   return set && { P, type, names, set, pose: await loadPose() }; }
 /** Pose log (tests + dev notes): bone_v2 characters loaded / characters that fell back to the old pose + default hold point. */
 export const POSE_LOG = { loaded: [], missing: [] };
