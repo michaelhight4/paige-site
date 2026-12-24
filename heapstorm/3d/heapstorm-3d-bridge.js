@@ -275,6 +275,18 @@
   const touch = (a, b, g) => a.left < b.right + g && b.left < a.right + g && a.top < b.bottom + g && b.top < a.bottom + g;
   const mid = (lo, v, hi) => Math.max(lo, Math.min(hi, v));
   const PROMPTS = '.swap-pick-prompt, .app.game > .roulette-pop, .app.game .endpanel, .app.game > .modal > .panel, .your-turn-pop, #hs-catch-pill.show, .roulette-strip, .emote-panel, .take-btn, button.catch:not(.ho-catch)';
+  // Same Room TV: the banner lay over the card count of the lowest seat. A seat that reaches the banner moves up, just as far as needed.
+  // [BOT-DECIDED] Banner or seat? Options: banner into a corner, banner on the table, or seat up. Seat up: the banner stays in the middle, where everybody looks for it,
+  // and does not jump with each text. On low screens that seat is also laid out in one row (CSS), because it was cut off by the edge of the screen.
+  let banner = { key: '', w: 0 };
+  function raiseTvSeats(g) {
+    const b = boxes('.tv-banner', g)[0]; if (!b) return; const key = innerWidth + 'x' + innerHeight, mid = (b.left + b.right) / 2;
+    banner = { key, w: Math.max(b.right - b.left, banner.key === key ? banner.w : 0) };   // the widest text so far, so seats do not move with the text
+    for (const e of g.querySelectorAll('.tv-seat')) {
+      const r = e.getBoundingClientRect(), up = e.hsUp || 0, reach = !e.hasAttribute('data-hs-dock') && r.left < mid + banner.w / 2 + 4 && r.right > mid - banner.w / 2 - 4;
+      const v = reach ? Math.max(0, Math.ceil(r.bottom + up - b.top + 4)) : e.hasAttribute('data-hs-dock') ? up : 0; if (v !== up) { e.hsUp = v; e.style.translate = v ? '0 -' + v + 'px' : ''; }
+    }
+  }
   function readRoom() {
     const g = gameRoot(); if (!g || g.classList.contains('hand-only')) return null;
     const three = document.documentElement.classList.contains('hs3d-on'), hud = g.querySelector('.hud');
@@ -286,9 +298,10 @@
       const h = g.querySelector('.bottomseat .hand'), r = h && h.getBoundingClientRect();
       if (r && r.height) o.hand = box(r.left, r.top, r.right, innerHeight);
     }
+    if (o.tv) raiseTvSeats(g);
     // tags: the names where they are now; names: where they belong, also while one has stepped aside for a pop-up
     o.plates = [...(three ? host : g).querySelectorAll(three ? '.hs3d-badge' : '.seat.opp .nameplate')].map(e => { const at = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0]; return { e, at, base: box(at.left - x, at.top - y, at.right - x, at.bottom - y) }; }).filter(q => q.at.width && q.at.height);
-    o.tags = o.plates.map(q => q.at); o.names = o.plates.map(q => q.base); o.seats = three ? o.names : boxes('.seat.opp', g);
+    o.tags = o.plates.map(q => q.at); o.names = o.plates.map(q => q.base); o.seats = three ? o.names : boxes('.seat.opp, .tv-turn-tag', g);
     o.controls = boxes('.app.game .quickacts > *, .hs3d-mycount, #hs-my-count.show, .hs3d-toggle, .app.game .me-seat').filter(r => !three || r.top > o.top);
     if (o.tv) o.controls.push(...boxes('.tv-banner', g));   // Same Room TV: the line that says whose turn it is stays readable (the TURN sign belongs to its seat)
     // the round is over: its buttons stay free
@@ -331,7 +344,7 @@
   const oppSeats = room => [...room.g.querySelectorAll('.seat.opp')];
   function readSeats(room) {
     room.plates = [...room.g.querySelectorAll('.seat.opp .nameplate')].map(e => { shift(e, null); pointer(e, null); const at = e.getBoundingClientRect(); return { e, at, base: at }; }).filter(q => q.at.width && q.at.height);
-    room.tags = room.names = room.plates.map(q => q.at); room.seats = boxes('.seat.opp', room.g);
+    room.tags = room.names = room.plates.map(q => q.at); room.seats = boxes('.seat.opp, .tv-turn-tag', room.g);
   }
   function undock(room) {
     if (!docked) return; docked = null;
@@ -509,7 +522,8 @@
         }
         return top;
       };
-      let best = room.end ? place([room.end], 3) || place([], 3) : place(room.seats, 0);
+      let best = room.end ? place([room.end, ...room.seats], 3) : place(room.seats, 0);
+      if (room.end && !(best && best.fits && best.w >= 32)) best = place([room.end], 3) || place([], 3);
       const worth = q => q ? (q.fits ? 1000 : q.seen) + q.w : 0;
       if (!room.three && !room.end && !(best && best.fits && best.w >= 32) && dock(room, at => worth(place(at, 0)))) {
         const q = place(room.seats, 0); if (worth(q) > worth(best)) best = q; else undock(room);
