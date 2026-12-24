@@ -1439,6 +1439,8 @@ export function createHeapstorm3D(opts) {
       const hand = handBox(false);
       return { top, bottom: hand ? Math.min(H, hand.top) : H, hand };
     },
+    // foot of each name tag's anchor (just above the head), in canvas pixels, by seat id: used for the skip signs
+    seatPoints() { const o = {}; for (const s of state.seats.values()) if (s.anchor && !s.anchor.behind) o[s.p.id] = { x: s.anchor.x, y: s.anchor.y }; return o; },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },
     screenshot() { renderer.render(scene, camera); return canvas.toDataURL('image/png'); },
     debug() { return { panels: panels.items.map(x => ({ id: x.id, name: x.name, a: x.a, x: x.x, bounds: x.bounds, size: x.size })), rim: rimFx.band ? { visible: rimFx.band.visible, color: '#' + rimFx.cur.getHexString(), rgb: rgbRimActive() } : null,  seats: [...state.seats.values()].map(s => ({ id: s.p.id, char: s.charId, loaded: !!s.model, pos: s.root.position.toArray() })), camera: camera?.position.toArray(), hand: state.handCards.length, theme: state.cur.theme }; },

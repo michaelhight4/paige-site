@@ -55,20 +55,75 @@ html.hs3d-on .app.game .bottomseat .quickacts .emote-open{box-shadow:0 0 0 2px r
 .hs3d-emote{z-index:6}
 html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}
 
-/* Roulette reveal: the 2D table's own panel (who flips, colour, counter, cards, MATCH, Skip / Continue), shown over the middle of the
-   table. The bridge sets top, bottom and card size so it stays between the name tags and the hand. */
-html.hs3d-on .app.game>.roulette-overlay{position:fixed;inset:130px 8px 36% 8px;z-index:68;padding:0;background:none}
-html.hs3d-on .app.game>.roulette-overlay:not([style*="--hs3d-rc"]){opacity:0}
-html.hs3d-on .roulette-overlay .roulette-strip{width:min(680px,100%);max-height:100%;box-sizing:border-box;gap:8px;padding:10px 12px}
-html.hs3d-on .roulette-overlay .roulette-head{flex:0 0 auto}
-html.hs3d-on .roulette-overlay .roulette-cards{gap:6px;max-height:none;min-height:0}
-html.hs3d-on .roulette-overlay .roulette-card-slot .card{width:var(--hs3d-rc,48px)!important;height:calc(var(--hs3d-rc,48px)*1.5)!important;border-radius:calc(var(--hs3d-rc,48px)*.12)!important}
-html.hs3d-on .roulette-overlay .roulette-hit-tag{position:absolute;bottom:-3px;margin:0;z-index:1;font-size:9px;padding:1px 4px}
-@media (max-width:699px),(max-height:520px){html.hs3d-on .roulette-overlay .roulette-btn{min-height:44px;min-width:64px}
-html.hs3d-on .roulette-overlay .roulette-strip{gap:5px;padding:6px 10px}
-html.hs3d-on .roulette-overlay .roulette-title{font-size:14px;gap:5px}}
-@media (max-height:350px){html.hs3d-on .roulette-overlay .roulette-btn{min-height:32px}
-html.hs3d-on .roulette-overlay .roulette-strip{gap:2px;padding:4px 10px}}
+/* Roulette reveal: the game's own panel (who flips, colour, counter, cards, MATCH, Skip / Continue), the same in both views. It floats over the
+   table and never takes up room in the page, so table and hand stay where they are. The bridge sets its place and the card size. */
+.app.game:not(.hand-only)>.roulette-overlay{position:fixed;inset:130px 8px 36% 8px;z-index:68;padding:0;background:none}
+.app.game:not(.hand-only)>.roulette-overlay:not([style*="--hs3d-rc"]){opacity:0}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-strip{width:min(680px,100%);max-height:100%;box-sizing:border-box;gap:8px;padding:10px 12px}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-head{flex:0 0 auto}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-cards{gap:6px;max-height:none;min-height:0}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-card-slot .card{width:var(--hs3d-rc,48px)!important;height:calc(var(--hs3d-rc,48px)*1.5)!important;border-radius:calc(var(--hs3d-rc,48px)*.12)!important}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-hit-tag{position:absolute;bottom:-3px;margin:0;z-index:1;font-size:9px;padding:1px 4px}
+@media (max-width:699px),(max-height:520px){.app.game:not(.hand-only)>.roulette-overlay .roulette-btn{min-height:44px;min-width:64px}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-strip{gap:5px;padding:6px 10px}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-title{font-size:14px;gap:5px}}
+@media (max-height:350px){.app.game:not(.hand-only)>.roulette-overlay:not(.hs-side) .roulette-btn{min-height:32px}
+.app.game:not(.hand-only)>.roulette-overlay .roulette-strip{gap:2px;padding:3px 10px}}
+/* low screens: heading beside the cards instead of above them, so the cards can be larger */
+.app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-strip{flex-direction:row;align-items:center;gap:12px}
+.app.game>.roulette-overlay.hs-side .roulette-head{width:124px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px}
+.app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-title{gap:5px;font-size:13px;line-height:17px;flex-wrap:nowrap}
+.app.game>.roulette-overlay.hs-side .roulette-who{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app.game>.roulette-overlay.hs-side:not(.hs-tall) .roulette-verb{display:none}
+.app.game:not(.hand-only)>.roulette-overlay.hs-side.hs-tall .roulette-title{flex-wrap:wrap;gap:3px 5px}
+.app.game>.roulette-overlay.hs-side.hs-tall .roulette-who{flex:1 0 100%}
+.app.game>.roulette-overlay.hs-side .roulette-verb{font-size:11px}
+.app.game>.roulette-overlay.hs-side .roulette-color-pill{font-size:12px;padding:0 8px;flex:none}
+.app.game>.roulette-overlay.hs-side .roulette-meta{flex-wrap:wrap;gap:3px 6px}
+.app.game>.roulette-overlay.hs-side .roulette-count,.app.game>.roulette-overlay.hs-side .roulette-badge{padding:1px 7px;line-height:15px}
+.app.game>.roulette-overlay.hs-side .roulette-btn{flex:1 0 100%}
+.app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-cards{flex:1 1 0;max-height:100%}
+.app.game>.roulette-overlay.hs-measure .roulette-title,.app.game>.roulette-overlay.hs-measure .roulette-meta{flex:0 0 auto;flex-wrap:nowrap;white-space:nowrap;width:max-content}
+
+/* effect texts keep to one line where there is room */
+.app.game>.fxlayer .fx-banner.big{width:max-content}
+.app.game>.celebrate .ctext{text-align:center;box-sizing:border-box;max-width:100vw}
+
+/* Emote picker: the bridge gives it a free place and one of three shapes (hs-ep-full, hs-ep-grid, hs-ep-bar) */
+.app.game:not(.hand-only) .bottomseat .emote-panel.hs-ep{position:fixed;box-sizing:border-box;max-height:none;overflow:hidden;z-index:34;padding:8px}
+.app.game .bottomseat:has(>.emote-panel){z-index:32}
+.app.game .emote-panel.hs-ep .emote-tabs{gap:5px;margin-bottom:6px}
+.app.game .emote-panel.hs-ep .emote-tabs button{min-height:44px;min-width:44px;white-space:nowrap}
+.app.game .emote-panel.hs-ep .quip{min-height:44px;white-space:nowrap}
+.app.game .emote-panel.hs-ep .emote-cool{position:absolute;left:50%;bottom:3px;transform:translateX(-50%);margin:0;padding:1px 10px;border-radius:99px;background:#0b0f1df0;pointer-events:none;z-index:2;white-space:nowrap}
+.app.game .emote-panel.hs-ep-grid .emote-wheel{width:auto;height:auto;margin:0 0 6px;border:0;border-radius:0;background:none;box-shadow:none;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;justify-items:center}
+.app.game .emote-panel.hs-ep-grid .emote-btn,.app.game .emote-panel.hs-ep-bar .emote-btn{position:static;transform:none;width:46px;height:46px;font-size:25px}
+.app.game .emote-panel.hs-ep-bar .emote-btn{width:44px;height:44px}
+.app.game .emote-panel.hs-ep-grid .emote-core,.app.game .emote-panel.hs-ep-bar .emote-core{display:none}
+.app.game .emote-panel.hs-ep-grid .quips{gap:4px;flex-wrap:nowrap}
+.app.game .emote-panel.hs-ep-grid .quip{flex:1 1 auto;font-size:12px;padding:4px 6px}
+.app.game .bottomseat .emote-panel.hs-ep-bar{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:44px auto;gap:5px;padding:6px}
+.app.game .emote-panel.hs-ep-bar .emote-tabs{margin:0;gap:2px}
+.app.game .emote-panel.hs-ep-bar .emote-tabs button{flex:0 0 44px;width:44px;padding:0 0 0 12px;overflow:hidden;font-size:16px;text-align:left;word-spacing:40px}   /* icon only: the word is pushed out of view */
+.app.game .emote-panel.hs-ep-bar .emote-tabs .emote-x{padding:0;text-align:center}
+.app.game .emote-panel.hs-ep-bar .quips{grid-area:1/2;flex-wrap:nowrap;gap:3px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none}
+.app.game .emote-panel.hs-ep-bar .quip{flex:1 0 auto;min-width:44px;font-size:10px;letter-spacing:-.1px;padding:4px 3px}
+.app.game .emote-panel.hs-ep-bar .emote-wheel{grid-area:2/1/3/-1;width:auto;height:auto;margin:0;border:0;border-radius:0;background:none;box-shadow:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px 0;justify-items:center}
+@media (min-width:900px) and (min-height:600px){.app.game .emote-panel.hs-ep-grid .emote-btn{width:68px;height:68px;font-size:38px}
+.app.game .emote-panel.hs-ep-grid .quip{font-size:15px;padding:6px 10px}}
+/* GIF tab: the pictures take the height that is left */
+.app.game .emote-panel.hs-ep:has(.gif-grid):not(.hs-ep-bar){display:flex;flex-direction:column}
+.app.game .emote-panel.hs-ep .gif-search{min-height:44px;box-sizing:border-box;flex:0 0 auto;margin:0 0 6px;font-size:16px}
+.app.game .emote-panel.hs-ep .gif-tags{flex:0 0 auto;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.app.game .emote-panel.hs-ep .gif-tags .mini{flex:0 0 auto;min-height:44px;min-width:44px}
+.app.game .emote-panel.hs-ep .gif-grid{flex:1 1 0;min-height:0;max-height:none;align-content:start;grid-auto-rows:74px}
+.app.game .emote-panel.hs-ep .gif-cell{aspect-ratio:auto;min-height:0}
+@media (min-width:900px) and (min-height:600px){.app.game .emote-panel.hs-ep .gif-grid{grid-auto-rows:108px}}
+.app.game .emote-panel.hs-ep-bar:has(.gif-grid){grid-template-rows:44px minmax(0,1fr)}
+.app.game .emote-panel.hs-ep-bar .gif-search{margin:0;width:100%}
+.app.game .emote-panel.hs-ep-bar .gif-tags,.app.game .emote-panel.hs-ep-bar .gif-credit{display:none}
+.app.game .emote-panel.hs-ep-bar .gif-grid{grid-column:1/-1;grid-template-columns:none;grid-template-rows:minmax(0,1fr);grid-auto-flow:column;grid-auto-columns:76px;overflow:auto hidden}
+.app.game .emote-panel.hs-ep-bar .gif-cell{aspect-ratio:auto;height:100%}
 
 /* Emote, Playable and log buttons never cover the hand. Wide screens: right of the cards. Upright screens (hs3d-tall): in a strip below them.
    heapstorm-3d.js keeps the fanned cards out of the space these buttons really take (setControls). */
