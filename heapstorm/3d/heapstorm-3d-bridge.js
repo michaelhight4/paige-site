@@ -290,16 +290,18 @@
     o.plates = [...(three ? host : g).querySelectorAll(three ? '.hs3d-badge' : '.seat.opp .nameplate')].map(e => { const at = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0]; return { e, at, base: box(at.left - x, at.top - y, at.right - x, at.bottom - y) }; }).filter(q => q.at.width && q.at.height);
     o.tags = o.plates.map(q => q.at); o.names = o.plates.map(q => q.base); o.seats = three ? o.names : boxes('.seat.opp', g);
     o.controls = boxes('.app.game .quickacts > *, .hs3d-mycount, #hs-my-count.show, .hs3d-toggle, .app.game .me-seat').filter(r => !three || r.top > o.top);
-    // Same Room TV: the line that says whose turn it is and the TURN sign stay readable
-    if (o.tv) o.controls.push(...boxes('.tv-banner, .tv-turn-tag', g));
+    if (o.tv) o.controls.push(...boxes('.tv-banner', g));   // Same Room TV: the line that says whose turn it is stays readable (the TURN sign belongs to its seat)
+    // the round is over: its buttons stay free
+    o.end = boxes('.endpanel', g)[0] || null; o.endBtns = boxes('.endpanel .endbtns', g);
     return o;
   }
+  // the space inside the screen edges; the padding of the page holds the phone's safe area
+  function edges(room) { const css = getComputedStyle(room.g), v = k => parseFloat(css[k]) || 0; return { L: Math.max(8, v('paddingLeft')), E: Math.max(8, v('paddingRight')), floor: innerHeight - Math.max(6, v('paddingBottom')) }; }
   // all largest empty boxes between the obstacles
   function freeBoxes(room, obstacles, gap, min = 60) {
-    const css = getComputedStyle(room.g), L = Math.max(8, parseFloat(css.paddingLeft) || 0), E = Math.max(8, parseFloat(css.paddingRight) || 0);   // the padding holds the phone's safe area
+    const { L, E, floor } = edges(room);
     const obs = obstacles.filter(Boolean).map(r => box(r.left - gap, r.top - gap, r.right + gap, r.bottom + gap));
     const xs = [L, ...obs.map(r => r.right)].filter(x => x >= L), xe = [innerWidth - E, ...obs.map(r => r.left)].filter(x => x <= innerWidth - E), out = [];
-    const floor = innerHeight - Math.max(6, parseFloat(css.paddingBottom) || 0);
     for (const l of new Set(xs)) for (const r of new Set(xe)) {
       if (r - l < min) continue;
       let y = room.top + 4;
@@ -320,13 +322,68 @@
     const f = boxes('.table.felt', room.g)[0]; return f ? { x: (f.left + f.right) / 2, y: (f.top + f.bottom) / 2 } : { x: innerWidth / 2, y: innerHeight / 2 };
   }
 
+  // Long pop-ups in the 2D view (and on the Same Room TV): when a reveal or the picker has no good place beside the seats, all opponents close up into
+  // small cards (picture, name, card count, points) along the edge, in playing order, and go back when it closes. Nothing of a seat is covered then.
+  // [BOT-DECIDED] Seat pictures and card counts under long 2D reveals? Options: move only the names (lane 8), smaller cards, or move whole seats as small cards.
+  // Chose whole seats: a name alone lost its picture and count, and had no place on the smallest screens. It also leaves the largest space for the cards.
+  // Not while you pick a player to swap with: those buttons are on the seats.
+  let docked = null;   // { w, h, n }
+  const oppSeats = room => [...room.g.querySelectorAll('.seat.opp')];
+  function readSeats(room) {
+    room.plates = [...room.g.querySelectorAll('.seat.opp .nameplate')].map(e => { shift(e, null); pointer(e, null); const at = e.getBoundingClientRect(); return { e, at, base: at }; }).filter(q => q.at.width && q.at.height);
+    room.tags = room.names = room.plates.map(q => q.at); room.seats = boxes('.seat.opp', room.g);
+  }
+  function undock(room) {
+    if (!docked) return; docked = null;
+    for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; for (const k of ['x', 'y', 'w']) e.style.removeProperty('--hsd-' + k); }
+    if (room && !room.three) readSeats(room);
+  }
+  // puts the seats where value(boxes of the seats) is highest; false when no place gives a value
+  function dock(room, value, keep = []) {
+    const arena = room.g.querySelector('.arena'), list = oppSeats(room); if (docked || !arena || !list.length || room.g.querySelector('.pick-btn')) return false;
+    const A = arena.getBoundingClientRect(), { L, E, floor } = edges(room), R = innerWidth - E, G = 4, n = list.length;
+    docked = { w: innerWidth, h: innerHeight, n }; list.forEach(e => e.style.removeProperty('--hsd-w'));
+    const wide = small => { list.forEach(e => { e.dataset.hsDock = small; }); return Math.ceil(Math.max(...list.map(e => e.offsetWidth))); }, own = wide(''), less = wide('s'), H = Math.ceil(Math.max(...list.map(e => e.offsetHeight))), top = room.top + 6;
+    const fixed = [room.hand, ...room.controls, ...boxes('.arena > .status:not(.tv-banner)', room.g), ...keep].filter(Boolean), clear = b => b.bottom <= floor && !fixed.some(r => touch(r, b, 3));
+    const rows = w => {   // from the top down, spread over the width that is free in each row
+      const out = [];
+      for (let y = top; out.length < n; y += H + G) {
+        if (y + H > floor || y > innerHeight * 0.6) return null;
+        let x = L; const spans = [], add = to => { const k = Math.floor((to - x + G) / (w + G)); if (k > 0) spans.push([x, to, k]); };
+        for (const r of fixed.filter(r => r.top < y + H + 3 && r.bottom > y - 3).sort((a, b) => a.left - b.left)) { add(Math.min(R, r.left - 4)); x = Math.max(x, r.right + 4); }
+        add(R);
+        for (const [a, b, most] of spans) { const k = Math.min(most, n - out.length), step = (b - a + G) / k; for (let i = 0; i < k; i++) out.push(box(a + i * step, y, a + i * step + w, y + H)); }
+      }
+      return out;
+    };
+    const column = (x, w, k) => { const out = []; for (let y = top; out.length < k; y += 2) { const b = box(x, y, x + w, y + H); if (b.bottom > floor) return null; if (clear(b)) { out.push(b); y = b.bottom + G - 2; } } return out; };
+    let best = null;
+    // full size, small print, and as the last step so narrow that long names are cut
+    for (const [cap, small, cost] of [[own, '', 0], [less, 's', 1], [Math.min(less, 102), 's', 5]]) {
+      const k = Math.ceil(n / 2), left = column(L, cap, k), right = column(R - cap, cap, n - k);   // the seats run clockwise from your left: up on the left, down on the right
+      for (const at of [rows(cap), left && right && [...left.reverse(), ...right], column(L, cap, n), column(R - cap, cap, n)]) {
+        if (!at || !at.every(clear)) continue; const v = value(at) - cost; if (v > 0 && (!best || v > best.v)) best = { v, at, cap, small };
+      }
+    }
+    if (!best) { undock(room); return false; }
+    list.forEach((e, i) => { const b = best.at[i]; e.style.setProperty('--hsd-x', (b.left - A.left).toFixed(1) + 'px'); e.style.setProperty('--hsd-y', (b.top - A.top).toFixed(1) + 'px'); e.style.setProperty('--hsd-w', best.cap + 'px'); e.dataset.hsDock = best.small; });
+    readSeats(room); return true;
+  }
+  // the seats go back when the last pop-up closes, and are placed again when the screen, the players or the controls change
+  function checkDock(room) {
+    if (!docked) return; const pops = room.g.querySelectorAll(':scope > .roulette-overlay, .bottomseat > .emote-panel'), list = oppSeats(room);
+    if (pops.length && !room.three && !room.end && docked.w === innerWidth && docked.h === innerHeight && docked.n === list.length && list.every(e => e.hasAttribute('data-hs-dock')) && !room.g.querySelector('.pick-btn') && !room.seats.some(s => [room.hand, ...room.controls].some(r => r && touch(r, s, 0)))) return;
+    undock(room); pops.forEach(e => { e.hsPlace = null; });
+  }
+
   // Names step aside for an open reveal or picker: a name that would be covered moves to the nearest free place and goes back when the pop-up closes.
   // [BOT-DECIDED] Names under a pop-up on small screens? Options: smaller pop-up only, scroll it, or move the names. A pop-up first takes the place that covers
   // the fewest names; the rest move. Nothing is lost: touch targets keep 44 px and all cards and emotes stay in view.
   // 2D: your own row. Names go there only as the last step and bubbles never, because they would read as yours
   const ownRow = room => room.three || room.tv ? [] : boxes('.bottomseat', room.g).map(r => box(0, r.top, innerWidth, innerHeight));
   function findPlaces(room, panels) {
-    const covered = room.plates.filter(q => panels.some(p => touch(p, q.base, 0))), fixed = [...panels, room.hand, ...room.controls, ...boxes('.arena > .status', room.g)], own = ownRow(room);    const faces = room.three ? [] : boxes('.seat.opp .avatar, .seat.opp .ocount', room.g), done = room.plates.filter(q => !covered.includes(q)).map(q => q.base), to = new Map(); let lost = 0;
+    const covered = room.plates.filter(q => panels.some(p => touch(p, q.base, 0))), fixed = [...panels, room.hand, ...room.controls, ...boxes('.arena > .status', room.g)], own = ownRow(room);
+    const faces = room.three ? [] : boxes('.seat.opp .avatar, .seat.opp .ocount', room.g), done = room.plates.filter(q => !covered.includes(q)).map(q => q.base), to = new Map(); let lost = 0;
     for (const q of covered) {
       const r = q.base, w = r.right - r.left, h = r.bottom - r.top, x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2;
       const look = obs => nearest(freeBoxes(room, [...fixed, ...done, ...obs], 4, 20).map(b => seatIn(b, w, h, x, y)));
@@ -372,14 +429,19 @@
       const w = e.offsetWidth, h = e.offsetHeight; if (!w || !h || !panels.length) { if (e.hsShift) { shift(e, null); e.style.scale = ''; } e.hsKey = ''; continue; }
       const P = (e.offsetParent || room.g).getBoundingClientRect(), mine = room.three && !e.classList.contains('hs3d-emote-local'), l = P.left + e.offsetLeft - (mine ? w / 2 : 0), t = P.top + e.offsetTop - (mine ? h : 0), at = box(l, t, l + w, t + h);
       const plate = e.closest('.seat') && room.plates.find(q => q.e.closest('.seat') === e.closest('.seat')), d = plate && plate.e.hsShift || [0, 0];
-      const key = [asideSig, w, h, Math.round(l), Math.round(t), d.join(), done.length].join();
+      const key = [asideSig, room.three ? '' : room.seats.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join(), w, h, Math.round(l), Math.round(t), d.join(), done.length].join();
       if (e.hsKey !== key) {
         e.hsKey = key; let to = null, k = 1;
         const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); });
-        const faces = room.three ? [] : [...room.g.querySelectorAll('.seat.opp .avatar')].filter(a => !e.parentElement.contains(a)).map(a => a.getBoundingClientRect());
-        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...faces, ...done, ...room.controls].some(p => touch(p, at, 0))) {
-          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...faces, ...ownRow(room)];
-          const free = freeBoxes(room, obs, 2, 20); for (; k > 0.45 && !(to = nearest(free.map(b => seatIn(b, w * k, h * k, l + w / 2 + d[0], t + h / 2 + d[1])))); k -= 0.1);
+        const seat = e.closest('.seat'), rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
+        const status = room.three ? [] : boxes('.arena > .status', room.g);
+        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls].some(p => touch(p, at, 0))) {
+          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room)], free = freeBoxes(room, obs, 2, 14), x = l + w / 2 + d[0], y = t + h / 2 + d[1]; let far = Infinity;
+          // near its own seat, and as large as there is room for
+          for (let q = 1; q > 0.45; q -= 0.1) { const p = nearest(free.map(b => seatIn(b, w * q, h * q, x, y))), v = p && p.far + (1 - q) * 260; if (p && v < far) { far = v; to = p; k = q; } }
+          // [BOT-DECIDED] No free place for a bubble? Options: under the pop-up, over a name, or over the player's own picture. Chose the picture, for the 3.5 seconds it lasts.
+          const face = !to && docked && seat && seat.querySelector('.avatar'), f = face && face.getBoundingClientRect();
+          if (f) { k = Math.min(1, (f.right - f.left + 4) / w, (f.bottom - f.top + 4) / h); const cx = (f.left + f.right) / 2, cy = (f.top + f.bottom) / 2; to = box(cx - w * k / 2, cy - h * k / 2, cx + w * k / 2, cy + h * k / 2); }
         }
         // centre of the bubble = its layout centre + translate + scale * its own transform (table view: -50%, -100%)
         if (to) { const m = mine ? k : 0; e.style.transformOrigin = '50% 50%'; e.style.scale = k < 1 ? k.toFixed(2) : ''; shift(e, [(to.left + to.right) / 2 - (P.left + e.offsetLeft + w / 2 - m * w / 2), (to.top + to.bottom) / 2 - (P.top + e.offsetTop + h / 2 - m * h)]); }
@@ -395,46 +457,27 @@
   // view the seats fill the sides, so when the free space would give cards under 32 px it may cover seat pictures, and names only as the last step.
   // [BOT-DECIDED] Larger cards on a 320 px high phone? Options: smaller hand, cover tags, or heading beside the cards. Chose the heading at the side, where
   // the words "is flipping for" are left out on the lowest screens (name, colour, counter and result stay); the button keeps its 44 px.
-  const SIDE = 124, GAP = 6;
+  // [BOT-DECIDED] Heading on narrow screens? Options: two lines of 70 px, one line that cuts the name (lane 8), or two short lines beside the button. Chose the last
+  // (hs-duo): it is as low as one line and shows the whole name. "is flipping for" is left out only where it does not fit. Small cards also stand closer together.
+  const SIDE = 124, gapOf = w => w > 40 ? 6 : w > 30 ? 4 : 3;
   function fitReveal(b, total, hd, pad) {
     const inner = Math.min(680, b.right - b.left) - pad.x - 8, tall = b.bottom - b.top - pad.y; let best = null;
-    for (const mode of ['', 'slim', 'side']) {
-      const side = mode === 'side', slim = mode === 'slim', lines = hd.title > inner ? 2 : 1;
-      if (slim && (hd.title + hd.meta + 10 <= inner || hd.pill + 60 + hd.meta + 16 > inner)) continue;   // one line without the words "is flipping for"; a long name is cut
-      const headH = side ? 0 : (slim || hd.title + hd.meta + 10 <= inner ? Math.max(hd.th, hd.mh) : hd.th * lines + hd.mh + 10) + pad.gap;
-      if (side ? tall < hd.side : hd.meta > inner || inner < 205) continue;
+    for (const mode of ['', 'duo', 'side']) {
+      const side = mode === 'side', duo = mode === 'duo', one = hd.title + hd.meta + 10 <= inner;
+      if (!side && duo === one) continue;
+      const headH = side ? 0 : (duo ? Math.max(hd.btnH, 44) : Math.max(hd.th, hd.mh)) + pad.gap;
+      if (side ? tall < hd.side : inner < 205 || (duo ? hd.pill + 60 + hd.btn + 16 : hd.meta) > inner) continue;
       const rw = inner - (side ? SIDE + 12 : 0), rh = tall - headH - 11; if (rw < 24 || rh < 36) continue;
-      let w = 68, rows; const need = () => (rows = Math.ceil(total / Math.max(1, Math.floor((rw + GAP) / (w + GAP))))) * (w * 1.5 + GAP) - GAP;
+      let w = 68; const cols = () => Math.max(1, Math.floor((rw + gapOf(w)) / (w + gapOf(w)))), high = rows => rows * (w * 1.5 + gapOf(w)) - gapOf(w), need = () => high(Math.ceil(total / cols()));
       while (w > 22 && need() > rh) w--;
-      const fits = need() <= rh; if (!fits) { w = mid(24, Math.floor((rh - GAP) / 3), 30); need(); }   // too many: the list scrolls, with at least the newest one or two rows in view
-      const seen = fits ? 0 : Math.floor((rw + GAP) / (w + GAP)) * Math.max(1, Math.floor((rh + GAP) / (w * 1.5 + GAP)));
-      const h = Math.min(rh, need()) + 11;
+      const fits = need() <= rh; if (!fits) w = mid(24, Math.floor((rh - 3) / 3), 30);   // too many: the list scrolls, with at least the newest one or two rows in view
+      const inView = Math.max(1, Math.floor((rh + gapOf(w)) / (w * 1.5 + gapOf(w)))), seen = fits ? 0 : cols() * inView, h = (fits ? need() : Math.min(rh, high(inView))) + 11;   // whole rows
       // no wider than its contents, in steps of 40 px so that it does not twitch when the heading changes
-      const cards = Math.min(total, Math.floor((rw + GAP) / (w + GAP))) * (w + GAP), line = hd.title + hd.meta + 30, text = side ? cards + SIDE + 12 : slim ? inner : Math.max(cards, line <= inner ? line : 0);
+      const cards = Math.min(total, cols()) * (w + gapOf(w)), line = hd.title + hd.meta + 30, text = side ? cards + SIDE + 12 : duo ? Math.min(inner, Math.max(cards, hd.title + hd.btn + 14)) : Math.max(cards, line <= inner ? line : 0);
       const width = Math.min(680, b.right - b.left, Math.max(280, Math.ceil((text + pad.x + 14) / 40) * 40));
-      if (!best || (fits - best.fits || seen - best.seen || w - best.w - 1) > 0) best = { w, side, slim, width, tall: tall >= 108, fits, seen, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + pad.y) };
+      if (!best || (fits - best.fits || seen - best.seen || w - best.w - 1) > 0) best = { w, side, duo, verb: !duo || hd.title + hd.btn + 10 <= Math.min(inner, width - pad.x), width, tall: tall >= 108, fits, seen, height: Math.min(b.bottom - b.top, Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0) + pad.y) };
     }
     return best;
-  }
-  // Long reveals on phones: the panel sizes with cards of 28 to 36 px, all cards in view.
-  // [BOT-DECIDED] Long 2D reveals covered seats and names? Options: scroll with two rows in view, overlap the cards, or compact cards. Chose compact cards (28 to 36 px
-  // wide, as in the table view) with the heading on one line, so every card stays in view; names that are still under the panel step aside.
-  function compactReveal(room, total, hd, pad, small) {
-    const out = [];
-    for (const b of freeBoxes(room, [room.hand, ...room.controls], 6)) {
-      const wide = Math.min(680, b.right - b.left), inner = wide - pad.x - 8, tall = b.bottom - b.top - pad.y, line = hd.title + hd.meta + 10 <= inner, slim = !line && hd.pill + 60 + hd.meta + 16 <= inner;
-      for (const side of [false, true]) for (const w of small ? [26, 24, 22] : [36, 34, 32, 30, 28]) {
-        if (side ? tall < hd.side : hd.meta > inner || inner < 205) continue;
-        const rw = inner - (side ? SIDE + 12 : 0), most = Math.min(total, Math.floor((rw + GAP) / (w + GAP))); if (most < 1) continue;
-        const headH = side ? 0 : (line || slim ? Math.max(hd.th, hd.mh) : hd.th * (hd.title > inner ? 2 : 1) + hd.mh + 10) + pad.gap;
-        for (let cols = most; cols > 0 && Math.ceil(total / cols) <= Math.ceil(total / most) + 2; cols--) {
-          const rows = Math.ceil(total / cols), h = rows * (w * 1.5 + GAP) - GAP + 11, need = Math.max(h + headH, side ? (tall >= 108 ? 108 : hd.side) : 0); if (need > tall) break;
-          const text = side ? cols * (w + GAP) + SIDE + 12 : Math.max(cols * (w + GAP), line ? hd.title + hd.meta + 30 : slim ? hd.pill + 100 + hd.meta : hd.meta), width = Math.min(wide, Math.max(240, Math.ceil(text + pad.x + 14)));
-          out.push({ w: width, h: need + pad.y, cost: (36 - w) * 12, f: { w, side, slim: !side && slim, tall: tall >= 108, fits: true, width, height: need + pad.y } });
-        }
-      }
-    }
-    return out;
   }
   function layoutReveal(room) {
     const ov = room.g.querySelector(':scope > .roulette-overlay'); if (!ov) return;
@@ -442,35 +485,46 @@
     if (!strip || !head || !title || !meta || !cards) return;
     // the total is known from the start ("3 / 12"), so the size does not change while cards are flipped
     const total = Math.max(1, +((ov.querySelector('.roulette-count') || {}).textContent || '').split('/')[1] || cards.childElementCount);
-    const sig = [total, innerWidth, innerHeight, room.three, title.textContent.length].join(), fixed = [room.hand, ...room.controls], old = ov.hsPlace;
-    const inWay = l => [...fixed, ...l].filter(Boolean);
-    if (!old || old.sig !== sig || inWay(old.level === 0 ? room.seats : old.level === 1 ? room.names : []).some(r => touch(r, old.at, 0))) {
-      ov.classList.remove('hs-side', 'hs-slim'); ov.classList.add('hs-measure');
+    const sig = [total, innerWidth, innerHeight, room.three, title.textContent.length, !!room.end].join(), old = ov.hsPlace;
+    // [BOT-DECIDED] A reveal that is still open when the round ends? Options: close it, wait, or move it. Moved off the round-end panel, or, where there is no room
+    // beside it, off its buttons: "Next Hand" works at once and the last cards can still be seen.
+    const fixed = [room.hand, ...room.controls, ...room.endBtns], inWay = l => [...fixed, ...l].filter(Boolean);
+    if (!old || old.sig !== sig || inWay(old.level === 0 ? room.seats : []).some(r => touch(r, old.at, 0))) {
+      ov.classList.remove('hs-side', 'hs-duo', 'hs-noverb'); ov.classList.add('hs-measure');
       const cs = getComputedStyle(strip), px = v => parseFloat(v) || 0, badge = meta.querySelector('.roulette-badge') ? 0 : 56;   // room for the HIT or KO sign that comes last
       const pad = { x: px(cs.paddingLeft) + px(cs.paddingRight) + 2, y: px(cs.paddingTop) + px(cs.paddingBottom) + 2, gap: px(cs.rowGap) };
-      const hd = { title: title.offsetWidth, th: title.offsetHeight, meta: meta.offsetWidth + badge, mh: meta.offsetHeight, side: 86, pill: (title.querySelector('.roulette-color-pill') || {}).offsetWidth || 60 };
+      const hd = { title: title.offsetWidth, th: title.offsetHeight, meta: meta.offsetWidth + badge, mh: meta.offsetHeight, side: 86, pill: (title.querySelector('.roulette-color-pill') || {}).offsetWidth || 60, btn: 64, btnH: 0 };
+      const btn = meta.querySelector('.roulette-btn'); if (btn) { hd.btn = Math.max(76, btn.offsetWidth); hd.btnH = btn.offsetHeight; }   // 76: "Continue" follows "Skip"
       ov.classList.remove('hs-measure');
-      const c = tableMid(room); let best = null;
-      for (const [level, obs] of (room.three ? [[0, room.seats]] : [[0, room.seats], [1, room.names], [2, []]])) {
-        if (best && best.fits && best.w >= (level < 2 ? 32 : 28)) break;
-        let top = null;
-        if (level === 2) { let at = leastHiding(room, compactReveal(room, total, hd, pad), c.x, c.y); if (!at || at.lost) { const q = leastHiding(room, compactReveal(room, total, hd, pad, true), c.x, c.y); if (q && (!at || q.lost < at.lost)) at = q; }   // smaller cards only when that saves a name
-          if (at) { best = { ...at.s.f, at, level }; break; } }
+      if (docked) { undock(room); const p = room.g.querySelector('.bottomseat > .emote-panel'); if (p) p.hsPlace = null; }   // choose again: another reveal can need other places
+      const c = tableMid(room);
+      const place = (obs, level) => {
+        // seats in one column: the panel goes to the other side, so emote bubbles have room beside their seat
+        let top = null; const x = !docked || level ? c.x : obs.every(r => r.right < innerWidth / 2) ? innerWidth : obs.every(r => r.left > innerWidth / 2) ? 0 : c.x;
         for (const b of freeBoxes(room, inWay(obs), 6)) {
           const f = fitReveal(b, total, hd, pad); if (!f) continue;
-          const at = seatIn(b, f.width, f.height, c.x, c.y); if (!at) continue;
+          const at = seatIn(b, f.width, f.height, x, c.y); if (!at) continue;
           const size = (b.right - b.left) * (b.bottom - b.top), more = top && (f.fits - top.fits || f.seen - top.seen || f.w - top.w || (f.fits ? top.at.far - at.far : size - top.size));
           if (!top || more > 0) top = { ...f, at, level, size };
         }
-        if (top && (!best || top.fits > best.fits || top.fits === best.fits && top.w > best.w + 5)) best = top;
+        return top;
+      };
+      let best = room.end ? place([room.end], 3) || place([], 3) : place(room.seats, 0);
+      const worth = q => q ? (q.fits ? 1000 : q.seen) + q.w : 0;
+      if (!room.three && !room.end && !(best && best.fits && best.w >= 32) && dock(room, at => worth(place(at, 0)))) {
+        const q = place(room.seats, 0); if (worth(q) > worth(best)) best = q; else undock(room);
+      }
+      if (!best && !room.three) {   // not even then: the place that covers the fewest names, and those step aside
+        const sizes = freeBoxes(room, inWay([]), 6).map(b => fitReveal(b, total, hd, pad)).filter(Boolean).map(f => ({ w: f.width, h: f.height, cost: (f.fits ? 0 : 500) + (68 - f.w) * 6, f })), at = leastHiding(room, sizes, c.x, c.y);
+        if (at) best = { ...at.s.f, at, level: 2 };
       }
       if (!best) { const at = box(8, room.top + 4, innerWidth - 8, Math.max(room.top + 120, (room.hand ? room.hand.top : innerHeight) - 6)); best = { w: 24, side: false, fits: false, at, level: 2 }; }
       ov.hsPlace = { ...best, sig }; cards.dataset.n = '';   // scroll to the newest card again
       const a = best.at;
       Object.assign(ov.style, { top: Math.floor(a.top) + 'px', bottom: Math.floor(innerHeight - a.bottom) + 'px', left: Math.floor(a.left) + 'px', right: Math.floor(innerWidth - a.right) + 'px' });
-      ov.style.setProperty('--hs3d-rc', best.w + 'px');
+      ov.style.setProperty('--hs3d-rc', best.w + 'px'); ov.style.setProperty('--hs3d-rg', gapOf(best.w) + 'px');
     }
-    ov.classList.toggle('hs-side', !!ov.hsPlace.side); ov.classList.toggle('hs-slim', !!ov.hsPlace.slim); ov.classList.toggle('hs-tall', !!ov.hsPlace.tall);
+    ov.classList.toggle('hs-side', !!ov.hsPlace.side); ov.classList.toggle('hs-duo', !!ov.hsPlace.duo); ov.classList.toggle('hs-noverb', !!ov.hsPlace.duo && !ov.hsPlace.verb); ov.classList.toggle('hs-tall', !!ov.hsPlace.tall);
     if (cards.dataset.n !== String(cards.childElementCount)) { cards.dataset.n = cards.childElementCount; cards.scrollTop = cards.scrollHeight; }
   }
 
@@ -482,16 +536,16 @@
     const p = room.g.querySelector('.bottomseat .emote-panel'); if (!p) return;
     const btn = boxes('.quickacts .emote-open', room.g)[0]; if (!btn) return;
     const gif = !!p.querySelector('.gif-grid'), sig = [innerWidth, innerHeight, room.three, gif].join(), old = p.hsPlace, fixed = [room.hand, ...room.controls];
-    if (old && old.sig === sig && !fixed.filter(Boolean).some(r => touch(r, old.at, 0))) return;   // stays put while it is open
+    if (old && old.sig === sig && ![...fixed, ...(docked ? room.seats : [])].filter(Boolean).some(r => touch(r, old.at, 0))) return;   // stays put while it is open
     const shape = ([cls, w]) => { p.classList.remove('hs-ep-full', 'hs-ep-grid', 'hs-ep-bar', 'hs-ep-flow'); p.classList.add('hs-ep', cls); p.style.width = w ? w + 'px' : ''; p.style.height = ''; };
     const big = innerWidth >= 900 && innerHeight >= 600;   // the larger desktop picker
     const sizes = PICKER.map(v => gif && v[0] === 'hs-ep-flow' ? ['hs-ep-bar', v[1]] : big && v[0] === 'hs-ep-grid' ? [v[0], v[1] + 130] : v).filter(v => !gif || v[0] !== 'hs-ep-grid').map(v => { shape(v); return { v, w: p.offsetWidth, h: gif ? (v[0] === 'hs-ep-bar' ? 116 : 280) : p.offsetHeight, max: gif ? (v[0] === 'hs-ep-bar' ? 200 : 460) : 0 }; });
     const x = btn.right - 40, y = btn.top - 40; let best = null;
-    for (const obs of [room.seats, room.names]) {
-      const free = freeBoxes(room, [...fixed, ...obs], 5);
-      for (const s of sizes) { best = nearest(free.map(b => seatIn(b, s.w, s.h, x, y))); if (best) { best.s = s; break; } }
-      if (best) break;
-    }
+    const find = obs => { const free = freeBoxes(room, [...fixed, ...obs], 5); for (const s of sizes) { const q = nearest(free.map(b => seatIn(b, s.w, s.h, x, y))); if (q) { q.s = s; return q; } } return null; };
+    // beside the seats, else (2D) with the seats closed up at the edge, else beside the names
+    best = find(room.seats);
+    if (!best && !room.three && dock(room, at => { const q = find(at); return q ? 100 - sizes.indexOf(q.s) * 10 - q.far / 1000 : 0; }, boxes(':scope > .roulette-overlay .roulette-strip', room.g))) best = find(room.seats);
+    if (!best) best = find(room.names);
     if (!best) { best = leastHiding(room, sizes, x, y); if (best) best.room = gif ? box(best.left, best.top, best.right, best.bottom) : best.room; }   // no place beside the names: the shape and spot that cover the fewest, and those step aside
     if (!best) { const s = sizes[sizes.length - 1], t = room.top + 4; best = { left: Math.max(4, btn.right - s.w), top: t, right: btn.right, bottom: t + s.h, room: box(0, t, innerWidth, t + s.h), s }; }
     shape(best.s.v);
@@ -582,8 +636,8 @@
   // tags and hand can still move while something is open: follow them every frame until it closes
   let popRaf = 0;
   function layoutPopups() {
-    const room = readRoom(); if (!room) return handOnlyEffects();
-    layoutReveal(room); layoutPicker(room); layoutAside(room); const fx = layoutEffects(room);
+    const room = readRoom(); if (!room) { undock(); return handOnlyEffects(); }
+    checkDock(room); layoutReveal(room); layoutPicker(room); layoutAside(room); const fx = layoutEffects(room);
     if (!popRaf && (fx || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
   }
   function ensureHost() {
@@ -607,7 +661,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224v1');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224w1');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
