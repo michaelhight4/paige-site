@@ -67,8 +67,23 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 @media (max-width:699px),(max-height:520px){.app.game:not(.hand-only)>.roulette-overlay .roulette-btn{min-height:44px;min-width:64px}
 .app.game:not(.hand-only)>.roulette-overlay .roulette-strip{gap:5px;padding:6px 10px}
 .app.game:not(.hand-only)>.roulette-overlay .roulette-title{font-size:14px;gap:5px}}
-@media (max-height:350px){.app.game:not(.hand-only)>.roulette-overlay:not(.hs-side) .roulette-btn{min-height:32px}
-.app.game:not(.hand-only)>.roulette-overlay .roulette-strip{gap:2px;padding:3px 10px}}
+@media (max-height:350px){.app.game:not(.hand-only)>.roulette-overlay .roulette-strip{gap:2px;padding:3px 10px}}
+/* a name that stepped aside for a pop-up points to its seat */
+.nameplate[data-hs-aside],.hs3d-badge[data-hs-aside]{border-color:#9fb4e8!important;z-index:5}
+.nameplate[data-hs-aside]{position:relative}
+[data-hs-aside]:after{content:"";position:absolute;width:6px;height:6px;background:#9fb4e8;transform:rotate(45deg)}
+[data-hs-aside=left]:after{left:-4px;top:calc(50% - 3px)}
+[data-hs-aside=right]:after{right:-4px;top:calc(50% - 3px)}
+[data-hs-aside=up]:after{top:-4px;left:calc(50% - 3px)}
+[data-hs-aside=down]:after{bottom:-4px;left:calc(50% - 3px)}
+/* tablets and touch TVs: the same touch target as on phones */
+@media (pointer:coarse){.app.game:not(.hand-only)>.roulette-overlay .roulette-btn{min-height:44px;min-width:64px}}
+/* narrow screens: the heading on one line, without "is flipping for" */
+.app.game>.roulette-overlay.hs-slim .roulette-head,.app.game>.roulette-overlay.hs-slim .roulette-title{flex-wrap:nowrap}
+.app.game>.roulette-overlay.hs-slim .roulette-title{flex:1 1 0;min-width:0}
+.app.game>.roulette-overlay.hs-slim .roulette-who{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app.game>.roulette-overlay.hs-slim .roulette-verb{display:none}
+.app.game>.roulette-overlay.hs-slim .roulette-color-pill,.app.game>.roulette-overlay.hs-slim .roulette-meta{flex:none}
 /* low screens: heading beside the cards instead of above them, so the cards can be larger */
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-strip{flex-direction:row;align-items:center;gap:12px}
 .app.game>.roulette-overlay.hs-side .roulette-head{width:124px;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:3px}
