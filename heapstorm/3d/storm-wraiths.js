@@ -5,8 +5,9 @@
 //   'wraiths' — standing dark horror wraiths (Tattered Veil Wraith, standing idle pose; never Glamour_Ghost)
 //   'asylum'  — standing asylum patients (Asylum Patient, standing idle pose)
 // They are revealed by a brief blackout + the first lightning strike (cool back-light that silhouettes them),
-// stay visible through the first shadow, then SNAP away right after it, so a soft second flash
-// shows the room behind the players completely empty.
+// stay visible for only ~240 ms at the flash peak (long enough to notice the shapes and count, short enough
+// to feel like a "wait, what was that?" flicker), then SNAP away the instant the first shadow falls,
+// so the shadow and the soft second flash show the room behind the players completely empty.
 //
 // Everything for this effect lives in this file. heapstorm-3d.js only creates it, ticks it once per
 // frame and exposes triggerStormWraiths(); heapstorm-3d-bridge.js only forwards the existing
@@ -16,12 +17,100 @@
 // beyond the backs of the opponents' chairs (radius >= MIN_RADIUS) and on the far side (z <= MAX_Z),
 // so none can appear in front of the table, in front of an opponent, or over your hand.
 
+
+// COD-414 follow-up (Gary: "they should just be standing with arms at their side").
+// Asylum Patient ships in an A-pose: rotate its upper-arm + forearm bones so both arms hang straight
+// down beside the body (slight natural outward/forward lean, hands relaxed).
+function hangArmsDown(THREE, root, opt = {}) {
+  const out = opt.out ?? 0.05, fwd = opt.fwd ?? 0.02, foreOut = opt.foreOut ?? 0.02, foreFwd = opt.foreFwd ?? 0.05;
+  root.updateMatrixWorld(true);
+  const bones = {};
+  root.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  const wp = b => b.getWorldPosition(new THREE.Vector3());
+  const aim = (bone, child, dir) => {
+    if (!bone || !child) return;
+    root.updateMatrixWorld(true);
+    const cur = wp(child).sub(wp(bone)).normalize();
+    const q = new THREE.Quaternion().setFromUnitVectors(cur, dir.clone().normalize());
+    const wq = bone.getWorldQuaternion(new THREE.Quaternion());
+    const pq = bone.parent.getWorldQuaternion(new THREE.Quaternion());
+    bone.quaternion.copy(pq.invert().multiply(q.multiply(wq)));
+    bone.updateMatrixWorld(true);
+  };
+  for (const side of ['L', 'R']) {
+    const sgn = side === 'L' ? 1 : -1;
+    aim(bones['UpperArm' + side], bones['LowerArm' + side], new THREE.Vector3(sgn * out, -1, fwd));
+    aim(bones['LowerArm' + side], bones['Fist' + side], new THREE.Vector3(sgn * foreOut, -1, foreFwd));
+  }
+  root.updateMatrixWorld(true);
+}
+
+// Tattered Veil Wraith ships in a T-pose, and its tattered sleeves hang straight DOWN from the
+// horizontal arms, so rotating the arm bones would swing those tatters out sideways like wings.
+// Instead the arm/sleeve vertices are re-laid in bind space: distance along the arm becomes distance
+// downward, and the hanging tatters keep hanging downward (shortened by k so they end near the hem).
+// Result: a standing wraith whose tattered arms hang down at its sides, inside the robe silhouette.
+function straightenWraithSleeves(THREE, root, k = 0.55) {
+  root.updateMatrixWorld(true);
+  let m; root.traverse(o => { if (o.isSkinnedMesh) m = o; });
+  if (!m) return;
+  const bones = {}; root.traverse(o => { if (o.isBone) bones[o.name] = o; });
+  const names = m.skeleton.bones.map(b => b.name);
+  const g = m.geometry = m.geometry.clone();
+  const P = g.attributes.position, J = g.attributes.skinIndex, Wt = g.attributes.skinWeight;
+  const toWorld = m.matrixWorld.clone(), toLocal = toWorld.clone().invert();
+  for (const side of ['L', 'R']) {
+    if (!bones['UpperArm' + side] || !bones['LowerArm' + side]) return;
+    const S = bones['UpperArm' + side].getWorldPosition(new THREE.Vector3());
+    const E = bones['LowerArm' + side].getWorldPosition(new THREE.Vector3());
+    const a0 = E.clone().sub(S).normalize();
+    const sgn = side === 'L' ? 1 : -1;
+    for (let i = 0; i < P.count; i++) {
+      let w = 0;
+      for (let c = 0; c < 4; c++) {
+        const n = names[J.getComponent(i, c)];
+        if (n === 'UpperArm' + side || n === 'LowerArm' + side || n === 'Fist' + side || n === 'Shoulder' + side) w += Wt.getComponent(i, c);
+      }
+      if (w <= 0.001) continue;
+      const p = new THREE.Vector3().fromBufferAttribute(P, i).applyMatrix4(toWorld);
+      const rel = p.clone().sub(S);
+      const t = rel.dot(a0);
+      if (t < -0.02) continue;
+      const perp = rel.clone().addScaledVector(a0, -t);
+      const tt = Math.max(0, t);
+      const target = S.clone().add(new THREE.Vector3(sgn * 0.05 * tt, -tt, 0.02 * tt)).add(perp.multiplyScalar(k));
+      const blend = w * Math.min(1, Math.max(0, t / 0.06)); // smooth at the shoulder seam
+      p.lerp(target, blend).applyMatrix4(toLocal);
+      P.setXYZ(i, p.x, p.y, p.z);
+    }
+  }
+  // The mesh is thousands of small cloth islands; drop the few tiny shards left floating beside the body.
+  const wp = [], v = new THREE.Vector3();
+  for (let i = 0; i < P.count; i++) { m.getVertexPosition(i, v); wp.push(v.clone().applyMatrix4(toWorld)); }
+  if (g.index) {
+    const idx = g.index.array, par = new Int32Array(P.count).map((_, i) => i);
+    const f = i => { while (par[i] !== i) { par[i] = par[par[i]]; i = par[i]; } return i; };
+    for (let t = 0; t < idx.length; t += 3) { par[f(idx[t])] = f(idx[t + 1]); par[f(idx[t + 2])] = f(idx[t]); }
+    const comps = new Map();
+    for (let i = 0; i < P.count; i++) { const r = f(i); if (!comps.has(r)) comps.set(r, []); comps.get(r).push(i); }
+    for (const c of comps.values()) {
+      if (c.length > 60) continue;
+      if (!c.some(i => Math.abs(wp[i].x) > 0.30 && wp[i].y > 0.5 && wp[i].y < 1.45)) continue;
+      const cen = c.reduce((s, i) => s.add(wp[i]), new THREE.Vector3()).multiplyScalar(1 / c.length);
+      const tgt = new THREE.Vector3(Math.sign(cen.x) * 0.2, cen.y, cen.z).applyMatrix4(toLocal);
+      for (const i of c) P.setXYZ(i, tgt.x, tgt.y, tgt.z);
+    }
+  }
+  P.needsUpdate = true;
+  g.computeVertexNormals();
+}
+
 const VARIANTS = {
-  wraiths: { file: 'models3d/meshy_wraith_of_the_tattered_veil.glb', darken: 0.22 },
-  asylum:  { file: 'models3d/meshy_asylum_patient.glb',            darken: 0.38 },
+  wraiths: { file: 'models3d/meshy_wraith_of_the_tattered_veil.glb', darken: 0.22, pose: 'wraith-sleeves' },
+  asylum:  { file: 'models3d/meshy_asylum_patient.glb',            darken: 0.38, pose: 'hang-arms' },
 };
 const VARIANT_NAMES = Object.keys(VARIANTS);
-const MODEL_V = '?v=20261224r2';
+const MODEL_V = '?v=20261224r3';
 const COUNT = 12;
 const FIGURE_H = 2.15;          // standing height in metres (a bit taller than a person: looming)
 const MIN_RADIUS = 4.3;         // metres from table centre; opponent chairs end around radius 2.6
@@ -29,11 +118,11 @@ const MAX_Z = -3.6;             // never closer to the camera than this (table f
 
 // Timeline in ms from the Storm call.
 const T = {
-  blackoutEnd: 110,   // 0..110   room dims to near-black, crowd still hidden
-  strikeEnd: 330,     // 110..330 first lightning strike, crowd revealed in silhouette
-  shadowEnd: 640,     // 330..640 first shadow: dim blue afterglow, crowd still standing
-  vanish: 670,        // 670      snap-vanish every figure
-  secondFlash: 860,   // 760..1000 soft second flash: the room behind the players is empty
+  blackoutEnd: 110,   // 0..110     room dims to near-black, crowd still hidden
+  strikeEnd: 350,     // 110..350   first lightning strike: crowd visible for 240 ms at the flash peak
+  vanish: 350,        // 350        snap-vanish every figure the instant the first shadow falls
+  shadowEnd: 640,     // 350..640   first shadow: dim blue afterglow, room already empty
+  secondFlash: 860,   // 760..1000  soft second flash: the room behind the players is empty
   end: 1350,          // 1000..1350 lights recover to normal
 };
 
@@ -72,6 +161,8 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
     const group = groups[name];
     const src = gltf.scene;
     src.updateWorldMatrix(true, true);
+    // Standing, arms-at-sides pose (done once on the source; clones inherit it).
+    if (VARIANTS[name].pose === 'wraith-sleeves') straightenWraithSleeves(THREE, src);
     const box = new THREE.Box3().setFromObject(src);
     const h = Math.max(0.01, box.max.y - box.min.y);
     const baseScale = FIGURE_H / h;
@@ -82,6 +173,7 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
       // Bake the standing Idle pose once (no per-frame mixers: zero animation cost during the flash).
       const idle = (gltf.animations || []).find(c => c.name === 'Idle') || (gltf.animations || [])[0];
       if (idle) { const mx = new THREE.AnimationMixer(w); mx.clipAction(idle).play(); mx.setTime(0.3 + i * 0.17); }
+      if (VARIANTS[name].pose === 'hang-arms') hangArmsDown(THREE, w);
       w.scale.setScalar(baseScale * hs);
       w.position.y = -box.min.y * baseScale * hs;
       w.traverse(o => {
