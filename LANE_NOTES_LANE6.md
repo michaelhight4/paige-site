@@ -27,8 +27,6 @@ Closer models that already exist: Frog to Hooded Frog Ranger, Wizard Cat to Whis
 - `reveal.cjs`: real bot matches on 5 table view and 2 2D set-ups, 54 real reveals, 0 faults, 0 console errors. A fault counts when two samples in a row show it, so a single-frame flicker would not be reported.
 - `game.cjs` on 3 sizes with the two smaller models seated, and `store.cjs`: passed.
 - Smaller models: mesh, texture and animation data compared equal; bone numbers differ by less than 0.0000001. Rendered before and after in all clips: 1 differing colour value for the Wizard, 168 of 5.4 million for the Candy Golem (largest 15 of 255).
-
-Run before the last small CSS change (swap prompt width, button columns on landscape phones):
 - `tags.cjs`: 208 cases, 0 overlaps. `buttons.cjs`: 6 of 6.
 
 The tests in `tests/` cover other parts of the site; there are none for Heapstorm, and they were not run.
