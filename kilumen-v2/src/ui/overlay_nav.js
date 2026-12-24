@@ -1,7 +1,7 @@
 // Kilumen V2: arrows, WASD and gamepad for the panels that were built for a mouse (town events, dash track, Games, feeding).
 // One cursor over whatever buttons the open panel shows: arrows move it, F / Enter / A presses, X / Esc / B goes back, Q / E / LB / RB changes tab.
 // The panels themselves are not changed. While a mini-game runs (a canvas and no buttons) this stays out of the way.
-const NAV = '#sports-ov, #town-ev, #feeds-ov', KEYED = '#rail-ov, #rail-ride, #pg-puzzle'; // KEYED: already work from the keyboard, so a pad press is passed on as a key
+const NAV = '#sports-ov, #town-ev, #feeds-ov, .open2-id', KEYED = '#rail-ov, #rail-ride, #pg-puzzle, .open2-feed'; // KEYED: already work from the keyboard, so a pad press is passed on as a key
 const ITEMS = 'button:not([disabled]), .mon[data-p]:not([aria-disabled="true"]), .ev[data-e]', BACK = '[data-a=back], [data-a=close], [data-a=x]', SHOW = 'canvas.lanes, canvas#sports-champ';
 const DIR = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' }, OK = new Set(['Enter', 'NumpadEnter', 'Space', 'KeyF', 'KeyZ']), NO = new Set(['Escape', 'KeyX', 'Backspace']);
 
