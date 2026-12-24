@@ -230,7 +230,7 @@
 
   /* ---------- detection ---------- */
   var CALL_RE = /^(.{1,60}?)\s+calls STORM!$/;
-  function clean(s) { return (s || "").replace(/\s+/g, " ").trim(); }
+  function clean(s) { return (s || "").replace(/\s+/g, " ").replace(/^[\u26A1\u26C8\uFE0F\s]+|[\u26A1\u26C8\uFE0F\s]+$/g, "").trim(); }
 
   function scanNode(node) {
     if (!node || node.nodeType !== 1) return;
