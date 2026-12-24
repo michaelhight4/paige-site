@@ -1,0 +1,17 @@
+// node qa/table.cjs <port> <outdir> [per] [ids|all|meshy] [W] [H] : seats characters in groups on the real 3D table module
+const {chromium}=require('playwright');const [,,port,out,per='5',which='meshy',W='1920',H='1080']=process.argv;const fs=require('fs');fs.mkdirSync(out,{recursive:true});
+(async()=>{const b=await chromium.launch({args:['--use-angle=d3d11','--enable-gpu','--ignore-gpu-blocklist']});
+const p=await(await b.newContext({viewport:{width:+W,height:+H},deviceScaleFactor:2})).newPage();const errs=[];
+await p.route(u=>!new RegExp('127\\.0\\.0\\.1:'+port+'|^blob|^data').test(u.href),r=>r.abort());
+p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/ERR_FAILED|GPU stall|ReadPixels/.test(m.text()))errs.push(m.type()+': '+m.text())});p.on('pageerror',e=>errs.push('PAGEERR '+e.stack));
+await p.route('**/heapstorm/blank.html',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><script type=importmap>{"imports":{"three":"/heapstorm/3d/vendor/three/three.module.js","three/addons/":"/heapstorm/3d/vendor/three/addons/"}}</script><body style="margin:0">'}));await p.goto(`http://127.0.0.1:${port}/heapstorm/blank.html`);
+let ids=await p.evaluate(async()=>{const m=await import('/heapstorm/3d/heapstorm-3d.js?t=1');const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;z-index:99999';document.body.append(d);
+window.V=m.createHeapstorm3D({container:d,assetBase:'/heapstorm/3d/',threeBase:'/heapstorm/3d/vendor/three/',toggle:false,startVisible:true});await V.ready;return m.CHIBI_CHARACTERS.map(c=>c.id)});
+if(which==='old')ids=ids.filter(i=>!/^meshy/.test(i));else if(which==='meshy')ids=ids.filter(i=>/^meshy/.test(i));else if(which!=='all')ids=which.split(',');
+while(ids.length%5)ids.push(ids[ids.length%5]);const G=+per;const cells=[];let bad=[],seen=0;for(let i=0;i<ids.length;i+=G){const g=ids.slice(i,i+G);
+await p.evaluate(g=>V.update({theme:'emerald',youId:'me',players:[{id:'me',name:'me',handCount:3},...g.map(c=>({id:'p-'+c,name:c.replace('meshy-',''),handCount:7,characterId:c,wedgeId:'slate'}))],hand:[],top:{kind:'number',color:'teal',value:3},drawCount:60,activeColor:'teal'}),g);
+await p.waitForFunction(({n,g})=>{const s=V.debug().seats.filter(s=>s.id!=='me');return s.length===n&&s.every(s=>s.loaded&&g.includes(s.char))},{n:g.length,g},{timeout:20000}).catch(()=>bad.push(g));seen+=await p.evaluate(()=>V.debug().seats.filter(s=>s.id!=='me'&&s.loaded).length);await p.waitForTimeout(350);
+const X=[1690,1325,960,610,270],Y=[455,415,395,415,455];for(let k=0;k<g.length;k++){const f=`${out}/c_${g[k]}.jpg`;await p.screenshot({path:f,type:'jpeg',quality:88,clip:{x:X[k]-140,y:Y[k]-120,width:280,height:250}});cells.push([g[k],f]);}}
+console.log('seated+loaded',seen,'of',ids.length,'groups',Math.ceil(ids.length/G),'not loaded',JSON.stringify(bad),'errors',errs.length,errs.slice(0,8));
+const uniq=[...new Map(cells)];const q=await b.newPage({viewport:{width:1960,height:270}});const N=+(process.env.N||14);for(let i=0;i<uniq.length;i+=N){await q.setContent('<body style="margin:0;background:#111;color:#fff;font:15px sans-serif;display:flex;flex-wrap:wrap;align-content:flex-start">'+uniq.slice(i,i+N).map(([n,f])=>`<div style="width:${1960/7}px"><img style="width:100%;display:block" src="data:image/jpeg;base64,${fs.readFileSync(f).toString('base64')}">${n.replace('meshy-','')}</div>`).join(''));await q.screenshot({path:`${out}/sheet_${i/N+1}.png`,fullPage:true});}
+await b.close()})();
