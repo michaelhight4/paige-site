@@ -283,9 +283,9 @@
   }
   // Tell the table where the page's own controls are, so the fanned hand never sits under them.
   let countRight = 0;   // right edge of your card count at its usual width
-  // 320 px wide upright phones, a reveal together with the swap choice or the round end: the panels fill the screen down to your hand. Two rows of bubbles then have their place in the corner below the hand, beside
+  // 320 px wide upright phones, a reveal together with the swap choice, the round end or the emote picker: the panels fill the screen down to your hand. Two rows of bubbles then have their place in the corner below the hand, beside
   // the buttons, and your card count is a small chip there (css: hs3d-corner), as beside a reveal in one low row.
-  const cornerOpen = () => innerWidth <= 340 && innerWidth < innerHeight && !!document.querySelector('.app.game > .roulette-overlay') && !!document.querySelector('.arena > .swap-pick-prompt, .arena > .endpanel');
+  const cornerOpen = () => innerWidth <= 340 && innerWidth < innerHeight && !!document.querySelector('.app.game > .roulette-overlay') && !!document.querySelector('.arena > .swap-pick-prompt, .arena > .endpanel, .bottomseat > .emote-panel');
   function layoutControls() {
     const root = document.documentElement;
     if (!host || !root.classList.contains('hs3d-on')) return;
@@ -630,7 +630,7 @@
   // Below a reveal in one low row (568x320), or below your hand on a 320 px wide phone (cornerOpen), there is room for two rows of bubbles, the lower one beside your card count. No bubble may be higher than its row, or it would take the turn of another one.
   // [BOT-DECIDED] GIFs there? Options: always one row high (26 px), always large and one at a time, or by the number of players who emote. The last one: up to FEW players get large GIFs, one after the other.
   const FEW = 3; let many = false;   // many: more than FEW emoted at once; until all their bubbles are gone, or the last ones would wait for large GIFs
-  const GIF_LOW = 0.52;   // the smallest scale of a compact GIF (48 px) that takes turns: 25 px high. With no place for that it waits, unless it does not fit with all other bubbles gone either (320 px wide phones with a reveal and the picker open)
+  const GIF_LOW = 0.52;   // the smallest scale of a compact GIF (48 px) that takes turns: 25 px high. With no place for that it waits, unless it does not fit with all other bubbles gone either (not seen any more at 320x568 with two panels open: cornerOpen)
   function rowHeight(room, list) {   // { any, gif }: the most a bubble or a GIF may take; low: there are two such rows
     const strip = room.three && room.g.querySelector(':scope > .hs-low > .roulette-strip'), n = list.filter(q => !q.mine).length; many = n > FEW || many && n > 0; if (!strip && !room.corner) return { any: Infinity, gif: many && queue ? 29 : Infinity, low: false };
     const row = (edges(room).floor - (room.corner ? room.hand.bottom : strip.getBoundingClientRect().bottom) - 4) / 2; return { any: n > 1 ? row : Infinity, gif: many ? row : Infinity, low: true };
@@ -688,7 +688,7 @@
             to = kind === 'e' ? box(pic.right + 3 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 3, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - (Hh < 14 ? 0 : 1), card.right - 1, card.bottom - (Hh < 14 ? 0 : 1)); k = z; small = true; label = null;
           }
           // [BOT-DECIDED] Closed-up tags, and no free place for a bubble at a readable size? Options: tiny print (7 px), over a name, over the panel, or on the own tag. An emoji lies on
-          // the card count of its own tag; words would cover the name there, so they wait until there is room. With a reveal in one low row, with room below the hand (cornerOpen), and on low phones when another bubble has found a place, an emoji waits too: places change hands there (takeTurns). Only seen at 320 px width with a reveal and the picker open.
+          // the card count of its own tag; words would cover the name there, so they wait until there is room. With a reveal in one low row, with room below the hand (cornerOpen), and on low phones when another bubble has found a place, an emoji waits too: places change hands there (takeTurns). The last step, on the own tag, is for other narrow places.
           const own = !to && tagDock && room.three && !q.mine && e.previousElementSibling, t = own && own.matches('.hs3d-badge') && own.getBoundingClientRect(); wait = !!line;
           if (t && t.width && bubKind(e) === 'g') { for (const z of [0.8, 0.7, 0.6, 0.54, GIF_LOW, ...(done.length > list.filter(o => o.mine).length ? [] : [0.5, 0.45])]) if (!to) tryAt(cw, ch, z, true, 0); wait = !to; }   // a GIF can be made out when it is small
           else if (t && t.width) { if (bubKind(e) === 'q' || own.dataset.hsMini === 'n' || room.g.querySelector(':scope > .hs-low') || room.corner || innerHeight <= 350 && done.length) wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2.2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
@@ -1306,7 +1306,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls69');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls73');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

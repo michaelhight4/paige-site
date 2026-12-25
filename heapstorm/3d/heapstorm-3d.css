@@ -399,7 +399,7 @@ html.hs3d-tall.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{flex-flo
 html.hs3d-tall.hs3d-on .app.game .quickacts .call{order:-1;min-height:44px}
 /* card count badge: "LAST CARD!" goes on a second line so it never reaches the buttons */
 html.hs3d-tall .hs3d-mycount{flex-wrap:wrap;gap:4px;padding:6px 8px;max-width:110px;box-sizing:border-box}
-/* 320 px wide phones, a reveal together with the swap choice or the round end: your card count is a small chip, the number alone, so two rows of bubbles have a place below your hand (cornerOpen() in the bridge) */
+/* 320 px wide phones, a reveal together with the swap choice, the round end or the emote picker: your card count is a small chip, the number alone, so two rows of bubbles have a place below your hand (cornerOpen() in the bridge) */
 html.hs3d-on.hs3d-corner .hs3d-mycount:not(.last){left:max(env(safe-area-inset-left,0px),8px);bottom:max(env(safe-area-inset-bottom,0px),6px);min-width:24px;height:26px;padding:0 2px;justify-content:center;border-radius:6px;overflow:hidden}
 html.hs3d-on.hs3d-corner .hs3d-mycount:not(.last) b{font-size:15px}
 html.hs3d-on.hs3d-corner .hs3d-mycount:not(.last)>span{position:absolute;clip-path:inset(50%)}
