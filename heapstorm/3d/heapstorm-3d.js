@@ -927,6 +927,14 @@ export function createHeapstorm3D(opts) {
     return b;
   }
 
+  // boxes on the screen, in canvas pixels, for pileBoxes and seatBoxes
+  const corners = g => { const b = new THREE.Box3().setFromObject(g); return b.isEmpty() ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z)); };
+  function screenBox(points) {
+    if (!points.length) return null; const b = { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity };
+    for (const v of points) { v.project(camera); const x = (v.x + 1) / 2 * container.clientWidth, y = (1 - v.y) / 2 * container.clientHeight; b.left = Math.min(b.left, x); b.right = Math.max(b.right, x); b.top = Math.min(b.top, y); b.bottom = Math.max(b.bottom, y); }
+    return b;
+  }
+
   function layoutHand() {
     const n = state.handCards.length; if (!camera) return;
     const aspect = camera.aspect;
@@ -1501,11 +1509,17 @@ export function createHeapstorm3D(opts) {
       const hand = handBox(false);
       return { top, bottom: hand ? Math.min(H, hand.top) : H, hand };
     },
-    // the draw pile and the discard pile on the screen, in canvas pixels
-    pileBox() {
-      const P = [piles.deck, piles.discard].flatMap(g => { const b = new THREE.Box3().setFromObject(g); return b.isEmpty() ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera)); });
-      const x = P.map(v => (v.x + 1) / 2 * container.clientWidth), y = P.map(v => (1 - v.y) / 2 * container.clientHeight);
-      return P.length ? { left: Math.min(...x), top: Math.min(...y), right: Math.max(...x), bottom: Math.max(...y) } : null;
+    // the draw pile, the discard pile and the dot with the current colour on the screen, in canvas pixels
+    pileBoxes() { return { deck: screenBox(corners(piles.deck)), discard: screenBox(corners(piles.discard)), color: screenBox(corners(piles.color)) }; },
+    // every opponent on the screen, in canvas pixels: the part above the table, and the cards in their hands
+    seatBoxes() {
+      const out = [];
+      for (const s of state.seats.values()) if (s.anchor && !s.anchor.behind) {
+        const P = []; s.root.updateWorldMatrix(true, true);
+        if (s.model) s.model.traverse(m => { if (!m.isMesh || !m.visible) return; for (let i = 0, n = m.geometry.attributes.position.count; i < n; i += 11) { const v = m.getVertexPosition(i, new THREE.Vector3()).applyMatrix4(m.matrixWorld); if (v.y > TABLE.top) P.push(v); } });   // every 11th point: exact to a pixel or two
+        out.push(screenBox(P), s.fan.visible ? screenBox(corners(s.fan)) : null);
+      }
+      return out.filter(Boolean);
     },
     // foot of each name tag's anchor (just above the head), in canvas pixels, by seat id: used for the skip signs
     seatPoints() { const o = {}; for (const s of state.seats.values()) if (s.anchor && !s.anchor.behind) o[s.p.id] = { x: s.anchor.x, y: s.anchor.y }; return o; },
