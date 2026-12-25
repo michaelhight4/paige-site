@@ -748,27 +748,40 @@
     spread = list.some(q => q.e.hsShift || !q.e.hsBox);
   }
   // Words (and GIFs) that wait for room must not run out unseen: the game takes its bubble away after 3.5 seconds, seen or not. So a copy at the player's seat (.hs-kept) takes over as soon as
-  // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait again or an emoji of the same player goes first.
+  // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds (keepTime) start when it is seen, and start again if it has to wait again or an emoji of the same player goes first.
   // After one turn beside a panel (hsTurn, see takeTurns) a copy waits without making others leave, or the same words would take turns until the panel closes. It comes back in full when there is room.
   // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
   const WORDS_MS = 3500;   // as long as the game shows a bubble
+  const FRAME_MS = 100;    // a frame counts for no more than this: while the table view is built the page stands still for a second or more, and nobody sees the bubble
+  // The clock of a copy, in drawn frames. keepWords() sets copy.hsLeft (ms it still has to be seen) and copy.hsShown (false: its time stands still).
+  function keepTime(copy) {
+    let last = performance.now();
+    const step = () => {
+      if (!copy.isConnected) return;
+      const now = performance.now(), dt = Math.min(now - last, FRAME_MS); last = now;
+      if (copy.hsShown && (copy.hsLeft -= dt) <= 0) { copy.remove(); return; }
+      const at = WORDS_MS - copy.hsLeft; for (const a of copy.getAnimations()) if (Math.abs(a.currentTime - at) > FRAME_MS) a.currentTime = at;   // 2D: the fade at the end (hs-kept in the CSS) runs on while the page stands still
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   function keepWords(room) {
     for (const seat of oppSeats(room)) {
       const id = seat.getAttribute('data-seat'), game = seat.querySelector(GAME_BUBBLE), kept = seat.querySelector('.hs-kept'), synth = room.three && synthEmotes.filter(q => q.seatId === id).pop();
       if (kept && room.three) kept.removeAttribute('data-hs-wait');   // left over from the 2D view: here the bubble at the table has the mark
       const says = synth || (game || kept) && bubbleSays(game || kept), e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : game || kept;
-      if (kept && (synth || game)) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; }   // something newer is shown in its place: after an emoji its time starts again
-      if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) continue;   // not on the screen (yet)
+      if (kept && (synth || game)) { kept.hsShown = false; kept.hsLeft = WORDS_MS; }   // something newer is shown in its place: after an emoji its time starts again
+      if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) { if (kept) kept.hsShown = false; continue; }   // not on the screen (yet), as while the table view loads
       const waits = e.hasAttribute('data-hs-wait'), own = !synth && !game; e.hsKept = own && !!kept.hsTurn;
       if (own) {   // the copy itself
-        if (waits) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; } else { kept.hsTurn = true; kept.hsTimer ||= setTimeout(() => kept.remove(), WORDS_MS); }
+        kept.hsShown = !waits; if (waits) kept.hsLeft = WORDS_MS; else kept.hsTurn = true;
       } else if (says.kind !== 'emoji') {
         if (kept) kept.remove();
         if (!waits) continue;
-        const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three);
+        const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three); copy.hsLeft = WORDS_MS;
         const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); } else inner.textContent = says.value;
         if (game) game.dataset.hsTaken = ''; for (let i = synthEmotes.length - 1; i >= 0; i--) if (synthEmotes[i].seatId === id) synthEmotes.splice(i, 1);
-        seat.append(copy);
+        seat.append(copy); keepTime(copy);
       }
     }
   }
@@ -1464,7 +1477,7 @@
   function layoutPopups() {
     const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) { stopShake(g); openSeats(g); }
     if (g && view && view.setPanelOpen) view.setPanelOpen(!!g.querySelector('.endpanel, .swap-pick-prompt'));   // before the free room is measured
-    const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); return handOnlyEffects(); }
+    const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); document.querySelectorAll('.hs-kept').forEach(e => { e.hsShown = false; }); return handOnlyEffects(); }   // no room: also while the table view loads, then the time of kept words stands still
     checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutTake(room);
     const n = room.controls.length; if (room.piles) room.controls.push(room.piles); layoutAside(room); room.controls.length = n;   // the piles count for names and bubbles only: effects such as the flying card may cross them
     const fx = layoutEffects(room);
@@ -1491,7 +1504,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg84');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg85');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
