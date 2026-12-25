@@ -545,7 +545,7 @@
   // [BOT-DECIDED] A bubble that opens where a storm, win or KO text already stands? Options: move the text again, wait until the text is gone, or move the bubble. The bubble: the text would jump while
   // it is being read. It keeps its new place when the text goes. Only where there is no free place at all does it wait for the text (about 2 seconds).
   let texts = [];   // boxes of the effect texts on the screen now, kept by layoutEffects()
-  const facts = room => room.three ? [] : boxes('.seat.opp .ocount, .activecol', room.g);   // a bubble that makes way for a text may not cover a card count (its own player's too) or the colour in play instead
+  const facts = room => room.three ? [] : boxes('.seat.opp .ocount, .activecol, .take-btn', room.g);   // a bubble that makes way for a text may not cover a card count (its own player's too), the colour in play or a forced draw instead
   const underText = b => !!b && texts.some(t => touch(t, b, 0));
   let spread = false, crowd = false;   // bubbles would lie on each other without any pop-up: they are spread as well
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
@@ -994,7 +994,7 @@
     // buttons and seats stay free, and the bonus points in the text can still be read. The line itself is hidden for these 2.4 seconds.
     const endHead = cel && room.g.querySelector('.arena > .endpanel h3'), headAt = endHead && flatBox(endHead); if (cel && cel.hsHead && cel.hsHead !== headAt) cel.hsPlaced = false;
     if (cel && !cel.hsPlaced) {   // KO and win texts: centred in free space, smaller when there is little of it
-      cel.hsPlaced = true; cel.hsHead = ''; delete cel.dataset.hsHead; cel.hsOver = null; cel.querySelectorAll('.burst,.ctext').forEach(e => { e.style.fontSize = e.style.width = ''; }); const big = [...cel.children].filter(e => !e.classList.contains('confetti')), size = big.map(e => parseFloat(getComputedStyle(e).fontSize));
+      cel.hsPlaced = true; cel.hsHead = ''; delete cel.dataset.hsHead; cel.hsOver = null; cel.querySelectorAll('.burst,.ctext').forEach(e => { e.style.fontSize = e.style.width = e.style.display = ''; }); const big = [...cel.children].filter(e => !e.classList.contains('confetti')), size = big.map(e => parseFloat(getComputedStyle(e).fontSize));
       // no room on a low screen: over the open prompt then, but not over its buttons, the hand or a name that is still visible
       const names = room.tags.filter(r => !prompts.some(q => touch(q, r, 0))), clear = room.three ? solid : [...solid, ...room.seats];
       const last = [...names, ...room.controls, ...boxes('.endbtns, .spp-btns, .wheel')]; let at = null;
@@ -1002,9 +1002,20 @@
         if (!endHead || !t) return null; const h = endHead.getBoundingClientRect(), p = endHead.parentElement.getBoundingClientRect(), r = endHead.closest('[data-hs-v=r],[data-hs-v="2"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
         cel.dataset.hsHead = ''; cel.hsHead = headAt; cel.hsOver = [...room.tags, ...room.controls, ...boxes('.endpanel .score-row, .endpanel .endbtns')]; t.style.width = r.right - r.left + 'px'; let f = 18; do t.style.fontSize = f + 'px'; while (textHigh(t) > r.bottom - r.top && (f -= 0.5) >= 9); return r;
       };
+      // [BOT-DECIDED] A knock-out text without room for its picture (2D on the smallest phones, where the seats fill the sides)? Options: over names and buttons, smaller seats, or the text without the picture.
+      // Without the picture, on one or two lines: the words say it all, and nothing is covered. Bubbles make way for it where there is no other place.
+      const alone = off => {
+        const pic = cel.querySelector('.burst'); if (!t || !pic) return null; pic.style.display = 'none'; const free = freeBoxes(room, [room.hand, ...off], 4);
+        for (let k = 1; k > 0.5; k -= 0.09) for (const part of [1, 0.6]) {
+          t.style.fontSize = size[big.indexOf(t)] * k + 'px'; t.style.width = 'max-content'; if (part < 1) t.style.width = Math.ceil(t.offsetWidth * part) + 'px';
+          const p = nearest(free.map(b => seatIn(b, t.offsetWidth, t.offsetHeight, c.x, c.y))); if (p) return p;
+        }
+        pic.style.display = ''; return null;
+      };
       // [BOT-DECIDED] Emote bubbles where a win or KO text goes? Options: over the bubbles (as before), hide them, or look for another place. Another place, in this order: free of everything; (2D) over
       // a card fan; the first line of the round-end panel; only then over a bubble; at last over the prompt. line: try the panel's first line before this step.
-      for (const [over, off, least, line] of [[null, [...clear, ...bubs], 0.6], ...(bubs.length && !room.three ? [[null, [...solid, ...bubs], 0.6]] : []), [null, clear, 0.45, bubs.length], [last, last, 0.45, true]]) if (line && !at && (at = head())) break; else for (let k = 1, free = freeBoxes(room, [room.hand, ...off], 4); k > least && !at; k -= 0.09) { cel.hsOver = over; big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
+      const steps = [[null, [...clear, ...bubs], 0.6], ...(bubs.length && !room.three ? [[null, [...solid, ...bubs], 0.6]] : []), [null, clear, 0.45, bubs.length], [last, last, 0.45, true]];
+      for (const [over, off, least, line] of steps) if (line && !at && (at = head())) break; else if (off === last && !at && !endHead && (at = alone([...solid, ...bubs]) || alone(solid))) { cel.hsOver = null; break; } else for (let k = 1, free = freeBoxes(room, [room.hand, ...off], 4); k > least && !at; k -= 0.09) { cel.hsOver = over; big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
       cel.hsAt = at; if (at) Object.assign(cel.style, { boxSizing: 'border-box', padding: `${at.top}px ${innerWidth - at.right}px ${innerHeight - at.bottom}px ${at.left}px` });
       else big.forEach(e => { e.style.width = e.style.fontSize = ''; });
     }
