@@ -422,7 +422,7 @@
   }
   function undock(room) {
     if (!docked) return; docked = null;
-    for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; delete e.dataset.hsPick; delete e.dataset.hsLow; delete e.dataset.hsTwo; delete e.dataset.hsPts; delete e.dataset.hsWon; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hsd-' + k); }
+    for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; delete e.dataset.hsPick; delete e.dataset.hsLow; delete e.dataset.hsTwo; delete e.dataset.hsPts; delete e.dataset.hsWide; delete e.dataset.hsWon; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hsd-' + k); }
     if (room && !room.three) { openSeats(room.g); readSeats(room); }
   }
   // puts the seats where value(boxes of the seats) is highest; false when no place gives a value
@@ -462,10 +462,12 @@
   // two lines of 9 px. The card keeps its size, so nothing beside it is covered and the reveal keeps its room.
   function fitNames(list) {
     for (const e of list) {
-      const o = e.querySelector('.oname'); if (!o) continue; e.hsName = o.textContent; delete e.dataset.hsTwo; e.style.removeProperty('--hsd-f');
+      const o = e.querySelector('.oname'); if (!o) continue; e.hsName = o.textContent; delete e.dataset.hsTwo; delete e.dataset.hsWide; e.style.removeProperty('--hsd-f');
       const f0 = parseFloat(getComputedStyle(o).fontSize), text = document.createRange(); text.selectNodeContents(o);
       const over = () => { const t = text.getBoundingClientRect(), r = o.getBoundingClientRect(); return t.width > r.width + 0.1 || e.hasAttribute('data-hs-two') && t.height > r.height + 1.5; }, size = f => e.style.setProperty('--hsd-f', f + 'px');
-      let f = f0; const least = e.dataset.hsPts ? 7.5 : e.dataset.hsLow === '2' ? 9 : 10; while (over() && f > least) size(f = Math.max(least, f - 0.5));   // hsPts: the score has the second line (scoresOnSeats)
+      let f = f0; const shrink = to => { while (over() && f > to) size(f = Math.max(to, f - 0.5)); }; shrink(!e.dataset.hsPts && e.dataset.hsLow === '2' ? 9 : 10);
+      // hsPts: the score has the second line (scoresOnSeats). There the count makes room for the name first (data-hs-wide), then the letters stand closer (b), and only then the print gets smaller than 10 px
+      if (e.dataset.hsPts && over()) { e.dataset.hsWide = ''; size(f = f0); shrink(10); if (over()) { e.dataset.hsWide = 'b'; shrink(7.5); } }
       if (over() && !e.dataset.hsPts) { e.dataset.hsTwo = ''; for (f = e.hasAttribute('data-hs-pick') ? 10 : 9, size(f); over() && f > 7.5;) size(f -= 0.5); if (over()) { e.dataset.hsTwo = 'b'; for (size(f = 9); over() && f > 7.5;) size(f -= 0.5); } }   // b: 20 letters and more, breaks inside a word
     }
   }
@@ -1354,7 +1356,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ss61');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225nz67');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
