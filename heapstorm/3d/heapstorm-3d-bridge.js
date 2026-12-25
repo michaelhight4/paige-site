@@ -1000,7 +1000,7 @@
   const hintOf = room => room.three || room.tv ? null : room.g.querySelector('.arena > .status');
   function layoutHint(room, take) {
     const e = room.g.querySelector('.arena > .status'); if (!e || room.tv) return; delete e.dataset.hsTight; if (!take || room.three) return shift(e, null);
-    const obs = [room.hand, ...room.controls, ...room.seats, ...boxes('.stack.fire, .pile-callout, ' + PILE_SIGNS, room.g)], [x, y] = e.hsShift || [0, 0];   // not the button: that looks for its place after the hint
+    const obs = [room.hand, ...room.controls, ...room.seats, ...boxes('.stack.fire, .pile-callout, .felt .deck-stack, .felt .dstack, ' + PILE_SIGNS, room.g)], [x, y] = e.hsShift || [0, 0];   // not the button: that looks for its place after the hint. The piles count: a hint that went there gave its place to the seats and could not come back
     // [BOT-DECIDED] Low screens with 5 or 6 opponents: the ends of the hint touched a seat. Options: two lines, move the seats, or a closer print. Closer (11 px instead of 12, less space at its ends): there is no height for two lines. It may stand 1 px from its neighbours: with 9 opponents on a 320 px wide phone there is no more.
     for (const tight of take.hsTight === innerWidth ? [true] : [false, true]) {
       if (tight) e.dataset.hsTight = ''; const r = e.getBoundingClientRect(), home = box(r.left - x, r.top - y, r.right - x, r.bottom - y); if (!obs.some(q => q && touch(q, home, 0))) return shift(e, null);
