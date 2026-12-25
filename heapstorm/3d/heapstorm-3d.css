@@ -318,13 +318,14 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts] .oname{line-height:11px!important;padding-bottom:2px}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.ocount,.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.ocount b{line-height:11px!important;font-size:11px!important}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.ko{top:1px;bottom:auto!important;font-size:9px;line-height:10px}
-/* a long name there has the whole row: the count, or the KO sign, stands on the lower edge of the picture; b: letters closer together as well (fitNames() in the bridge) */
+/* a long name there has the whole row: the count, or the KO sign, stands on the lower edge of the picture; b: letters closer together as well; c: also narrower, by --hsd-k, at full height (fitNames() in the bridge) */
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide]{padding-right:2px!important}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide]>.nameplate{grid-area:1/2/2/4}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide]>.ocount{grid-area:1/1/3/2;place-self:end center;z-index:2}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide]>.ocount b{padding:0 1px;border-radius:4px;background:#0c1020d9;font-size:10px!important;line-height:10px!important;letter-spacing:-.3px;word-spacing:-2px}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide]>.ko{top:auto;bottom:1px!important;left:2px;right:auto;box-sizing:border-box;width:20px;padding:0;text-align:center}
-.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide=b] .oname{letter-spacing:-.5px}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]:is([data-hs-wide=b],[data-hs-wide=c]) .oname{letter-spacing:-.5px}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide=c] .oname{width:calc(100%/var(--hsd-k,1));max-width:none!important;flex:none;text-align:left;transform:scaleX(var(--hsd-k,1));transform-origin:0 0}
 /* ct: as c, the lowest rows (lowRows() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}
