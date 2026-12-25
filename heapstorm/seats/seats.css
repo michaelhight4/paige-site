@@ -30,3 +30,7 @@
 .app.game .arena>.seat.opp:is([data-hs-snug="3"],[data-hs-snug="4"]):not([data-hs-dock])>button.catch{top:-4px;max-width:none}
 @media (max-height:520px){.app.game .arena:is([data-players="2"],[data-players="3"],[data-players="4"],[data-players="5"],[data-players="6"])>.seat.opp[data-zone=top]:not(.tv-seat,[data-hs-dock],[data-hs-snug="2"],[data-hs-snug="3"],[data-hs-snug="4"])>.ko{left:27px}}
 @media (max-height:520px){.app.game .arena>.seat.opp:not(.tv-seat,[data-hs-dock],[data-hs-snug]) .ocount b{text-align:center}}   /* no card beside the count there */
+/* [BOT-DECIDED] The words below the two piles on phones? "Yellow" is 21 px wider than "Red", and "Take +10 · 148" 22 px wider than "Draw · 148", so the piles moved sideways with every colour and
+   took the room of the seats. Options: let the seats move with them, keep the widest place free, or one width for all words. One width, in 11 px print instead of 13: the piles stand still and the seats have the most room. */
+@media (max-width:480px),(max-height:520px){.app.game .arena .felt .discard .activecol{box-sizing:border-box;width:58px;padding:2px 0;font-size:11px;text-align:center;white-space:nowrap}
+.app.game .arena .felt .pile>span:last-child{display:flex;justify-content:center;width:60px;font-size:11px;white-space:nowrap}}

@@ -18,7 +18,12 @@ const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [568,
       for (const [W, H] of SIZES) {
         await p.evaluate(() => { const c = document.querySelector('.app.game').classList; if (!c.contains('shake')) c.add('shake'); });   // the game leaves this class on after a shake: seats have to be placed all the same
         await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(1250);   // your own card count follows after 0.4 s, the seats after it
-       
+        const jump = await p.evaluate(() => {   // on phones the piles stand still when the words below them change; the longest words stay for the cases below
+          const e = document.querySelector('.felt .activecol'), d = document.querySelector('.felt .pile>span:last-child'), at = [], X = q => document.querySelector(q).getBoundingClientRect().left; window.__words = [e.lastChild.data, d.firstChild.data];
+          for (const w of ['Draw', 'Take +10', 'Take +26']) for (const c of ['Red', 'Blue', 'Green', 'Yellow']) { d.firstChild.data = w; e.lastChild.data = c; at.push([X('.felt .pile'), X('.felt .discard')]); }
+          return [Math.max(...[0, 1].map(k => Math.max(...at.map(a => a[k])) - Math.min(...at.map(a => a[k])))), e.scrollWidth - e.clientWidth];
+        });
+        if (Math.min(W, H) <= 480 && jump[0] > 1.5) fails.push(`${W}x${H}: piles move ${jump[0].toFixed(0)} px with the words below them`); if (jump[1] > 0) fails.push(`${W}x${H}: colour sign cut`); await p.waitForTimeout(150);
         for (const what of ['', 'count', 'ko', 'catch', 'pick', 'names']) {
           const r = await p.evaluate(async what => {
             const R = e => e.getBoundingClientRect(), V = e => R(e).width > 0 && getComputedStyle(e).visibility !== 'hidden', S = [...document.querySelectorAll('.seat.opp')], f = [], sleep = ms => new Promise(r => setTimeout(r, ms)), at = () => S.map(s => { const r = R(s.querySelector('.avatar')); return [r.left, r.top].map(Math.round).join(); }).join(' ');
@@ -43,6 +48,7 @@ const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [568,
             return { f: [...new Set(f)], shape };
           }, what);
           cases++; if (!what) shapes[`${W}x${H}`] = { ...shapes[`${W}x${H}`], [n]: r.shape }; if (r.f.length) fails.push(`${W}x${H} ${what || 'plain'}: ${r.f.slice(0, 5).join('; ')}${r.f.length > 5 ? ' +' + (r.f.length - 5) : ''}`);
+          if (out && !what) await p.evaluate(() => { document.querySelector('.felt .activecol').lastChild.data = window.__words[0]; document.querySelector('.felt .pile>span:last-child').firstChild.data = window.__words[1]; });   // the real words for the picture
           if (out && (!what || what === 'names')) await p.screenshot({ path: `${out}/${W}x${H}_${n}${what && '_' + what}.png` });
           await p.evaluate(() => window.__undo());
         }

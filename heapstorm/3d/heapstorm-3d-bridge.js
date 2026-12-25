@@ -821,7 +821,8 @@
       let best = null; const qBox = q && (pk ? loose && loose.at : q.e.getBoundingClientRect());
       if (q) {   // beside the other panel as it is, else both together in the free space
         const clear = qBox && (pk ? qBox.top >= room.top && ![room.hand, ...room.controls, ...room.seats].some(r => r && touch(r, qBox, 0)) : standsFree(room, q, qBox));
-        best = clear ? place([qBox, ...room.seats], 0) : null; if (best && !(best.fits && best.w >= 32)) best = null;
+        // [BOT-DECIDED] 2D swap choice, and the reveal fits beside the list only with small cards? Options: small cards beside open seats, or the seats closed up. Closed up below 56 px: the cards are twice as large there, and each seat keeps its Pick button.
+        best = clear ? place([qBox, ...room.seats], 0) : null; if (best && !(best.fits && best.w >= (titleOnly(q.kind, room) ? 56 : 32))) best = null;
         if (!best) best = pairUp(room, q, { total, hd, pad });
       }
       const paired = !!best;
