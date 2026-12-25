@@ -541,7 +541,7 @@
   // [BOT-DECIDED] Bubbles under a pop-up? Options: draw them on top of it, wait until it closes, or move them. Moved: on top they would hide cards and buttons.
   // [BOT-DECIDED] Many players emote at once? Options: shrink the bubbles (lane 9: down to half size), let them overlap, one after the other, or a compact bubble. Compact bubble:
   // less padding and 12 px (words) or 22 px (emoji) print, in free space or on the player's own small card. The usual bubble shrinks to 80% at most.
-  // On its own card an emoji lies over the picture and words over the points (on the narrowest cards also the count), for the 3.5 seconds they last.
+  // On its own card an emoji lies over the picture (at most 4 px out of the card, a panel may stand 5 px beside it) and words over the points (on the narrowest cards also the count), for the 3.5 seconds they last.
   // [BOT-DECIDED] A bubble that opens where a storm, win or KO text already stands? Options: move the text again, wait until the text is gone, or move the bubble. The bubble: the text would jump while
   // it is being read. It keeps its new place when the text goes. Only where there is no free place at all does it wait for the text (about 2 seconds).
   let texts = [];   // boxes of the effect texts on the screen now, kept by layoutEffects()
@@ -597,8 +597,8 @@
           const card = docked && seat && seat.getBoundingClientRect();
           const line = card && docked.low === 2 && bubKind(e) !== 'e' && !to;   // a one-line card has no room for words beside the name: they wait
           if (card && far > 70 && !(docked.low === 2 && bubKind(e) !== 'e')) {   // no free place close by: on its own card
-            const kind = bubKind(e), pic = seat.querySelector('.avatar').getBoundingClientRect(), z = Math.min(1, (kind === 'q' ? card.bottom - card.top < 32 ? 13.2 : 15 : card.bottom - card.top + 4) / ch, (card.right - card.left) / cw), W = cw * z, Hh = ch * z;
-            to = kind === 'e' ? box(pic.right + 3 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 3, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - (Hh < 14 ? 0 : 1), card.right - 1, card.bottom - (Hh < 14 ? 0 : 1)); k = z; small = true;
+            const kind = bubKind(e), pic = seat.querySelector('.avatar').getBoundingClientRect(), z = Math.min(1, (kind === 'q' ? card.bottom - card.top < 32 ? 13.2 : 15 : card.bottom - card.top + 4) / ch, (kind === 'e' ? pic.right + 6.5 - card.left : card.right - card.left) / cw), W = cw * z, Hh = ch * z;
+            to = kind === 'e' ? box(pic.right + 2.5 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 2.5, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - (Hh < 14 ? 0 : 1), card.right - 1, card.bottom - (Hh < 14 ? 0 : 1)); k = z; small = true;
           }
           // [BOT-DECIDED] Closed-up tags, and no free place for a bubble at a readable size? Options: tiny print (7 px), over a name, over the panel, or on the own tag. An emoji lies on
           // the card count of its own tag; words would cover the name there, so they wait until there is room. Only seen at 320 px width with a reveal and another panel open.
@@ -1189,7 +1189,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225wt37');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb41');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

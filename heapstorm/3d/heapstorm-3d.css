@@ -177,8 +177,8 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game:not(.hand-only)>.roulette-overlay.hs-scroll .roulette-strip[data-hs-more]:not([data-hs-more=""]) .roulette-cards{-webkit-mask-image:linear-gradient(#0003,#000 14px);mask-image:linear-gradient(#0003,#000 14px)}
 /* the heading alone, where a panel beside it leaves no room for cards */
 .app.game:not(.hand-only)>.roulette-overlay.hs-mini .roulette-cards{display:none}
-/* no room for it at a readable size: it waits */
-.hs3d-emote[data-hs-wait]{visibility:hidden}
+/* no room for it at a readable size: it waits, in both views */
+.hs3d-emote[data-hs-wait],.app.game .seat .emote-bubble[data-hs-wait]{visibility:hidden}
 /* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */
 .app.game [data-hs-bub]{box-shadow:0 2px 8px #0009!important;z-index:9}
 .app.game .emote-bubble[data-hs-bub]:after{display:none}
