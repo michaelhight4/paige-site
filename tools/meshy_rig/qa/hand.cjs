@@ -1,8 +1,8 @@
 // node hand.cjs <port> [outdir] : hand, buttons, name tags and Roulette reveal on real bot matches, 2D and table view, phones and desktop.
 // ONLY=320x568,568x320 : only these sizes. In 2D no picture, name or card count of an opponent may be under a pop-up, and no name over somebody else's.
-// Hand sizes 1 to 25 and long reveals are simulated on top of the running match. INSETS=1 : the same with the safe areas of a phone with a notch and a home bar (smaller ones on small phones).
+// Hand sizes 1 to 25 and long reveals are simulated on top of the running match. In the table view every corner of every card of your hand has to be on the screen, no two of them in one plane (flicker), and each opponent's cards have the sleeve of that seat in 2D. INSETS=1 : the same with the safe areas of a phone with a notch and a home bar (smaller ones on small phones).
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
-const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320, 568, 4], [640, 360, 5], [568, 320, 3], [430, 932, 9], [932, 430, 6], [768, 1024, 4], [1366, 768, 6], [1920, 1080, 5]];
+const SIZES = [[390, 844, 4], [844, 390, 4], [360, 640, 3], [412, 915, 6], [320, 568, 4], [640, 360, 5], [568, 320, 3], [430, 932, 9], [932, 430, 6], [768, 1024, 4], [1366, 768, 6], [1920, 1080, 5], [2560, 1080, 9], [1024, 768, 4]];
 const PICK = (process.env.ONLY || '').split(',').filter(Boolean), RUN = SIZES.filter(s => !PICK.length || PICK.includes(s[0] + 'x' + s[1]));
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
@@ -13,6 +13,8 @@ const PICK = (process.env.ONLY || '').split(',').filter(Boolean), RUN = SIZES.fi
       const p = await c.newPage(); p.setDefaultTimeout(20000); if (process.env.INSETS) await (await c.newCDPSession(p)).send('Emulation.setSafeAreaInsetsOverride', { insets: SAFE });
       p.on('console', m => m.type() === 'error' && errs.push(m.text())); p.on('pageerror', e => errs.push(e.message));
       await c.route(u => u.hostname !== '127.0.0.1' && u.protocol.startsWith('http'), r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: /leaderboard/.test(r.request().url()) ? '[]' : '{}' }));
+      await c.route(/\/assets\/index-.*\.js/, async r => { const f = await r.fetch(), t = await f.text(), at = 'function Ox('; if (!t.includes(at)) throw new Error('hand.cjs: bot sleeves not found'); await r.fulfill({ response: f, body: t.replace(at, 'let __q=0;function Ox(a){const o=Ox0(a);return __q++%3?o:{...o,sleeveId:"classic"}}function Ox0(') }); });   // every third bot has no sleeve
+      await c.route(/3d\/heapstorm-3d\.js/, async r => { const f = await r.fetch(), t = await f.text(), at = 'const api = {'; if (!t.includes(at)) throw new Error('hand.cjs: patch point not found'); await r.fulfill({ response: f, body: t.replace(at, at + ' __qa: () => ({ THREE, camera, canvas, hand: state.handCards, seats: [...state.seats.values()], cardMesh: makeCardMesh }),') }); });
       for (let k = 0; ; k++) try {   // a slow simulated tap can be ignored by the menu: start again
         await p.goto(`http://127.0.0.1:${port}/heapstorm/`); await p.waitForTimeout(1200);
         await p.locator('button', { hasText: /Play vs Bots/i }).first().click({ timeout: 6000 }); await p.locator('.panel.home input').first().fill('Tester', { timeout: 5000 });
@@ -33,6 +35,9 @@ const PICK = (process.env.ONLY || '').split(',').filter(Boolean), RUN = SIZES.fi
         ctl.forEach((a, i) => ctl.slice(i + 1).forEach(z => hit(R(a), R(z)) && f.push('controls touch: ' + name(a) + ' / ' + name(z))));
         tags.forEach((a, i) => tags.slice(i + 1).forEach(z => hit(a, z) && f.push('tags overlap')));
         if (three && hand[0] && (hand[0].left < -1 || hand[0].right > innerWidth + 1)) f.push('hand off screen');
+        if (three) { const q = v.__qa(), o = R(q.canvas), P = new q.THREE.Vector3(); q.camera.updateMatrixWorld(true);   // measured off the real card bodies, not with the game's own calculation
+          let low = -1e9; for (const m of q.hand) { const a = m.geometry.attributes.position; for (let i = 0; i < a.count; i++) { P.fromBufferAttribute(a, i).applyMatrix4(m.matrixWorld).project(q.camera); const x = o.left + (P.x + 1) / 2 * o.width, y = o.top + (1 - P.y) / 2 * o.height; low = Math.max(low, y); if (x < 0 || x > innerWidth) low = 1e9; } } if (low > innerHeight) f.push('card of the hand below or beside the screen: ' + Math.round(low - innerHeight) + ' px');
+          const N = m => new q.THREE.Vector3(0, 0, 1).transformDirection(m.matrixWorld), at = m => m.getWorldPosition(new q.THREE.Vector3()); q.hand.slice(1).forEach((m, i) => { const w = q.hand[i], gap = at(m).sub(at(w)).dot(N(w)); if (gap < 0.0005) f.push('cards ' + i + ' and ' + (i + 1) + ' of the hand in one plane or in the wrong order: ' + gap.toFixed(5)); }); }
         if (three && tags.some(t => hand.some(h => hit(t, h)))) f.push('tag on hand');
         for (const e of btn) { const r = R(e); if (Math.min(innerWidth, innerHeight) < 600 && (r.width < 44 || r.height < 44)) f.push('small target ' + name(e) + ' ' + r.width + 'x' + r.height);
           const top = document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2); if (!strip && !e.contains(top)) f.push('not reachable: ' + name(e) + ' under ' + (top && top.className)); }
@@ -74,9 +79,14 @@ const PICK = (process.env.ONLY || '').split(',').filter(Boolean), RUN = SIZES.fi
       await p.evaluate(() => document.querySelector('#qa-reveal').remove()); await p.waitForTimeout(200); need(await p.evaluate(() => [...document.querySelectorAll('.nameplate')].every(e => !e.style.translate) && !document.querySelector('[data-hs-dock]')), 'seats go back'); need(await flat() === still, 'seats back where they were'); await reveal(1);
       await p.evaluate(() => document.querySelector('#qa-reveal').remove()); await picker('2D');
       await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(2500); await check('3D'); await shot('3d');
+      // sleeves: one picture per sleeve, that of the seat in 2D, and really painted; the classic back for a seat without one (qa/sleeves.cjs of lane 12 and 13 compares the pictures themselves)
+      { const q = await p.evaluate(() => { const v = window.Heapstorm3DBridge.view.__qa(), f = [], by = new Map(), px = t => t.image.toDataURL(), plain = v.cardMesh(null, false).material[4].map, n = { classic: 0, other: 0 };
+          for (const e of document.querySelectorAll('.app.game .seat.opp')) { const s = v.seats.find(s => s.p.id === e.dataset.seat), svg = e.querySelector('.sleevefan svg.card.back'), id = svg.getAttribute('data-hs-sp') || (/^(\S+) card sleeve$/.exec(svg.getAttribute('aria-label') || '') || [])[1] || 'classic', maps = new Set(s.fan.children.flatMap(m => [m.material[4].map, m.material[5].map])), t = [...maps][0];
+            n[id === 'classic' ? 'classic' : 'other']++; if (maps.size !== 1) { f.push(s.p.name + ' has ' + maps.size + ' card backs'); continue; } if ((px(t) === px(plain)) !== (id === 'classic')) f.push(s.p.name + ' has ' + id + ' in 2D, not in 3D'); if (by.has(id) && by.get(id) !== t) f.push('two pictures for ' + id); if ([...by].some(([k, x]) => k !== id && px(x) === px(t))) f.push('same picture for two sleeves, ' + id); by.set(id, t); }
+          return { f, n, ids: [...by.keys()] }; }); cases++; fails.push(...q.f); need(q.n.classic && q.n.other, 'seats with and without a sleeve'); console.log('sleeves', `${W}x${H}`, q.ids.join(' ')); }
       // simulated hands
       await p.evaluate(() => { const v = window.Heapstorm3DBridge.view, u = v.update.bind(v); v.update = s => { if (window.__n) s = { ...s, hand: Array.from({ length: window.__n }, (_, i) => ({ id: 'q' + i, kind: 'number', color: ['coral', 'teal', 'violet', 'amber'][i % 4], value: i % 10, playable: i % 2 === 0 })) }; return u(s); }; });
-      for (const k of [1, 2, 3, 7, 10, 14, 25]) {
+      for (const k of [1, 2, 3, 7, 10, 11, 14, 25]) {
         await p.evaluate(k => { window.__n = k; document.querySelector('#qa-call')?.remove(); if (k <= 2 && !document.querySelector('.quickacts .call')) { const x = document.createElement('button'); x.id = 'qa-call'; x.className = 'call'; x.textContent = '\u26C8 STORM!'; document.querySelector('.quickacts').insertBefore(x, document.querySelector('.quickacts .sort-toggle')); } }, k);
         await p.waitForTimeout(1600); await check('3D hand ' + k); if ([2, 25].includes(k)) await shot('hand' + k);
       }

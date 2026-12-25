@@ -323,7 +323,7 @@ export function normalizeState(s = {}) {
   return {
     theme: s.theme || 'slate',
     youId: s.youId ?? null,
-    players: players.map((p, i) => ({ id: p.id ?? String(i), name: p.name ?? 'Player', handCount: p.handCount ?? 0, isTurn: !!p.isTurn, out: !!p.out, bot: !!p.bot, characterId: p.characterId || null, wedgeId: p.wedgeId || null, score: p.score ?? 0, calledLast: !!p.calledLast })),
+    players: players.map((p, i) => ({ id: p.id ?? String(i), name: p.name ?? 'Player', handCount: p.handCount ?? 0, isTurn: !!p.isTurn, out: !!p.out, bot: !!p.bot, characterId: p.characterId || null, wedgeId: p.wedgeId || null, sleeveId: p.sleeveId || 'classic', score: p.score ?? 0, calledLast: !!p.calledLast })),
     hand: (s.hand || []).map(c => ({ ...c, playable: c.playable !== false })),
     top: s.top || null,
     trail: s.trail || [],
@@ -333,7 +333,6 @@ export function normalizeState(s = {}) {
     canDraw: s.canDraw !== false,
     direction: s.direction ?? 1,
     emotes: s.emotes || [],
-    sleeveId: s.sleeveId || 'classic',
   };
 }
 
@@ -473,8 +472,14 @@ export function createHeapstorm3D(opts) {
     felt.rgbGlow = new THREE.Mesh(new THREE.ShapeGeometry(glowShape, 96), felt.rgbGlowMat); felt.rgbGlow.rotation.x = -Math.PI / 2; felt.rgbGlow.position.y = TABLE.top - 0.079; felt.rgbGlow.visible = false; scene.add(felt.rgbGlow);
   }
 
+  // The picture ends at the card's round edge. Behind it goes the colour of the card's own border, else the empty (black) pixels there show as a dark rim.
+  function paintCard(cv, draw) {
+    const c = cv.getContext('2d'); c.clearRect(0, 0, 256, 384); draw(c);
+    const [r, g, b] = c.getImageData(6, 192, 1, 1).data;
+    c.save(); c.globalCompositeOperation = 'destination-over'; c.fillStyle = `rgb(${r},${g},${b})`; c.fillRect(0, 0, 256, 384); c.restore();
+  }
   function cardTexture(draw) {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 384; draw(cv.getContext('2d'));
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 384; paintCard(cv, draw);
     const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t;
   }
   const faceTexCache = new Map();
@@ -486,16 +491,49 @@ export function createHeapstorm3D(opts) {
   let backTex = null; let haloTex = null;
   function makeHaloTexture() { const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d'); const g = c.createRadialGradient(128,128,10,128,128,126); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.35,'rgba(255,220,90,.75)'); g.addColorStop(0.7,'rgba(255,170,30,.25)'); g.addColorStop(1,'rgba(255,150,0,0)'); c.fillStyle = g; c.fillRect(0,0,256,256); const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }
   function backTexture() { if (!backTex) backTex = cardTexture(ctx => drawCardBack(ctx)); return backTex; }
+  // Sleeves other than the classic one: the page supplies the picture of its own 2D card back (opts.sleeveArt). Until it is there, the classic back shows.
+  const sleeveTex = new Map();
+  function sleeveTexture(id) {
+    if (!id || id === 'classic' || !opts.sleeveArt) return backTexture();
+    let t = sleeveTex.get(id);
+    if (!t) {
+      t = cardTexture(ctx => drawCardBack(ctx)); sleeveTex.set(id, t);
+      Promise.resolve(opts.sleeveArt(id)).then(img => { if (!img) throw new Error('no picture'); if (disposed) return; paintCard(t.image, ctx => ctx.drawImage(img, 0, 0, 256, 384)); t.needsUpdate = true; })
+        .catch(e => { sleeveTex.delete(id); console.warn('[heapstorm-3d] sleeve picture failed', id, e); });   // tried again with the next change on the table
+    }
+    return t;
+  }
 
   const CARD = { w: 0.2, h: 0.3, t: 0.004 };
   const PILE_SCALE = 2.0;
-  function makeCardMesh(card, faceUp = true) {
+  // Outline of a card with round corners, counter-clockwise. The 2D card is 100 wide with a corner radius of 12.5.
+  function roundOutline(w, h, r, steps = 8) {
+    const pts = [];
+    [[1, 1], [-1, 1], [-1, -1], [1, -1]].forEach(([sx, sy], q) => { for (let i = 0; i <= steps; i++) { const a = (q + i / steps) * Math.PI / 2, nx = Math.cos(a), ny = Math.sin(a); pts.push({ x: sx * (w / 2 - r) + nx * r, y: sy * (h / 2 - r) + ny * r, nx, ny }); } });
+    return pts;
+  }
+  // One solid body with really round corners: no see-through pixels and no second layer, so nothing can flicker. Material order as in BoxGeometry: 0 rim, 4 front (+z), 5 back (-z).
+  let cardGeo = null, glowGeo = null;
+  function cardGeometry() {
+    if (cardGeo) return cardGeo;
+    const { w, h, t } = CARD, o = roundOutline(w, h, w * 0.125), n = o.length, pos = [], nor = [], uv = [], idx = [];
+    for (const s of [1, -1]) for (const p of o) { pos.push(p.x, p.y, s * t / 2); nor.push(0, 0, s); uv.push(0.5 + s * p.x / w, 0.5 + p.y / h); }
+    for (const s of [1, -1]) for (const p of o) { pos.push(p.x, p.y, s * t / 2); nor.push(p.nx, p.ny, 0); uv.push(0, 0); }
+    for (let i = 1; i < n - 1; i++) idx.push(0, i, i + 1);
+    for (let i = 1; i < n - 1; i++) idx.push(n, n + i + 1, n + i);
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = 2 * n + i, b = 2 * n + j, c = 3 * n + i, d = 3 * n + j; idx.push(a, c, b, b, c, d); }
+    const g = cardGeo = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    const cap = (n - 2) * 3; g.addGroup(0, cap, 4); g.addGroup(cap, cap, 5); g.addGroup(cap * 2, n * 6, 0);
+    return g;
+  }
+  // glow around a playable card: the same outline, a little larger
+  function glowGeometry() { return glowGeo || (glowGeo = new THREE.ShapeGeometry(new THREE.Shape(roundOutline(CARD.w + 0.025, CARD.h + 0.025, CARD.w * 0.125 + 0.0125).map(p => new THREE.Vector2(p.x, p.y))))); }
+  function makeCardMesh(card, faceUp = true, sleeve = 'classic') {
     const side = new THREE.MeshStandardMaterial({ color: '#f4efe4', roughness: 0.6 });
-    const front = new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : backTexture(), roughness: 0.55 });
-    const back = new THREE.MeshStandardMaterial({ map: backTexture(), roughness: 0.55 });
-    // BoxGeometry material order: +x, -x, +y, -y, +z, -z
-    const geo = new THREE.BoxGeometry(CARD.w, CARD.h, CARD.t);
-    const mesh = new THREE.Mesh(geo, [side, side, side, side, faceUp ? front : back, faceUp ? back : front]);
+    const front = new THREE.MeshStandardMaterial({ map: card ? faceTexture(card) : sleeveTexture(sleeve), roughness: 0.55 });
+    const back = new THREE.MeshStandardMaterial({ map: sleeveTexture(sleeve), roughness: 0.55 });
+    const mesh = new THREE.Mesh(cardGeometry(), [side, side, side, side, faceUp ? front : back, faceUp ? back : front]);
     mesh.castShadow = true; mesh.receiveShadow = true;
     mesh.userData.card = card;
     return mesh;
@@ -649,7 +687,7 @@ export function createHeapstorm3D(opts) {
     const arc = Math.min(1.15, 0.13 * n);           // total fan spread in radians
     const step = n > 1 ? Math.min(0.05, 0.42 / (n - 1)) : 0;
     for (let i = 0; i < n; i++) {
-      const m = makeCardMesh(null, false); m.scale.setScalar(0.5);
+      const m = makeCardMesh(null, false, seat.p.sleeveId); m.scale.setScalar(0.5);
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
       // upright in the hands: card back (+Z of the mesh) faces the table centre / camera, face toward the character
       m.rotation.x = -0.18;
@@ -840,7 +878,7 @@ export function createHeapstorm3D(opts) {
       const m = makeCardMesh(c, true);
       m.userData.handIndex = i; m.userData.cardId = c.id; m.userData.playable = c.playable;
       if (c.playable) {
-        const glow = new THREE.Mesh(new THREE.PlaneGeometry(CARD.w + 0.025, CARD.h + 0.025), new THREE.MeshBasicMaterial({ color: '#8dff9a', transparent: true, opacity: 0.55, depthWrite: false }));
+        const glow = new THREE.Mesh(glowGeometry(), new THREE.MeshBasicMaterial({ color: '#8dff9a', transparent: true, opacity: 0.55, depthWrite: false }));
         glow.position.z = -CARD.t; m.add(glow);
       }
       handGroup.add(m); state.handCards.push(m);
@@ -892,25 +930,27 @@ export function createHeapstorm3D(opts) {
     const halfH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * dist;
     const halfW = halfH * aspect;
     let spread = Math.min(halfW * (portrait ? 1.42 : 1.7), n * (portrait ? 0.058 : 0.105)), dx = 0, dy = 0;
-    const arcDeg = Math.min(46, 5.5 * n);
+    // [BOT-DECIDED] How does the whole hand fit on wide screens? Options: only raise it (covers half the table), smaller cards, or a flatter fan that is raised a little. Flatter: the cards keep their size.
+    const arcDeg = portrait ? Math.min(46, 5.5 * n) : Math.min(20, 2.6 * n), drop = portrait ? 0.06 : 0.035;   // drop: how much lower the outer cards sit
     const place = () => state.handCards.forEach((m, i) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
       const ang = -t * THREE.MathUtils.degToRad(arcDeg);
       const x = t * spread + dx;
-      const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * 0.06 + dy;
-      m.userData.base = { x, y, ang, z: -dist + i * 0.002 };
-      m.position.set(x, y + (m.userData.lift || 0), -dist + i * 0.002);
+      const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * drop + dy;
+      const z = -dist + i * 0.002 + Math.abs(t) * drop * Math.tan(0.32);   // the cards are tilted, so a lower one also lies further back: made up for here, else two neighbours can share one plane and flicker
+      m.userData.base = { x, y, ang, z };
+      m.position.set(x, y + (m.userData.lift || 0), z);
       m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
       m.scale.setScalar(portrait ? 0.43 : 0.56);
     });
     place();
-    // Keep the cards clear of the controls: raise the fan above a strip, or tighten and nudge it between side controls.
+    // Keep the cards clear of the controls and whole on the screen: raise the fan above the strip or the lower edge, or tighten and nudge it between side controls.
     // A hand that already fits stays exactly where it was.
     const W = container.clientWidth, H = container.clientHeight, unit = 2 * halfH / H; if (!n || !W || !H) return;
-    const lo = insets.left || 4, hi = W - (insets.right || 4);
-    for (let k = 0; k < 4; k++) {
-      const b = handBox(true); let moved = false;
-      if (insets.bottom && b.bottom > H - insets.bottom + 0.5) { dy += (b.bottom - H + insets.bottom) * unit; moved = true; }
+    const lo = insets.left || 4, hi = W - (insets.right || 4), floor = H - (insets.bottom || 4);
+    for (let k = 0; k < 6; k++) {
+      const b = handBox(true), low = b.bottom - floor; let moved = false;
+      if (low > 0.5 || dy > 0 && low < -1) { dy = Math.max(0, dy + low * unit); moved = true; }   // a step too far is taken back
       const over = b.right - b.left - (hi - lo);
       if (over > 0.5 && spread > 0) { spread = Math.max(0, spread - over * unit * 1.02); moved = true; }
       else if (b.left < lo - 0.5) { dx += (lo - b.left) * unit; moved = true; }
