@@ -343,8 +343,8 @@
   let tagDock = null;   // { w, h, sig, home }: home = where each tag belongs
   const badges = () => host ? [...host.querySelectorAll('.hs3d-badge')].filter(e => e.offsetWidth) : [];
   const tagSig = room => [innerWidth, innerHeight, ...room.controls.map(r => [r.left, r.top, r.right, r.bottom].map(Math.round))].join('|') + badges().map(e => e.textContent).join('|');
-  function tagRows(room) {   // the places, in the order of room.plates; null when there is no room. Long names: 11 px instead of 12 px print where that saves a row
-    const a = tagRowsAt(room, ''), n = r => r ? new Set(r.map(b => b.top)).size : 99; if (n(a) < 3) return a; const b = tagRowsAt(room, 's'); return n(b) < n(a) ? b : a;
+  function tagRows(room) {   // the places, in the order of room.plates; null when there is no room. 11 px instead of 12 px print where that saves a third row, on low phones wherever one row is not enough
+    const a = tagRowsAt(room, ''), n = r => r ? new Set(r.map(b => b.top)).size : 99, low = innerHeight <= 350; if (n(a) < (low ? 2 : 3)) return a; const b = tagRowsAt(room, 's'); return n(b) < n(a) || low && b ? b : a;
   }
   function tagRowsAt(room, print) {
     const { L, E } = edges(room), R = innerWidth - E, G = 5, all = room.plates; if (!room.three || !all.length) return null;
@@ -722,30 +722,48 @@
   }
   function dropPair() {
     if (!pair) return; const { e, kind } = pair; pair = null;
-    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; e.removeAttribute('data-hs-cut'); delete e.dataset.hsTight; delete e.dataset.hsV; for (const k of ['x', 'y', 'b', 'w', 'h', 'f', 's']) e.style.removeProperty('--hsq-' + k); }
+    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; e.removeAttribute('data-hs-cut'); delete e.dataset.hsTight; delete e.dataset.hsV; for (const k of ['x', 'y', 'b', 'w', 'h', 'f', 's', 't']) e.style.removeProperty('--hsq-' + k); }
   }
   // [BOT-DECIDED] Points on a second line in a narrow round-end panel? Options: leave out the rounds and games, wider panel, or smaller print. Smaller print, the same for all rows
   // (down to 12 px names and 10.5 px points), so that each player keeps one line. Only a name that is still too long takes two lines; the points never do.
   function fitScores(e) {
     const rows = [...e.querySelectorAll('.score-row')];
-    for (const v of ['0', '1', '2', '3']) { e.dataset.hsFs = v; if (!rows.some(twoLines)) return v; } return '3';
+    for (const v of ['0', '1', '2', '3']) { e.dataset.hsFs = v; if (!rows.some(twoLines)) return v; }
+    if (['3c', 'ct'].includes(e.dataset.hsV) && shortScores(e)) { e.dataset.hsFs = '4'; if (!rows.some(twoLines)) return '4'; e.dataset.hsFs = '3'; } return '3';
+  }
+  // [BOT-DECIDED] Two-digit rounds and games too wide even for '3c'? Options: print below 10 px, points on two lines, or shorter text. Shorter text for all rows (print '4'): "1045 pts" for "1045 / 1,000 pts".
+  // Points, rounds and games stay. The CSS shows data-hs-short in place of the game's own text, which is not changed. False: there is nothing to leave out.
+  function shortScores(e) {
+    let any = false; for (const m of e.querySelectorAll('.score-meta')) { const t = m.textContent, s = t.replace(/ \/ [\d,]+ pts/, ' pts'); if (s !== t) any = true; if (m.dataset.hsShort !== s) m.dataset.hsShort = s; } return any;
   }
   const twoLines = r => { const n = r.firstElementChild, t = document.createRange(); t.selectNodeContents(n); return new Set([...t.getClientRects()].map(q => Math.round(q.top / 9))).size > 1 || r.scrollWidth > r.clientWidth + 1; };
   // the largest print at which no button of the swap list needs more than 44 px height
   function fitPicks(e) {
     const all = [...e.querySelectorAll('.spp-pick')]; for (const f of [13, 12, 11, 10]) { e.style.setProperty('--hsq-f', f + 'px'); if (!all.some(b => b.offsetHeight > 46 || b.scrollWidth > b.clientWidth + 1)) return f; } return 10;
   }
-  const WIDE = 540, LOW = ['2c', 'rt'];   // the width of the round-end shape '2c'; the shapes that are only used with all scores in view (else the win text would stand on one)
-  // The reveal has closed, and the scores need more height than there is: the panel grows to the left, with the scores in two columns. Its buttons stay where they are.
-  function widenEnd(room, e, r) {
-    const css = e.style, was = [e.dataset.hsV, e.dataset.hsFs, css.getPropertyValue('--hsq-w'), css.getPropertyValue('--hsq-x')], first = () => e.querySelector('.endbtns button').getBoundingClientRect().left, x = first(), left = r.right - WIDE;
+  const WIDE = 540, WIDE3 = 520, LOW = ['2c', '3c', 'rt'];   // the widths of the round-end shapes '2c' and '3c'; the shapes that are only used with all scores in view (else the win text would stand on one)
+  // The reveal has closed, and the scores need more height than there is: the panel grows to the left, with the scores in two columns, or else in three. Its buttons stay where they are.
+  const widenEnd = (room, e, r, foot) => widenTo(room, e, r, foot, '2c', WIDE) || widenTo(room, e, r, foot, '3c', WIDE3);   // foot: where its buttons ended with the reveal open
+  function widenTo(room, e, r, foot, shape, wide) {
+    const css = e.style, was = [e.dataset.hsV, e.dataset.hsFs, css.getPropertyValue('--hsq-w'), css.getPropertyValue('--hsq-x')], spot = () => e.querySelector('.endbtns button').getBoundingClientRect(), first = () => spot().left, x = first(), low = r.bottom - foot, left = r.right - wide;
     if (left < edges(room).L) return false;
-    e.dataset.hsV = '2c'; css.setProperty('--hsq-w', WIDE + 'px'); css.setProperty('--hsq-x', left + 'px'); css.setProperty('--hsq-h', 'none'); e.dataset.hsFs = fitScores(e); css.setProperty('--hsq-s', first() - x + 'px');
+    e.dataset.hsV = shape; css.setProperty('--hsq-w', wide + 'px'); css.setProperty('--hsq-x', left + 'px'); css.setProperty('--hsq-h', 'none'); e.dataset.hsFs = fitScores(e); css.setProperty('--hsq-s', first() - x + 'px'); if (shape === '3c') css.setProperty('--hsq-t', Math.max(0, low - (e.getBoundingClientRect().bottom - spot().bottom)) + 'px');
     const cut = [...e.querySelectorAll('.score-row')].some(twoLines) || first() < e.querySelector('h3').getBoundingClientRect().right;
     const at = box(left, r.bottom - e.offsetHeight, r.right, r.bottom); if (!cut && at.top >= room.top + 4 && ![room.hand, ...room.controls, ...boxes('.hs3d-badge', host)].some(b => b && touch(b, at, 0))) return true;
-    [e.dataset.hsV, e.dataset.hsFs] = was; css.setProperty('--hsq-w', was[2]); css.setProperty('--hsq-x', was[3]); css.removeProperty('--hsq-s'); return false;
+    [e.dataset.hsV, e.dataset.hsFs] = was; css.setProperty('--hsq-w', was[2]); css.setProperty('--hsq-x', was[3]); css.removeProperty('--hsq-s'); css.removeProperty('--hsq-t'); return false;
   }
-  const atFoot = v => v[0] === 'r' || v[0] === '2';   // round-end shapes with the winner's line at the foot, beside the buttons
+  // no room to grow sideways (the panel stands beside your hand): the lowest rows in one column ('ct'), when every player keeps one line and all scores fit
+  function lowRows(e, r, foot, max) {
+    const css = e.style, was = [e.dataset.hsV, e.dataset.hsFs], end = () => e.querySelector('.endbtns button').getBoundingClientRect().bottom; e.dataset.hsV = 'ct'; e.dataset.hsFs = fitScores(e);
+    css.setProperty('--hsq-t', Math.max(0, r.bottom - foot - (e.getBoundingClientRect().bottom - end())) + 'px'); if (e.offsetHeight <= max && ![...e.querySelectorAll('.score-row')].some(twoLines)) return;
+    [e.dataset.hsV, e.dataset.hsFs] = was; css.removeProperty('--hsq-t');
+  }
+  // the heights at which the round-end panel ends below a whole row of scores, from all rows to none (a row with a long name can be higher than the others)
+  function rowCuts(e, h) {
+    const rows = new Map(); for (const r of e.querySelectorAll('.score-row')) { const q = r.getBoundingClientRect(), y = Math.round(q.top); rows.set(y, Math.max(rows.get(y) || 0, q.height)); }
+    const cuts = [h]; for (const q of [...rows.values()].reverse()) cuts.push(cuts[cuts.length - 1] - q); return cuts;
+  }
+  const atFoot = v => ['r', '2', '3'].includes(v[0]);   // round-end shapes with the winner's line at the foot, beside the buttons
   // the sizes a panel can take: { w, h, min (it scrolls below h), cost }
   function pairSizes(room, q) {
     const { e, kind } = q, wide = innerWidth - edges(room).L - edges(room).E;
@@ -755,20 +773,21 @@
     // [BOT-DECIDED] Not all players or scores in view? Options: scroll (lane 11), leave some out, or a lower shape. Swap list: print from 13 down to 10 px, so that every button keeps to 44 px. Round
     // end (data-hs-v): 'c' = rows closer together, 'r' = the winner's line beside the buttons as well, '2' = the scores in two columns too,
     // 'rc' = as 'r', the rows closer still and the bonus points under the winner's line (568x320 with 6 opponents). The usual shape comes first; the buttons keep 44 px.
-    // Table view only, for low phones (568x320 with 6 opponents): '2c' = as '2', narrower, the rows and the bonus points as in 'rc'; 'rt' = as 'rc', the lowest rows, only where a name is too long for '2c'.
-    const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']) : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt']] : [])];
+    // Table view only, for low phones (568x320 with 6 opponents): '2c' = as '2', narrower, the rows and the bonus points as in 'rc'; 'rt' = as 'rc', the lowest rows, only where a name is too long for '2c';
+    // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows.
+    const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']) : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : [])];
     for (const [w, v] of shapes) {
       if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
       const foot = atFoot(v);
-      if (foot) { const t = e.querySelector('h3'); if (t && (t.scrollHeight > 58 || t.scrollWidth > t.clientWidth + 1) || v[0] === '2' && fs === '3' && [...e.querySelectorAll('.score-row')].some(twoLines)) continue; }
+      if (foot) { const t = e.querySelector('h3'); if (t && (t.scrollHeight > 58 || t.scrollWidth > t.clientWidth + 1) || '23'.includes(v[0]) && fs >= '3' && [...e.querySelectorAll('.score-row')].some(twoLines)) continue; }
       const h = e.offsetHeight;
       const row = e.querySelector('.endbtns'); if (row && [...row.children].reduce((n, b) => n + b.offsetWidth + 5, 0) > row.clientWidth + 5) continue;   // its buttons need the width
       // round end: at least one score in view, or (tight) only the winner and the buttons, without a strip of cut-off scores
-      const base = title ? h : Math.min(h, pad + (kind === 'end' ? (foot ? 0 : inside('h3')) + inside('.endbtns') : inside('.spp-title') + 78)), rowH = kind === 'end' ? (e.querySelector('.score-row') || e).getBoundingClientRect().height : 0, some = kind === 'end' && h > base + 28 ? h - Math.floor((h - base - 28) / rowH) * rowH : h; let min = base;
+      const base = title ? h : Math.min(h, pad + (kind === 'end' ? (foot ? 0 : inside('h3')) + inside('.endbtns') : inside('.spp-title') + 78)), cuts = kind === 'end' ? rowCuts(e, h) : null, some = cuts && h > base + 28 ? Math.min(...cuts.filter(c => c >= base + 28)) : h; let min = base;
       if (kind === 'end') { e.dataset.hsTight = ''; min = Math.min(h, e.offsetHeight); delete e.dataset.hsTight; }
       const grid = kind === 'swap' && !title && e.querySelector('.spp-btns'), cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1, holes = grid ? (cols - grid.childElementCount % cols) % cols : 0;
       if (v === 'c' && out.length && out[out.length - 1].at === w) out[out.length - 1].full = h;   // full: the height with all scores, rows closer together
-      out.push({ w: ow, h, min, some, fs, v, at: w, full: h, row: rowH, cost: holes * 3 + (kind === 'end' ? [460, 380, 320, 290, 270].indexOf(w) * 4 + 4 + (v === 'c' ? 6 : v === 'rc' ? 20 : v === 'rt' ? 24 : v ? 14 : 0) : out.length * 4) + (kind === 'swap' ? title ? 0 : (13 - fs) * 3 : (+fs || 0) * 3) });
+      out.push({ w: ow, h, min, some, fs, v, at: w, full: h, cuts, cost: holes * 3 + (kind === 'end' ? [460, 380, 320, 290, 270].indexOf(w) * 4 + 4 + (v === 'c' ? 6 : v === 'rc' ? 20 : v === 'rt' ? 24 : v === '3c' ? 30 : v ? 14 : 0) : out.length * 4) + (kind === 'swap' ? title ? 0 : (13 - fs) * 3 : (+fs || 0) * 3) });
     }
     delete e.dataset.hsV; return out;
   }
@@ -781,8 +800,8 @@
     const solve = obs => {
       let best = null; const size = b => (b.right - b.left) * (b.bottom - b.top);
       for (const b of freeBoxes(room, [...fixed, ...obs], 5).sort((p, q) => size(q) - size(p)).slice(0, 6)) for (const s of sizes) {
-        const bw = b.right - b.left, bh = b.bottom - b.top; if (s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && s.v === '2c') continue;   // 2c with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
-        let tall = Math.min(s.h, bh); if (s.row && tall < s.h) tall = Math.max(Math.min(tall, s.some), s.h - Math.ceil((s.h - tall) / s.row) * s.row);   // whole rows of scores
+        const bw = b.right - b.left, bh = b.bottom - b.top; if (s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
+        let tall = Math.min(s.h, bh); if (s.cuts && tall < s.h) tall = Math.max(Math.min(tall, s.some), ...s.cuts.filter(c => c <= tall));   // whole rows of scores
         if (!rv) { const at = seatIn(b, s.w, tall, c.x, titleOnly(kind, room) ? b.top : c.y), v = 1000 - s.cost - 250 * (1 - tall / s.h) - (tall < s.h - 1 ? 60 : 0) - (tall < s.some ? 200 : 0) - (tall < s.h - 1 && foot(s) ? 200 : 0); if (!best || v > best.v) best = { v, s, at }; continue; }
         for (const h of new Set([tall, Math.min(tall, s.some), s.min])) for (const dir of dirs) {
           const across = dir === 'left' || dir === 'right'; let part, rest;
@@ -842,14 +861,16 @@
     if (revealOf(room)) return; const q = promptOf(room);
     if (pair) {
       if (pair.kind === 'end' && !pair.grown) {   // upwards, as far as the scores need; in the table view only up to the tags, which close up when that is not enough
-        pair.grown = true; const { e } = pair, r = e.getBoundingClientRect(); delete e.dataset.hsTight; e.style.setProperty('--hsq-h', 'none'); const need = e.offsetHeight;
+        pair.grown = true; const { e } = pair, r = e.getBoundingClientRect(), low = e.querySelector('.endbtns button').getBoundingClientRect().bottom; delete e.dataset.hsTight; e.style.setProperty('--hsq-h', 'none'); const need = e.offsetHeight;
         const space = () => r.bottom - 4 - Math.max(room.top, ...[...room.controls, ...room.seats.filter(s => !touch(s, r, 0))].filter(c => c.top < r.top && c.left < r.right && c.right > r.left).map(c => c.bottom));
         if (room.three && !tagDock && space() < need) { const rows = tagRows(room); if (rows && !rows.some(q => touch(q, r, 0))) dockTags(room, rows); }
         const max = Math.floor(Math.max(r.bottom - r.top, space())); if (need > max && !e.dataset.hsV) { e.dataset.hsV = 'c'; e.dataset.hsFs = fitScores(e); }   // rows closer together: the buttons stay where they are
+        const wider = e.offsetHeight > max && room.three && widenEnd(room, e, r, low); if (!wider && e.offsetHeight > max && room.three) lowRows(e, r, low, max);
         const high = e.offsetHeight, foot = e.querySelector('.endbtns').getBoundingClientRect().top, cuts = [...e.querySelectorAll('.score-row')].map(q => foot - q.getBoundingClientRect().bottom).filter(d => d >= high - max);   // cuts: how much lower the panel is when it ends below each row
-        if (high > max && room.three && widenEnd(room, e, r)) e.style.setProperty('--hsq-h', e.offsetHeight + 'px');
+        if (wider) e.style.setProperty('--hsq-h', e.offsetHeight + 'px');
         else e.style.setProperty('--hsq-h', (high > max && cuts.length ? high - Math.min(...cuts) : max) + 'px');   // whole rows of scores
       }
+      if (pair.kind === 'end' && pair.e.dataset.hsFs === '4') shortScores(pair.e);   // in case the scores change while the panel is open
       if (pair.kind === 'end') { const st = room.g.querySelector('.arena > .status'), r = st && st.getBoundingClientRect(); if (st) st.toggleAttribute('data-hs-under', [pair.e.getBoundingClientRect(), ...room.controls].some(b => touch(r, b, 0))); }
       return;
     }
@@ -1169,7 +1190,7 @@
       const names = room.tags.filter(r => !prompts.some(q => touch(q, r, 0))), clear = room.three ? solid : [...solid, ...room.seats];
       const last = [...names, ...room.controls, ...boxes('.endbtns, .spp-btns, .wheel')]; let at = null;
       const t = cel.querySelector('.ctext'), head = () => {
-        if (!endHead || !t) return null; const h = endHead.getBoundingClientRect(), p = endHead.parentElement.getBoundingClientRect(), bonus = endHead.closest('[data-hs-v=rc],[data-hs-v="2c"],[data-hs-v=rt]') && boxes('.arena > .endpanel .reward', room.g)[0], r = bonus ? box(h.left, h.top, h.right, bonus.bottom) : endHead.closest('[data-hs-v^=r],[data-hs-v^="2"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
+        if (!endHead || !t) return null; const p = endHead.parentElement.getBoundingClientRect(), h0 = endHead.getBoundingClientRect(), h = endHead.closest('[data-hs-v="3c"]') ? box(h0.left, h0.top, h0.right, p.bottom - 1) : h0, bonus = endHead.closest('[data-hs-v=rc],[data-hs-v="2c"],[data-hs-v="3c"],[data-hs-v=rt]') && boxes('.arena > .endpanel .reward', room.g)[0], r = bonus ? box(h.left, h.top, h.right, Math.max(h.bottom, bonus.bottom)) : endHead.closest('[data-hs-v^=r],[data-hs-v^="2"],[data-hs-v="3c"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
         cel.dataset.hsHead = ''; cel.hsHead = headAt; cel.hsOver = [...room.tags, ...room.controls, ...boxes('.endpanel .score-row, .endpanel .endbtns')]; t.style.width = r.right - r.left + 'px'; let f = 18; do t.style.fontSize = f + 'px'; while (textHigh(t) > r.bottom - r.top && (f -= 0.5) >= 9); return r;
       };
       // [BOT-DECIDED] A knock-out text without room for its picture (2D on the smallest phones, where the seats fill the sides)? Options: over names and buttons, smaller seats, or the text without the picture.
@@ -1253,7 +1274,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg46');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg49');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

@@ -229,8 +229,8 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .endpanel[data-hs-fs="3"] .score-meta{font-size:10.5px;letter-spacing:-.1px}
 @media (max-width:699px),(max-height:520px){.app.game .endpanel .endbtns button{min-height:44px}}
 /* round end on low or narrow screens (pairSizes() in the bridge). c: rows closer together; r: the winner's line beside the buttons as well; 2: scores in two columns too;
-   rc: as r, the rows closer still and the bonus points under the winner's line; 2c: as 2, narrower, the rows and bonus points as in rc; rt: as rc, the lowest rows.
-   --hsq-s: keeps the buttons in place when the panel grows (widenEnd() in the bridge) */
+   rc: as r, the rows closer still and the bonus points under the winner's line; 2c: as 2, narrower, the rows and bonus points as in rc; rt: as rc, the lowest rows;
+   3c: three columns, the points under each name. --hsq-s, --hsq-t: keep the buttons in place, sideways and in height, when the panel grows (widenEnd() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v]{gap:0;padding:5px 12px 6px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v] .score-row{padding:0;line-height:16px;border-bottom-color:#2c335099}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v][data-hs-fs="3"] .score-row>span:first-child{font-size:11px;line-height:10.5px}
@@ -256,10 +256,32 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]>h3{font-size:13px!important;line-height:14px!important;padding:2px 0 4px;bottom:-4px;margin-bottom:-4px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]:has(>.reward)>h3{font-size:11px!important;line-height:11px!important;padding:1px 0 0!important}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]>.reward{line-height:12px;white-space:nowrap}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;align-content:start;padding:3px 8px 4px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row{display:block;border:0;line-height:11px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row>span:is(:first-child,.score-meta){display:block;white-space:nowrap;font-size:11px;line-height:11px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row>span.score-meta{font-size:10.5px;letter-spacing:-.1px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"][data-hs-fs="3"]>.score-row>span.score-meta{font-size:10px;letter-spacing:-.2px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.endbtns{order:8;grid-column:2/-1;grid-row:span 2;justify-content:flex-end;place-self:end;position:static;margin:0 var(--hsq-s,0) var(--hsq-t,0) 0;padding:2px 0 0;background:none}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>.reward)>.endbtns{grid-row:span 3}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>h3{order:9;grid-column:1;display:flex;align-items:center;margin:0 -70px 0 0;padding:0;font-size:11px!important;line-height:11px!important}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.reward{order:10;grid-column:1;font-size:11px;line-height:11px;text-align:left;white-space:nowrap}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:not(:has(>.reward))>h3{min-height:22px}
+/* ct: as c, the lowest rows (lowRows() in the bridge) */
+.app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v=ct] .score-row{font-size:12px;line-height:13px;gap:5px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v=ct] .score-row>.score-meta{font-size:10.5px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>.reward{line-height:12px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]:has(>.reward) .score-row{border:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>.endbtns{margin-top:0;padding-top:2px;padding-bottom:calc(6px + var(--hsq-t,0px))}
+/* print 4, only in 3c and ct: the points without the goal (shortScores() in the bridge) */
+.app.game .arena>.endpanel[data-hs-q][data-hs-fs="4"]>.score-row>span:first-child{font-size:11px;line-height:10.5px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-fs="4"]>.score-row>span.score-meta{font-size:0;line-height:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-fs="4"]>.score-row>.score-meta::after{content:attr(data-hs-short);display:block;font-size:10.5px;line-height:11px;letter-spacing:-.1px}
 /* the win text on the panel's own first line, which comes back as the text fades */
 .app.game>.celebrate[data-hs-head] .burst{display:none}
 .app.game>.celebrate[data-hs-head] .ctext{padding:0 6px;line-height:1;background:none;text-shadow:none;overflow-wrap:anywhere;animation:hs3d-wintext 2.4s ease-out both}
-.app.game:has(>.celebrate[data-hs-head]) .endpanel>h3,.app.game:has(>.celebrate[data-hs-head]) .endpanel:is([data-hs-v=rc],[data-hs-v="2c"],[data-hs-v=rt])>.reward{animation:hs3d-head 2.4s linear both}
+.app.game:has(>.celebrate[data-hs-head]) .endpanel>h3,.app.game:has(>.celebrate[data-hs-head]) .endpanel:is([data-hs-v=rc],[data-hs-v="2c"],[data-hs-v="3c"],[data-hs-v=rt])>.reward{animation:hs3d-head 2.4s linear both}
 @keyframes hs3d-wintext{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
 @keyframes hs3d-head{0%,88%{opacity:0}100%{opacity:1}}
 /* where a reveal leaves no room for scores: only the winner and the buttons, until it closes */
