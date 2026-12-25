@@ -2,6 +2,7 @@
 // "Take +6" has to be in view near the middle, bold and on top, not on a name, bubble, button, the top bar or the hand, also while every opponent emotes, and a tap on it has to draw the cards.
 // 3D: it covers no opponent, no opponent's cards, not the top card and not the colour; no bubble lies on the piles, on an opponent or on their cards. 2D: the button covers neither the colour label ("Yellow"), the words under the draw pile, the top card nor "+6!"; nothing lies on the hint line or on "+6!".
 // The colour is always yellow: its label and its hint are the longest.
+// Then the words in the open bubbles are replaced by longer and shorter ones for two seconds, in both views: after every drawn frame no bubble may be on the button, a name or another bubble.
 // From the first frame on, YOUR TURN and the bubbles are watched as well: they last only a moment (an overlap counts from 0.1 s). Once all characters are there, the button has to stay in its place.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s,568x320x5x16,568x320x6x16,320x568x2x10,320x568x5x10,320x568x9x10,360x640x9x10'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 (async () => {
@@ -48,10 +49,20 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [, ,
         }
         return f; }, stack);
         f.forEach(x => fails.push(tag + ': ' + x)); if (out) await p.screenshot({ path: `${out}/${size}_${tag.replace(/ /g, '_')}.png` }); };
+      const replace = async v => { const f = await p.evaluate(async T => {
+        const B = window.Heapstorm3DBridge, ids = T ? B.readState().players.slice(1).map(q => q.id) : [...document.querySelectorAll('.seat.opp')], seen = new Map(), S = ['🔥', 'NO WAY', 'TOO EASY', 'PAYBACK']; let n = 0;
+        const put = (i, v) => { const kind = /[A-Z]/.test(v) ? 'quip' : 'emoji'; if (T) return B.showEmote(ids[i], kind, v); ids[i].querySelector('.qa-bub')?.remove(); const d = document.createElement('div'); d.className = 'qa-bub emote-bubble b-' + kind; d.style.animation = 'none'; d.innerHTML = '<span>' + v + '</span>'; ids[i].append(d); };
+        ids.forEach((_, i) => put(i, S[0])); await new Promise(ok => setTimeout(ok, 400));
+        for (let t0 = performance.now(), next = t0, k = 0; performance.now() - t0 < 2000 || n < 30; n++) {
+          if (performance.now() >= next) { next += 100; put(k % ids.length, S[(1 + Math.floor(k / ids.length) + k % ids.length) % 4]); k++; }
+          await new Promise(ok => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); }));   // after the frame was drawn: what the player saw
+          const b = __rects(T ? '.hs3d-emote' : '.seat.opp .emote-bubble'), hits = [['Take', '.take-btn'], ['a name', T ? '.hs3d-badge' : '.seat.opp .nameplate']].filter(([, q]) => __rects(q).some(r => b.some(a => __hit(a, r, 2)))).map(q => q[0]);
+          if (!b.length) hits.push('nothing: no bubbles'); if (b.some((a, i) => b.some((c, j) => j > i && __hit(a, c, 2)))) hits.push('a bubble'); hits.forEach(k => seen.set(k, (seen.get(k) || 0) + 1)); }
+        document.querySelectorAll('.qa-bub').forEach(e => e.remove()); return [...seen].map(([k, c]) => 'a bubble with new words on ' + k + ', ' + c + ' of ' + n + ' frames'); }, v === '3D'); f.forEach(x => fails.push(v + ' replace: ' + x)); };
       for (let i = 0; i < 2; i++) {   // the 3D view last: the tap is made there
         if (await three() !== !!i) { await p.locator('.hs3d-toggle').click(); } if (i) await p.waitForFunction(() => { const v = window.Heapstorm3DBridge.view; return v && v.debug().seats.length && v.debug().seats.every(s => s.loaded); }, null, { timeout: 25000 }); await p.waitForTimeout(i ? 1800 : 1000);   // the characters load late on a busy PC
         if (await three() !== !!i) throw new Error('view did not change'); const v = i ? '3D' : '2D'; seen.push(v); await p.evaluate(() => { __still = true; __at = ''; }); await look(v); if (!i) { await p.waitForTimeout(600); await p.evaluate(() => { __still = false; }); }
-        if (i) { await p.evaluate(() => { const B = window.Heapstorm3DBridge; B.readState().players.slice(1).forEach((q, k) => B.showEmote(q.id, ...(k % 2 ? ['quip', 'PAYBACK'] : ['emoji', '😂']))); }); await p.waitForTimeout(900); await look('3D emotes'); await p.waitForTimeout(700); }
+        if (i) { await p.evaluate(() => { const B = window.Heapstorm3DBridge; B.readState().players.slice(1).forEach((q, k) => B.showEmote(q.id, ...(k % 2 ? ['quip', 'PAYBACK'] : ['emoji', '😂']))); }); await p.waitForTimeout(900); await look('3D emotes'); await p.waitForTimeout(700); } await replace(v);
       }
       fails.push(...await p.evaluate(() => [...__moment])); let drawn = false;   // up to three taps: a slow one is ignored, see above. The cards come one by one, and the bots play on meanwhile (a swap changes your hand), so three new cards are enough
       for (let k = 0; k < 3 && !drawn; k++) { if (await p.locator('.take-btn').count()) await p.locator('.take-btn').click({ force: true }).catch(() => {}); drawn = await p.waitForFunction(() => !document.querySelector('.take-btn') && document.querySelectorAll('.hand .hcard').length >= 10, null, { timeout: 4000 }).then(() => true, () => false); }
