@@ -288,7 +288,7 @@
     const h = host.getBoundingClientRect(); if (!h.height) return;
     root.classList.toggle('hs3d-tall', h.width / h.height < 0.9);   // same limit as the upright camera in heapstorm-3d.js
     if (!view || !view.setControls) return;
-    view.setControls(boxes('.app.game .quickacts > *, .hs3d-mycount, .hs3d-toggle').filter(r => r.top > h.top + h.height / 2));
+    const all = boxes('.app.game .quickacts > *, .hs3d-mycount, .hs3d-toggle'), low = r => r.top > h.top + h.height / 2; view.setControls(all.filter(low), all.find(r => !low(r)));   // the second one: "2D View" in the top corner, the name tags keep off it
   }
 
   // ---------- room for pop-ups and card effects, in both views ----------
@@ -582,7 +582,7 @@
       const { e, w, h } = q, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
-      const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
+      const at = e.hsHome.at, key = [base, people.length, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
       if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox))) {
         e.hsKey = key; e.hsTexts = textKey; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
@@ -590,7 +590,7 @@
           const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free;
           const tryAt = (sw, sh, z, s, cost) => { const p = nearest(free.map(b => seatIn(b, sw * z, sh * z, x, y))); if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; } };
           const [cw, ch] = e.hsSizes.s;
-          for (const more of people.length && !q.mine ? [people, []] : [[]]) if (!to) {
+          for (const more of people.length && !q.mine ? [people.map(p => box(p.left, p.top, p.right, p.bottom + 5)), people, []] : [[]]) if (!to) {   // first with room to sway below the characters
             free = freeBoxes(room, [...obs, ...more], 2, 14); for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
             if (!q.mine) for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
           }
@@ -952,8 +952,11 @@
   // fire sign, or the game's own "Take +N" button, large, beside the piles. The button: it says what to do, answers to a tap, and all other texts already keep off it (PROMPTS).
   // [BOT-DECIDED] Low screens have no room below the piles, and above them the button covered the character across the table. Options: a small button, beside both piles (a fifth of the screen off the
   // middle), or over the draw pile. The draw pile: only card backs are covered, a tap on either draws the cards, and the top card, the colour and all characters stay in view.
+  // [BOT-DECIDED] 320x568 with safe areas and 8 or 9 opponents: no place at all, so the button lay on characters. Options: smaller print, only the less high button below the piles, or that and smaller cards in your hand.
+  // The last one: with 7 cards there are 38 px for its 35 px, but only 30 px with 22 cards and 12 px while a card is raised. The cards are smaller (0.36 instead of 0.43; 0.25 with 1 or 2 cards, where the call button takes a row) until the draw is over, and only where no other place is free.
+  // [BOT-DECIDED] The same phone with 5 or 6 opponents: the nearest free place "on the draw pile" was at the top of the screen, above the characters. Options: a limit for the distance, or it has to touch the draw pile. It has to touch it.
   function layoutTake(room) {
-    const e = room.g.querySelector('.take-btn'); layoutHint(room, e); if (!e) return; if (!room.three) return layoutFlatTake(room, e);
+    const e = room.g.querySelector('.take-btn'), size = innerWidth + 'x' + innerHeight, small = e && e.hsSmall && e.hsSmall.size === size ? e.hsSmall : null; if (view && view.setHandSmall) view.setHandSmall(small ? small.k : 0); layoutHint(room, e); if (!e) return; if (!room.three) return layoutFlatTake(room, e);
     const q = view.pileBoxes && view.pileBoxes(), h = host.getBoundingClientRect(); if (!q || !q.deck || room.g.querySelector('.hs-storm-shake')) return;
     const onPage = b => box(b.left + h.left, b.top + h.top, b.right + h.left, b.bottom + h.top), around = l => { const b = l.filter(Boolean); return onPage(box(Math.min(...b.map(r => r.left)), Math.min(...b.map(r => r.top)), Math.max(...b.map(r => r.right)), Math.max(...b.map(r => r.bottom)))); };
     const all = around([q.deck, q.discard]), deck = onPage(q.deck), face = q.discard ? around([q.discard, q.color]) : null;
@@ -961,12 +964,18 @@
     if (!e.hsTake || e.hsTake.key !== key || performance.now() > e.hsTake.until) {   // characters move a little and load late: looked at again every half second
       const people = crewBoxes(), whole = people.map(r => box(r.left - 3, r.top - 3, r.right + 3, r.bottom + 3)), old = e.hsTake, x = (all.left + all.right) / 2; let now = null;
       // look: '' = usual size, it pulses by 8%; 'pile' = only its glow pulses; 'low' = the same and less high. off: how far its middle may be from the middle of the screen
-      const looks = [['', [all], false, 0.06], ['pile', [face], true, 0.16], ['low', [face], true, 0.16], ['low', [face, ...people], true, 0.16], ['', [all], false, 1]];   // below the piles; over the draw pile, close to your hand, so that the cards of the others can sway; the same without room to sway; as a last step over a character
+      const looks = [['', [all], false, 0.06], ['pile', [face], true, 0.16], ['low', [face], true, 0.16], ['low', [face, ...people], true, 0.16], ['low', [all, ...people], false, 0.06], ['', [all], false, 1]];   // below the piles; over the draw pile, close to your hand, so that the cards of the others can sway; the same without room to sway; less high below the piles, with smaller cards in your hand; as a last step over a character
       // a good place is kept while the characters sway: the button may not move under a finger. So it starts off their whole boxes (3 px larger than crewBoxes). One that loads late and stands under it makes it move once
-      const good = old && old.key === key && old.rank < 4 && ![...fixed, ...looks[old.rank][1]].some(r => r && touch(r, old.at, -3)) && !(old.rank < 3 && people.some(r => touch(r, old.at, 0)));
-      if (good) now = old; else for (const [rank, [look, obs, over, off]] of looks.entries()) {
+      const good = old && old.key === key && old.rank < 5 && ![...fixed, ...looks[old.rank][1]].some(r => r && touch(r, old.at, -3)) && !(old.rank < 3 && people.some(r => touch(r, old.at, 0)));
+      const find = (from, to) => { for (let rank = from; rank < to; rank++) {
+        const [look, obs, over, off] = looks[rank];
         e.dataset.hsTake = look; const k = look ? 1 : 1.08, w = e.offsetWidth * k, t = e.offsetHeight * k, c = over ? [(deck.left + deck.right) / 2, room.hand ? room.hand.top : deck.bottom] : [x, all.bottom + t / 2 + 4];
-        const at = nearest(freeBoxes(room, [...fixed, ...obs, ...(rank < 3 ? whole : [])], over ? 2 : 3, 30).map(b => seatIn(b, w, t, ...c)).filter(b => b && Math.abs((b.left + b.right - innerWidth) / 2) <= innerWidth * off)); if (at) { now = { rank, at }; break; }
+        const at = nearest(freeBoxes(room, [...fixed, ...obs, ...(rank < 3 ? whole : [])], look ? 2 : 3, 30).map(b => seatIn(b, w, t, ...c)).filter(b => b && (rank === 5 || b.bottom > deck.top) && Math.abs((b.left + b.right - innerWidth) / 2) <= innerWidth * off)); if (at) return { rank, at };
+      } return null; };
+      if (good) now = old; else {
+        const tall = innerHeight > innerWidth; now = small ? find(4, 5) : find(0, tall ? 3 : 4);
+        if (tall) for (const k of [0.36, 0.25]) if (!now && !(small && small.k <= k)) { e.hsSmall = { size, k }; view.setHandSmall(k); const a = view.freeArea().hand; if (a) fixed[0] = room.hand = { ...onPage(a), bottom: innerHeight }; now = find(4, 5); }
+        now = now || find(3, 6);
       }
       if (now && (!old || old.at !== now.at)) host.querySelectorAll('.hs3d-emote').forEach(b => { b.hsKey = ''; });   // open bubbles look for a place again
       e.hsTake = { ...now, key, until: performance.now() + 500 };
@@ -1145,7 +1154,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg30');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ts34');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
