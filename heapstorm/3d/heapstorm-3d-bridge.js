@@ -609,8 +609,8 @@
             if (!q.mine || !to) for (const z of people.length && bubKind(e) !== 'q' ? [1, 0.9, 0.8] : [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);   // words not under 90%: 10.8 px
           }
           const card = docked && seat && seat.getBoundingClientRect();
-          const line = card && docked.low === 2 && bubKind(e) !== 'e' && !to;   // a one-line card has no room for words beside the name: they wait
-          if (card && far > 70 && !(docked.low === 2 && bubKind(e) !== 'e')) {   // no free place close by: on its own card
+          const full = card && (docked.low === 2 || seat.hasAttribute('data-hs-two')) && bubKind(e) !== 'e', line = full && !to;   // a one-line card, or one with a name on two lines, has no room for words beside the name: they wait
+          if (card && far > 70 && !full) {   // no free place close by: on its own card
             const kind = bubKind(e), pic = seat.querySelector('.avatar').getBoundingClientRect(), z = Math.min(1, (kind === 'q' ? card.bottom - card.top < 32 ? 13.2 : 15 : card.bottom - card.top + 4) / ch, (kind === 'e' ? pic.right + 6.5 - card.left : card.right - card.left) / cw), W = cw * z, Hh = ch * z;
             to = kind === 'e' ? box(pic.right + 2.5 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 2.5, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - (Hh < 14 ? 0 : 1), card.right - 1, card.bottom - (Hh < 14 ? 0 : 1)); k = z; small = true;
           }
@@ -737,7 +737,7 @@
   function fitScores(e) {
     const rows = [...e.querySelectorAll('.score-row')];
     for (const v of ['0', '1', '2', '3']) { e.dataset.hsFs = v; if (!rows.some(twoLines)) return v; }
-    if (['3c', 'ct'].includes(e.dataset.hsV) && shortScores(e)) { e.dataset.hsFs = '4'; if (!rows.some(twoLines)) return '4'; e.dataset.hsFs = '3'; } return '3';
+    if (['3c', '3n', 'ct'].includes(e.dataset.hsV) && shortScores(e)) { e.dataset.hsFs = '4'; if (!rows.some(twoLines)) return '4'; e.dataset.hsFs = '3'; } return '3';
   }
   // [BOT-DECIDED] Two-digit rounds and games too wide even for '3c'? Options: print below 10 px, points on two lines, or shorter text. Shorter text for all rows (print '4'): "1045 pts" for "1045 / 1,000 pts".
   // Points, rounds and games stay. The CSS shows data-hs-short in place of the game's own text, which is not changed. False: there is nothing to leave out.
@@ -784,8 +784,9 @@
     // 'rc' = as 'r', the rows closer still and the bonus points under the winner's line (568x320 with 6 opponents). The usual shape comes first; the buttons keep 44 px.
     // Table view only, for low phones (568x320 with 6 opponents): '2c' = as '2', narrower, the rows and the bonus points as in 'rc'; 'rt' = as 'rc', the lowest rows, only where a name is too long for '2c';
     // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows.
+    // 2D view only, for low phones: '3n' = as '3c', narrower, in two columns, beside the closed-up seats and only above a reveal in one low row (underPanel).
     // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel).
-    const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : [])];
+    const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : innerHeight <= 350 ? [[440, '3n'], [426, '3n'], [412, '3n']] : [])];
     for (const [w, v] of shapes) {
       if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; if (v === 't') e.style.setProperty('--hsq-n', 4 - e.querySelectorAll('.spp-pick').length % 4); const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
       const foot = atFoot(v);
@@ -805,7 +806,7 @@
   // One low row under the whole panel: all scores stay whole, all cards stay in view as tiles, and nothing moves when the reveal closes.
   function underPanel(room, sizes, rv, obs, c) {
     const fixed = [room.hand, ...room.controls, ...obs], floor = room.hand ? room.hand.top : edges(room).floor; let best = null;
-    for (const s of sizes.filter(s => s.v === '3c' || s.v === 't')) for (const b of freeBoxes(room, fixed, 5)) for (const y of [b.bottom, floor - LOW_ROW - 10 - s.h / 2]) {   // as low as it goes, or just above the row
+    for (const s of sizes.filter(s => ['3c', '3n', 't'].includes(s.v))) for (const b of freeBoxes(room, fixed, 5)) for (const y of [b.bottom, floor - LOW_ROW - 10 - s.h / 2]) {   // as low as it goes, or just above the row
       const at = seatIn(b, s.w, s.h, c.x, y); if (!at) continue;
       for (const r of freeBoxes(room, [...fixed, at], 5, 46)) { const f = r.top > at.top && fitLow(r, rv.total, rv.hd), v = f && f.print; if (f && (!best || v > best.v + 0.5)) best = { v, s, f, later: true, at, show: seatIn(r, f.width, f.height, c.x, r.top) }; }
     }
@@ -820,7 +821,7 @@
     const solve = obs => {
       let best = null; const size = b => (b.right - b.left) * (b.bottom - b.top);
       for (const b of freeBoxes(room, [...fixed, ...obs], 5).sort((p, q) => size(q) - size(p)).slice(0, 6)) for (const s of sizes) {
-        const bw = b.right - b.left, bh = b.bottom - b.top; if (s.v === 't' || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
+        const bw = b.right - b.left, bh = b.bottom - b.top; if (s.v === 't' || s.v === '3n' || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
         let tall = Math.min(s.h, bh); if (s.cuts && tall < s.h) tall = Math.max(Math.min(tall, s.some), ...s.cuts.filter(c => c <= tall));   // whole rows of scores
         if (!rv) { const at = seatIn(b, s.w, tall, c.x, titleOnly(kind, room) ? b.top : c.y), v = 1000 - s.cost - 250 * (1 - tall / s.h) - (tall < s.h - 1 ? 60 : 0) - (tall < s.some ? 200 : 0) - (tall < s.h - 1 && foot(s) ? 200 : 0); if (!best || v > best.v) best = { v, s, at }; continue; }
         for (const h of new Set([tall, Math.min(tall, s.some), s.min])) for (const dir of dirs) {
@@ -861,6 +862,10 @@
         }
         if (!docked && top) dock(room, seatsAt, [], top.low);
         if (docked) best = solve(room.seats); else if (kind === 'swap') best = null;
+      }
+      if (rv && kind === 'end' && innerHeight <= 350 && !(best && best.at.bottom - best.at.top >= best.s.h - 1)) {   // all scores above a reveal in one low row, with the seats closed up for that; else as it was
+        const was = docked && docked.low, under = at => underPanel(room, sizes, rv, at, c); undock(room);
+        if ([0, 1, 2].some(low => dock(room, at => { const o = under(at); return o ? o.v : 0; }, [], low))) { best = under(room.seats); level = 0; } else if (was !== null) dock(room, seatsAt, [], was);
       }
       if (!best && kind !== 'swap') { best = solve([]); level = 3; }
     }
@@ -1298,7 +1303,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg53');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rs55');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

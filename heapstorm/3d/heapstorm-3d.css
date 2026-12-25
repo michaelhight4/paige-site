@@ -273,16 +273,21 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]>h3{font-size:13px!important;line-height:14px!important;padding:2px 0 4px;bottom:-4px;margin-bottom:-4px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]:has(>.reward)>h3{font-size:11px!important;line-height:11px!important;padding:1px 0 0!important}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]>.reward{line-height:12px;white-space:nowrap}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;align-content:start;padding:2px 8px 3px}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row{display:block;border:0;line-height:11px}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row>span:is(:first-child,.score-meta){display:block;white-space:nowrap;font-size:11px;line-height:11px}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row>span.score-meta{font-size:10.5px;letter-spacing:-.1px}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"][data-hs-fs="3"]>.score-row>span.score-meta{font-size:10px;letter-spacing:-.2px}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.endbtns{order:8;grid-column:2/-1;grid-row:span 2;justify-content:flex-end;place-self:end;position:static;margin:0 var(--hsq-s,0) var(--hsq-t,0) 0;padding:2px 0 0;background:none}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>.reward)>.endbtns{grid-row:span 3}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>h3{order:9;grid-column:1;display:flex;align-items:center;margin:0 -70px 0 0;padding:0;font-size:11px!important;line-height:11px!important}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.reward{order:10;grid-column:1;font-size:11px;line-height:11px;text-align:left;white-space:nowrap}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:not(:has(>.reward))>h3{min-height:22px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;align-content:start;padding:2px 8px 3px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]>.score-row{display:block;border:0;line-height:11px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]>.score-row>span:is(:first-child,.score-meta){display:block;white-space:nowrap;font-size:11px;line-height:11px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]>.score-row>span.score-meta{font-size:10.5px;letter-spacing:-.1px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"][data-hs-fs="3"]>.score-row>span.score-meta{font-size:10px;letter-spacing:-.2px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]>.endbtns{order:8;grid-column:2/-1;grid-row:span 2;justify-content:flex-end;place-self:end;position:static;margin:0 var(--hsq-s,0) var(--hsq-t,0) 0;padding:2px 0 0;background:none}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]:has(>.reward)>.endbtns{grid-row:span 3}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]>h3{order:9;grid-column:1;display:flex;align-items:center;margin:0 -70px 0 0;padding:0;font-size:11px!important;line-height:11px!important}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]>.reward{order:10;grid-column:1;font-size:11px;line-height:11px;text-align:left;white-space:nowrap}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]:not(:has(>.reward))>h3{min-height:22px}
+/* 3n: as 3c in two columns, narrower (2D view, beside the closed-up seats) */
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]>.endbtns{grid-column:2}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]>h3{margin-right:8px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]>.endbtns button{font-size:12px;padding:4px 5px}
 /* ct: as c, the lowest rows (lowRows() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}
@@ -298,7 +303,7 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 /* the win text on the panel's own first line, which comes back as the text fades */
 .app.game>.celebrate[data-hs-head] .burst{display:none}
 .app.game>.celebrate[data-hs-head] .ctext{padding:0 6px;line-height:1;background:none;text-shadow:none;overflow-wrap:anywhere;animation:hs3d-wintext 2.4s ease-out both}
-.app.game:has(>.celebrate[data-hs-head]) .endpanel>h3,.app.game:has(>.celebrate[data-hs-head]) .endpanel:is([data-hs-v=rc],[data-hs-v="2c"],[data-hs-v="3c"],[data-hs-v=rt])>.reward{animation:hs3d-head 2.4s linear both}
+.app.game:has(>.celebrate[data-hs-head]) .endpanel>h3,.app.game:has(>.celebrate[data-hs-head]) .endpanel:is([data-hs-v=rc],[data-hs-v="2c"],[data-hs-v^="3"],[data-hs-v=rt])>.reward{animation:hs3d-head 2.4s linear both}
 @keyframes hs3d-wintext{0%{opacity:0}12%,80%{opacity:1}100%{opacity:0}}
 @keyframes hs3d-head{0%,88%{opacity:0}100%{opacity:1}}
 /* where a reveal leaves no room for scores: only the winner and the buttons, until it closes */
