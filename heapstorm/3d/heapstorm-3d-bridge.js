@@ -916,33 +916,73 @@
     Object.assign(p.style, { left: Math.round(best.left) + 'px', top: Math.round(top) + 'px', right: 'auto', bottom: 'auto' });
   }
 
-  // A skip sign with its middle at (x, y), beside an emote bubble instead of on it, and whole on the screen.
-  // [BOT-DECIDED] A skip sign where a bubble is open? Options: draw it behind the bubble, move the bubble, or move the sign. The sign goes to the nearest free place, a little smaller (55% at most)
+  // Skip signs, each with its middle at (x, y) or as near as can be: beside the emote bubbles and the other signs, and whole on the screen.
+  // [BOT-DECIDED] A skip sign where a bubble is open? Options: draw it behind the bubble, move the bubble, or move the sign. The sign goes to the nearest free place, a little smaller (55% at least)
   // where that keeps it closer to its player: behind a bubble it could not be recognised, and it is gone after 0.9 seconds.
   const SIGN = 74;   // the drawn circle, in the 84 px picture
   const around = (x, y, w, h) => box(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
   const fadeBox = room => room.hand && box(0, room.hand.top - 14, innerWidth, innerHeight);   // effects fade out above the hand
-  function placeSkip(room, e, x, y, bubs) {
-    const low = fadeBox(room), key = [x, y, room.three, low && Math.round(low.top), ...[...bubs, ...room.tags].map(flat4)].join(); if (e.hsKey === key) return; e.hsKey = key;
-    const at0 = around(x, y, SIGN, SIGN); let k = 1, at = null;
-    if (at0.left < 0 || at0.right > innerWidth || bubs.some(q => touch(q, at0, 0))) {
-      const free = freeBoxes(room, [...bubs, low, ...room.controls, ...(room.three ? room.tags : [])], 2, 24);
-      for (const z of [1, 0.85, 0.7, 0.55]) { const p = nearest(free.map(b => seatIn(b, SIGN * z, SIGN * z, x, y))); if (p && (!at || p.far + (1 - z) * 90 < at.cost)) { at = p; at.cost = p.far + (1 - z) * 90; k = z; } }
+  // list: [sign, x, y] of every sign on the screen. First each one for itself; when two of them meet or "SKIP EVERYONE!" finds no place, all of them together.
+  function placeSkips(room, list, bubs) {
+    if (!list.length) return; const low = fadeBox(room), alls = list.map(([e]) => e.querySelector('.skipall')).filter(Boolean), all = alls[0], key = [room.three, innerWidth, innerHeight, ...list.flatMap(([, x, y]) => [Math.round(x), Math.round(y)]), ...[low, ...bubs, ...room.tags, ...room.controls].filter(Boolean).map(flat4)].join();
+    if (list.every(([e]) => e.hsKey === key)) return; if (all) all.style.whiteSpace = '';
+    const alone = list.map(([, x, y]) => signAlone(room, x, y, bubs, low)), twin = (i, j) => Math.hypot(list[i][1] - list[j][1], list[i][2] - list[j][2]) < 2;   // twin: two signs on one player lie on each other, as in the game
+    let signs = alone, text = all && textAlone(room, all, alone, list.findIndex(([e]) => e.contains(all)), bubs, low);
+    if (all && !text || alone.some((p, i) => alone.some((q, j) => j < i && !twin(i, j) && touch(p.at, q.at, -1)))) {
+      const firsts = list.map((_, i) => list.findIndex((_, j) => twin(i, j))), own = [...new Set(firsts)], r = signsTogether(room, own.map(i => list[i].slice(1)), all, bubs, low);
+      if (r) { signs = firsts.map(i => r.signs[own.indexOf(i)]); text = r.text; }
     }
-    const cx = at ? (at.left + at.right) / 2 : x, cy = at ? (at.top + at.bottom) / 2 : y; e.hsSign = { cx, cy, k, at: around(cx, cy, SIGN * k, SIGN * k) };
-    e.style.left = cx - e.offsetWidth * (1 - k) / 2 + 'px'; e.style.top = cy - e.offsetHeight * (1 - k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
+    list.forEach(([e], i) => { const { cx, cy, k } = signs[i]; e.hsKey = key; e.style.left = cx - e.offsetWidth * (1 - k) / 2 + 'px'; e.style.top = cy - e.offsetHeight * (1 - k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : ''; });
+    alls.forEach(e => { e.style.visibility = text && e === all ? '' : 'hidden'; }); if (!all || !text) return;   // two of them at once: the words are shown one time
+    all.style.whiteSpace = text.line ? 'nowrap' : ''; const i = list.findIndex(([e]) => e.contains(all)), { cx, cy, k } = signs[i], w = all.offsetWidth, h = all.offsetHeight, s = text.z / k, y = cy + (list[i][0].offsetHeight + h) / 2 * k;   // y: its own place, right below the sign. The sign's scale k works on the text as well
+    all.style.scale = s === 1 ? '' : String(s); all.style.translate = (((text.left + text.right) / 2 - cx) / k - w * (1 - s) / 2).toFixed(1) + 'px ' + (((text.top + text.bottom) / 2 - y) / k).toFixed(1) + 'px';
   }
-  // "SKIP EVERYONE!" hangs below the first sign. After all signs have their place: off them, bubbles, names, buttons and the hand, where it would be cut off.
-  // [BOT-DECIDED] Low table view, a bubble on every player, and no free place at all? Options: smaller print, on a sign, or leave the text out. Left out, like YOUR TURN: it lay cut off on the buttons, and the sign on every player says the same. It shows up when a place gets free.
-  function placeSkipAll(room, signs, bubs) {
-    for (const e of signs) {
-      const all = e.querySelector('.skipall'); if (!all) continue; const { cx, cy, k } = e.hsSign, w = all.offsetWidth, h = all.offsetHeight, y = cy + (e.offsetHeight + h) / 2 * k, at0 = around(cx, y, w, h);
-      const obs = [...signs.map(q => q.hsSign.at), ...bubs, fadeBox(room), ...room.controls, ...room.tags].filter(Boolean), key = [w, h, ...[at0, ...obs].map(flat4)].join(); if (all.hsKey === key) continue; all.hsKey = key;
-      let p = null, z = 1; const under = at0.left < 0 || at0.right > innerWidth || obs.some(q => touch(q, at0, 0)); if (under) { const free = freeBoxes(room, obs, 1, 24); for (z of [1, 0.9, 0.8, 0.7]) if ((p = nearest(free.map(b => seatIn(b, w * z, h * z, cx, y))))) break; if (!p) z = 1; }
-      all.style.visibility = under && !p ? 'hidden' : '';
-      const s = z / k, X = p ? (p.left + p.right) / 2 : cx, Y = p ? (p.top + p.bottom) / 2 : y;   // the sign's own scale k works on the text as well
-      all.style.scale = s === 1 ? '' : String(s); all.style.translate = ((X - cx) / k - w * (1 - s) / 2).toFixed(1) + 'px ' + ((Y - y) / k).toFixed(1) + 'px';
+  const signAt = (cx, cy, k) => ({ cx, cy, k, at: around(cx, cy, SIGN * k, SIGN * k) });
+  function signAlone(room, x, y, bubs, low) {
+    const at0 = around(x, y, SIGN, SIGN); if (at0.left >= 0 && at0.right <= innerWidth && !bubs.some(q => touch(q, at0, 0))) return signAt(x, y, 1);
+    const free = freeBoxes(room, [...bubs, low, ...room.controls, ...(room.three ? room.tags : [])], 2, 24); let k = 1, at = null;
+    for (const z of [1, 0.85, 0.7, 0.55]) { const p = nearest(free.map(b => seatIn(b, SIGN * z, SIGN * z, x, y))); if (p && (!at || p.far + (1 - z) * 90 < at.cost)) { at = p; at.cost = p.far + (1 - z) * 90; k = z; } }
+    return at ? signAt((at.left + at.right) / 2, (at.top + at.bottom) / 2, k) : signAt(x, y, 1);
+  }
+  // "SKIP EVERYONE!" hangs below the first sign: off all signs, bubbles, names, buttons and the hand, where it would be cut off.
+  function textAlone(room, all, signs, i, bubs, low) {
+    const { cx, cy, k } = signs[i], w = all.offsetWidth, h = all.offsetHeight, y = cy + (all.parentElement.offsetHeight + h) / 2 * k, at0 = around(cx, y, w, h), obs = [...signs.map(q => q.at), ...bubs, low, ...room.controls, ...room.tags].filter(Boolean);
+    if (at0.left >= 0 && at0.right <= innerWidth && !obs.some(q => touch(q, at0, 0))) return { ...at0, z: 1 };
+    const free = freeBoxes(room, obs, 1, 24); for (const z of [1, 0.9, 0.8, 0.7]) { const p = nearest(free.map(b => seatIn(b, w * z, h * z, cx, y))); if (p) return { ...p, z }; } return null;
+  }
+  // [BOT-DECIDED] Low table view, 5 or more opponents with a bubble on each: signs on each other and no place for "SKIP EVERYONE!". Options: hide the bubbles for a moment, leave the text out (as before), or place all
+  // of it together. Together: the text first, near the middle, on two lines or one; then the signs in one size around it, each near its player.
+  // Of all ways the cheapest: a sign far from its player counts most (the way squared), then small print, a text off the middle and small signs.
+  // Returns null when even the smallest signs do not fit: then the places of signAlone() stay.
+  function signsTogether(room, homes, all, bubs, low) {
+    const { L, E } = edges(room), solid = [...bubs, low, ...room.controls, ...(room.three ? room.tags : [])].filter(Boolean), floor = low ? low.top : innerHeight - 8, sizes = [1, 0.85, 0.7, 0.55, 0.45, 0.4], step = 3, spots = {};
+    // every place for the middle of a sign of size k, for each player from near to far; sorted once, so that the search takes a few milliseconds
+    const spotsOf = k => {
+      if (spots[k]) return spots[k]; const r = SIGN * k / 2, walls = solid.map(q => box(q.left - r - 1, q.top - r - 1, q.right + r + 1, q.bottom + r + 1)), out = [];
+      for (let y = room.top + 2 + r; y <= floor - r; y += step) { const row = walls.filter(q => y > q.top && y < q.bottom); for (let x = L + r; x <= innerWidth - E - r; x += step) if (!row.some(q => x > q.left && x < q.right)) out.push([x, y]); }
+      return spots[k] = homes.map((_, i) => out.map(([x, y]) => [x, y, far(i, [x, y])]).filter(p => p[2] < 800).sort((a, b) => a[2] - b[2]));   // 800: 200 px
+    };
+    const order = homes.map((_, i) => i).sort((a, b) => homes[a][0] - homes[b][0]), far = (i, p) => ((p[0] - homes[i][0]) ** 2 + (p[1] - homes[i][1]) ** 2) / 50, small = k => homes.length * (1 - k) * 60;
+    const fill = (k, text) => {
+      const d = SIGN * k + 1, r = SIGN * k / 2 + 1, near = spotsOf(k), onText = q => text && q[0] > text.left - r && q[0] < text.right + r && q[1] > text.top - r && q[1] < text.bottom + r; let best = null;
+      for (const turn of [order, [...order].reverse(), [...order].sort((a, b) => (near[b][0] || [0, 0, 1e9])[2] - (near[a][0] || [0, 0, 1e9])[2])]) {   // from the left, from the right, the one with the longest way first
+        const put = []; for (const i of turn) { const p = near[i].find(q => !onText(q) && !put.some(o => o && Math.abs(o[0] - q[0]) < d && Math.abs(o[1] - q[1]) < d)); if (!p) break; put[i] = p; }
+        if (turn.some(i => !put[i])) continue;
+        for (let again = true, n = 0; again && n < 9; n++) { again = false; for (const i of turn) for (const j of turn) if (i < j && far(i, put[j]) + far(j, put[i]) < far(i, put[i]) + far(j, put[j]) - 0.1) { [put[i], put[j]] = [put[j], put[i]]; again = true; } }   // no two signs crosswise
+        const cost = turn.reduce((s, i) => s + far(i, put[i]), 0); if (!best || cost < best.cost) best = { cost, put };
+      }
+      return best && { cost: best.cost + small(k), signs: best.put.map(([x, y]) => signAt(x, y, k)) };
+    };
+    if (all) {
+      const looks = [false, true].map(line => { all.style.whiteSpace = line ? 'nowrap' : ''; return { line, w: all.offsetWidth, h: all.offsetHeight }; }), free = freeBoxes(room, [...solid, ...room.tags], 1, 20), c = tableMid(room); let best = null;
+      const bare = sizes.map(k => ({ k, r: fill(k) })).filter(q => q.r);   // without the text: about the least that this size costs
+      for (const z of [1, 0.9, 0.8, 0.7]) for (const { line, w, h } of looks) {
+        const at = free.map(b => seatIn(b, w * z, h * z, c.x, c.y)).filter(Boolean).sort((a, b) => a.far - b.far).filter((p, i, l) => !i || p.far - l[i - 1].far > 1).slice(0, 6);
+        for (const p of at) for (const { k, r: least } of bare) { const more = p.far + (1 - z) * 300; if (best && more + least.cost >= best.cost) continue; const r = fill(k, p); if (r && (!best || r.cost + more < best.cost)) best = { cost: r.cost + more, signs: r.signs, text: { ...p, z, line } }; }
+      }
+      if (best) return best;
     }
+    return sizes.map(k => fill(k)).filter(Boolean).sort((a, b) => a.cost - b.cost)[0] || null;   // no text
   }
 
   // Card effects (flying card, skip signs, storm, banners, KO and win texts): same effects, same length, but behind tags, prompts and hand.
@@ -1038,16 +1078,17 @@
       e.hsAt = at; e.style.left = (at.left + at.right) / 2 - (w - w * k) / 2 + 'px'; e.style.top = (at.top + at.bottom) / 2 - (h - h * k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
     };
     if (fx) {
+      const skips = [];
       if (room.three && view.seatPoints) {   // the page places skip signs by its own (hidden) 2D seats: move them to the character at the table
         const pts = view.seatPoints(), h = host.getBoundingClientRect(), flat = [...room.g.querySelectorAll('.seat.opp')].map(s => { const r = s.getBoundingClientRect(); return { id: s.getAttribute('data-seat'), x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
         fx.querySelectorAll('.fx-skip').forEach(e => {
           if (!e.hsSeat) { const x = parseFloat(e.style.left), y = parseFloat(e.style.top); const s = flat.map(s => ({ ...s, far: Math.hypot(s.x - x, s.y - y) })).sort((a, b) => a.far - b.far)[0]; e.hsSeat = s && s.far < 60 ? s.id : '-'; }
           const q = pts[e.hsSeat]; if (!q) return; const x = q.x + h.left; let y = q.y + h.top + 46;
           for (let i = 0; i < 4; i++) { const t = room.tags.find(t => touch(t, box(x - 16, y - 16, x + 16, y + 16), 0)); if (!t) break; y = t.bottom + 17; }   // a name tag that stepped aside can stand here: the middle of the sign goes below it
-          placeSkip(room, e, x, y, bubs);
+          skips.push([e, x, y]);
         });
-      } else fx.querySelectorAll('.fx-skip').forEach(e => { const [x, y] = e.hsHome ||= [parseFloat(e.style.left), parseFloat(e.style.top)]; placeSkip(room, e, x, y, bubs); });
-      placeSkipAll(room, [...fx.querySelectorAll('.fx-skip')].filter(e => e.hsSign), bubs);
+      } else fx.querySelectorAll('.fx-skip').forEach(e => skips.push([e, ...(e.hsHome ||= [parseFloat(e.style.left), parseFloat(e.style.top)])]));
+      placeSkips(room, skips, bubs);
       fx.querySelectorAll('.fx-banner.big').forEach(e => text(e, parseFloat(e.style.left), room.three ? c.y : parseFloat(e.style.top)));
     }
     if (stormOn) {
@@ -1145,7 +1186,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg32');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sk35');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
