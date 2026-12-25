@@ -759,11 +759,23 @@ export function createHeapstorm3D(opts) {
     const v = a => new THREE.Vector3(...a);
     return { upperL: v(d.uL), lowerL: v(d.lL), upperR: v(d.uR), lowerR: v(d.lR) };
   }
-  // raise the chair to the sitter's thighs so the shoulders clear the table rim (rigs without "hs" keep the standard chair)
-  function fitChair(seat, scale) {
-    const d = rigData(seat.model);
-    const y = d ? Math.min(0.74, Math.max(SEAT_Y, TABLE.top + 0.25 - (d.shoulder - d.under) * scale)) : SEAT_Y;
-    seat.sitY = d ? y - 0.008 - d.under * scale : null;
+  // Size of a character. All chairs are alike, so everybody has to look about equally tall on one.
+  // [BOT-DECIDED] What makes the sizes uniform? Options: standing height (as before: long-legged characters reached only half as far above the seat as big-headed ones), chairs in different
+  // sizes, or height above the seat. Height above the seat, kept between two limits instead of one fixed value: an elf and a colossus may still differ, and hats and ears count as height.
+  const SIT_MIN = 0.9, SIT_MAX = 1.1;
+  function characterScale(m) {
+    const scale = CHAR_H / m.height, d = rigData(m.gltf.scene); if (!d) return scale;   // the stock characters all sit about 1.05 high
+    const sit = (m.height - d.under) * scale;
+    return scale * Math.min(SIT_MAX, Math.max(SIT_MIN, sit)) / sit;
+  }
+  // Raise the chair to the sitter's thighs so the shoulders clear the table rim. Rigs without "hs" are measured by their arm bones (a tall hat leaves little body, and the hands were in the rail).
+  function fitChair(seat, m, scale) {
+    const d = rigData(seat.model), arm = !d && findBone(seat.model, ARM_NAMES.L.upper);
+    const under = d ? d.under + 0.008 / scale : m.minY + SIT_DROP / scale;   // the height in the model that rests on the seat
+    let shoulder = d ? d.shoulder : null;
+    if (arm) { seat.model.updateWorldMatrix(true, true); ensureTmp(); shoulder = seat.model.worldToLocal(arm.getWorldPosition(_v1)).y; }
+    const y = shoulder == null ? SEAT_Y : Math.min(0.74, Math.max(SEAT_Y, TABLE.top + 0.25 - (shoulder - under) * scale));
+    seat.sitY = y - under * scale;
     seat.fanFwd = d ? d.reach * scale + 0.012 : 0.25;
     seat.chairBase.scale.y = y / 0.46; seat.chairBase.position.y = y / 2; seat.chairBack.position.y = y + 0.28;
   }
@@ -806,23 +818,12 @@ export function createHeapstorm3D(opts) {
       aimBone(lg[side].upper, lg[side].lower, thigh, 1);
       aimBone(lg[side].lower, lg[side].foot, shin, 1);
     }
-    alignChestToTable(seat);
+    sitOnChair(seat);
   }
-  // normalise chest/shoulder height relative to the table rim (taller/shorter rigs may shift vertically)
-  const CHEST_TARGET_Y = TABLE.top + 0.36;
   const SIT_DROP = 0.14; // lowers the seated model so the pelvis rests on the chair seat surface
-  function alignChestToTable(seat) {
-    const chest = seat.arms && seat.arms.chest; if (!chest || !seat.model) return;
-    if (seat.baseModelY == null) seat.baseModelY = seat.model.position.y;
-    seat.model.position.y = seat.baseModelY;
-    seat.model.updateWorldMatrix(true, true);
-    chest.getWorldPosition(_v1);
-    const dy = CHEST_TARGET_Y - _v1.y;
-    // Gary: characters were floating above the chair cushion (chest-height normalisation lifted them).
-    // Seat the hips/thighs firmly on the chair seat; upper body and held fan stay above the table rim.
-    seat.model.position.y = seat.sitY ?? seat.baseModelY - SIT_DROP;
-    seat.model.updateWorldMatrix(true, true);
-  }
+  // Gary: characters were floating above the chair cushion. Seat the hips/thighs firmly on the chair seat (fitChair).
+  function sitOnChair(seat) { seat.model.position.y = seat.sitY; seat.model.updateWorldMatrix(true, true); }
+  const FAN_MIN_Y = TABLE.top + 0.095 + 0.11;   // top of the rail and what a full fan hangs down below its middle: no card sinks into the rail
   function placeHeldFan(seat, t) {
     const b = seat.arms;
     if (!b || !seat.model) return;
@@ -835,7 +836,7 @@ export function createHeapstorm3D(opts) {
     // COD-398: push the fan well forward of the fists (toward the table centre) and drop it a little so the
     // hands grip the bottom/back edge from behind and no finger or wrist pokes through the card faces
     _v3.addScaledVector(fwd, seat.fanFwd ?? 0.25);
-    _v3.y += 0.045 + Math.sin(t * 1.6 + seat.phase) * 0.006;
+    _v3.y = Math.max(_v3.y + 0.045, FAN_MIN_Y) + Math.sin(t * 1.6 + seat.phase) * 0.006;
     seat.root.worldToLocal(_v3);
     seat.fan.position.copy(_v3);
     seat.fan.quaternion.identity();
@@ -848,13 +849,12 @@ export function createHeapstorm3D(opts) {
       if (disposed || seat.charId !== cid) return;
       seat.modelHolder.clear();
       const clone = SkeletonUtils.clone(m.gltf.scene);
-      const scale = CHAR_H / m.height;
+      const scale = characterScale(m);
       clone.scale.setScalar(scale);
-      clone.position.y = SEAT_Y - m.minY * scale; // seated: hips on chair seat
       clone.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; if (o.material) { o.material = o.material.clone(); if (o.material.isMeshStandardMaterial && !o.material.map) { o.material.emissive = o.material.color.clone(); o.material.emissiveIntensity = 0.38; } } } });
       // Quaternius RPG characters face +Z in glTF; seat.root.lookAt faces its +Z toward the centre.
       seat.modelHolder.add(clone);
-      seat.model = clone; fitChair(seat, scale);
+      seat.model = clone; fitChair(seat, m, scale); sitOnChair(seat);
       const mixer = new THREE.AnimationMixer(clone);
       const clips = m.gltf.animations || [];
       const idle = clips.find(c => c.name === 'Idle') || clips.find(c => /idle/i.test(c.name));
@@ -862,7 +862,7 @@ export function createHeapstorm3D(opts) {
       seat.mixer = mixer; seat.clips = clips;
       
       seat.arms = findArmBones(clone);
-      seat.legs = findLegBones(clone); seat.baseModelY = null;
+      seat.legs = findLegBones(clone);
       // weapons held in the hands would poke through the card fan: tuck them away
       clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon)/i.test(o.name)) o.visible = false; });
       seat.fanPlaced = false;

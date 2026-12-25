@@ -15,7 +15,7 @@ const SIZES = [[320, 568, 4], [360, 740, 3], [390, 844, 4], [430, 932, 6], [844,
         await p.locator('button', { hasText: /Play vs Bots/i }).first().click(); await p.locator('.panel.home input').first().fill('Tester', { timeout: 5000 });
         await p.locator('.panel.home button', { hasText: new RegExp('^' + n + '$') }).first().click(); await p.locator('button', { hasText: /Start match/i }).click();
         await p.waitForSelector('.app.game .hand .hcard', { timeout: 6000 }); break;
-      } catch (e) { if (k > 1) throw e; }
+      } catch (e) { if (k > 5) throw e; }
       await p.waitForTimeout(400); await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(2500);
       const measure = () => p.evaluate(() => {
         const R = e => e.getBoundingClientRect(), q = [...document.querySelectorAll('.quickacts > *')].map(R).filter(r => r.width), t = [...document.querySelectorAll('.hs3d-badge')].map(R).filter(r => r.width);

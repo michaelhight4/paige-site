@@ -901,6 +901,7 @@
     const mini = storm && storm.querySelector('.hsv-mini'), stormOn = storm && (storm.classList.contains('on') || mini && mini.classList.contains('go')), pop = document.querySelector('.your-turn-pop');
     const live = [fx && fx.childElementCount ? fx : null, fly, stormOn ? storm : null, cel].filter(Boolean);
     for (const e of [fx, storm]) if (e && !live.includes(e) && e.hsMask) { e.hsMask = ''; e.style.clipPath = e.style.maskImage = e.style.webkitMaskImage = ''; }
+    if (storm && !stormOn) storm.querySelectorAll('.hsv-banner, .hsv-mini-tag').forEach(e => { e.hsKey = null; });   // over: the next storm looks for a place again, also when the same player calls it (the names or the view can have changed)
     if (!live.length && !pop) return false;
     const c = tableMid(room), popBox = pop && pop.getBoundingClientRect();
     if (pop && !pop.hsPlaced) {   // "YOUR TURN": off the hand and the tags
@@ -934,7 +935,7 @@
     if (stormOn) {
       const b = storm.querySelector('.hsv-banner'), tag = mini && mini.querySelector('.hsv-mini-tag'), who = storm.getAttribute('data-who');
       const again = (e, on, key) => { if (e && on && e.hsKey !== key) { e.hsKey = key; e.hsPlaced = false; e.hsAt = null; e.style.left = e.style.top = e.style.scale = ''; } if (e && !on) e.hsKey = null; if (e && on) text(e, c.x, c.y, true); };
-      again(b, storm.classList.contains('on'), who + innerWidth + 'x' + innerHeight); again(tag, mini && mini.classList.contains('go'), tag && tag.textContent + innerWidth);
+      again(b, storm.classList.contains('on'), who + room.three + innerWidth + 'x' + innerHeight); again(tag, mini && mini.classList.contains('go'), tag && tag.textContent + innerWidth);
     }
     // [BOT-DECIDED] "... wins the round!" on low screens? Options: over the scores for a moment (lane 11), leave it out, smaller, or on the panel's own first line, which says the same. That line: the scores,
     // buttons and seats stay free, and the bonus points in the text can still be read. The line itself is hidden for these 2.4 seconds.
@@ -1009,7 +1010,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224sl16');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224qa18');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

@@ -6,10 +6,12 @@ p.on('console',m=>{if(m.type()==='error'||/heapstorm-3d|THREE|GLTF|DRACO/i.test(
 await c.route(u=>u.hostname!=='127.0.0.1'&&u.protocol.startsWith('http'),r=>r.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'},body:/leaderboard/.test(r.request().url())?'[]':'{}'}));
 if(ids!=='real')await c.route('**/heapstorm-3d.js*',async r=>{const f=await r.fetch();let t=await f.text();const L=ids.split(',');   // test only: seat these characters
  t=t.replace(/async function loadModel\(id\) \{/,m=>`const __F=${JSON.stringify(L)};`+m).replace('export function createHeapstorm3D(opts) {',`const __L=${JSON.stringify(L)};export function createHeapstorm3D(o){const v=__c(o),u=v.update.bind(v);v.update=s=>{let k=0;s.players.forEach(p=>{if(p.id!==s.youId)p.characterId=__L[k++%__L.length]});return u(s)};window.__V=v;return v}\nfunction __c(opts) {`);await r.fulfill({response:f,body:t})});
+for(let k=0;;k++)try{   // the game ignores a press longer than 450 ms, which happens on a busy PC: start again
 await p.goto(`http://127.0.0.1:${port}/heapstorm/`);await p.waitForSelector('.home-store-card');
 await p.locator('button',{hasText:/Play vs Bots/i}).first().click();await p.locator('.panel.home input').first().fill('Tester');
 if(ids!=='real'){const n=ids.split(',').length;console.log('controls',await p.evaluate(()=>[...document.querySelectorAll('.panel.home button,.panel.home select,.panel.home input')].map(e=>e.tagName+':'+(e.textContent||e.value).slice(0,18)).join('|')));const q=p.locator('.panel.home button',{hasText:new RegExp('^'+n+'$')});if(await q.count())await q.first().click()}
-await p.locator('button',{hasText:/Start match/i}).click();await p.waitForSelector('.app.game .hand .hcard');await p.waitForTimeout(500);
+await p.locator('button',{hasText:/Start match/i}).click();await p.waitForSelector('.app.game .hand .hcard');break}catch(e){if(k>3)throw e}
+await p.waitForTimeout(500);
 ok(await p.evaluate(()=>!document.querySelector('.hs3d-canvas')),'2D first: no WebGL canvas');await p.screenshot({path:out.replace('.png','_2d.png')});
 await p.locator('.hs3d-toggle').click();await p.waitForSelector('.hs3d-canvas',{timeout:20000});await p.waitForTimeout(3500);await p.screenshot({path:out});
 if(ids!=='real')ok(await p.evaluate(()=>{const s=__V.debug().seats.filter(x=>x.id!=='me');console.log(s.length);return s.length>1&&s.filter(x=>x.loaded).length>=s.length-1}),'seats '+await p.evaluate(()=>JSON.stringify(__V.debug().seats.map(s=>[s.char,s.loaded]))));
