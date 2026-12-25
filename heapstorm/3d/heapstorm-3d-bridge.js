@@ -1029,10 +1029,14 @@
       if (!paired && room.three && !(best && best.fits)) {   // table view, not all cards fit: with the tags closed up (only then: the place it takes is where emote bubbles go)
         const rows = tagRows(room), q = rows && place([...(room.end ? [room.end] : []), ...rows], 0); if (worth(q) > worth(best)) { best = q; dockTags(room, rows); }
       }
-      // the seats close up; lower cards (28 px, 22 px) only where the reveal would cover seats otherwise: 568x320 with safe areas and 7 opponents
-      if (!paired && !room.three && !room.end && !(best && best.fits && best.w >= 32)) for (const low of [0, 1, 2]) {
-        if (low && best) break; if (!dock(room, at => worth(place(at, 0)), [], low)) continue;
-        const q = place(room.seats, 0); if (worth(q) > worth(best)) best = q; else undock(room);
+      // the seats close up; lower cards (28 px, 22 px) only where the reveal would cover seats or scroll otherwise: 568x320 with safe areas and 7 or 9 opponents
+      if (!paired && !room.three && !room.end && !(best && best.fits && best.w >= 32)) {
+        const value = at => worth(place(at, 0)); let kept = -1;
+        for (const low of [0, 1, 2]) {
+          if (low && best && best.fits) break;
+          const q = dock(room, value, [], low) && place(room.seats, 0); if (worth(q) > worth(best)) { best = q; kept = low; } undock(room);
+        }
+        if (kept >= 0) dock(room, value, [], kept);
       }
       if (!best && !room.three) {   // not even then: the place that covers the fewest names, and those step aside
         const sizes = freeBoxes(room, inWay([]), 6).map(b => fitReveal(b, total, hd, pad)).filter(Boolean).map(f => ({ w: f.width, h: f.height, cost: (f.fits ? 0 : 1500) + (68 - f.w) * 6, f })), at = leastHiding(room, sizes, c.x, c.y);
@@ -1085,6 +1089,7 @@
     // beside the seats, else (2D) with the seats closed up at the edge, else beside the names
     if (others.length) best = find([...room.seats, ...others]);
     if (!best) best = find(room.seats);
+    if (!best && docked && docked.mode === 'pop' && !others.length) { undock(room); best = find(room.seats); }   // the seats still stand where a reveal needed them, and it has closed: place them again for the picker alone
     for (const low of [0, 1, 2]) if (!best && !room.three && dock(room, at => { const q = find(at); return q ? 100 - sizes.indexOf(q.s) * 10 - q.far / 1000 : 0; }, boxes(':scope > .roulette-overlay .roulette-strip', room.g), low)) best = find(room.seats);
     if (!best) best = find(room.names);
     if (!best) { best = leastHiding(room, sizes, x, y); if (best) best.room = gif ? box(best.left, best.top, best.right, best.bottom) : best.room; }   // no place beside the names: the shape and spot that cover the fewest, and those step aside
@@ -1381,7 +1386,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sn77');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sn79');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
