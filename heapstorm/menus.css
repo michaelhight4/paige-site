@@ -56,3 +56,16 @@ html:has(.app.game .store-modal,.app.game .rules-modal,.hs-hbg-modal:not([hidden
   .lobby .share .big{flex:1 1 100%}
   .roomcode.huge{font-size:52px;letter-spacing:6px}
 }
+
+/* top bar of a match. [BOT-DECIDED] Its buttons are 21 to 34 px high, and on phones up to 390 px Leave was off the screen. Options: 44 px buttons in a higher bar or two rows (moves the table),
+   a menu button, or the same bar with closer buttons that also answer to touches above and below. The last one: the table stays where it is. */
+@media (max-width:699px),(max-height:520px){
+  .hud-nav button{position:relative}
+  .hud-nav button::after{content:"";position:absolute;inset:-10px -1px}
+}
+@media (max-width:429px){
+  .app.game .hud{padding-left:3px;padding-right:3px;gap:2px;z-index:2}   /* above the picture of the top seat, which reaches into the bar at 320 px */
+  .app.game:not(.table-screen) .hud-pill{display:none}   /* logo and hand number, half cut there before */
+  .app.game:not(.table-screen) .hud-nav{flex:1 1 auto;gap:2px}
+  .app.game .hud-nav button{flex:1 0 auto;min-width:22px;margin:0;padding-left:4px;padding-right:4px}
+}

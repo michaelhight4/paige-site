@@ -442,6 +442,7 @@
   .hs-char-card { padding: 8px; }
   .hs-card-frame { width: 84px; height: 76px; margin-top: 22px; margin-bottom: 6px; }
   .hs-char-grid { padding: 12px 14px; }
-  nav > .hs-char-nav { padding: 3px; margin-right: 0; gap: 0; }
-  nav > .hs-char-nav .hs-char-nav-label { display: none; }
+  /* menu bar only: in a match this button sets the height of the top bar, and with it the place of the table */
+  .top nav > .hs-char-nav { padding: 3px; margin-right: 0; gap: 0; }
+  .top nav > .hs-char-nav .hs-char-nav-label { display: none; }
 }
