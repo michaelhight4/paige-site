@@ -1151,8 +1151,8 @@
     // an effect or a reveal that just appeared is laid out at once, before its first frame is drawn; everything else waits for the next frame
     const fresh = () => [...document.querySelectorAll('.app.game > .fxlayer, body > .fly-layer, #hs-storm-vfx.on, #hs-storm-vfx:has(.hsv-mini.go), .app.game > .celebrate')].some(e => !e.hsMask && (e.childElementCount || !e.matches('.fxlayer'))) || [...document.querySelectorAll('.app.game > .roulette-overlay, .bottomseat > .emote-panel')].some(e => !e.hsPlace);
     new MutationObserver(() => { schedule(); if (fresh()) layoutPopups(); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-label'] });
-    window.addEventListener('resize', () => { layoutHost(); schedule(); });
-    setInterval(() => { if (mode === '3d') { lastSig = ''; sync(); if (host && boxes('.hs3d-emote', host).length > 1) schedule(); } }, 700); // catches emote expiry
+    window.addEventListener('resize', () => { layoutHost(); schedule(); setTimeout(schedule, 450); });   // again when your own card count (storm-vfx.js) has moved to its new place
+    setInterval(() => { if (mode === '3d') { lastSig = ''; sync(); if (host && boxes('.hs3d-emote', host).length > 1) schedule(); } else if (gameRoot()) schedule(); }, 700); // catches emote expiry; 2D: your own card count moves with the hand, the seats keep off it
     schedule();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

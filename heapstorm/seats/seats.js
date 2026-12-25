@@ -7,10 +7,11 @@
   // [BOT-DECIDED] Seats that lie on each other or on the piles? Options: new fixed places per screen size and player count, smaller seats everywhere, or measure and move.
   // Measure and move: one rule for all sizes, names and player counts, and a table without overlaps looks exactly as before.
   const GAP = 3;
-  const SHAPES = ['', '1', '2', '3'];   // '' as the game draws it, 1 one card instead of a fan, 2 count beside the picture, 3 the same, smaller and without points
-  const SHAPE_COST = [0, 50, 130, 190];  // px of moving that a smaller shape has to save: seats keep the size and the card sleeve of the game as long as possible
+  const SHAPES = ['', '1', '2', '3', '4'];   // '' as the game draws it, 1 one card instead of a fan, 2 count beside the picture, 3 the same, smaller and without points, 4 smaller still (9 opponents on a 320 px high phone)
+  const SHAPE_COST = [0, 50, 130, 190, 260];  // px of moving that a smaller shape has to save: seats keep the size and the card sleeve of the game as long as possible
   const FIXED = ['.felt .pile', '.felt .discard', '.hud', '.hs3d-toggle', '#hs-my-count.show', '.bottomseat .me-seat .avatar', '.bottomseat .me-seat .hs-portrait-img', '.bottomseat .quickacts', '.arena > .status:not(.tv-banner)'];
   const PARTS = [['.avatar', '.hs-portrait-img'], ['.nameplate'], ['.sleevefan .card', '.ocount b']];
+  const SETTLE = 1500;                  // ms
   let now = null;   // what was placed: { table, arena, size, sig, seen, extra }
 
   const rect = e => { const r = e.getBoundingClientRect(); return r.width && r.height ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null; };
@@ -20,7 +21,7 @@
   const depth = (a, b, g) => { const x = Math.min(a.right, b.right) - Math.max(a.left, b.left) + g, y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) + g; return x > 0.3 && y > 0.3 ? Math.min(x, y) : 0; };
   const partsOf = seat => {   // picture, name, count; in the small shapes picture and count are one box, because the Catch! and Pick button (44 px) covers both
     const [pic, name, count] = PARTS.map(q => join(q.flatMap(s => [...seat.querySelectorAll(s)]).map(rect))); if (!(+seat.dataset.hsSnug > 1) || !pic) return [pic, name, count].filter(Boolean);
-    const top = join([pic, count]); top.top = Math.min(top.top, pic.bottom - 44); return [top, name].filter(Boolean);
+    const top = join([pic, count]); if (seat.dataset.hsSnug !== '4') top.top = Math.min(top.top, pic.bottom - 44); return [top, name].filter(Boolean);
   };
   const move = (seat, x, y) => { if (x || y) seat.style.setProperty('translate', x.toFixed(1) + 'px ' + y.toFixed(1) + 'px'); else seat.style.removeProperty('translate'); seat.hsAt = [x, y]; };
 
@@ -81,6 +82,18 @@
     return { at: at.map(p => [p.x, p.y]), left, far: Math.max(...far) + far.reduce((a, b) => a + b, 0) / n, soft: at.reduce((v, p) => v + p.soft, 0) };
   }
 
+  // Last step, for 9 opponents on a 320 px high phone: columns of equal places left and right of the piles, taken in playing order.
+  function columns(homes, fixed, area, mid) {
+    const whole = homes.map(join), W = Math.max(...whole.map(r => r.right - r.left)), H = Math.max(...whole.map(r => r.bottom - r.top)), piles = join(fixed.slice(0, 2)), cells = [];
+    const column = x => { for (let y = area.top; y + H <= area.bottom;) { const b = { left: x, top: y, right: x + W, bottom: y + H }; if (fixed.some(f => depth(b, f, 0))) y += 2; else { cells.push(b); y += H + 2; } } };
+    for (let x = piles.left - GAP - W; x >= area.left; x -= W + 2) column(x); for (let x = piles.right + GAP; x + W <= area.right; x += W + 2) column(x);
+    const n = homes.length, turn = b => (Math.atan2((b.top + b.bottom) / 2 - mid.y, (b.left + b.right) / 2 - mid.x) * 180 / Math.PI + 630) % 360; cells.sort((a, b) => turn(a) - turn(b)); if (cells.length < n) return null;
+    // the choice of n cells, in order, with the shortest way for all seats together
+    const go = (i, c) => [(cells[c].left + W / 2) - (whole[i].left + whole[i].right) / 2, cells[c].top - whole[i].top]; let ways = cells.map((_, c) => ({ v: Math.hypot(...go(0, c)), to: [c] }));
+    for (let i = 1; i < n; i++) ways = cells.map((_, c) => { const w = ways.slice(0, c).reduce((a, b) => b && (!a || b.v < a.v) ? b : a, null); return w && { v: w.v + Math.hypot(...go(i, c)), to: [...w.to, c] }; });
+    const best = ways.reduce((a, b) => b && (!a || b.v < a.v) ? b : a, null); return best && { at: best.to.map((c, i) => go(i, c)), left: 0, far: best.v / n, soft: 0 };
+  }
+
   // fitNames(g): makes long names fit their plates, after the shape of the seats has changed
   function place(g, fitNames) {
     const arena = g.querySelector('.arena'), seats = arena ? [...arena.querySelectorAll(':scope > .seat.opp')] : [];
@@ -88,15 +101,16 @@
     if (arena.matches('.hs-storm-shake') || g.matches('.shake, .shake2')) return;   // the table shakes for a moment: nothing to measure
     const A = rect(arena); if (!A) return; const mid = { x: (A.left + A.right) / 2, y: (A.top + A.bottom) / 2 };
     const table = [innerWidth, innerHeight, seats.map(e => e.dataset.seat).join()].join('|'), tall = A.bottom - A.top;
-    if (!now || now.table !== table || now.arena !== arena || Math.abs(now.tall - tall) > 24) now = { table, arena, tall, sig: '', seen: new Map(), extra: null };
+    if (!now || now.table !== table || now.arena !== arena || Math.abs(now.tall - tall) > 24) now = { table, arena, tall, sig: '', seen: new Map(), extra: null, start: performance.now() };
+    const settling = performance.now() - now.start < SETTLE; if (settling) now.seen.clear();   // after a turn of the phone the page's own signs follow one by one: worked out anew until then
     const found = FIXED.map(q => join([...document.querySelectorAll('.app.game ' + q + ', body > ' + q)].map(rect)));
-    const sig = [A, ...found].map(r => r && [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join('|') + seats.map(e => e.querySelector('.oname').textContent + e.querySelector('.avatar').className).join('|');
+    const sig = [A, ...found].map(r => r && [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join('|') + seats.map(e => e.querySelector('.oname').textContent + e.querySelector('.avatar').className + e.style.left + e.style.top).join('|');
     if (sig === now.sig) return; const first = !now.sig; now.sig = sig;
     // the colour sign and the status line change their width with every turn: the largest box so far counts, so that seats do not move with a text
     found.forEach((r, i) => { if (r) now.seen.set(i, join([now.seen.get(i) && shift(now.seen.get(i), mid.x, mid.y), r])); if (now.seen.has(i) && r) now.seen.set(i, shift(now.seen.get(i), -mid.x, -mid.y)); });
     const always = [...now.seen.values()].map(r => shift(r, mid.x, mid.y));
     fitNames(g);
-    if (!first) { const p = seats.map(partsOf), all = p.flat(); if (!p.some((a, i) => a.some(r => r.left < 0 || r.right > innerWidth || always.some(f => depth(r, f, 0) > 1) || p.some((z, j) => j > i && z.some(o => depth(r, o, 0) > 1)))) && all.length) return; }   // still fits: nobody moves
+    if (!first && !settling) { const p = seats.map(partsOf), all = p.flat(); if (!p.some((a, i) => a.some(r => r.left < 0 || r.right > innerWidth || always.some(f => depth(r, f, 0) > 0.5) || p.some((z, j) => j > i && z.some(o => depth(r, o, 0) > 0.5)))) && all.length) return; }   // still fits: nobody moves
     if (!now.extra) now.extra = comingAndGoing(g).map(r => shift(r, -mid.x, -mid.y));
     const extra = now.extra.map(r => shift(r, mid.x, mid.y)), hud = found[2], row = rect(g.querySelector('.bottomseat')), css = getComputedStyle(g), pad = k => Math.max(4, parseFloat(css[k]) || 0);
     const area = { left: pad('paddingLeft'), right: innerWidth - pad('paddingRight'), top: Math.max(A.top, hud ? hud.bottom + 2 : 0), bottom: Math.min(A.bottom, row ? row.top : innerHeight) };
@@ -104,9 +118,9 @@
     for (const shape of SHAPES) {
       seats.forEach(e => { move(e, 0, 0); if (shape) e.dataset.hsSnug = shape; else delete e.dataset.hsSnug; }); fitNames(g);
       const homes = seats.map(partsOf); if (homes.some(h => !h.length)) return;
-      if (shape !== '3' && crowd(homes, always, area) > 0.55) continue;   // so full that it cannot work: no time lost on it
-      for (const [rise, sides] of +shape > 1 ? [[2], [3], [3, true], [1.5, true]] : [[2]]) {   // the small shapes: other ways of sharing the room, where the first one finds no place for all
-        const r = solve(homes, [...always.map(b => [b, 1]), ...extra.map(b => [b, 0.3])], area, mid, rise, sides), fits = r.left < 2.5;   // under 2.5: gaps a little narrower than GAP, nothing touches
+      if (shape !== '4' && crowd(homes, always, area) > 0.55) continue;   // so full that it cannot work: no time lost on it
+      for (const [rise, sides] of +shape > 2 ? [[2], [4], [2, true], [0]] : +shape > 1 ? [[2], [3], [4]] : [[2]]) {   // the small shapes: other ways of sharing the room, where the first one finds no place for all; 0 = columns()
+        const r = rise ? solve(homes, [...always.map(b => [b, 1]), ...extra.map(b => [b, 0.3])], area, mid, rise, sides) : columns(homes, always, area, mid); if (!r) continue; const fits = r.left < 2.5;   // under 2.5: gaps a little narrower than GAP, nothing touches
         r.shape = shape; r.fits = fits; r.cost = r.far + SHAPE_COST[+shape] + r.soft + r.left * (fits ? 10 : 1000); if (!best || r.cost < best.cost) best = r; if (fits) break;
       }
       if (best.cost <= SHAPE_COST[+shape + 1]) break;   // a smaller shape cannot be better
