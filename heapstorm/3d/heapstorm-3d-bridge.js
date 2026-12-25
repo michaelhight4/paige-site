@@ -520,14 +520,14 @@
     return best;
   }
   const textHigh = e => e.offsetHeight + parseFloat(getComputedStyle(e).fontSize) * 0.3;   // the letters reach a little beyond their line box
-  const flatBox = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); };
+  const flat4 = r => [r.left, r.top, r.right, r.bottom].map(Math.round).join(), flatBox = e => flat4(e.getBoundingClientRect());
   const popPanels = room => [...room.g.querySelectorAll(':scope > .roulette-overlay .roulette-strip, .bottomseat > .emote-panel' + (room.three ? ', .arena > .swap-pick-prompt, .arena > .endpanel' : !pair ? '' : pair.kind === 'swap' ? ', .swap-pick-prompt' : pair.kind === 'end' && revealOf(room) ? ', .endpanel' : ''))].map(e => e.getBoundingClientRect()).filter(r => r.width);
   const shift = (e, d) => { if (String(e.hsShift || '') !== String(d || '')) { e.hsShift = d; e.style.translate = d ? d[0].toFixed(1) + 'px ' + d[1].toFixed(1) + 'px' : ''; } };
   // a moved name points to its own seat, so it is not taken for the one beside it
   const pointer = (e, d) => { const v = !d ? '' : Math.abs(d[0]) > Math.abs(d[1]) ? (d[0] > 0 ? 'left' : 'right') : (d[1] > 0 ? 'up' : 'down'); if ((e.dataset.hsAside || '') !== v) { if (v) e.dataset.hsAside = v; else delete e.dataset.hsAside; } };
   let asideSig = '', aside = null;
   function layoutAside(room) {
-    const panels = popPanels(room), flat = r => [r.left, r.top, r.right, r.bottom].map(Math.round).join();
+    const panels = popPanels(room), flat = flat4;
     if (!panels.length) { asideSig = ''; aside = null; room.plates.forEach(q => { shift(q.e, null); pointer(q.e, null); }); }
     else {
       const sig = [innerWidth, innerHeight, ...panels.map(flat), ...room.names.map(flat), ...room.controls.map(flat)].join('|');
@@ -542,6 +542,11 @@
   // [BOT-DECIDED] Many players emote at once? Options: shrink the bubbles (lane 9: down to half size), let them overlap, one after the other, or a compact bubble. Compact bubble:
   // less padding and 12 px (words) or 22 px (emoji) print, in free space or on the player's own small card. The usual bubble shrinks to 80% at most.
   // On its own card an emoji lies over the picture and words over the points (on the narrowest cards also the count), for the 3.5 seconds they last.
+  // [BOT-DECIDED] A bubble that opens where a storm, win or KO text already stands? Options: move the text again, wait until the text is gone, or move the bubble. The bubble: the text would jump while
+  // it is being read. It keeps its new place when the text goes. Only where there is no free place at all does it wait for the text (about 2 seconds).
+  let texts = [];   // boxes of the effect texts on the screen now, kept by layoutEffects()
+  const facts = room => room.three ? [] : boxes('.seat.opp .ocount, .activecol', room.g);   // a bubble that makes way for a text may not cover a card count (its own player's too) or the colour in play instead
+  const underText = b => !!b && texts.some(t => touch(t, b, 0));
   let spread = false, crowd = false;   // bubbles would lie on each other without any pop-up: they are spread as well
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   function layoutBubbles(room, panels) {
@@ -560,8 +565,9 @@
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
     }
     // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another), on a button, on the top bar or run off the screen
-    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0))) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
+    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0)) || underText(a.at)) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
     spread = false; if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
+    const textKey = texts.map(flat4).join();
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
     const place = room.three ? names : room.seats, seatKey = [...place, ...panels].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
     for (const q of list) {
@@ -569,11 +575,11 @@
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
       const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
-      if (e.hsKey !== key) {
-        e.hsKey = key; let to = null, k = 1, small = false, wait = false;
+      if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox))) {
+        e.hsKey = key; e.hsTexts = textKey; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
-        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls].some(p => touch(p, at, 0))) {
-          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room)], free = freeBoxes(room, obs, 2, 14), x = at.left + w / 2 + d[0], y = at.top + h / 2 + d[1]; let far = Infinity;
+        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0))) {
+          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], free = freeBoxes(room, obs, 2, 14), x = at.left + w / 2 + d[0], y = at.top + h / 2 + d[1]; let far = Infinity;
           const tryAt = (sw, sh, z, s, cost) => { const p = nearest(free.map(b => seatIn(b, sw * z, sh * z, x, y))); if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; } };
           for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
           const [cw, ch] = e.hsSizes.s; if (!q.mine) for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
@@ -588,6 +594,7 @@
           const own = !to && tagDock && room.three && !q.mine && e.previousElementSibling, t = own && own.matches('.hs3d-badge') && own.getBoundingClientRect(); wait = !!line;
           if (t && t.width) { if (bubKind(e) === 'q') wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
           if (!wait) for (const z of [0.7, 0.6, 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
+          if (underText(to || at)) wait = true;
         }
         if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub;
         e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
@@ -898,6 +905,33 @@
     Object.assign(p.style, { left: Math.round(best.left) + 'px', top: Math.round(top) + 'px', right: 'auto', bottom: 'auto' });
   }
 
+  // A skip sign with its middle at (x, y), beside an emote bubble instead of on it, and whole on the screen.
+  // [BOT-DECIDED] A skip sign where a bubble is open? Options: draw it behind the bubble, move the bubble, or move the sign. The sign goes to the nearest free place, a little smaller (55% at most)
+  // where that keeps it closer to its player: behind a bubble it could not be recognised, and it is gone after 0.9 seconds.
+  const SIGN = 74;   // the drawn circle, in the 84 px picture
+  const around = (x, y, w, h) => box(x - w / 2, y - h / 2, x + w / 2, y + h / 2);
+  const fadeBox = room => room.hand && box(0, room.hand.top - 14, innerWidth, innerHeight);   // effects fade out above the hand
+  function placeSkip(room, e, x, y, bubs) {
+    const low = fadeBox(room), key = [x, y, room.three, low && Math.round(low.top), ...[...bubs, ...room.tags].map(flat4)].join(); if (e.hsKey === key) return; e.hsKey = key;
+    const at0 = around(x, y, SIGN, SIGN); let k = 1, at = null;
+    if (at0.left < 0 || at0.right > innerWidth || bubs.some(q => touch(q, at0, 0))) {
+      const free = freeBoxes(room, [...bubs, low, ...room.controls, ...(room.three ? room.tags : [])], 2, 24);
+      for (const z of [1, 0.85, 0.7, 0.55]) { const p = nearest(free.map(b => seatIn(b, SIGN * z, SIGN * z, x, y))); if (p && (!at || p.far + (1 - z) * 90 < at.cost)) { at = p; at.cost = p.far + (1 - z) * 90; k = z; } }
+    }
+    const cx = at ? (at.left + at.right) / 2 : x, cy = at ? (at.top + at.bottom) / 2 : y; e.hsSign = { cx, cy, k, at: around(cx, cy, SIGN * k, SIGN * k) };
+    e.style.left = cx - e.offsetWidth * (1 - k) / 2 + 'px'; e.style.top = cy - e.offsetHeight * (1 - k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
+  }
+  // "SKIP EVERYONE!" hangs below the first sign. After all signs have their place: off them, bubbles, names, buttons and the hand, where it would be cut off.
+  function placeSkipAll(room, signs, bubs) {
+    for (const e of signs) {
+      const all = e.querySelector('.skipall'); if (!all) continue; const { cx, cy, k } = e.hsSign, w = all.offsetWidth, h = all.offsetHeight, y = cy + (e.offsetHeight + h) / 2 * k, at0 = around(cx, y, w, h);
+      const obs = [...signs.map(q => q.hsSign.at), ...bubs, fadeBox(room), ...room.controls, ...room.tags].filter(Boolean), key = [w, h, ...[at0, ...obs].map(flat4)].join(); if (all.hsKey === key) continue; all.hsKey = key;
+      let p = null, z = 1; if (at0.left < 0 || at0.right > innerWidth || obs.some(q => touch(q, at0, 0))) { const free = freeBoxes(room, obs, 1, 24); for (z of [1, 0.9, 0.8, 0.7]) if ((p = nearest(free.map(b => seatIn(b, w * z, h * z, cx, y))))) break; if (!p) z = 1; }
+      const s = z / k, X = p ? (p.left + p.right) / 2 : cx, Y = p ? (p.top + p.bottom) / 2 : y;   // the sign's own scale k works on the text as well
+      all.style.scale = s === 1 ? '' : String(s); all.style.translate = ((X - cx) / k - w * (1 - s) / 2).toFixed(1) + 'px ' + ((Y - y) / k).toFixed(1) + 'px';
+    }
+  }
+
   // Card effects (flying card, skip signs, storm, banners, KO and win texts): same effects, same length, but behind tags, prompts and hand.
   // [BOT-DECIDED] Shorten the effects, remove them on phones, or put them behind? Put behind: nothing is lost and nothing is covered, not even for a moment.
   // Only a card you play yourself is drawn over your hand, because it starts there (0.4 s).
@@ -917,7 +951,7 @@
     const live = [fx && fx.childElementCount ? fx : null, fly, stormOn ? storm : null, cel].filter(Boolean);
     for (const e of [fx, storm]) if (e && !live.includes(e) && e.hsMask) { e.hsMask = ''; e.style.clipPath = e.style.maskImage = e.style.webkitMaskImage = ''; }
     if (storm && !stormOn) storm.querySelectorAll('.hsv-banner, .hsv-mini-tag').forEach(e => { e.hsKey = null; });   // over: the next storm looks for a place again, also when the same player calls it (the names or the view can have changed)
-    if (!live.length && !pop) return false;
+    texts = []; if (!live.length && !pop) return false;
     const c = tableMid(room), popBox = pop && pop.getBoundingClientRect();
     // [BOT-DECIDED] "YOUR TURN" on top of an open prompt or a name? Options: leave it, move it, or leave it out. It moves; where there is no free place it is left out, because the prompt itself already asks you to act.
     const asks = pop ? [...document.querySelectorAll(PROMPTS)].filter(e => e !== pop).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height) : [], under = pop && [...asks, ...room.tags].some(q => touch(q, popBox, 0));   // a tag can also move there later
@@ -929,7 +963,8 @@
     if (!live.length) return true;
     const prompts = boxes(PROMPTS), solid = [...room.tags, ...room.controls, ...prompts], bubs = boxes(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble', room.three ? host : room.g);   // bubs: texts keep off emote bubbles too, unless that would make them much smaller
     // texts have to be readable, so they move to a free place; scaled down when it is small
-    const text = (e, x, y, scaled) => {
+    const text = (e, x, y, scaled) => { putText(e, x, y, scaled); if (e.hsAt) texts.push(e.hsAt); };
+    const putText = (e, x, y, scaled) => {
       if (e.hsPlaced && !(e.hsAt && prompts.some(q => touch(q, e.hsAt, 0)))) return;   // moves again only when a prompt or a reveal opens on top of it
       e.hsPlaced = true; e.hsAt = null;
       const w = e.offsetWidth, h = e.offsetHeight; if (!w || !h) return;
@@ -944,9 +979,10 @@
           if (!e.hsSeat) { const x = parseFloat(e.style.left), y = parseFloat(e.style.top); const s = flat.map(s => ({ ...s, far: Math.hypot(s.x - x, s.y - y) })).sort((a, b) => a.far - b.far)[0]; e.hsSeat = s && s.far < 60 ? s.id : '-'; }
           const q = pts[e.hsSeat]; if (!q) return; const x = q.x + h.left; let y = q.y + h.top + 46;
           for (let i = 0; i < 4; i++) { const t = room.tags.find(t => touch(t, box(x - 16, y - 16, x + 16, y + 16), 0)); if (!t) break; y = t.bottom + 17; }   // a name tag that stepped aside can stand here: the middle of the sign goes below it
-          e.style.left = x + 'px'; e.style.top = y + 'px';
+          placeSkip(room, e, x, y, bubs);
         });
-      }
+      } else fx.querySelectorAll('.fx-skip').forEach(e => { const [x, y] = e.hsHome ||= [parseFloat(e.style.left), parseFloat(e.style.top)]; placeSkip(room, e, x, y, bubs); });
+      placeSkipAll(room, [...fx.querySelectorAll('.fx-skip')].filter(e => e.hsSign), bubs);
       fx.querySelectorAll('.fx-banner.big').forEach(e => text(e, parseFloat(e.style.left), room.three ? c.y : parseFloat(e.style.top)));
     }
     if (stormOn) {
@@ -969,9 +1005,10 @@
       // [BOT-DECIDED] Emote bubbles where a win or KO text goes? Options: over the bubbles (as before), hide them, or look for another place. Another place, in this order: free of everything; (2D) over
       // a card fan; the first line of the round-end panel; only then over a bubble; at last over the prompt. line: try the panel's first line before this step.
       for (const [over, off, least, line] of [[null, [...clear, ...bubs], 0.6], ...(bubs.length && !room.three ? [[null, [...solid, ...bubs], 0.6]] : []), [null, clear, 0.45, bubs.length], [last, last, 0.45, true]]) if (line && !at && (at = head())) break; else for (let k = 1, free = freeBoxes(room, [room.hand, ...off], 4); k > least && !at; k -= 0.09) { cel.hsOver = over; big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
-      if (at) Object.assign(cel.style, { boxSizing: 'border-box', padding: `${at.top}px ${innerWidth - at.right}px ${innerHeight - at.bottom}px ${at.left}px` });
+      cel.hsAt = at; if (at) Object.assign(cel.style, { boxSizing: 'border-box', padding: `${at.top}px ${innerWidth - at.right}px ${innerHeight - at.bottom}px ${at.left}px` });
       else big.forEach(e => { e.style.width = e.style.fontSize = ''; });
     }
+    if (cel && cel.hsAt) texts.push(cel.hsAt);
     const W = innerWidth, H = innerHeight;
     // cut-outs may not overlap in an even-odd path: a box that touches an earlier one only adds the parts outside it
     const outline = list => {
@@ -1030,7 +1067,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224mg22');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg24');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
