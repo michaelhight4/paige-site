@@ -212,9 +212,22 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game>.roulette-overlay.hs-measure .roulette-title,.app.game>.roulette-overlay.hs-measure .roulette-meta{flex:0 0 auto;flex-wrap:nowrap;white-space:nowrap;width:max-content}
 
 /* a long name in the heading: smaller print, then two lines in the height of one (fitWho() in the bridge) */
-.app.game:not(.hand-only)>.roulette-overlay:is(.hs-duo,.hs-side) .roulette-who{font-size:var(--hs3d-wf,inherit)}
+.app.game:not(.hand-only)>.roulette-overlay:is(.hs-duo,.hs-side,.hs-low) .roulette-who{font-size:var(--hs3d-wf,inherit)}
 .app.game:not(.hand-only)>.roulette-overlay:is(.hs-who2,.hs-who3) .roulette-who{white-space:normal;text-overflow:clip;line-height:1;letter-spacing:-.1px;max-height:20px}
 .app.game:not(.hand-only)>.roulette-overlay.hs-who3 .roulette-who{word-break:break-all}
+/* the whole reveal in one low row under the scores or the swap list, on low phones: words, cards, button (fitLow() in the bridge; 100px is its LOW_TEXT) */
+.app.game:not(.hand-only)>.roulette-overlay.hs-low .roulette-strip{display:grid;grid-template-columns:50px 46px minmax(0,1fr) auto;grid-template-rows:20px 11px 11px;gap:0 4px;align-items:center;height:100%;padding:1px 8px;overflow:hidden}
+.app.game>.roulette-overlay.hs-low :is(.roulette-head,.roulette-title,.roulette-meta){display:contents}
+.app.game>.roulette-overlay.hs-low .roulette-verb{display:none}
+.app.game>.roulette-overlay.hs-low .roulette-who{grid-area:1/1/2/3;min-width:0;overflow:hidden;white-space:nowrap;font-weight:800;color:#f3f6fc}
+.app.game>.roulette-overlay.hs-low :is(.roulette-color-pill,.roulette-count,.roulette-badge){box-sizing:border-box;height:11px;padding:0 5px;border-radius:5px;font-size:10px;line-height:11px;letter-spacing:0;white-space:nowrap;justify-self:start}
+.app.game>.roulette-overlay.hs-low .roulette-color-pill{grid-area:2/1}
+.app.game>.roulette-overlay.hs-low .roulette-count{grid-area:2/2;padding:0 2px;background:none}
+.app.game>.roulette-overlay.hs-low .roulette-badge{grid-area:3/1/4/3}
+.app.game:not(.hand-only)>.roulette-overlay.hs-low .roulette-cards{grid-area:1/3/4/4;margin:0 4px;padding:1px 0;max-height:none;overflow:hidden;align-content:center}
+.app.game>.roulette-overlay.hs-low .roulette-hit-tag{display:none!important}
+.app.game>.roulette-overlay.hs-low .roulette-card-slot.is-hit .card{outline:2px solid #f2c144;outline-offset:-2px;box-shadow:none}
+.app.game>.roulette-overlay.hs-low .roulette-btn{grid-area:1/4/4/5;height:44px;min-width:76px}
 /* beside another panel: no wide shadow, which greyed the winner's line next to it */
 .app.game:not(.hand-only)>.roulette-overlay.hs-pair .roulette-strip{box-shadow:0 0 0 1px #ffffff26}
 /* round end: each player on one line, the points never wrap; all rows get the same print (fitScores() in the bridge) */
@@ -228,6 +241,10 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .endpanel[data-hs-fs="3"] .score-row{font-size:12px;gap:5px;line-height:14px}
 .app.game .endpanel[data-hs-fs="3"] .score-meta{font-size:10.5px;letter-spacing:-.1px}
 @media (max-width:699px),(max-height:520px){.app.game .endpanel .endbtns button{min-height:44px}}
+/* swap list above a reveal in one low row: four columns, the title in the first cell (--hsq-n: how many columns it takes, so that no cell stays empty) */
+.app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px 8px;border-width:1px}
+.app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t] .spp-btns{display:contents}
+.app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t] .spp-title{grid-column:span var(--hsq-n,1);align-self:center;font-size:12px;line-height:14px}
 /* round end on low or narrow screens (pairSizes() in the bridge). c: rows closer together; r: the winner's line beside the buttons as well; 2: scores in two columns too;
    rc: as r, the rows closer still and the bonus points under the winner's line; 2c: as 2, narrower, the rows and bonus points as in rc; rt: as rc, the lowest rows;
    3c: three columns, the points under each name. --hsq-s, --hsq-t: keep the buttons in place, sideways and in height, when the panel grows (widenEnd() in the bridge) */
@@ -256,7 +273,7 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]>h3{font-size:13px!important;line-height:14px!important;padding:2px 0 4px;bottom:-4px;margin-bottom:-4px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]:has(>.reward)>h3{font-size:11px!important;line-height:11px!important;padding:1px 0 0!important}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=rt]>.reward{line-height:12px;white-space:nowrap}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;align-content:start;padding:3px 8px 4px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px;align-content:start;padding:2px 8px 3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row{display:block;border:0;line-height:11px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row>span:is(:first-child,.score-meta){display:block;white-space:nowrap;font-size:11px;line-height:11px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.score-row>span.score-meta{font-size:10.5px;letter-spacing:-.1px}

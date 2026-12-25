@@ -18,16 +18,19 @@
     const wide = pen.measureText(code).width / 100, slim = Math.max(0.7, Math.min(1, 0.9 / TWO / wide));   // print size as a part of the width: the code fills 90% of it at most; wide ones (MW) are set narrower
     slot.style.setProperty('--sc-slim', slim.toFixed(2)); slot.style.setProperty('--sc-long', Math.min(1, 0.9 / wide / slim).toFixed(2));
   }
+  // the tiles with the largest print for two signs, in W x H px: { w, h, size }
+  function tile(W, H, total) {
+    let best = null; for (let cols = 1; cols <= total; cols++) { const w = Math.floor((W + GAP) / cols - GAP), h = Math.min(w * 1.5, Math.floor((H + GAP) / Math.ceil(total / cols) - GAP)), size = Math.min(w * TWO, h * 0.8); if (!best || size > best.size) best = { w, h, size }; } return best;
+  }
   // place: what layoutReveal() chose: w = width of a card, list = height of the list (cards that all fit)
   function update(ov, total, place) {
     const cards = ov.querySelector('.roulette-cards'), on = !!(cards && place && place.list && !place.mini && place.w < LEAST), off = () => { ov.classList.remove('hs-small', 'hs-small-suit'); };
     if (!on) { ov.hsSmall = null; return off(); }
     [...cards.children].forEach(label);
     const W = cards.clientWidth, H = Math.floor(place.fits ? place.list : Math.max(place.list, ov.querySelector('.roulette-strip').clientHeight - 12)) - 2, key = [W, H, total].join(); if (ov.hsSmall === key) return; ov.hsSmall = key; ov.classList.add('hs-small');
-    let best = null;
-    for (let cols = 1; cols <= total; cols++) { const w = Math.floor((W + GAP) / cols - GAP), h = Math.min(w * 1.5, Math.floor((H + GAP) / Math.ceil(total / cols) - GAP)), size = Math.min(w * TWO, h * 0.8); if (!best || size > best.size) best = { w, h, size }; }   // the largest print for two signs
+    const best = tile(W, H, total);
     if (!place.fits && best.size < READABLE) return off();
     const set = (k, v) => ov.style.setProperty('--sc-' + k, v + 'px'); set('w', best.w); set('h', best.h); set('list', H + 2); set('most', Math.floor(best.h * 0.8)); ov.classList.toggle('hs-small-suit', best.h >= best.size + 9);   // the colour symbol only where it does not touch the number
   }
-  window.HeapstormSmallCards = { update };
+  window.HeapstormSmallCards = { update, tile, READABLE };
 })();
