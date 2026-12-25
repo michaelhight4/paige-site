@@ -518,14 +518,14 @@
     return best;
   }
   const textHigh = e => e.offsetHeight + parseFloat(getComputedStyle(e).fontSize) * 0.3;   // the letters reach a little beyond their line box
-  const flatBox = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round).join(); };
+  const flat4 = r => [r.left, r.top, r.right, r.bottom].map(Math.round).join(), flatBox = e => flat4(e.getBoundingClientRect());
   const popPanels = room => [...room.g.querySelectorAll(':scope > .roulette-overlay .roulette-strip, .bottomseat > .emote-panel' + (room.three ? ', .arena > .swap-pick-prompt, .arena > .endpanel' : !pair ? '' : pair.kind === 'swap' ? ', .swap-pick-prompt' : pair.kind === 'end' && revealOf(room) ? ', .endpanel' : ''))].map(e => e.getBoundingClientRect()).filter(r => r.width);
   const shift = (e, d) => { if (String(e.hsShift || '') !== String(d || '')) { e.hsShift = d; e.style.translate = d ? d[0].toFixed(1) + 'px ' + d[1].toFixed(1) + 'px' : ''; } };
   // a moved name points to its own seat, so it is not taken for the one beside it
   const pointer = (e, d) => { const v = !d ? '' : Math.abs(d[0]) > Math.abs(d[1]) ? (d[0] > 0 ? 'left' : 'right') : (d[1] > 0 ? 'up' : 'down'); if ((e.dataset.hsAside || '') !== v) { if (v) e.dataset.hsAside = v; else delete e.dataset.hsAside; } };
   let asideSig = '', aside = null;
   function layoutAside(room) {
-    const panels = popPanels(room), flat = r => [r.left, r.top, r.right, r.bottom].map(Math.round).join();
+    const panels = popPanels(room), flat = flat4;
     if (!panels.length) { asideSig = ''; aside = null; room.plates.forEach(q => { shift(q.e, null); pointer(q.e, null); }); }
     else {
       const sig = [innerWidth, innerHeight, ...panels.map(flat), ...room.names.map(flat), ...room.controls.map(flat)].join('|');
@@ -540,11 +540,20 @@
   // [BOT-DECIDED] Many players emote at once? Options: shrink the bubbles (lane 9: down to half size), let them overlap, one after the other, or a compact bubble. Compact bubble:
   // less padding and 12 px (words) or 22 px (emoji) print, in free space or on the player's own small card. The usual bubble shrinks to 80% at most.
   // On its own card an emoji lies over the picture and words over the points (on the narrowest cards also the count), for the 3.5 seconds they last.
+  // [BOT-DECIDED] A bubble that opens where a storm, win or KO text already stands? Options: move the text again, wait until the text is gone, or move the bubble. The bubble: the text would jump while
+  // it is being read. It keeps its new place when the text goes. Only where there is no free place at all does it wait for the text (about 2 seconds).
+  let texts = [];   // boxes of the effect texts on the screen now, kept by layoutEffects()
+  const facts = room => room.three ? [] : boxes('.seat.opp .ocount, .activecol', room.g);   // a bubble that makes way for a text may not cover a card count (its own player's too) or the colour in play instead
+  const underText = b => !!b && texts.some(t => touch(t, b, 0));
+  // [BOT-DECIDED] Table view, many players emote on a low screen: a bubble lay on the piles. Options: leave it (lane 22), hide it, or move it like off a button. Moved, but the piles are the first to give way:
+  // where no place is left at a readable size, a bubble may still cover them. With a panel open the piles do not count, the panel lies over them anyway.
+  const pilesOf = room => { const q = room.three && view.pileBox && view.pileBox(), h = q && host.getBoundingClientRect(); return q ? box(q.left + h.left, q.top + h.top, q.right + h.left, q.bottom + h.top) : null; };
   let spread = false, crowd = false;   // bubbles would lie on each other without any pop-up: they are spread as well
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   function layoutBubbles(room, panels) {
     const all = [...(room.three ? host : room.g).querySelectorAll(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble')], done = [], list = [];
     if (!room.three && all.length && all.every(e => e.hsWhat) && room.g.querySelector('.hs-storm-shake')) return;   // the storm shakes the table for half a second: bubbles shake along, but look for no new place
+    const piles = panels.length ? null : pilesOf(room), onPiles = b => !!piles && touch(piles, b, 0);
     const plain = e => { e.removeAttribute('data-hs-wait'); if (e.hsShift) { shift(e, null); e.style.scale = ''; } if (e.dataset.hsBub) delete e.dataset.hsBub; e.hsKey = ''; };
     for (const e of all) {
       if (!e.offsetWidth || !e.offsetHeight) { plain(e); continue; }
@@ -558,8 +567,9 @@
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
     }
     // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another), on a button, on the top bar or run off the screen
-    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0))) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
+    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0)) || underText(a.at) || onPiles(a.at)) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
     spread = false; if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
+    const textKey = texts.map(flat4).join();
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
     const place = room.three ? names : room.seats, seatKey = [...place, ...panels].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
     for (const q of list) {
@@ -567,14 +577,15 @@
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
       const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
-      if (e.hsKey !== key) {
-        e.hsKey = key; let to = null, k = 1, small = false, wait = false;
+      if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox))) {
+        e.hsKey = key; e.hsTexts = textKey; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
-        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls].some(p => touch(p, at, 0))) {
-          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room)], free = freeBoxes(room, obs, 2, 14), x = at.left + w / 2 + d[0], y = at.top + h / 2 + d[1]; let far = Infinity;
+        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || onPiles(at)) {
+          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], x = at.left + w / 2 + d[0], y = at.top + h / 2 + d[1]; let far = Infinity, free = freeBoxes(room, [...obs, piles], 2, 14);
           const tryAt = (sw, sh, z, s, cost) => { const p = nearest(free.map(b => seatIn(b, sw * z, sh * z, x, y))); if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; } };
           for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
           const [cw, ch] = e.hsSizes.s; if (!q.mine) for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
+          if (!to && piles) { free = freeBoxes(room, obs, 2, 14); for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 0); }   // no other place: over the piles
           const card = docked && seat && seat.getBoundingClientRect();
           const line = card && docked.low === 2 && bubKind(e) !== 'e' && !to;   // a one-line card has no room for words beside the name: they wait
           if (card && far > 70 && !(docked.low === 2 && bubKind(e) !== 'e')) {   // no free place close by: on its own card
@@ -586,6 +597,7 @@
           const own = !to && tagDock && room.three && !q.mine && e.previousElementSibling, t = own && own.matches('.hs3d-badge') && own.getBoundingClientRect(); wait = !!line;
           if (t && t.width) { if (bubKind(e) === 'q') wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
           if (!wait) for (const z of [0.7, 0.6, 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
+          if (underText(to || at)) wait = true;
         }
         if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub;
         e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
@@ -913,7 +925,7 @@
     const live = [fx && fx.childElementCount ? fx : null, fly, stormOn ? storm : null, cel].filter(Boolean);
     for (const e of [fx, storm]) if (e && !live.includes(e) && e.hsMask) { e.hsMask = ''; e.style.clipPath = e.style.maskImage = e.style.webkitMaskImage = ''; }
     if (storm && !stormOn) storm.querySelectorAll('.hsv-banner, .hsv-mini-tag').forEach(e => { e.hsKey = null; });   // over: the next storm looks for a place again, also when the same player calls it (the names or the view can have changed)
-    if (!live.length && !pop) return false;
+    texts = []; if (!live.length && !pop) return false;
     const c = tableMid(room), popBox = pop && pop.getBoundingClientRect();
     // [BOT-DECIDED] "YOUR TURN" on top of an open prompt or a name? Options: leave it, move it, or leave it out. It moves; where there is no free place it is left out, because the prompt itself already asks you to act.
     const asks = pop ? [...document.querySelectorAll(PROMPTS)].filter(e => e !== pop).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height) : [], under = pop && [...asks, ...room.tags].some(q => touch(q, popBox, 0));   // a tag can also move there later
@@ -925,7 +937,8 @@
     if (!live.length) return true;
     const prompts = boxes(PROMPTS), solid = [...room.tags, ...room.controls, ...prompts], bubs = boxes(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble', room.three ? host : room.g);   // bubs: texts keep off emote bubbles too, unless that would make them much smaller
     // texts have to be readable, so they move to a free place; scaled down when it is small
-    const text = (e, x, y, scaled) => {
+    const text = (e, x, y, scaled) => { putText(e, x, y, scaled); if (e.hsAt) texts.push(e.hsAt); };
+    const putText = (e, x, y, scaled) => {
       if (e.hsPlaced && !(e.hsAt && prompts.some(q => touch(q, e.hsAt, 0)))) return;   // moves again only when a prompt or a reveal opens on top of it
       e.hsPlaced = true; e.hsAt = null;
       const w = e.offsetWidth, h = e.offsetHeight; if (!w || !h) return;
@@ -965,9 +978,10 @@
       // [BOT-DECIDED] Emote bubbles where a win or KO text goes? Options: over the bubbles (as before), hide them, or look for another place. Another place, in this order: free of everything; (2D) over
       // a card fan; the first line of the round-end panel; only then over a bubble; at last over the prompt. line: try the panel's first line before this step.
       for (const [over, off, least, line] of [[null, [...clear, ...bubs], 0.6], ...(bubs.length && !room.three ? [[null, [...solid, ...bubs], 0.6]] : []), [null, clear, 0.45, bubs.length], [last, last, 0.45, true]]) if (line && !at && (at = head())) break; else for (let k = 1, free = freeBoxes(room, [room.hand, ...off], 4); k > least && !at; k -= 0.09) { cel.hsOver = over; big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
-      if (at) Object.assign(cel.style, { boxSizing: 'border-box', padding: `${at.top}px ${innerWidth - at.right}px ${innerHeight - at.bottom}px ${at.left}px` });
+      cel.hsAt = at; if (at) Object.assign(cel.style, { boxSizing: 'border-box', padding: `${at.top}px ${innerWidth - at.right}px ${innerHeight - at.bottom}px ${at.left}px` });
       else big.forEach(e => { e.style.width = e.style.fontSize = ''; });
     }
+    if (cel && cel.hsAt) texts.push(cel.hsAt);
     const W = innerWidth, H = innerHeight;
     // cut-outs may not overlap in an even-odd path: a box that touches an earlier one only adds the parts outside it
     const outline = list => {
@@ -998,8 +1012,11 @@
   }
   // tags and hand can still move while something is open: follow them every frame until it closes
   let popRaf = 0;
+  // [BOT-DECIDED] 2D: a reveal, picker or panel opens while a storm shakes the table (0.55 s), and the open bubbles kept their old places under it and on the names. Options: place the bubbles anew in every
+  // frame, once, or stop the shake. Stop it: seats that swing against a panel that stands still can always touch it. The lightning, rain and text go on.
+  const stopShake = g => { const e = g.querySelector('.hs-storm-shake'); if (e && g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel, .arena > .swap-pick-prompt, .arena > .endpanel')) e.classList.remove('hs-storm-shake'); };
   function layoutPopups() {
-    const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) fitPlates(g);
+    const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) { stopShake(g); fitPlates(g); }
     if (g && view && view.setPanelOpen) view.setPanelOpen(!!g.querySelector('.endpanel, .swap-pick-prompt'));   // before the free room is measured
     const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); return handOnlyEffects(); }
     checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutTake(room); layoutAside(room); const fx = layoutEffects(room);
