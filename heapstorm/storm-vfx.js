@@ -277,6 +277,28 @@
   }
 
 
+  // COD-431: polling fallback. The calledLast seat badge ("Name ⛈" on opponents) and any visible
+  // .c-storm / .fx-banner.callb are checked every 250 ms, so a Call Storm that the MutationObserver
+  // missed (reused nodes, class-only swaps, batched renders in 3D) still fires the lightning +
+  // "hs-storm-vfx" (which drives the 3D horror crowd). play() itself de-dupes within 1400 ms.
+  var calledPrev = null;
+  function pollCalled() {
+    var seats = document.querySelectorAll(".app.game .seat");
+    if (!seats.length) { calledPrev = null; return; }
+    var now = {}, fresh = null;
+    seats.forEach(function (s, i) {
+      var key = s.getAttribute("data-seat") || ("s" + i);
+      var nm = s.querySelector(".oname");
+      var called = !!(nm && /⛈/.test(nm.textContent)) || !!s.querySelector(".seat-callout.c-storm");
+      if (called) {
+        now[key] = true;
+        if (calledPrev && !calledPrev[key] && fresh === null) fresh = nm ? clean(nm.textContent) : "";
+      }
+    });
+    if (calledPrev && fresh !== null) play(fresh);
+    calledPrev = now;
+  }
+
   /* ================= Catch Storm helper + caught mini-flash ================= */
   var catchPill = null, catchTarget = null, caughtSeen = new WeakSet(), caughtLogSeen = null, lastCaught = 0;
 
@@ -506,6 +528,8 @@
         var mu = muts[i];
         if (mu.type === "childList") {
           mu.addedNodes.forEach(scanNode);
+          // COD-431: a reused callout/banner whose text node was replaced (added text node) still counts
+          if (mu.target && mu.target.nodeType === 1) scanNode(mu.target);
         } else if (mu.type === "characterData" && mu.target.parentElement) {
           scanNode(mu.target.parentElement);
         }
@@ -517,12 +541,14 @@
       checkCaughtLog();
       tick();
     });
-    mo.observe(document.body, { childList: true, subtree: true, characterData: true });
+    // COD-431: also watch class changes (a seat callout reused from SKIPPED -> "c-storm")
+    mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
     checkLog();
     checkCaughtLog();
     tick();
     window.addEventListener("resize", tick);
     setInterval(tick, 400); // catches layout shifts (rotation, hand fan changes)
+    setInterval(pollCalled, 250); // COD-431: fallback for Storm calls the observer missed
   }
   if (document.body) start();
   else document.addEventListener("DOMContentLoaded", start);

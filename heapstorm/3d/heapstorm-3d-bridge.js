@@ -395,7 +395,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s430');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s431');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -770,10 +770,35 @@
   let scheduled = false;
   // COD-414: every Storm call (you, a bot, or an online opponent) fires storm-vfx.js's "hs-storm-vfx" event.
   // In 3D mode, pass it to the view so the horror wraiths appear behind the table and players.
-  window.addEventListener('hs-storm-vfx', e => {
-    if (mode !== '3d' || !view || !view.isVisible || !view.isVisible() || !view.triggerStormWraiths) return;
-    try { view.triggerStormWraiths(e.detail && e.detail.who); } catch (err) { console.warn('[storm-wraiths] trigger failed', err); }
-  });
+  let lastWraithFire = 0;
+  function fireWraiths(who) {
+    if (mode !== '3d' || !view || !view.isVisible || !view.isVisible() || !view.triggerStormWraiths) return false;
+    try { view.triggerStormWraiths(who); lastWraithFire = Date.now(); return true; } catch (err) { console.warn('[storm-wraiths] trigger failed', err); return false; }
+  }
+  window.addEventListener('hs-storm-vfx', e => { fireWraiths(e.detail && e.detail.who); });
+  // COD-431: rock-solid fallback. Watch every seat's calledLast badge (opponent "Name ⛈", or the
+  // "STORM! ⛈" seat callout, which is how YOUR OWN call shows since your nameplate has no ⛈).
+  // When any seat flips not-called -> called and the horror crowd was not started in the last 1.5 s,
+  // start it here, so a missed hs-storm-vfx event can never hide the crowd.
+  let calledPrevSeats = null;
+  function checkCalledFallback() {
+    const seats = document.querySelectorAll('.app.game .seat');
+    if (!seats.length) { calledPrevSeats = null; return; }
+    const now = new Set(); let flipped = null;
+    seats.forEach((s, i) => {
+      const key = s.getAttribute('data-seat') || ('s' + i);
+      const nm = s.querySelector('.oname');
+      const called = !!(nm && /⛈/.test(nm.textContent)) || !!s.querySelector('.seat-callout.c-storm');
+      if (!called) return;
+      now.add(key);
+      if (calledPrevSeats && !calledPrevSeats.has(key) && flipped === null) flipped = nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : '';
+    });
+    const hadBaseline = !!calledPrevSeats;
+    calledPrevSeats = now;
+    if (hadBaseline && flipped !== null && Date.now() - lastWraithFire > 1500) fireWraiths(flipped);
+  }
+  setInterval(checkCalledFallback, 200);
+  new MutationObserver(checkCalledFallback).observe(document.body, { childList: true, subtree: true, characterData: true });
 
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; ensureToggle(); sync(); syncStore(); }); }
   function boot() {

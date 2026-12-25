@@ -106,8 +106,10 @@ function straightenWraithSleeves(THREE, root, k = 0.55) {
 }
 
 const VARIANTS = {
-  wraiths: { file: 'models3d/meshy_wraith_of_the_tattered_veil.glb', darken: 0.22, pose: 'wraith-sleeves' },
-  asylum:  { file: 'models3d/meshy_asylum_patient.glb',            darken: 0.38, pose: 'hang-arms' },
+  // COD-431: was 0.22 / 0.38 (black-on-black against the #1a1410 back wall). Brighter base colour +
+  // a cold-blue emissive keeps the figures creepy but clearly readable in the lightning.
+  wraiths: { file: 'models3d/meshy_wraith_of_the_tattered_veil.glb', darken: 1.0, pose: 'wraith-sleeves', glow: 1.1, lift: '#9aa6d0', liftK: 0.7, emissive: '#93a8f0' },
+  asylum:  { file: 'models3d/meshy_asylum_patient.glb',            darken: 0.9, pose: 'hang-arms', glow: 0.18, lift: '#8d97bd', liftK: 0.25, emissive: '#2a3f7a' },
 };
 const VARIANT_NAMES = Object.keys(VARIANTS);
 const MODEL_V = '?v=20261224r3';
@@ -117,13 +119,14 @@ const MIN_RADIUS = 4.3;         // metres from table centre; opponent chairs end
 const MAX_Z = -3.6;             // never closer to the camera than this (table far edge is z = -1.42)
 
 // Timeline in ms from the Storm call.
+// COD-431 (Gary: "it has to be slow enough for a human brain to process that it actually saw it ... it's
+// supposed to be like a jump scare"). The old 240 ms flash (110..350) was too fast to register.
 const T = {
-  blackoutEnd: 110,   // 0..110     room dims to near-black, crowd still hidden
-  strikeEnd: 350,     // 110..350   first lightning strike: crowd visible for 240 ms at the flash peak
-  vanish: 350,        // 350        snap-vanish every figure the instant the first shadow falls
-  shadowEnd: 640,     // 350..640   first shadow: dim blue afterglow, room already empty
-  secondFlash: 860,   // 760..1000  soft second flash: the room behind the players is empty
-  end: 1350,          // 1000..1350 lights recover to normal
+  // Gary (Dec 24, 10:51 PM): "put the 3D horror models behind the people the whole storm duration".
+  blackoutEnd: 60,    // 0..60        brief blackout beat, crowd still hidden
+  holdEnd: 3700,      // 60..3700     SNAP IN on the lightning crack and stay behind the players for the whole storm
+  vanish: 3700,       // 3700         disappear cleanly as the storm clears
+  end: 4000,          // 3700..4000   lights recover to normal (storm-vfx.js storm window ends at 4000 ms)
 };
 
 // Fixed layout: [angle in degrees from the far centre (0 = straight across, - left / + right), radius, height scale]
@@ -150,6 +153,15 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
   const shadowLight = new THREE.PointLight('#7f8cff', 0, 26, 1.4);
   shadowLight.position.set(0, 4.5, -8.5);
   scene.add(shadowLight);
+  // COD-431: cold-blue lightning FILL from the front/top (camera side) aimed at the crowd, so the fronts of the
+  // looming figures are lit instead of only their backs (which made them black silhouettes on a black wall).
+  const fillLight = new THREE.PointLight('#bcd2ff', 0, 24, 1.1);
+  fillLight.position.set(0, 3.4, -0.6);
+  scene.add(fillLight);
+  // COD-431: cold-blue wash on the back wall right behind the crowd, separating them from the dark wall.
+  const wallLight = new THREE.PointLight('#9fb8ff', 0, 16, 1.3);
+  wallLight.position.set(0, 2.6, -9.6);
+  scene.add(wallLight);
 
   const loads = {};   // variant -> promise
   const ready = {};   // variant -> boolean
@@ -183,8 +195,11 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         const dark = mats.map(m => {
           const c = m.clone();
-          if (c.color) c.color.multiplyScalar(VARIANTS[name].darken);   // dark horror silhouette
-          if ('emissive' in c) { c.emissive = new THREE.Color('#000000'); c.emissiveIntensity = 0; }
+          // COD-431: both crowd textures are very dark (wraith average ~RGB 39), and an emissiveMap would be
+          // multiplied by that dark texture too. Lift the base colour toward a cold grey-blue and add a flat
+          // cold emissive so the standing figures read clearly as ghostly bodies, still creepy, never black-on-black.
+          if (c.color) { c.color.multiplyScalar(VARIANTS[name].darken); c.color.lerp(new THREE.Color(VARIANTS[name].lift), VARIANTS[name].liftK); }
+          if ('emissive' in c) { c.emissive = new THREE.Color(VARIANTS[name].emissive); c.emissiveIntensity = VARIANTS[name].glow; c.emissiveMap = null; }
           c.roughness = 0.95; if ('metalness' in c) c.metalness = 0;
           return c;
         });
@@ -197,10 +212,11 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
       holder.add(w);
       holder.lookAt(0, 0, 0);               // face the table (models face +Z, same as seated characters)
       holder.rotation.y += ((i * 37) % 11 - 5) * 0.02; // tiny natural variation
-      holder.userData.figure = i;
+      holder.userData.figure = i; holder.userData.baseScale = baseScale * hs; // COD-431
       group.add(holder);
     });
     ready[name] = true;
+    layoutPortrait = null; applyLayout(); // COD-431: place the new figures for the current viewport
     // Pre-compile shaders while hidden so the first strike never hitches.
     group.visible = true;
     try { renderer.compile(scene, camera); } catch {}
@@ -216,16 +232,43 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
   }
   function loadAll() { return Promise.all(VARIANT_NAMES.map(load)); }
 
-  // Lazy background preload shortly after the 3D view is built.
-  const preloadTimer = setTimeout(() => { if (!disposed) loadAll(); }, 1500);
+  // COD-431: preload immediately when the 3D view is built (was delayed 1500 ms, so an early first
+  // Call Storm could arrive before the crowd existed and only appear late, after loading).
+  const preloadTimer = setTimeout(() => { if (!disposed) loadAll(); }, 0);
 
   function captureLights() {
     sceneLights = [];
-    const crowdLights = new Set([strikeLight, shadowLight]);
+    const crowdLights = new Set([strikeLight, shadowLight, fillLight, wallLight]);
     scene.traverse(o => { if (o.isLight && !crowdLights.has(o)) sceneLights.push({ light: o, base: o.intensity }); });
   }
   function setRoomDim(k) { if (sceneLights) for (const s of sceneLights) s.light.intensity = s.base * k; }
   function hideAll() { for (const name of VARIANT_NAMES) groups[name].visible = false; }
+
+  // COD-431: portrait phones have a narrow horizontal field of view, so the wide desktop arc (+-64 deg)
+  // put most figures off-screen left/right. On portrait, squeeze the arc to about +-34 deg so several
+  // looming figures stand dead-centre behind the far opponent. Re-applied whenever the aspect flips.
+  let layoutPortrait = null;
+  function applyLayout() {
+    const portrait = camera.aspect < 0.9;
+    if (portrait === layoutPortrait) return;
+    layoutPortrait = portrait;
+    const k = portrait ? 0.52 : 1;
+    for (const name of VARIANT_NAMES) {
+      groups[name].children.forEach(holder => {
+        const [deg, radius] = LAYOUT[holder.userData.figure];
+        const a = THREE.MathUtils.degToRad(deg * k);
+        const r = Math.max(MIN_RADIUS, radius);
+        holder.position.x = Math.sin(a) * r;
+        holder.position.z = Math.min(-Math.cos(a) * r, MAX_Z);
+        // COD-431: on portrait phones the crowd sits low behind the big opponent models; make the figures
+        // taller so their heads and shoulders loom clearly above the seated opponents.
+        const w = holder.children[0];
+        if (w && holder.userData.baseScale) w.scale.setScalar(holder.userData.baseScale * (portrait ? 1.6 : 1));
+        holder.lookAt(0, 0, 0);
+        holder.rotation.y += ((holder.userData.figure * 37) % 11 - 5) * 0.02;
+      });
+    }
+  }
 
   // trigger(variant): variant 'wraiths' | 'asylum' forces that crowd (QA); anything else = random 50/50.
   function trigger(variant) {
@@ -253,36 +296,33 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
 
   function update() {
     if (startedAt < 0 || disposed) return;
+    applyLayout();
     const ms = performance.now() - startedAt;
-    let dim = 1, strike = 0, shadow = 0, show = false, phase = 'idle';
-    if (ms < T.blackoutEnd) {                    // blackout beat
-      phase = 'blackout'; dim = lerp(1, 0.06, ms / T.blackoutEnd);
-    } else if (ms < T.strikeEnd) {               // first lightning strike
+    let dim = 1, strike = 0, shadow = 0, fill = 0, wall = 0, show = false, phase = 'idle';
+    if (ms < T.blackoutEnd) {                    // brief blackout beat
+      phase = 'blackout'; dim = lerp(1, 0.08, ms / T.blackoutEnd);
+    } else if (ms < T.holdEnd) {                 // crowd stands behind the players for the whole storm
       phase = 'strike'; show = true;
-      const u = (ms - T.blackoutEnd) / (T.strikeEnd - T.blackoutEnd);
-      const flick = u < 0.25 ? 1 : u < 0.4 ? 0.55 : u < 0.7 ? 0.95 : 0.6; // sharp flicker
-      strike = 95 * flick; shadow = 30; dim = 0.35;
-    } else if (ms < T.shadowEnd) {               // first shadow
-      phase = 'shadow'; show = true;
-      const u = (ms - T.strikeEnd) / (T.shadowEnd - T.strikeEnd);
-      strike = lerp(40, 4, u); shadow = lerp(26, 8, u); dim = lerp(0.3, 0.18, u);
-    } else if (ms < T.secondFlash - 100) {       // snap-vanish, brief darkness
-      phase = 'vanished'; strike = 0; shadow = 0; dim = lerp(0.18, 0.3, (ms - T.shadowEnd) / (T.secondFlash - 100 - T.shadowEnd));
-    } else if (ms < T.end) {                     // soft second flash on the empty room, then recover
-      phase = 'second-flash';
-      const u = (ms - (T.secondFlash - 100)) / (T.end - (T.secondFlash - 100));
-      const bump = Math.sin(Math.PI * Math.min(1, u * 1.6));
-      strike = 28 * bump; shadow = 10 * bump; dim = lerp(0.3, 1, u) + 0.15 * bump;
+      const u = ms - T.blackoutEnd;
+      // sharp crack, then subtle eerie lightning flickers that never drop the crowd into darkness
+      const flick = u < 90 ? 1 : (Math.sin(u * 0.021) > 0.55 ? 0.72 : Math.sin(u * 0.0073 + 1.3) > 0.2 ? 0.9 : 1);
+      strike = 70 * flick; shadow = 26 * flick; fill = 150 * flick; wall = 110 * flick;
+      dim = 0.45;
+    } else if (ms < T.end) {                     // storm clears: crowd gone, lights recover
+      phase = 'recover';
+      dim = lerp(0.45, 1, (ms - T.holdEnd) / (T.end - T.holdEnd));
     }
     if (ms >= T.vanish) show = false;
     if (ms >= T.end) {                           // done: restore everything
-      hideAll(); strikeLight.intensity = 0; shadowLight.intensity = 0; setRoomDim(1);
+      hideAll(); strikeLight.intensity = 0; shadowLight.intensity = 0; fillLight.intensity = 0; wallLight.intensity = 0; setRoomDim(1);
       startedAt = -1; lastPhase = 'idle'; sceneLights = null; active = null;
       return;
     }
     hideAll();
     if (active && ready[active]) groups[active].visible = show;
-    strikeLight.intensity = strike; shadowLight.intensity = shadow; setRoomDim(dim);
+    strikeLight.intensity = strike; shadowLight.intensity = shadow;
+    fillLight.intensity = fill; wallLight.intensity = wall;
+    setRoomDim(dim);
     lastPhase = phase;
   }
 
@@ -292,7 +332,7 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
     const variants = {};
     for (const name of VARIANT_NAMES) {
       variants[name] = {
-        ready: !!ready[name], visible: groups[name].visible, count: groups[name].children.length, model: VARIANTS[name].file,
+ready: !!ready[name], visible: groups[name].visible, count: groups[name].children.length, model: VARIANTS[name].file,
         items: groups[name].children.map(h => {
           const p = h.position; const v = p.clone().project(camera);
           return { i: h.userData.figure, pos: p.toArray().map(n => +n.toFixed(2)), radius: +Math.hypot(p.x, p.z).toFixed(2),
@@ -311,7 +351,7 @@ export function createStormWraiths({ THREE, scene, camera, renderer, assetBase, 
       scene.remove(g);
       g.traverse(o => { if (o.isMesh && o.material) for (const m of (Array.isArray(o.material) ? o.material : [o.material])) m.dispose(); });
     }
-    scene.remove(strikeLight); scene.remove(shadowLight);
+    scene.remove(strikeLight); scene.remove(shadowLight); scene.remove(fillLight); scene.remove(wallLight);
   }
 
   return { trigger, update, debug, dispose, load: loadAll };
