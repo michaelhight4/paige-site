@@ -621,7 +621,7 @@ export function createHeapstorm3D(opts) {
     Object.assign(el.style, { position: 'absolute', transform: 'translate(-50%,-100%)', padding: '4px 10px', borderRadius: '12px', background: 'rgba(10,12,20,.78)', color: '#fff', fontSize: '16px', lineHeight: '1.2', whiteSpace: 'nowrap', border: '1px solid rgba(255,255,255,.18)', textAlign: 'center', boxSizing: 'border-box', boxShadow: '0 4px 14px rgba(0,0,0,.45)' });
     overlay.appendChild(el);
     const bub = document.createElement('div');
-    bub.className = 'hs3d-emote';
+    bub.className = 'hs3d-emote'; bub.dataset.seat = seat.p.id;
     Object.assign(bub.style, { position: 'absolute', transform: 'translate(-50%,-100%)', display: 'none', padding: '6px 10px', borderRadius: '16px', background: '#fff', color: '#111', fontSize: '30px', boxShadow: '0 6px 18px rgba(0,0,0,.4)', transition: 'opacity .2s' });
     overlay.appendChild(bub);
     seat.badge = el; seat.bubble = bub;
