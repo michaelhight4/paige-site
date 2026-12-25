@@ -544,6 +544,7 @@
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   function layoutBubbles(room, panels) {
     const all = [...(room.three ? host : room.g).querySelectorAll(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble')], done = [], list = [];
+    if (!room.three && all.length && all.every(e => e.hsWhat) && room.g.querySelector('.hs-storm-shake')) return;   // the storm shakes the table for half a second: bubbles shake along, but look for no new place
     const plain = e => { e.removeAttribute('data-hs-wait'); if (e.hsShift) { shift(e, null); e.style.scale = ''; } if (e.dataset.hsBub) delete e.dataset.hsBub; e.hsKey = ''; };
     for (const e of all) {
       if (!e.offsetWidth || !e.offsetHeight) { plain(e); continue; }
@@ -556,8 +557,8 @@
       const P = (e.offsetParent || room.g).getBoundingClientRect(), tag = room.three && !mine, [w, h] = e.hsSizes.n, l = P.left + e.offsetLeft - (tag ? w / 2 : 0), t = P.top + e.offsetTop - (tag ? h : e.offsetHeight ? h - e.offsetHeight : 0);
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
     }
-    // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another) or run off the screen
-    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || room.names.some(r => touch(r, a.at, 0))) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
+    // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another), on a button, on the top bar or run off the screen
+    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0))) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
     spread = false; if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
     const place = room.three ? names : room.seats, seatKey = [...place, ...panels].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
@@ -904,19 +905,21 @@
     if (storm && !stormOn) storm.querySelectorAll('.hsv-banner, .hsv-mini-tag').forEach(e => { e.hsKey = null; });   // over: the next storm looks for a place again, also when the same player calls it (the names or the view can have changed)
     if (!live.length && !pop) return false;
     const c = tableMid(room), popBox = pop && pop.getBoundingClientRect();
-    if (pop && !pop.hsPlaced) {   // "YOUR TURN": off the hand and the tags
-      const at = nearest(freeBoxes(room, [room.hand, ...room.controls, ...room.tags], 4).map(b => seatIn(b, pop.offsetWidth, pop.offsetHeight, innerWidth / 2, popBox.top + popBox.height / 2)));
+    // [BOT-DECIDED] "YOUR TURN" on top of an open prompt? Options: leave it, move it, or leave it out. It moves; where there is no free place it is left out, because the prompt itself already asks you to act.
+    const asks = pop ? [...document.querySelectorAll(PROMPTS)].filter(e => e !== pop).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height) : [], under = pop && asks.some(q => touch(q, popBox, 0));
+    if (pop && (!pop.hsPlaced || under)) {   // "YOUR TURN": off the hand, the tags and prompts
+      const at = nearest(freeBoxes(room, [room.hand, ...room.controls, ...room.tags, ...asks], 4).map(b => seatIn(b, pop.offsetWidth, pop.offsetHeight, innerWidth / 2, popBox.top + popBox.height / 2)));
       if (at && at.far > 1) { pop.style.setProperty('left', (at.left + at.right) / 2 + 'px', 'important'); pop.style.setProperty('bottom', innerHeight - at.bottom + 'px', 'important'); }
-      pop.hsPlaced = true;
+      pop.hsPlaced = true; pop.style.visibility = under && !at ? 'hidden' : '';
     }
     if (!live.length) return true;
-    const prompts = boxes(PROMPTS), solid = [...room.tags, ...room.controls, ...prompts];
+    const prompts = boxes(PROMPTS), solid = [...room.tags, ...room.controls, ...prompts], bubs = boxes(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble', room.three ? host : room.g);   // bubs: texts keep off emote bubbles too, unless that would make them much smaller
     // texts have to be readable, so they move to a free place; scaled down when it is small
     const text = (e, x, y, scaled) => {
       if (e.hsPlaced && !(e.hsAt && prompts.some(q => touch(q, e.hsAt, 0)))) return;   // moves again only when a prompt or a reveal opens on top of it
       e.hsPlaced = true; e.hsAt = null;
-      const w = e.offsetWidth, h = e.offsetHeight, free = freeBoxes(room, [room.hand, ...solid], 4); if (!w || !h) return;
-      let k = 1, at = null; for (; k > 0.3 && !(at = nearest(free.map(b => seatIn(b, w * k, h * k, x, y)))); k -= scaled ? 0.05 : 1);
+      const w = e.offsetWidth, h = e.offsetHeight; if (!w || !h) return;
+      let k = 1, at = null; for (const [more, least] of [[bubs, 0.5], [[], 0.3]]) { if (at) break; const free = freeBoxes(room, [room.hand, ...solid, ...more], 4); for (k = 1; k > least && !(at = nearest(free.map(b => seatIn(b, w * k, h * k, x, y)))); k -= scaled ? 0.05 : 1); }
       if (!at) return;
       e.hsAt = at; e.style.left = (at.left + at.right) / 2 - (w - w * k) / 2 + 'px'; e.style.top = (at.top + at.bottom) / 2 - (h - h * k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
     };
@@ -944,12 +947,14 @@
       cel.hsPlaced = true; cel.hsHead = ''; delete cel.dataset.hsHead; cel.hsOver = null; cel.querySelectorAll('.burst,.ctext').forEach(e => { e.style.fontSize = e.style.width = ''; }); const big = [...cel.children].filter(e => !e.classList.contains('confetti')), size = big.map(e => parseFloat(getComputedStyle(e).fontSize));
       // no room on a low screen: over the open prompt then, but not over its buttons, the hand or a name that is still visible
       const names = room.tags.filter(r => !prompts.some(q => touch(q, r, 0))), clear = room.three ? solid : [...solid, ...room.seats];
-      let at = null;
+      const last = [...names, ...room.controls, ...boxes('.endbtns, .spp-btns, .wheel')]; let at = null;
       const t = cel.querySelector('.ctext'), head = () => {
         if (!endHead || !t) return null; const h = endHead.getBoundingClientRect(), p = endHead.parentElement.getBoundingClientRect(), r = endHead.closest('[data-hs-v=r],[data-hs-v="2"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
         cel.dataset.hsHead = ''; cel.hsHead = headAt; cel.hsOver = [...room.tags, ...room.controls, ...boxes('.endpanel .score-row, .endpanel .endbtns')]; t.style.width = r.right - r.left + 'px'; let f = 18; do t.style.fontSize = f + 'px'; while (textHigh(t) > r.bottom - r.top && (f -= 0.5) >= 9); return r;
       };
-      for (const over of [null, [...names, ...room.controls, ...boxes('.endbtns, .spp-btns, .wheel')]]) if (over && !at && (at = head())) break; else for (let k = 1, free = freeBoxes(room, [room.hand, ...(over || clear)], 4); k > 0.45 && !at; k -= 0.09) { cel.hsOver = over; big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
+      // [BOT-DECIDED] Emote bubbles where a win or KO text goes? Options: over the bubbles (as before), hide them, or look for another place. Another place, in this order: free of everything; (2D) over
+      // a card fan; the first line of the round-end panel; only then over a bubble; at last over the prompt. line: try the panel's first line before this step.
+      for (const [over, off, least, line] of [[null, [...clear, ...bubs], 0.6], ...(bubs.length && !room.three ? [[null, [...solid, ...bubs], 0.6]] : []), [null, clear, 0.45, bubs.length], [last, last, 0.45, true]]) if (line && !at && (at = head())) break; else for (let k = 1, free = freeBoxes(room, [room.hand, ...off], 4); k > least && !at; k -= 0.09) { cel.hsOver = over; big.forEach((e, i) => { e.style.width = 'max-content'; e.style.fontSize = size[i] * k + 'px'; }); at = nearest(free.map(b => seatIn(b, Math.max(...big.map(e => e.offsetWidth)), big.reduce((s, e) => s + e.offsetHeight, 0), c.x, c.y))); }
       if (at) Object.assign(cel.style, { boxSizing: 'border-box', padding: `${at.top}px ${innerWidth - at.right}px ${innerHeight - at.bottom}px ${at.left}px` });
       else big.forEach(e => { e.style.width = e.style.fontSize = ''; });
     }
