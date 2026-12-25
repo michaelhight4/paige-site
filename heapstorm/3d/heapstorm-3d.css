@@ -7,7 +7,7 @@ html.hs3d-on .app.game .arena{background:transparent!important;z-index:auto!impo
 /* COD-409 (Gary): stop allowlisting popups one by one. Hide ONLY the flat 2D table visuals the 3D table replaces,
    so every gameplay popup/banner/button the 2D game renders (seat-callouts like SKIPPED / +2, pile BOUNCED!, stack fire,
    Take +N, Catch Storm, swap pick, end panel, ...) stays visible and clickable above the 3D canvas by default. */
-html.hs3d-on .app.game .arena>.table.felt{background:transparent!important;border-color:transparent!important;box-shadow:none!important;pointer-events:none!important}
+html.hs3d-on .app.game .arena>.table.felt,html.hs3d-on .app.game .arena>.table.felt.hs-host-bg,html.hs3d-on .app.game .arena>.table.felt.hs-host-skin-chasing-rgb{background:transparent!important;background-color:transparent!important;background-image:none!important;border-color:transparent!important;box-shadow:none!important;pointer-events:none!important}
 html.hs3d-on .app.game .arena>.table.felt::before,html.hs3d-on .app.game .arena>.table.felt::after{display:none!important}
 html.hs3d-on .app.game .arena>.table.felt .dir-ring,html.hs3d-on .app.game .arena>.table.felt .pile.deck3d,html.hs3d-on .app.game .arena>.table.felt .discard,html.hs3d-on .app.game .arena>.table.felt .activecol{visibility:hidden!important;pointer-events:none!important}
 html.hs3d-on .app.game .arena>.seat.opp{background:transparent!important;border-color:transparent!important;box-shadow:none!important;pointer-events:none!important}
