@@ -422,7 +422,7 @@
   function undock(room) {
     if (!docked) return; docked = null;
     for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; delete e.dataset.hsPick; delete e.dataset.hsLow; delete e.dataset.hsTwo; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hsd-' + k); }
-    if (room && !room.three) readSeats(room);
+    if (room && !room.three) { openSeats(room.g); readSeats(room); }
   }
   // puts the seats where value(boxes of the seats) is highest; false when no place gives a value
   // low: 0 = two lines (34 px), 1 = the same, closer (28 px), 2 = one line (22 px: picture, name, count; no points)
@@ -470,16 +470,18 @@
   // Open seats in the 2D view and on the Same Room TV: long names whole too, in smaller print (down to 9 px), then on two lines in little more than the height of one.
   function fitPlates(g) {
     for (const o of g.querySelectorAll('.seat.opp:not([data-hs-dock]) .oname')) {
-      if (!o.offsetWidth) continue; const key = [o.textContent, innerWidth, innerHeight, g.querySelectorAll('.seat.opp').length].join('|'); if (o.hsFit === key) continue; o.hsFit = key;
+      if (!o.offsetWidth) continue; const seat = o.closest('.seat'), key = [o.textContent, innerWidth, innerHeight, g.querySelectorAll('.seat.opp').length, seat.dataset.hsSnug].join('|'); if (o.hsFit === key) continue; o.hsFit = key;
       const text = document.createRange(); text.selectNodeContents(o); const clear = () => { o.removeAttribute('data-hs-wrap'); o.style.removeProperty('--hs-nf'); }; o.style.maxWidth = '';
       const over = () => text.getBoundingClientRect().width > o.getBoundingClientRect().width + 0.1 || o.hasAttribute('data-hs-wrap') && o.scrollHeight > o.clientHeight + 1, size = f => o.style.setProperty('--hs-nf', f + 'px');
       const fit = () => {
         clear(); if (!over()) return; o.dataset.hsWrap = '1'; let f = parseFloat(getComputedStyle(o).fontSize);
         while (over() && f > 9) size(f = Math.max(9, f - 0.5)); if (over()) { o.dataset.hsWrap = '2'; for (size(f = 9.5); over() && f > 7.5;) size(f -= 0.5); } if (over()) o.dataset.hsWrap = '3';
       };
-      fit(); const r = o.closest('.nameplate').getBoundingClientRect(), out = Math.max(3 - r.left, r.right - innerWidth + 3); if (out > 0) { o.style.maxWidth = Math.max(48, Math.floor(o.getBoundingClientRect().width - 2 * out)) + 'px'; fit(); }   // seats at the edge of a narrow phone: the plate ran off the screen
+      fit(); if (!seat.matches('.tv-seat')) continue; const r = o.closest('.nameplate').getBoundingClientRect(), out = Math.max(3 - r.left, r.right - innerWidth + 3); if (out > 0) { o.style.maxWidth = Math.max(48, Math.floor(o.getBoundingClientRect().width - 2 * out)) + 'px'; fit(); }   // Same Room TV: seats at the edge of a narrow screen, the plate ran off it (the 2D view moves the seat)
     }
   }
+  // the open 2D seats: names whole, and each seat where it lies on nothing (seats/seats.js)
+  function openSeats(g) { fitPlates(g); if (window.HeapstormSeats && !isTableScreen()) window.HeapstormSeats.place(g, fitPlates); }
   // the seats go back when the last pop-up closes, and are placed again when the screen, the players or the controls change
   function checkDock(room) {
     if (!docked) return; const pops = room.g.querySelectorAll(':scope > .roulette-overlay, .bottomseat > .emote-panel'), list = oppSeats(room);
@@ -851,6 +853,7 @@
       const more = () => { const y = cards.getBoundingClientRect().top + 6, n = cards.scrollTop < 3 ? 0 : [...cards.children].filter(s => { const r = s.getBoundingClientRect(); return (r.top + r.bottom) / 2 < y; }).length; if (strip.dataset.hsMore !== (n ? '▲ ' + n : '')) strip.dataset.hsMore = n ? '▲ ' + n : ''; };
       if (!cards.hsMore) { cards.hsMore = true; cards.addEventListener('scroll', more, { passive: true }); } more(); strip.style.setProperty('--hs3d-lt', cards.offsetTop - strip.scrollTop + 'px');
     } else if (strip.dataset.hsMore) strip.dataset.hsMore = '';
+    if (window.HeapstormSmallCards) window.HeapstormSmallCards.update(ov, total, ov.hsPlace);   // very small cards become plain tiles (small-cards/small-cards.js)
   }
 
   // Emote picker: the round one where it fits, else a small grid, else a flat bar, else (narrow phones) all buttons in three rows.
@@ -983,7 +986,7 @@
   // tags and hand can still move while something is open: follow them every frame until it closes
   let popRaf = 0;
   function layoutPopups() {
-    const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) fitPlates(g);
+    const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) openSeats(g);
     const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); return handOnlyEffects(); }
     checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutAside(room); const fx = layoutEffects(room);
     if (!popRaf && (fx || pair || tagDock || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
