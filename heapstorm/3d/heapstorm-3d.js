@@ -903,6 +903,11 @@ export function createHeapstorm3D(opts) {
     if (sig === insets.sig) return;
     Object.assign(insets, { left, right, bottom, sig }); layoutHand();
   }
+  // A round-end or swap panel is open. Set by the bridge.
+  // [BOT-DECIDED] Room for these panels on low screens, now that the whole hand shows? Options: scores that scroll, a hand cut off by the edge again, always smaller cards, or smaller cards only
+  // while such a panel is open. The last one: nothing is cut and nothing scrolls, and while you play the cards keep their size.
+  let panelOpen = false;
+  function setPanelOpen(on) { if (on !== panelOpen) { panelOpen = on; layoutHand(); } }
   // Pixel box of the fanned hand. rest = true ignores the lift of a hovered or selected card.
   const _hc = { v: null, e: null, q: null };
   function handBox(rest) {
@@ -931,6 +936,7 @@ export function createHeapstorm3D(opts) {
     const halfW = halfH * aspect;
     let spread = Math.min(halfW * (portrait ? 1.42 : 1.7), n * (portrait ? 0.058 : 0.105)), dx = 0, dy = 0;
     // [BOT-DECIDED] How does the whole hand fit on wide screens? Options: only raise it (covers half the table), smaller cards, or a flatter fan that is raised a little. Flatter: the cards keep their size.
+    const size = portrait ? 0.43 : panelOpen && container.clientHeight < 400 ? 0.35 : 0.56;   // 0.35: its top edge is where it was when the hand was cut off, and the panels fit as before
     const arcDeg = portrait ? Math.min(46, 5.5 * n) : Math.min(20, 2.6 * n), drop = portrait ? 0.06 : 0.035;   // drop: how much lower the outer cards sit
     const place = () => state.handCards.forEach((m, i) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
@@ -941,7 +947,7 @@ export function createHeapstorm3D(opts) {
       m.userData.base = { x, y, ang, z };
       m.position.set(x, y + (m.userData.lift || 0), z);
       m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
-      m.scale.setScalar(portrait ? 0.43 : 0.56);
+      m.scale.setScalar(size);
     });
     place();
     // Keep the cards clear of the controls and whole on the screen: raise the fan above the strip or the lower edge, or tighten and nudge it between side controls.
@@ -1486,7 +1492,7 @@ export function createHeapstorm3D(opts) {
       ready.then(() => { if (disposed) return; canvas.style.display = visible ? 'block' : 'none'; overlay.style.display = visible ? 'block' : 'none'; if (visible) { resize(); start(); } else stop(); });
     },
     isVisible() { return visible; },
-    setControls,
+    setControls, setPanelOpen,
     // free area between the name tags and the hand, in canvas pixels (used for the Roulette reveal), plus the hand itself
     freeArea() {
       if (!camera || !canvas) return null;
