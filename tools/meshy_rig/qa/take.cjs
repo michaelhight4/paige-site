@@ -1,8 +1,9 @@
 // node take.cjs <port> [outdir] [WxHxOpponentsxStack[s],...] : a forced draw. A saved bots match gets a +6 stack (or another one) on you and is resumed, in the 2D and the table view (3D). A trailing s means with the safe areas of a phone (notch, home bar).
 // "Take +6" has to be in view near the middle, bold and on top, not on a name, bubble, button, the top bar or the hand, also while every opponent emotes, and a tap on it has to draw the cards.
-// 3D: it covers no opponent, no opponent's cards, not the top card and not the colour; no bubble lies on the piles. 2D: nothing lies on the hint line or on "+6!".
+// 3D: it covers no opponent, no opponent's cards, not the top card and not the colour; no bubble lies on the piles, on an opponent or on their cards. 2D: the button covers neither the colour label ("Yellow"), the words under the draw pile, the top card nor "+6!"; nothing lies on the hint line or on "+6!".
+// The colour is always yellow: its label and its hint are the longest.
 // From the first frame on, YOUR TURN and the bubbles are watched as well: they last only a moment (an overlap counts from 0.1 s). Once all characters are there, the button has to stay in its place.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s,568x320x5x16,568x320x6x16,320x568x2x10'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
   const run = async size => {
@@ -16,17 +17,17 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [, ,
         await p.goto(url); await p.waitForTimeout(1200); await p.locator('button', { hasText: /Play vs Bots/i }).first().click(); await p.locator('.panel.home input').first().fill('Tester'); await p.locator('.panel.home button', { hasText: new RegExp('^' + n + '$') }).first().click(); await p.locator('button', { hasText: /Start match/i }).click(); await p.waitForSelector('.app.game .hand .hcard'); break;
       } catch (e) { if (k > 5) throw e; }
       await p.waitForFunction(() => /pendingDraw/.test(localStorage.hs_local_game || ''));
-      const save = await p.evaluate(stack => { const j = JSON.parse(localStorage.hs_local_game); (function walk(o) { if (!o || typeof o !== 'object') return; if ('pendingDraw' in o) Object.assign(o, { pendingDraw: stack, pendingMin: Math.min(stack, 10), mustPlay: null, current: 0 }); Object.values(o).forEach(walk); })(j); return JSON.stringify(j); }, stack);
+      const save = await p.evaluate(stack => { const j = JSON.parse(localStorage.hs_local_game); (function walk(o) { if (!o || typeof o !== 'object') return; if ('pendingDraw' in o) Object.assign(o, { pendingDraw: stack, pendingMin: Math.min(stack, 10), mustPlay: null, current: 0 }); if ('activeColor' in o) o.activeColor = 'amber'; Object.values(o).forEach(walk); })(j); return JSON.stringify(j); }, stack);
       await p.addInitScript(s => { if (!sessionStorage.qa) { localStorage.hs_local_game = s; sessionStorage.qa = 1; } }, save);
       await p.addInitScript(() => {
         const seen = {}, bad = window.__moment = new Set(), R = q => [...document.querySelectorAll(q)].filter(e => { const s = getComputedStyle(e); return s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > 0.1 && !e.closest('[data-hs-wait]'); }).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
         window.__hit = (a, b, g = 1) => a.left + g < b.right && b.left + g < a.right && a.top + g < b.bottom && b.top + g < a.bottom; window.__rects = R;
         const watch = () => { requestAnimationFrame(watch); if (!document.querySelector('.take-btn')) { for (const k in seen) delete seen[k]; return; }
           const on = document.documentElement.classList.contains('hs3d-on'), v = on && window.Heapstorm3DBridge.view, h = v && document.querySelector('.hs3d-host').getBoundingClientRect(), q = v && v.pileBoxes(), pairs = [];
-          if (v) for (const b of [q.deck, q.discard].filter(Boolean)) pairs.push(['a bubble on the piles', R('.hs3d-emote'), [{ left: b.left + h.left, right: b.right + h.left, top: b.top + h.top, bottom: b.bottom + h.top }]]);
-          pairs.push(['YOUR TURN on Take', R('.your-turn-pop'), R('.take-btn')]); if (!on) pairs.push(['YOUR TURN on the hint', R('.your-turn-pop'), R('.arena > .status')], ['YOUR TURN on the stack sign', R('.your-turn-pop'), R('.stack.fire')]);
+          if (v) for (const b of [q.deck, q.discard, q.color].filter(Boolean)) pairs.push(['a bubble on the piles', R('.hs3d-emote'), [{ left: b.left + h.left, right: b.right + h.left, top: b.top + h.top, bottom: b.bottom + h.top }]]);
+          pairs.push(['YOUR TURN on Take', R('.your-turn-pop'), R('.take-btn')]); if (!on) pairs.push(['YOUR TURN on the hint', R('.your-turn-pop'), R('.arena > .status')], ['YOUR TURN on the stack sign', R('.your-turn-pop'), R('.stack.fire')], ['YOUR TURN on the colour', R('.your-turn-pop'), R('.felt .activecol')]);
           const now = performance.now(), hits = {}; for (const [k, a, b] of pairs) if (a.some(x => b.some(y => __hit(x, y)))) hits[k] = 1; for (const [k] of pairs) if (!hits[k]) delete seen[k]; else { seen[k] = seen[k] || now; if (now - seen[k] > 100) bad.add(k); }
-          const e = document.querySelector('.take-btn'), at = on && window.__still && e.style.translate; if (at && window.__at && window.__at !== at) bad.add('Take moves'); window.__at = at; };
+          const e = document.querySelector('.take-btn'), at = window.__still && e.style.translate; if (at && window.__at && window.__at !== at) bad.add('Take moves'); window.__at = at; };
         watch();
       });
       await p.goto(url); await p.waitForTimeout(1200); for (let k = 0; k < 4 && !await p.locator('.take-btn').count(); k++) { if (await p.locator('.home-resume-btn').count()) await p.locator('.home-resume-btn').first().click(); await p.waitForTimeout(1200); } await p.waitForSelector('.take-btn', { state: 'attached' });
@@ -38,16 +39,18 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [, ,
         if (on) {
           const v = window.Heapstorm3DBridge.view, o = document.querySelector('.hs3d-host').getBoundingClientRect(), P = b => ({ left: b.left + o.left, right: b.right + o.left, top: b.top + o.top, bottom: b.bottom + o.top }), q = v.pileBoxes(), people = v.seatBoxes();
           if (people.length < document.querySelectorAll('.seat.opp').length * 2) f.push('not every opponent is there'); if (people.some(b => __hit(t, P(b), 4))) f.push('on an opponent or their cards'); for (const k of ['discard', 'color']) if (__hit(t, P(q[k]))) f.push('on the ' + k);
+          if (__rects('.hs3d-emote').some(r => people.some(b => __hit(r, P(b), 4)))) f.push('a bubble on an opponent or their cards');
         } else {
+          for (const [k, q] of [['the colour label', '.felt .activecol'], ['the words under the draw pile', '.felt .pile > span:last-child'], ['the top card', '.felt .dstack .pop'], ['the stack sign', '.stack.fire']]) { const r = __rects(q); if (!r.length) f.push(k + ' not shown'); if (r.some(r => __hit(t, r))) f.push('on ' + k); }
           const s = document.querySelector('.arena > .status'), r = s && R(s); if (!s || getComputedStyle(s).visibility === 'hidden' || s.scrollWidth > s.clientWidth + 1 || r.left < 0 || r.right > innerWidth) f.push('hint not whole');
-          else for (const q of document.querySelectorAll('#hs-my-count.show,.me-seat,.quickacts>*,.hs3d-toggle,.hud,.your-turn-pop,.take-btn,.stack.fire,.seat.opp,.bottomseat .hand')) { const z = R(q); if (z.width && getComputedStyle(q).visibility !== 'hidden' && __hit(z, r)) f.push('hint under ' + (q.id || q.className)); }
+          else for (const q of document.querySelectorAll('#hs-my-count.show,.me-seat,.quickacts>*,.hs3d-toggle,.hud,.your-turn-pop,.take-btn,.stack.fire,.felt .activecol,.felt .pile > span:last-child,.seat.opp,.bottomseat .hand')) { const z = R(q); if (z.width && getComputedStyle(q).visibility !== 'hidden' && __hit(z, r)) f.push('hint under ' + (q.id || q.className)); }
           const fire = document.querySelector('.stack.fire'); if (!fire) f.push('no stack sign'); else for (const q of __rects('#hs-my-count.show,.your-turn-pop,.quickacts>*,.hs3d-toggle')) if (__hit(q, R(fire))) f.push('something on the stack sign');
         }
         return f; }, stack);
         f.forEach(x => fails.push(tag + ': ' + x)); if (out) await p.screenshot({ path: `${out}/${size}_${tag.replace(/ /g, '_')}.png` }); };
       for (let i = 0; i < 2; i++) {   // the 3D view last: the tap is made there
         if (await three() !== !!i) { await p.locator('.hs3d-toggle').click(); } if (i) await p.waitForFunction(() => { const v = window.Heapstorm3DBridge.view; return v && v.debug().seats.length && v.debug().seats.every(s => s.loaded); }, null, { timeout: 25000 }); await p.waitForTimeout(i ? 1800 : 1000);   // the characters load late on a busy PC
-        if (await three() !== !!i) throw new Error('view did not change'); const v = i ? '3D' : '2D'; seen.push(v); if (i) await p.evaluate(() => { __still = true; }); await look(v);
+        if (await three() !== !!i) throw new Error('view did not change'); const v = i ? '3D' : '2D'; seen.push(v); await p.evaluate(() => { __still = true; __at = ''; }); await look(v); if (!i) { await p.waitForTimeout(600); await p.evaluate(() => { __still = false; }); }
         if (i) { await p.evaluate(() => { const B = window.Heapstorm3DBridge; B.readState().players.slice(1).forEach((q, k) => B.showEmote(q.id, ...(k % 2 ? ['quip', 'PAYBACK'] : ['emoji', '😂']))); }); await p.waitForTimeout(900); await look('3D emotes'); await p.waitForTimeout(700); }
       }
       fails.push(...await p.evaluate(() => [...__moment])); let drawn = false;   // up to three taps: a slow one is ignored, see above. The cards come one by one, and the bots play on meanwhile (a swap changes your hand), so three new cards are enough

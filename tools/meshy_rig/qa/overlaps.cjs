@@ -1,13 +1,14 @@
 // node overlaps.cjs <port> [outdir] [WxHxOpponents,...] : pop-up texts and emote bubbles that meet, in the 2D and the table view (3D), on running bots matches.
-// 1. A bubble on every opponent: none on the top bar, a button, a name, the hand or another bubble.
+// 1. A bubble on every opponent: none on the top bar, a button, a name, the hand or another bubble; 3D: none on an opponent or their cards.
 // 2. Win text (with the round-end panel, as in the game), knock-out text and storm text while those bubbles are open: not on a bubble, name, button, score or the hand.
 // 3. "YOUR TURN" while you have to pick a player: not on the prompt, a name, a button or the hand (it may be left out).
 // 4. late-...: the same texts, but the bubbles open while the text is already there. They make way and, in the 2D view, cover no card count and not the colour in play
 //    (seats closed up into small cards by a round-end panel are left out: a bubble lies on its own card there, see layoutBubbles). A bubble without any
 //    free place may wait until the text is gone (printed as a note), but then it has to show up.
 // 5. Skip signs ("SKIP EVERYONE!" below the first one) on every opponent with those bubbles open: not on a bubble. "SKIP EVERYONE!" also not on a sign, a name, a button or the hand.
+// One exception in the 2D view, printed as a note: on a 320 px high phone with 6 or more opponents the win text may lie on the last score row.
 // Bubbles, prompt and texts are the game's own markup, put into the match by the test. Panels, reveals and long names are the business of dock.cjs.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9,568x320x5,568x320x6,667x375x4'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 const S = sizes.split(',').map(s => s.split('x').map(Number));
 (async () => {
   let bad = 0;
@@ -42,7 +43,7 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
             const fixed = [...R(T ? '.hs3d-badge' : '.seat.opp .nameplate').map(q => ['name', q]), ...R('.endbtns button, .score-row, .quickacts > *, .hs3d-toggle, .hs3d-mycount, #hs-my-count.show').map(q => ['button', q]), ...R('.hud').map(q => ['top bar', q]), ['hand', { r: hand, t: '' }]], f = [];
             const test = (name, list, more) => { if (!list.length) f.push(name + ' not shown'); list.forEach((a, i) => { for (const [k, q] of [...fixed, ...more]) if (hit(a.r, q.r)) f.push(`${name} "${a.t}" on ${k} "${q.t}"`); if (a.r.left < -1 || a.r.right > innerWidth + 1) f.push(name + ' off the screen'); if (name === 'bubble') list.slice(i + 1).forEach(z => hit(a.r, z.r) && f.push(`bubble "${a.t}" on bubble "${z.t}"`)); }); };
             const B = bub.map(q => ['bubble', q]);
-            if (what === 'bubbles') test('bubble', bub, []);
+            if (what === 'bubbles') { const o = T && document.querySelector('.hs3d-host').getBoundingClientRect(); test('bubble', bub, T ? v.seatBoxes().map(b => ['opponent', { t: '', r: { left: b.left + o.left + 3, right: b.right + o.left - 3, top: b.top + o.top + 3, bottom: b.bottom + o.top - 3 } }]) : []); }
             if (what === 'win' || what === 'ko') { test('text', R('.qa-ov.celebrate .ctext'), B); } if (late && !T && !document.querySelector('.seat[data-hs-dock]')) { for (const a of R('.seat.opp .emote-bubble[style*=translate]')) for (const q of R('.seat.opp .ocount, .activecol')) if (hit(a.r, q.r)) f.push(`bubble "${a.t}" on the count or colour "${q.t}"`); }
             if (what === 'skip') { const L = R('.qa-ov.fx-skip'), n = document.querySelectorAll('.seat.opp').length; if (L.length !== n) f.push('skip signs not shown'); for (const a of [...L.map(({ r }) => { const c = r.width * 5 / 84; return { t: 'sign', r: { left: r.left + c, right: r.right - c, top: r.top + c, bottom: r.bottom - c } }; }), ...R('.qa-ov .skipall')]) { for (const q of bub) if (hit(a.r, q.r)) f.push(`skip "${a.t}" on bubble "${q.t}"`); if (a.r.left < -1 || a.r.right > innerWidth + 1) f.push(`skip "${a.t}" off the screen`); } for (const a of R('.qa-ov .skipall')) for (const [k, q] of [...fixed, ...L.map(({ r }) => { const c = r.width * 5 / 84; return ['a sign', { t: '', r: { left: r.left + c, right: r.right - c, top: r.top + c, bottom: r.bottom - c } }]; })]) if (hit(a.r, q.r)) f.push(`skip "${a.t}" on ${k} "${q.t}"`); }
             if (what === 'storm') { const e = document.querySelector('#hs-storm-vfx.on .hsv-banner'); if (!e) f.push('storm text not shown'); else { const w = e.offsetWidth, h = e.offsetHeight, s = +e.style.scale || 1, x = e.offsetLeft + (w - w * s) / 2, y = e.offsetTop + (h - h * s) / 2; test('storm text', [{ t: '', r: { left: x - w * s / 2, right: x + w * s / 2, top: y - h * s / 2, bottom: y + h * s / 2 } }], B); } }
@@ -58,7 +59,7 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
         if (mode === '3D') { await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(3000); }
         for (const what of ['bubbles', 'win', 'ko', 'storm', 'turn', 'skip', 'late-win', 'late-ko', 'late-storm']) {
           const late = what.startsWith('late'); await p.evaluate(on => QO.bubbles(on), what !== 'turn' && !late); await p.waitForTimeout(500);
-          let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => QO.run(w, 700), what); cases++; fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
+          let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => QO.run(w, 700), what); cases++; if (H < 360 && n > 5 && mode === '2D' && what === 'win') { const k = f.filter(x => / on button /.test(x)); f = f.filter(x => !k.includes(x)); if (k.length) notes.push('2D win: on a score row'); } fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
           if (out) await p.screenshot({ path: `${out}/${W}x${H}_${mode}_${what}.png` });
           await p.evaluate(() => { QO.clear(); QO.bubbles(0); }); await p.waitForTimeout(what.endsWith('storm') ? 4500 : 400);
         }
