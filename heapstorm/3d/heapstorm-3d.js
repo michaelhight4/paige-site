@@ -1373,7 +1373,7 @@ export function createHeapstorm3D(opts) {
         if (e.kind === 'gif') { if (b.dataset.v !== e.value) { b.innerHTML = ''; const img = document.createElement('img'); img.src = e.value; img.alt = 'Reaction GIF'; img.style.cssText = 'display:block;max-width:140px;max-height:110px;border-radius:10px'; img.onerror = () => { b.textContent = '\u{1F602}'; }; b.appendChild(img); b.dataset.v = e.value; } b.style.padding = '4px'; }
         else { if (b.dataset.v !== e.value) { b.textContent = e.value; b.dataset.v = e.value; } b.style.padding = e.kind === 'quip' ? '6px 12px' : '6px 10px'; b.style.fontSize = e.kind === 'quip' ? '18px' : '30px'; b.style.fontWeight = '800'; }
         b.style.display = 'block';
-      } else { b.style.display = 'none'; }
+      } else if (!(now < b.hsUntil)) b.style.display = 'none';   // hsUntil: it waited for room and has not been seen yet (takeTurns in the bridge)
     }
   }
 

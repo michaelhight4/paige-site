@@ -178,7 +178,10 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 /* the heading alone, where a panel beside it leaves no room for cards */
 .app.game:not(.hand-only)>.roulette-overlay.hs-mini .roulette-cards{display:none}
 /* no room for it at a readable size: it waits */
-.hs3d-emote[data-hs-wait]{visibility:hidden}
+.hs3d-emote[data-hs-wait]{visibility:hidden;animation:none}
+/* a bubble that opens, or whose turn it is, is laid out one frame later: not seen until then */
+.hs3d-emote{animation:hs3d-emote-in .1s step-end}
+@keyframes hs3d-emote-in{from{opacity:0}}
 /* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */
 .app.game [data-hs-bub]{box-shadow:0 2px 8px #0009!important;z-index:9}
 .app.game .emote-bubble[data-hs-bub]:after{display:none}
@@ -390,6 +393,10 @@ html.hs3d-tall .hs3d-mycount{flex-wrap:wrap;gap:4px;padding:6px 8px;max-width:11
 @media (max-height:520px) and (orientation:landscape){
 html.hs3d-on .hs3d-mycount{flex-wrap:wrap;gap:4px;max-width:110px;box-sizing:border-box;padding:6px 8px;font-size:13px}
 html.hs3d-on .hs3d-mycount b{font-size:17px}
+/* a reveal in one low row (568x320): the card count is lower and at the bottom, so bubbles have a place above it (takeTurns) */
+html.hs3d-on:has(.roulette-overlay.hs-low) .hs3d-mycount{padding-block:2px;bottom:max(env(safe-area-inset-bottom,0px),6px)}
+/* low phones: "1 LAST CARD!" on one line, on two it takes the room of the reveal in one low row */
+@media (max-height:350px){html.hs3d-on .hs3d-mycount.last{flex-wrap:nowrap;white-space:nowrap}html.hs3d-on .hs3d-mycount.last>span:not(.hs3d-mycount-ico){display:none}html.hs3d-on .hs3d-mycount.last em{font-size:10px;letter-spacing:0}}
 /* two columns: [Emote | Playable] above [log | 2D View] */
 html.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{display:grid;grid-template-columns:44px minmax(92px,auto);gap:6px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 html.hs3d-on .app.game .quickacts .call{order:-1;grid-column:1 / -1;min-height:44px}
