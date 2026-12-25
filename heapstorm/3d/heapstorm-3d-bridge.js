@@ -899,14 +899,41 @@
   // Only a card you play yourself is drawn over your hand, because it starts there (0.4 s).
   // [BOT-DECIDED] A forced draw (a +2 to +10 stack is on you) was not shown at all in the table view, because "Take +N" lies on the hidden 2D table. Options: a new text of its own, the 2D
   // fire sign, or the game's own "Take +N" button, large, beside the piles. The button: it says what to do, answers to a tap, and all other texts already keep off it (PROMPTS).
+  // [BOT-DECIDED] Low screens have no room below the piles, and above them the button covered the character across the table. Options: a small button, beside both piles (a fifth of the screen off the
+  // middle), or over the draw pile. The draw pile: only card backs are covered, a tap on either draws the cards, and the top card, the colour and all characters stay in view.
   function layoutTake(room) {
-    const e = room.g.querySelector('.take-btn'); if (!e) return; if (!room.three) return shift(e, null);
-    const q = view.pileBox && view.pileBox(), h = host.getBoundingClientRect(); if (!q || room.g.querySelector('.hs-storm-shake')) return;
-    const p = box(q.left + h.left, q.top + h.top, q.right + h.left, q.bottom + h.top), r = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0], w = e.offsetWidth * 1.08, t = e.offsetHeight * 1.08;   // 1.08: it pulses
-    const at = nearest(freeBoxes(room, [room.hand, ...room.controls, ...room.tags, p], 3, 30).map(b => seatIn(b, w, t, (p.left + p.right) / 2, p.bottom + t / 2 + 4)));
-    if (!at) return; room.controls.push(at);   // emote bubbles keep off it like off any button
-    shift(e, [Math.round((at.left + at.right) / 2 - (r.left + r.right) / 2 + x), Math.round((at.top + at.bottom) / 2 - (r.top + r.bottom) / 2 + y)]);
+    const e = room.g.querySelector('.take-btn'); layoutHint(room, e); if (!e) return; if (!room.three) { e.hsTake = null; delete e.dataset.hsTake; return shift(e, null); }
+    const q = view.pileBoxes && view.pileBoxes(), h = host.getBoundingClientRect(); if (!q || !q.deck || room.g.querySelector('.hs-storm-shake')) return;
+    const onPage = b => box(b.left + h.left, b.top + h.top, b.right + h.left, b.bottom + h.top), around = l => { const b = l.filter(Boolean); return onPage(box(Math.min(...b.map(r => r.left)), Math.min(...b.map(r => r.top)), Math.max(...b.map(r => r.right)), Math.max(...b.map(r => r.bottom)))); };
+    const all = around([q.deck, q.discard]), deck = onPage(q.deck), face = q.discard ? around([q.discard, q.color]) : null;
+    const fixed = [room.hand, ...room.controls, ...room.tags], key = [e.textContent, innerWidth, innerHeight, ...[...fixed, all].filter(Boolean).flatMap(r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v / 3)))].join();
+    if (!e.hsTake || e.hsTake.key !== key || performance.now() > e.hsTake.until) {   // characters move a little and load late: looked at again every half second
+      const people = view.seatBoxes().map(onPage).map(b => box(b.left + 3, b.top + 3, b.right - 3, b.bottom - 3)), old = e.hsTake, x = (all.left + all.right) / 2; let now = null;   // people: 3 px less, the corners of these boxes are empty
+      // look: '' = usual size, it pulses by 8%; 'pile' = only its glow pulses; 'low' = the same and less high. off: how far its middle may be from the middle of the screen
+      const looks = [['', [...people, all], false, 0.06], ['pile', [...people, face], true, 0.16], ['low', [...people, face], true, 0.16], ['', [all], false, 1]];   // below the piles; over the draw pile, close to your hand, so that the cards of the others can sway; as a last step over a character
+      // a good place is kept while the characters sway: the button may not move under a finger
+      const good = old && old.key === key && old.rank < 3 && ![...fixed, ...looks[old.rank][1]].some(r => r && touch(r, old.at, -3));
+      if (good) now = old; else for (const [rank, [look, obs, over, off]] of looks.entries()) {
+        e.dataset.hsTake = look; const k = look ? 1 : 1.08, w = e.offsetWidth * k, t = e.offsetHeight * k, c = over ? [(deck.left + deck.right) / 2, room.hand ? room.hand.top : deck.bottom] : [x, all.bottom + t / 2 + 4];
+        const at = nearest(freeBoxes(room, [...fixed, ...obs], over ? 2 : 3, 30).map(b => seatIn(b, w, t, ...c)).filter(b => b && Math.abs((b.left + b.right - innerWidth) / 2) <= innerWidth * off)); if (at) { now = { rank, at }; break; }
+      }
+      if (now && (!old || old.at !== now.at)) host.querySelectorAll('.hs3d-emote').forEach(b => { b.hsKey = ''; });   // open bubbles look for a place again
+      e.hsTake = { ...now, key, until: performance.now() + 500 };
+    }
+    const { at } = e.hsTake; if (!at) return; room.controls.push(at); room.piles = all;   // emote bubbles keep off it like off any button, and off the piles (layoutPopups)
+    const r = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0]; shift(e, [Math.round((at.left + at.right) / 2 - (r.left + r.right) / 2 + x), Math.round((at.top + at.bottom) / 2 - (r.top + r.bottom) / 2 + y)]);
   }
+  // [BOT-DECIDED] 2D, upright phones: the card count lay on the hint about a forced draw ("Stack +6+, play Red Reverse, or take +6"). Options: move the count, two lines, smaller print, or move the hint.
+  // The hint, just as far up as needed: the count belongs to your own seat, and there is free space below the table.
+  const hintOf = room => room.three || room.tv ? null : room.g.querySelector('.arena > .status');
+  function layoutHint(room, take) {
+    const e = room.g.querySelector('.arena > .status'); if (!e || room.tv) return; if (!take || room.three) return shift(e, null);
+    const r = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0], home = box(r.left - x, r.top - y, r.right - x, r.bottom - y), obs = [room.hand, ...room.controls, ...room.seats, ...boxes(FORCED, room.g)];
+    if (!obs.some(q => q && touch(q, home, 0))) return shift(e, null);
+    const at = nearest(freeBoxes(room, obs, 3, 20).map(b => seatIn(b, r.right - r.left, r.bottom - r.top, (home.left + home.right) / 2, (home.top + home.bottom) / 2)));
+    shift(e, at && [Math.round(at.left - home.left), Math.round(at.top - home.top)]);
+  }
+  const FORCED = '.take-btn, .stack.fire, .pile-callout';   // 2D: the signs of a forced draw in the middle
   function layoutEffects(room) {
     const fx = room.g.querySelector(':scope > .fxlayer'), fly = document.querySelector('body > .fly-layer'), storm = document.getElementById('hs-storm-vfx'), cel = room.g.querySelector(':scope > .celebrate');
     const mini = storm && storm.querySelector('.hsv-mini'), stormOn = storm && (storm.classList.contains('on') || mini && mini.classList.contains('go')), pop = document.querySelector('.your-turn-pop');
@@ -916,7 +943,8 @@
     if (!live.length && !pop) return false;
     const c = tableMid(room), popBox = pop && pop.getBoundingClientRect();
     // [BOT-DECIDED] "YOUR TURN" on top of an open prompt or a name? Options: leave it, move it, or leave it out. It moves; where there is no free place it is left out, because the prompt itself already asks you to act.
-    const asks = pop ? [...document.querySelectorAll(PROMPTS)].filter(e => e !== pop).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height) : [], under = pop && [...asks, ...room.tags].some(q => touch(q, popBox, 0));   // a tag can also move there later
+    const asks = pop ? [...document.querySelectorAll(PROMPTS)].filter(e => e !== pop).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height) : [], hint = pop && room.g.querySelector('.take-btn') && hintOf(room); if (hint) asks.push(hint.getBoundingClientRect(), ...boxes(FORCED, room.g));   // a forced draw: "+6!" and the hint stay readable
+    const under = pop && [...asks, ...room.tags].some(q => touch(q, popBox, 0));   // a tag can also move there later
     if (pop && (!pop.hsPlaced || under)) {   // "YOUR TURN": off the hand, the tags and prompts
       const at = nearest(freeBoxes(room, [room.hand, ...room.controls, ...room.tags, ...asks], 4).map(b => seatIn(b, pop.offsetWidth, pop.offsetHeight, innerWidth / 2, popBox.top + popBox.height / 2)));
       if (at && at.far > 1) { pop.style.setProperty('left', (at.left + at.right) / 2 + 'px', 'important'); pop.style.setProperty('bottom', innerHeight - at.bottom + 'px', 'important'); }
@@ -1001,7 +1029,9 @@
   function layoutPopups() {
     const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) fitPlates(g);
     const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); return handOnlyEffects(); }
-    checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutTake(room); layoutAside(room); const fx = layoutEffects(room);
+    checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutTake(room);
+    const n = room.controls.length; if (room.piles) room.controls.push(room.piles); layoutAside(room); room.controls.length = n;   // the piles count for names and bubbles only: effects such as the flying card may cross them
+    const fx = layoutEffects(room);
     if (!popRaf && (fx || pair || tagDock || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
   }
   function ensureHost() {
@@ -1025,7 +1055,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224mg20');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224tk23');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
