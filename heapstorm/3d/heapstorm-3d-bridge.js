@@ -447,8 +447,8 @@
     };
     const column = (x, w, k) => { const out = []; for (let y = top; out.length < k; y += 2) { const b = box(x, y, x + w, y + H); if (b.bottom > floor) return null; if (clear(b)) { out.push(b); y = b.bottom + G - 2; } } return out; };
     let best = null;
-    // full size, small print, and as the last step so narrow that long names take two lines
-    for (const [cap, small, cost] of [[own, '', 0], [less, 's', 1], [Math.min(less, 102), 's', 5]]) {
+    // full size, small print, and as the last step so narrow that long names take two lines. In the swap choice also 2 px narrower: five in a row on a 568 px wide phone with safe areas, so nine seats take two rows. 60: only where the cards of a reveal get their room from it
+    for (const [cap, small, cost] of [[own, '', 0], [less, 's', 1], [Math.min(less, 102), 's', 5], ...(mode === 'pick' ? [[Math.min(less, 100), 's', 60]] : [])]) {
       const k = Math.ceil(n / 2), left = column(L, cap, k), right = column(R - cap, cap, n - k);   // the seats run clockwise from your left: up on the left, down on the right
       for (const at of [rows(cap), left && right && [...left.reverse(), ...right], column(L, cap, n), column(R - cap, cap, n)]) {
         if (!at || !at.every((b, i) => clear(b) && !at.some((o, j) => j > i && touch(b, o, 0)))) continue; const v = value(at) - cost; if (v > 0 && (!best || v > best.v)) best = { v, at, cap, small };
@@ -799,8 +799,9 @@
     // 2D view only, for low phones: '3n' = as '3c', narrower, in two columns, beside the closed-up seats and only where not all scores are in view otherwise (underPanel).
     // '3l' = as '3n', the lowest rows, only where '3n' is too high: 568x320 with safe areas and 6 opponents, and without them with 7, when all names are 10 px or more (the last two scores then stand beside the buttons).
     // '3s' = your own score and the winner above the buttons, the other scores on the seat cards: when a name on the closed-up seats would be under 10 px, 7 opponents with safe areas, 8 and 9 (scoresOnSeats, not in this list).
+    // Swap choice in the 2D view: 'low' = the title on two lines, 4 px lower, only beside a reveal in one low row (besideTitle).
     // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel).
-    const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : innerHeight <= 350 ? [440, 426, 412].flatMap(w => [[w, '3n'], [w, '3l']]) : [])];
+    const shapes = title ? [[0, ''], [200, ''], [150, ''], [150, 'low']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : innerHeight <= 350 ? [440, 426, 412].flatMap(w => [[w, '3n'], [w, '3l']]) : [])];
     for (const [w, v] of shapes) {
       if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; if (v === 't') e.style.setProperty('--hsq-n', 4 - e.querySelectorAll('.spp-pick').length % 4); const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
       const foot = atFoot(v);
@@ -824,6 +825,16 @@
       const at = seatIn(b, s.w, s.h, c.x, y); if (!at) continue;
       if (!rv) { if (!best) best = { v: 100, s, at }; continue; }   // no reveal open: the panel alone
       for (const r of freeBoxes(room, [...fixed, at], 5, 46)) { const f = r.top > at.top && fitLow(r, rv.total, rv.hd, row), v = f && f.print; if (f && (!best || v > best.v + 0.5)) best = { v, s, f, later: true, at, show: seatIn(r, f.width, f.height, c.x, r.top) }; }
+    }
+    return best;
+  }
+  // [BOT-DECIDED] Swap choice in the 2D view on low phones, 7 to 9 opponents, a reveal open? Options: the heading of the reveal alone (lane 9), smaller Pick cards, or the reveal in one low row beside the
+  // title. The last one, only where the heading alone would be left: all cards are in view as tiles, and the seat cards keep their 44 px.
+  function besideTitle(room, sizes, rv, obs, c) {
+    const fixed = [room.hand, ...room.controls, ...obs]; let best = null;
+    for (const s of sizes) for (const b of freeBoxes(room, fixed, 5)) for (const x of [b.left, b.right]) {
+      const at = seatIn(b, s.w, s.h, x, b.top); if (!at) continue;
+      for (const r of freeBoxes(room, [...fixed, at], 5, 46)) { const f = fitLow(r, rv.total, rv.hd, LOW_ROW), v = f && 950 + Math.min(f.print, 40) - s.cost / 10; if (f && (!best || v > best.v)) best = { v, s, f, later: true, at, show: seatIn(r, f.width, f.height, c.x, r.top) }; }   // 950: between the heading alone and a reveal in its usual shape
     }
     return best;
   }
@@ -876,7 +887,7 @@
     const solve = obs => {
       let best = null; const size = b => (b.right - b.left) * (b.bottom - b.top);
       for (const b of freeBoxes(room, [...fixed, ...obs], 5).sort((p, q) => size(q) - size(p)).slice(0, 6)) for (const s of sizes) {
-        const bw = b.right - b.left, bh = b.bottom - b.top; if (['t', '3n', '3l'].includes(s.v) || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
+        const bw = b.right - b.left, bh = b.bottom - b.top; if (['t', '3n', '3l', 'low'].includes(s.v) || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
         let tall = Math.min(s.h, bh); if (s.cuts && tall < s.h) tall = Math.max(Math.min(tall, s.some), ...s.cuts.filter(c => c <= tall));   // whole rows of scores
         if (!rv) { const at = seatIn(b, s.w, tall, c.x, titleOnly(kind, room) ? b.top : c.y), v = 1000 - s.cost - 250 * (1 - tall / s.h) - (tall < s.h - 1 ? 60 : 0) - (tall < s.some ? 200 : 0) - (tall < s.h - 1 && foot(s) ? 200 : 0); if (!best || v > best.v) best = { v, s, at }; continue; }
         for (const h of new Set([tall, Math.min(tall, s.some), s.min])) for (const dir of dirs) {
@@ -908,15 +919,15 @@
       // [BOT-DECIDED] Round-end panel over the seats in the 2D view? Options: leave it there (the game's own design, lane 11), a smaller panel, or the seats closed up at the edge as with a long
       // reveal. Beside open seats where all scores fit there, else the seats close up, in one line each where the scores or the reveal's cards need the room. Picture, name and count stay.
       if (kind !== 'swap') best = solve(room.seats);
-      const seatsAt = at => { const r = solve(at); return r ? r.v : 0; };
+      const swapAt = obs => { const r = solve(obs); return rv && kind === 'swap' && (!r || r.f.mini) && besideTitle(room, sizes, rv, obs, c) || r; }, seatsAt = at => { const r = swapAt(at); return r ? r.v : 0; };
       if (!good(best)) {
         let top = null; const enough = r => good(r) || rv && kind === 'swap' && r;
         for (const low of [0, 1, 2]) {
-          if (dock(room, seatsAt, [], low)) { const r = solve(room.seats); if (r && (!top || r.v > top.v + 12)) top = { v: r.v, low }; if (enough(r)) break; undock(room); }
+          if (dock(room, seatsAt, [], low)) { const r = swapAt(room.seats); if (r && (!top || r.v > top.v + 12)) top = { v: r.v, low }; if (enough(r)) break; undock(room); }
           if (kind === 'swap') break;
         }
         if (!docked && top) dock(room, seatsAt, [], top.low);
-        if (docked) best = solve(room.seats); else if (kind === 'swap') best = null;
+        if (docked) best = swapAt(room.seats); else if (kind === 'swap') best = null;
       }
       const allIn = best && best.at.bottom - best.at.top >= best.s.h - 1;
       if (kind === 'end' && innerHeight <= 350 && (!allIn || smallNames(room))) {   // all scores in view, above a reveal in one low row when one is open, with the seats closed up for that, and no name under 10 px; else as it was
@@ -1370,7 +1381,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sn74');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sn77');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
