@@ -1000,6 +1000,7 @@
   let popRaf = 0;
   function layoutPopups() {
     const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) fitPlates(g);
+    if (g && view && view.setPanelOpen) view.setPanelOpen(!!g.querySelector('.endpanel, .swap-pick-prompt'));   // before the free room is measured
     const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); return handOnlyEffects(); }
     checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutTake(room); layoutAside(room); const fx = layoutEffects(room);
     if (!popRaf && (fx || pair || tagDock || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
