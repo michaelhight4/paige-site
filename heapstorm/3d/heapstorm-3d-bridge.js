@@ -576,7 +576,7 @@
       const { e, w, h } = q, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
-      const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(r => Math.round(r.left) + ',' + Math.round(r.top)).join()].join();
+      const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(flat4).join()].join();   // whole boxes: a neighbour with longer words can keep its corner
       if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox))) {
         e.hsKey = key; e.hsTexts = textKey; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
@@ -1043,11 +1043,12 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224mg22');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225br29');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
           container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true, sleeveArt: id => sleeveArt.get(id),
+          onBubbles: () => { if (view) { layoutControls(); layoutPopups(); } },   // at once, so no frame shows a bubble on its neighbour
           onPlayCard: (id) => { const el = document.querySelector('.app.game .hand .hcard[data-card="' + CSS.escape(id) + '"]'); tapElement(el); setTimeout(sync, 60); },
           onDraw: () => { tapElement(document.querySelector('.app.game .pile.deck3d')); setTimeout(sync, 60); },
         });

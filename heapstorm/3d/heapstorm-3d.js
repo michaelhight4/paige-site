@@ -1360,6 +1360,13 @@ export function createHeapstorm3D(opts) {
     }
   }
 
+  // Tells the bridge when a bubble opened, closed, moved or got other words, before that frame is drawn: so it can keep the bubbles apart (layoutBubbles() there) without a frame in between.
+  let bubbleKey = '';
+  function watchBubbles() {
+    const key = [...state.seats.values()].map(s => s.bubble).concat(localBubble || []).map(b => b && b.style.display !== 'none' ? [b.style.left, b.style.top, b.offsetWidth, b.offsetHeight, b.dataset.v].join() : '').join('|');
+    if (key !== bubbleKey) { bubbleKey = key; opts.onBubbles?.(); }
+  }
+
   // ---------- name tags: never overlap, whatever the screen size or number of opponents ----------
   // Tags sit above their own head. When they would collide they slide apart sideways by the smallest amount; on phones they
   // also use smaller type and, with many opponents, alternate between two or three rows.
@@ -1427,6 +1434,7 @@ export function createHeapstorm3D(opts) {
     raf = requestAnimationFrame(frame);
     const now = performance.now(); const dt = Math.min(0.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
     const t = clock.t;
+    updateEmotes();   // before the bubbles are placed below: new words change their size
     for (const seat of state.seats.values()) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
       if (seat.model && seat.arms) {
@@ -1463,8 +1471,7 @@ export function createHeapstorm3D(opts) {
       
     }
     layoutTags();
-    // hover lift easing
-    updateEmotes();
+    watchBubbles();
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
     updateDirFx(dt);
     updateRimFx(dt, t);

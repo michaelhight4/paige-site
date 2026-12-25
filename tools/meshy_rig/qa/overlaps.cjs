@@ -1,13 +1,14 @@
-// node overlaps.cjs <port> [outdir] [WxHxOpponents,...] : pop-up texts and emote bubbles that meet, in the 2D and the table view (3D), on running bots matches.
+// node overlaps.cjs <port> [outdir] [WxHxOpponents,...] [case] : pop-up texts and emote bubbles that meet, in the 2D and the table view (3D), on running bots matches.
 // 1. A bubble on every opponent: none on the top bar, a button, a name, the hand or another bubble.
 // 2. Win text (with the round-end panel, as in the game), knock-out text and storm text while those bubbles are open: not on a bubble, name, button, score or the hand.
 // 3. "YOUR TURN" while you have to pick a player: not on the prompt, a name, a button or the hand (it may be left out).
 // 4. late-...: the same texts, but the bubbles open while the text is already there. They make way. A bubble without any free place may wait until the text is gone (printed as a note), but then it has to show up.
 // 5. Table view: no bubble on the piles while everybody emotes, looked at in every frame for a second (844x390 and 568x320 with 9 opponents are the narrow ones).
 // 6. 2D, shake-reveal: a reveal of 14 cards opens while a storm shakes the table and bubbles are already open. In every frame: no bubble on a name, on another bubble or under the reveal.
+// 7. replace: everybody emotes, and the words in the open bubbles are replaced by longer and shorter ones all the time. In every frame that was drawn: the same as in 1.
 // The only exception: the knock-out text in the 2D view at 568x320 with 9 opponents may lie on other things (the seats leave no free place), which is printed as a note.
 // Bubbles, prompt and texts are the game's own markup, put into the match by the test. Panels, reveals and long names are the business of dock.cjs.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9,844x390x9,568x320x9'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9,844x390x9,568x320x9', only] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 const S = sizes.split(',').map(s => s.split('x').map(Number));
 (async () => {
   let bad = 0;
@@ -52,6 +53,14 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
             if (!document.querySelector(three() ? '.hs3d-emote' : '.qa-bub')) f.push('no bubbles'); if (n) { QO.clear(); await nap(what === 'storm' ? 4000 : 300); if (document.querySelector('[data-hs-wait]')) f.push('bubble still hidden after the text'); } return [f, n]; },
           async piles() { const f = new Set(), t0 = performance.now(), hit = (a, b) => a.left + 2 < b.right && b.left + 2 < a.right && a.top + 2 < b.bottom && b.top + 2 < a.bottom; let n = 0; while (performance.now() - t0 < 1000 || n < 20) { await new Promise(requestAnimationFrame); n++; const h = document.querySelector('.hs3d-host').getBoundingClientRect(), q = window.Heapstorm3DBridge.view.pileBox(), P = { left: q.left + h.left, right: q.right + h.left, top: q.top + h.top, bottom: q.bottom + h.top };
             for (const e of document.querySelectorAll('.hs3d-emote:not([data-hs-wait])')) { const r = e.getBoundingClientRect(); if (r.width && hit(r, P)) f.add('bubble "' + e.textContent + '" on the piles'); } } return [...f]; },
+          async replace() { const nap = ms => new Promise(ok => setTimeout(ok, ms)), B = window.Heapstorm3DBridge, T = three(), ids = T ? B.readState().players.map(q => q.id) : [...document.querySelectorAll('.seat.opp')], seen = new Map(), W = ['PAYBACK', 'NO WAY', 'TOO EASY']; let n = 0, bad = 0, k = 0;
+            const put = (i, kind, v) => { if (T) return B.showEmote(ids[i], kind, v); ids[i].querySelector('.qa-bub')?.remove(); const d = document.createElement('div'); d.className = 'qa-bub emote-bubble b-' + kind; d.style.animation = 'none'; d.innerHTML = '<span>' + v + '</span>'; ids[i].append(d); };
+            ids.forEach((_, i) => put(i, 'emoji', '🔥')); await nap(400);
+            for (let t0 = performance.now(), next = t0; performance.now() - t0 < 5000 || n < 60;) {
+              if (performance.now() >= next) { next += 130; const i = k % ids.length, long = Math.floor(k / ids.length) % 3; if (long) put(i, 'quip', W[(k + long) % 3]); else put(i, 'emoji', '😂'); k++; }   // short, longer, other words, short ...
+              await new Promise(ok => requestAnimationFrame(() => { const c = new MessageChannel(); c.port1.onmessage = ok; c.port2.postMessage(0); })); n++;   // after the frame was drawn: what the player saw
+              const f = QO.look('bubbles'); if (f.length) { bad++; f.forEach(x => seen.set(x, (seen.get(x) || 0) + 1)); } }
+            return bad ? [bad + ' of ' + n + ' frames', ...[...seen].sort((a, b) => b[1] - a[1]).map(([x, c]) => x + ' (' + c + ')')] : []; },
           async shake() { const f = new Set(), nap = ms => new Promise(ok => setTimeout(ok, ms)), frame = () => new Promise(requestAnimationFrame), hit = (a, b, t) => a.left + t < b.right && b.left + t < a.right && a.top + t < b.bottom && b.top + t < a.bottom, R = e => e.getBoundingClientRect();
             window.HeapstormStormVFX.play('Bot Thunder', { force: true, silent: true }); await nap(60); const strip = QO.reveal().querySelector('.roulette-strip'); if (!document.querySelector('.hs-storm-shake')) f.add('the storm does not shake the table'); await frame(); await frame(); await frame();
             for (let t0 = performance.now(), n = 0; performance.now() - t0 < 1000 || n < 20; n++) { await frame(); const B = [...document.querySelectorAll('.seat.opp .emote-bubble:not([data-hs-wait])')].map(e => [e.textContent, R(e)]), N = [...document.querySelectorAll('.seat.opp .oname')].map(e => { const x = document.createRange(); x.selectNodeContents(e); return x.getBoundingClientRect(); });
@@ -61,15 +70,15 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
       });
       for (const mode of ['2D', '3D']) {
         if (mode === '3D') { await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(3000); }
-        for (const what of ['bubbles', 'win', 'ko', 'storm', 'turn', 'late-win', 'late-ko', 'late-storm', mode === '2D' ? 'shake-reveal' : 'piles']) {
-          const late = what.startsWith('late'); await p.evaluate(on => QO.bubbles(on), what !== 'turn' && !late); await p.waitForTimeout(500);
-          let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => w === 'piles' ? QO.piles() : w === 'shake-reveal' ? QO.shake() : QO.run(w, 700), what); cases++; if (H < 360 && n > 8 && mode === '2D' && /ko$/.test(what)) { const k = f.filter(x => x.startsWith('text ')); f = f.filter(x => !k.includes(x)); if (k.length) notes.push(`2D ${what}: no free place for the text`); } fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
+        for (const what of only ? [only] : ['bubbles', 'win', 'ko', 'storm', 'turn', 'late-win', 'late-ko', 'late-storm', 'replace', mode === '2D' ? 'shake-reveal' : 'piles']) {
+          const late = what.startsWith('late'); await p.evaluate(on => QO.bubbles(on), what !== 'turn' && what !== 'replace' && !late); await p.waitForTimeout(500);
+          let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => w === 'piles' ? QO.piles() : w === 'replace' ? QO.replace() : w === 'shake-reveal' ? QO.shake() : QO.run(w, 700), what); cases++; if (H < 360 && n > 8 && mode === '2D' && /ko$/.test(what)) { const k = f.filter(x => x.startsWith('text ')); f = f.filter(x => !k.includes(x)); if (k.length) notes.push(`2D ${what}: no free place for the text`); } fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
           if (out) await p.screenshot({ path: `${out}/${W}x${H}_${mode}_${what}.png` });
           await p.evaluate(() => { QO.clear(); QO.bubbles(0); }); await p.waitForTimeout(/storm|shake/.test(what) ? 4500 : 400);
         }
       }
     } catch (e) { fails.push('EXC ' + e.message.split('\n')[0]); }
-    const ok = !fails.length && !errs.length && cases === 18; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', `${W}x${H}`, 'opponents', n, 'cases', cases, 'errors', errs.length, errs.slice(0, 2), fails, notes.length ? 'notes ' + notes : ''); await b.close();
+    const ok = !fails.length && !errs.length && cases === (only ? 2 : 20); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', `${W}x${H}`, 'opponents', n, 'cases', cases, 'errors', errs.length, errs.slice(0, 2), fails, notes.length ? 'notes ' + notes : ''); await b.close();
   };
   for (let i = 0; i < S.length; i += 3) await Promise.all(S.slice(i, i + 3).map(run));
   process.exit(bad ? 1 : 0);
