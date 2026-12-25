@@ -98,7 +98,8 @@
   function place(g, fitNames) {
     const arena = g.querySelector('.arena'), seats = arena ? [...arena.querySelectorAll(':scope > .seat.opp')] : [];
     if (!seats.length || seats.some(e => e.classList.contains('tv-seat') || e.hasAttribute('data-hs-dock'))) return;
-    if (arena.matches('.hs-storm-shake') || g.matches('.shake, .shake2')) return;   // the table shakes for a moment: nothing to measure
+    const felt = arena.querySelector('.felt-inner');
+    if (arena.matches('.hs-storm-shake') || felt && felt.getAnimations().length) return;   // the table shakes for a moment: nothing to measure (the game's class .shake stays on afterwards, so the animation counts)
     const A = rect(arena); if (!A) return; const mid = { x: (A.left + A.right) / 2, y: (A.top + A.bottom) / 2 };
     const table = [innerWidth, innerHeight, seats.map(e => e.dataset.seat).join()].join('|'), tall = A.bottom - A.top;
     if (!now || now.table !== table || now.arena !== arena || Math.abs(now.tall - tall) > 24) now = { table, arena, tall, sig: '', seen: new Map(), extra: null, start: performance.now() };

@@ -16,6 +16,7 @@ const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [568,
       } catch (e) { if (k > 6) throw e; }
       await p.waitForTimeout(900);
       for (const [W, H] of SIZES) {
+        await p.evaluate(() => { const c = document.querySelector('.app.game').classList; if (!c.contains('shake')) c.add('shake'); });   // the game leaves this class on after a shake: seats have to be placed all the same
         await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(1250);   // your own card count follows after 0.4 s, the seats after it
        
         for (const what of ['', 'count', 'ko', 'catch', 'pick', 'names']) {

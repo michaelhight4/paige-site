@@ -29,3 +29,4 @@
 .app.game .arena>.seat.opp[data-hs-snug="2"]:not([data-hs-dock])>button.catch{top:-1px;max-width:none}
 .app.game .arena>.seat.opp:is([data-hs-snug="3"],[data-hs-snug="4"]):not([data-hs-dock])>button.catch{top:-4px;max-width:none}
 @media (max-height:520px){.app.game .arena:is([data-players="2"],[data-players="3"],[data-players="4"],[data-players="5"],[data-players="6"])>.seat.opp[data-zone=top]:not(.tv-seat,[data-hs-dock],[data-hs-snug="2"],[data-hs-snug="3"],[data-hs-snug="4"])>.ko{left:27px}}
+@media (max-height:520px){.app.game .arena>.seat.opp:not(.tv-seat,[data-hs-dock],[data-hs-snug]) .ocount b{text-align:center}}   /* no card beside the count there */
