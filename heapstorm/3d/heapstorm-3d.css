@@ -284,10 +284,22 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]>.reward{order:10;grid-column:1;font-size:11px;line-height:11px;text-align:left;white-space:nowrap}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v^="3"]:not(:has(>.reward))>h3{min-height:22px}
 /* 3n: as 3c in two columns, narrower (2D view, beside the closed-up seats) */
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]>.endbtns{grid-column:2}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]>h3{margin-right:8px}
-.app.game .arena>.endpanel[data-hs-q][data-hs-v="3n"]>.endbtns button{font-size:12px;padding:4px 5px}
+.app.game .arena>.endpanel[data-hs-q]:is([data-hs-v="3n"],[data-hs-v="3l"]){grid-template-columns:repeat(2,minmax(0,1fr));row-gap:0}
+.app.game .arena>.endpanel[data-hs-q]:is([data-hs-v="3n"],[data-hs-v="3l"])>.endbtns{grid-column:2}
+.app.game .arena>.endpanel[data-hs-q]:is([data-hs-v="3n"],[data-hs-v="3l"])>h3{margin-right:8px}
+.app.game .arena>.endpanel[data-hs-q]:is([data-hs-v="3n"],[data-hs-v="3l"])>.endbtns button{font-size:12px;padding:4px 5px}
+/* 3l: as 3n, the lowest rows; with 8 scores the last two stand beside the buttons, and the bonus points above the buttons */
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]{padding:1px 8px 0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]>.score-row>span:is(:first-child,.score-meta),.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"][data-hs-fs="4"]>.score-row>.score-meta::after{line-height:10px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"][data-hs-fs="4"]>.score-row>span.score-meta{line-height:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]>h3{line-height:10px!important}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]>.reward{line-height:10px;overflow:clip}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]:has(>.score-row:nth-of-type(8))>.endbtns{grid-row:4/span 3}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]:has(>.score-row:nth-of-type(8))>.score-row:nth-of-type(n+7){grid-column:1}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]:has(>.score-row:nth-of-type(8))>h3{min-height:22px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]:has(>.score-row:nth-of-type(8))>.reward{grid-area:4/2;text-align:right}
+.app.game:not(.hand-only):has(.endpanel[data-hs-v="3l"])>.roulette-overlay.hs-low .roulette-strip{padding:1px 5px}
+.app.game:not(.hand-only):has(.endpanel[data-hs-v="3l"])>.roulette-overlay.hs-low .roulette-cards{margin:0}
 /* ct: as c, the lowest rows (lowRows() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}
