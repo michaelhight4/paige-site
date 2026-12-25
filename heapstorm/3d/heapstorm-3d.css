@@ -179,6 +179,12 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game:not(.hand-only)>.roulette-overlay.hs-mini .roulette-cards{display:none}
 /* no room for it at a readable size: it waits, in both views */
 .hs3d-emote[data-hs-wait],.app.game .seat .emote-bubble[data-hs-wait]{visibility:hidden}
+/* words that had to wait: a copy (.hs-kept) takes over from the game's bubble, see keepWords() in the bridge. It lets a new bubble of the same player go first,
+   and fades in and out on the spot: the game's own animation drifts about 10 px up, onto a name */
+.app.game .seat .hs-kept{animation:hs-kept 3.5s ease-out forwards}
+.app.game .seat .hs-kept[data-hs-wait]{animation:none}
+@keyframes hs-kept{0%{transform:scale(.6);opacity:0}8%{transform:none;opacity:1}88%{opacity:1}to{transform:none;opacity:0}}
+.app.game .seat .emote-bubble[data-hs-taken],.app.game .seat:has(>.emote-bubble:not(.hs-kept):not([data-hs-taken]))>.hs-kept{display:none}
 /* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */
 .app.game [data-hs-bub]{box-shadow:0 2px 8px #0009!important;z-index:9}
 .app.game .emote-bubble[data-hs-bub]:after{display:none}

@@ -227,6 +227,11 @@
     return img;
   }
 
+  const GAME_BUBBLE = '.emote-bubble:not(.hs-kept):not([data-hs-taken])';   // the game's own; the others belong to keepWords()
+  function bubbleSays(b) {
+    const img = b.querySelector('img');   // a GIF that failed to load has become an emoji
+    return img ? { kind: 'gif', value: img.src } : { kind: b.classList.contains('b-quip') ? 'quip' : 'emoji', value: b.textContent };
+  }
   function readState() {
     const g = gameRoot(); if (!g) return null;
     const me = g.querySelector('.me-seat');
@@ -239,12 +244,8 @@
     const opps = [...g.querySelectorAll('.seat.opp')];
     const emotes = [];
     const collectEmote = (seatEl, id) => {
-      const b = seatEl.querySelector('.emote-bubble');
-      if (!b) { return; }
-      const kind = b.classList.contains('b-gif') ? 'gif' : b.classList.contains('b-quip') ? 'quip' : 'emoji';
-      const img = b.querySelector('img');
-      const value = kind === 'gif' && img ? img.src : b.textContent;
-      emotes.push({ seatId: id, kind, value, at: Date.now() + 60000 }); // DOM controls lifetime
+      const b = seatEl.querySelector(GAME_BUBBLE) || seatEl.querySelector('.hs-kept');
+      if (b) emotes.push({ seatId: id, ...bubbleSays(b), at: Date.now() + 60000 }); // DOM controls lifetime
     };
     opps.forEach((s, i) => {
       const id = s.getAttribute('data-seat') || ('opp' + i);
@@ -534,7 +535,7 @@
       if (sig !== asideSig || room.plates.some(q => !aside.seen.has(q.e))) { asideSig = sig; aside = findPlaces(room, panels); aside.seen = new Set(room.plates.map(q => q.e)); }
       room.plates.forEach(q => { const d = aside.to.get(q.e) || null; shift(q.e, d); pointer(q.e, d); });
     }
-    layoutBubbles(room, [...panels, ...boxes('.arena > .swap-pick-prompt, .arena > .endpanel', room.g)]);
+    layoutBubbles(room, [...panels, ...boxes('.arena > .swap-pick-prompt, .arena > .endpanel', room.g)]); keepWords(room);
     room.tags = room.plates.map(q => q.e.getBoundingClientRect());
   }
   // Emote bubbles keep clear of an open reveal or picker too: beside the name they belong to, smaller when there is little room.
@@ -618,6 +619,29 @@
       if (e.hsBox) done.push(e.hsBox);
     }
     spread = list.some(q => q.e.hsShift || !q.e.hsBox);
+  }
+  // Words (and GIFs) that wait for room must not run out unseen: the game takes its bubble away after 3.5 seconds, seen or not. So a copy at the player's seat (.hs-kept) takes over as soon as
+  // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait again.
+  // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
+  const WORDS_MS = 3500;   // as long as the game shows a bubble
+  function keepWords(room) {
+    for (const seat of oppSeats(room)) {
+      const id = seat.getAttribute('data-seat'), game = seat.querySelector(GAME_BUBBLE), kept = seat.querySelector('.hs-kept'), synth = room.three && synthEmotes.filter(q => q.seatId === id).pop();
+      if (kept && room.three) kept.removeAttribute('data-hs-wait');   // left over from the 2D view: here the bubble at the table has the mark
+      const says = synth || (game || kept) && bubbleSays(game || kept), e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : game || kept;
+      if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) continue;   // not on the screen (yet)
+      const waits = e.hasAttribute('data-hs-wait');
+      if (!synth && !game) {   // the copy itself
+        if (waits) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; } else if (!kept.hsTimer) kept.hsTimer = setTimeout(() => kept.remove(), WORDS_MS);
+      } else if (says.kind !== 'emoji') {
+        if (kept) { clearTimeout(kept.hsTimer); kept.remove(); }
+        if (!waits) continue;
+        const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three);
+        const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); } else inner.textContent = says.value;
+        if (game) game.dataset.hsTaken = ''; for (let i = synthEmotes.length - 1; i >= 0; i--) if (synthEmotes[i].seatId === id) synthEmotes.splice(i, 1);
+        seat.append(copy);
+      }
+    }
   }
 
   // Roulette reveal: largest cards that fit. The heading goes above the cards, or beside them where that makes the cards larger (low screens).
@@ -1189,7 +1213,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb41');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb43');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
