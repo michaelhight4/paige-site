@@ -275,6 +275,11 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>h3{order:9;grid-column:1;display:flex;align-items:center;margin:0 -70px 0 0;padding:0;font-size:11px!important;line-height:11px!important}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]>.reward{order:10;grid-column:1;font-size:11px;line-height:11px;text-align:left;white-space:nowrap}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:not(:has(>.reward))>h3{min-height:22px}
+/* 3c with eight scores and more: three rows of scores, below them the buttons with the winner's line beside them */
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row)){row-gap:1px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>.endbtns{grid-row:4/span 2;padding:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>h3{grid-row:4}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>.reward{grid-row:5}
 /* ct: as c, the lowest rows (lowRows() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}
@@ -307,6 +312,10 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .hs3d-host .hs3d-badge[data-hs-mini]{left:var(--hst-x,0)!important;top:var(--hst-y,0)!important;transform:none!important;translate:none!important;max-width:none!important;padding:2px 6px!important;font-size:12px!important;line-height:15px!important;border-radius:9px!important}
 .hs3d-host .hs3d-badge[data-hs-mini]>b{display:inline!important;margin-right:4px;font-size:inherit!important;white-space:nowrap!important}
 .hs3d-host .hs3d-badge[data-hs-mini=s]{font-size:11px!important;line-height:14px!important;padding:1px 5px!important}
+/* one row of short tags: the name alone, on one line or two (tagShort() in the bridge; 22px and 7px are its H and EDGE) */
+.hs3d-host .hs3d-badge[data-hs-mini=n]{box-sizing:border-box;width:var(--hst-w)!important;height:22px;padding:0!important;border-radius:6px!important;overflow:hidden;display:flex!important;align-items:center;justify-content:center}
+.hs3d-host .hs3d-badge[data-hs-mini=n]>:is(b,span){display:none!important}
+.hs3d-host .hs3d-badge[data-hs-mini=n]::after{content:attr(data-hs-name);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 2px;font-weight:700;font-size:var(--hst-f,9px);line-height:max(10px,1.1em);white-space:normal;overflow-wrap:anywhere;text-align:center}
 
 /* effect texts keep to one line where there is room */
 .app.game>.fxlayer .fx-banner.big{width:max-content}

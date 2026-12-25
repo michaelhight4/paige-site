@@ -360,21 +360,34 @@
     }
     out.print = print; return out;
   }
+  // [BOT-DECIDED] Low phones with 7 and more opponents: closed-up tags take two or three rows, and the scores (or the swap list) do not fit below them. Options: scroll, hide the tags, or one row of short tags.
+  // One row (data-hs-mini="n"): the name alone, in one line of 11 or 10 px where all names fit so, else on two lines of 9 px, each tag as wide as its name needs; what is too long there ends in "...". Only beside a panel that lists every player with the whole name.
+  function tagShort(room) {
+    const { L, E } = edges(room), all = room.plates, G = 3, EDGE = 7, LEAST = 40, H = 22, y = room.top + 3, n = all.length, W = innerWidth - E - L - G * (n - 1); if (!room.three || !n || room.controls.some(r => r.top < y + H && r.bottom > y)) return null;
+    const pen = document.createElement('canvas').getContext('2d'); const long = t => Math.ceil(pen.measureText(t).width) + 1, font = px => { pen.font = '700 ' + px + 'px ' + getComputedStyle(all[0].e).fontFamily; }, sum = l => l.reduce((a, b) => a + b, 0), names = all.map(q => shortName(q.e));
+    let size, print = 0; for (const px of [11, 10]) if (!print) { font(px); size = names.map(t => Math.max(LEAST, long(t) + EDGE)); if (sum(size) <= W) print = px; }
+    const least = []; if (!print) { font(print = 9); size = names.map((t, i) => { const w = t.split(/\s+/); least[i] = Math.max(LEAST, Math.max(...w.map(long)) + EDGE); return Math.max(LEAST, Math.min(...w.map((_, k) => Math.max(long(w.slice(0, k + 1).join(' ')), long(w.slice(k + 1).join(' '))))) + EDGE); }); }
+    for (let over = sum(size) - W; over > 0; over--) { let k = 0; const spare = i => size[i] - least[i]; for (let i = 1; i < n; i++) if (spare(i) > Math.max(0, spare(k)) || spare(k) <= 0 && spare(i) <= 0 && size[i] > size[k]) k = i; size[k]--; }   // too wide together: first the names that have a third line, then the widest
+    const home = tagDock ? tagDock.home : new Map(all.map(q => [q.e, q.base])), x = i => { const b = home.get(all[i].e) || all[i].base; return b.left + b.right; }, gap = Math.min(18, (W - sum(size)) / (n + 1)), out = [];
+    let at = (innerWidth - E + L - sum(size) - (G + gap) * (n - 1)) / 2; for (const i of all.map((_, i) => i).sort((a, b) => x(a) - x(b))) { out[i] = box(at, y, at + size[i], y + H); at += size[i] + G + gap; }
+    out.print = 'n'; out.px = print; return out;
+  }
+  const shortName = e => e.querySelector('b').textContent.replace(/^\u{1F916}\s*/u, '').trim();
   function dockTags(room, rows) {
     const h = host.getBoundingClientRect(), home = tagDock ? tagDock.home : new Map(room.plates.map(q => [q.e, q.base]));
-    room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = rows.print || ''; q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
-    tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home }; room.tags = room.names = room.seats = rows;
+    room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = rows.print || ''; if (rows.print === 'n') { q.e.dataset.hsName = shortName(q.e); q.e.style.setProperty('--hst-w', (rows[i].right - rows[i].left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-f', rows.px + 'px'); } q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
+    tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home, print: rows.print }; room.tags = room.names = room.seats = rows;
   }
   function undockTags(room) {
     if (!tagDock) return; const { home } = tagDock; tagDock = null;
-    for (const e of document.querySelectorAll('.hs3d-badge[data-hs-mini]')) { delete e.dataset.hsMini; e.style.removeProperty('--hst-x'); e.style.removeProperty('--hst-y'); }
+    for (const e of document.querySelectorAll('.hs3d-badge[data-hs-mini]')) { delete e.dataset.hsMini; delete e.dataset.hsName; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hst-' + k); }
     if (room && room.three) { room.plates.forEach(q => { q.at = q.base = home.get(q.e) || q.base; }); room.tags = room.names = room.seats = room.plates.map(q => q.base); }   // the table puts them there in its next frame
   }
   function checkTags(room) {
     if (!tagDock) return; const rv = revealOf(room), open = rv || pair || room.g.querySelector('.bottomseat > .emote-panel');
     const all = room.plates.every(q => q.e.hasAttribute('data-hs-mini')), same = room.three && tagDock.w === innerWidth && tagDock.h === innerHeight && all;
     if (open && same) {   // a count or the turn sign changed: the rows are set again, the panels stay where they are
-      if (tagSig(room) === tagDock.sig) return; const rows = tagRows(room), panels = popPanels(room); if (rows && !rows.some(r => panels.some(p => touch(p, r, 0)))) { dockTags(room, rows); return; }
+      if (tagSig(room) === tagDock.sig) return; const rows = tagDock.print === 'n' ? tagShort(room) : tagRows(room), panels = popPanels(room); if (rows && !rows.some(r => panels.some(p => touch(p, r, 0)))) { dockTags(room, rows); return; }
     }
     undockTags(room); if (open) { dropPair(); if (rv) rv.hsPlace = null; const q = promptOf(room); if (q) q.e.hsTried = ''; }
   }
@@ -605,7 +618,7 @@
           // [BOT-DECIDED] Closed-up tags, and no free place for a bubble at a readable size? Options: tiny print (7 px), over a name, over the panel, or on the own tag. An emoji lies on
           // the card count of its own tag; words would cover the name there, so they wait until there is room. Only seen at 320 px width with a reveal and another panel open.
           const own = !to && tagDock && room.three && !q.mine && e.previousElementSibling, t = own && own.matches('.hs3d-badge') && own.getBoundingClientRect(); wait = !!line;
-          if (t && t.width) { if (bubKind(e) === 'q') wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
+          if (t && t.width) { if (bubKind(e) === 'q' || t && own.dataset.hsMini === 'n') wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2.2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
           if (!wait) for (const z of [0.7, 0.6, 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
           if (underText(to || at)) wait = true;
         }
@@ -745,8 +758,8 @@
     // [BOT-DECIDED] Not all players or scores in view? Options: scroll (lane 11), leave some out, or a lower shape. Swap list: print from 13 down to 10 px, so that every button keeps to 44 px. Round
     // end (data-hs-v): 'c' = rows closer together, 'r' = the winner's line beside the buttons as well, '2' = the scores in two columns too. The usual shape comes first; the buttons keep 44 px.
     // Table view only, for low phones (568x320 with 6 opponents), with the bonus points under the winner's line: '2c' = as '2', narrower, the rows closer still; 'rt' = as 'r', the lowest rows, only where a name is too long for '2c';
-    // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel).
-    // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows.
+    // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel) or below short tags (tagShort).
+    // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows; from eight scores on, the buttons have a row of their own.
     const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : [])];
     for (const [w, v] of shapes) {
       if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; if (v === 't') e.style.setProperty('--hsq-n', 4 - e.querySelectorAll('.spp-pick').length % 4); const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
@@ -778,10 +791,10 @@
     const dirs = kind === 'swap' ? ['top', 'left', 'right'] : kind === 'end' ? ['bottom', 'right', 'left'] : ['bottom', 'right', 'left', 'top'], G = 5;
     const fit = b => { const k = Math.floor(b.right - b.left) + 'x' + Math.floor(b.bottom - b.top); if (!memo.has(k)) memo.set(k, fitReveal(b, rv.total, rv.hd, rv.pad) || fitHead(b, rv.hd, rv.pad)); return memo.get(k); };
     const later = (s, bh) => kind !== 'end' || s.full <= bh;   // round end: room for all scores once the reveal has closed, without moving the buttons
-    const solve = obs => {
+    const solve = (obs, any) => {   // any: the swap list may take the shape 't' as well
       let best = null; const size = b => (b.right - b.left) * (b.bottom - b.top);
       for (const b of freeBoxes(room, [...fixed, ...obs], 5).sort((p, q) => size(q) - size(p)).slice(0, 6)) for (const s of sizes) {
-        const bw = b.right - b.left, bh = b.bottom - b.top; if (s.v === 't' || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
+        const bw = b.right - b.left, bh = b.bottom - b.top; if (s.v === 't' && !any || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
         let tall = Math.min(s.h, bh); if (s.cuts && tall < s.h) tall = Math.max(Math.min(tall, s.some), ...s.cuts.filter(c => c <= tall));   // whole rows of scores
         if (!rv) { const at = seatIn(b, s.w, tall, c.x, titleOnly(kind, room) ? b.top : c.y), v = 1000 - s.cost - 250 * (1 - tall / s.h) - (tall < s.h - 1 ? 60 : 0) - (tall < s.some ? 200 : 0); if (!best || v > best.v) best = { v, s, at }; continue; }
         for (const h of new Set([tall, Math.min(tall, s.some), s.min])) for (const dir of dirs) {
@@ -807,6 +820,9 @@
       if (rv && !picker && innerHeight <= 350 && !(best && best.at.bottom - best.at.top >= best.s.h - 1)) {
         let o = underPanel(room, sizes, rv, room.names, c); if (!o && !tagDock) { const rows = tagRows(room); o = rows && underPanel(room, sizes, rv, rows, c); if (o) dockTags(room, rows); }
         if (o) { best = o; level = 0; }
+      }
+      if (!picker && innerHeight <= 350 && !(best && best.at.bottom - best.at.top >= best.s.h - 1)) {   // still not all in view: one row of short tags
+        const rows = tagShort(room), o = rows && (rv ? underPanel(room, sizes, rv, rows, c) : solve(rows, true)); if (o && o.at.bottom - o.at.top >= o.s.h - 1) { best = o; level = 0; dockTags(room, rows); }
       }
       if (!best) { best = solve([]); level = 3; }
     } else {
@@ -1215,7 +1231,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls50');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls52');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
