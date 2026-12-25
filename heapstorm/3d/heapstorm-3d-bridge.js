@@ -375,24 +375,25 @@
   // [BOT-DECIDED] Low phones with 7 and more opponents: closed-up tags take two or three rows, and the scores (or the swap list) do not fit below them. Options: scroll, hide the tags, or one row of short tags.
   // One row (data-hs-mini="n"): the name alone, in one line of 11 or 10 px where all names fit so, else on two lines of 9 px, each tag as wide as its name needs; what is too long there ends in "...". Only beside a panel that lists every player with the whole name.
   function tagShort(room) {
-    const { L, E } = edges(room), all = room.plates, G = 3, EDGE = 7, LEAST = 40, H = 22, y = room.top + 3, n = all.length, W = innerWidth - E - L - G * (n - 1); if (!room.three || !n || room.controls.some(r => r.top < y + H && r.bottom > y)) return null;
+    const { L, E } = edges(room), all = room.plates, G = 3, EDGE = 7, LEAST = 40, SLIM = 0.8, H = 22, y = room.top + 3, n = all.length, W = innerWidth - E - L - G * (n - 1); if (!room.three || !n || room.controls.some(r => r.top < y + H && r.bottom > y)) return null;
     const pen = document.createElement('canvas').getContext('2d'); const long = t => Math.ceil(pen.measureText(t).width) + 1, font = px => { pen.font = '700 ' + px + 'px ' + getComputedStyle(all[0].e).fontFamily; }, sum = l => l.reduce((a, b) => a + b, 0), names = all.map(q => shortName(q.e));
     let size, print = 0; for (const px of [11, 10]) if (!print) { font(px); size = names.map(t => Math.max(LEAST, long(t) + EDGE)); if (sum(size) <= W) print = px; }
     const least = []; if (!print) { font(print = 9); size = names.map((t, i) => { const w = t.split(/\s+/); least[i] = Math.max(LEAST, Math.max(...w.map(long)) + EDGE); return Math.max(LEAST, Math.min(...w.map((_, k) => Math.max(long(w.slice(0, k + 1).join(' ')), long(w.slice(k + 1).join(' '))))) + EDGE); }); }
+    let slim = 1; if (least.length && sum(least) > W) { const words = least.map(w => w - EDGE); slim = Math.max(SLIM, (W - n * EDGE) / sum(words)); size = least.map((w, i) => Math.max(LEAST, Math.floor(words[i] * slim) + EDGE)); }   // not even the first words fit beside each other (nine long names): narrower letters
     for (let over = sum(size) - W; over > 0; over--) { let k = 0; const spare = i => size[i] - least[i]; for (let i = 1; i < n; i++) if (spare(i) > Math.max(0, spare(k)) || spare(k) <= 0 && spare(i) <= 0 && size[i] > size[k]) k = i; size[k]--; }   // too wide together: first the names that have a third line, then the widest
     const home = tagDock ? tagDock.home : new Map(all.map(q => [q.e, q.base])), x = i => { const b = home.get(all[i].e) || all[i].base; return b.left + b.right; }, gap = Math.min(18, (W - sum(size)) / (n + 1)), out = [];
     let at = (innerWidth - E + L - sum(size) - (G + gap) * (n - 1)) / 2; for (const i of all.map((_, i) => i).sort((a, b) => x(a) - x(b))) { out[i] = box(at, y, at + size[i], y + H); at += size[i] + G + gap; }
-    out.print = 'n'; out.px = print; return out;
+    out.print = 'n'; out.px = print; out.slim = slim; return out;
   }
   const shortName = e => e.querySelector('b').textContent.replace(/^\u{1F916}\s*/u, '').trim();
   function dockTags(room, rows) {
     const h = host.getBoundingClientRect(), home = tagDock ? tagDock.home : new Map(room.plates.map(q => [q.e, q.base]));
-    room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = rows.print || ''; if (rows.print === 'n') { q.e.dataset.hsName = shortName(q.e); q.e.style.setProperty('--hst-w', (rows[i].right - rows[i].left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-f', rows.px + 'px'); } q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
+    room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = rows.print || ''; if (rows.print === 'n') { q.e.dataset.hsName = shortName(q.e); q.e.style.setProperty('--hst-w', (rows[i].right - rows[i].left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-f', rows.px + 'px'); q.e.style.setProperty('--hst-k', rows.slim.toFixed(3)); } q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
     tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home, print: rows.print }; room.tags = room.names = room.seats = rows;
   }
   function undockTags(room) {
     if (!tagDock) return; const { home } = tagDock; tagDock = null;
-    for (const e of document.querySelectorAll('.hs3d-badge[data-hs-mini]')) { delete e.dataset.hsMini; delete e.dataset.hsName; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hst-' + k); }
+    for (const e of document.querySelectorAll('.hs3d-badge[data-hs-mini]')) { delete e.dataset.hsMini; delete e.dataset.hsName; for (const k of ['x', 'y', 'w', 'f', 'k']) e.style.removeProperty('--hst-' + k); }
     if (room && room.three) { room.plates.forEach(q => { q.at = q.base = home.get(q.e) || q.base; }); room.tags = room.names = room.seats = room.plates.map(q => q.base); }   // the table puts them there in its next frame
   }
   function checkTags(room) {
@@ -773,8 +774,8 @@
       if (kept && (synth || game)) { kept.hsShown = false; kept.hsLeft = WORDS_MS; }   // something newer is shown in its place: after an emoji its time starts again
       if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) { if (kept) kept.hsShown = false; continue; }   // not on the screen (yet), as while the table view loads
       const waits = e.hasAttribute('data-hs-wait'), own = !synth && !game; e.hsKept = own && !!kept.hsTurn;
-      if (own) {   // the copy itself
-        kept.hsShown = !waits; if (waits) kept.hsLeft = WORDS_MS; else kept.hsTurn = true;
+      if (own) {   // the copy itself. At the table a bubble that moves cannot be seen for its first 0.1 seconds (hs3d-emote-in in the CSS): that does not count, a few moves would cost half a second
+        kept.hsShown = !waits && !(room.three && e.getAnimations().some(a => a.animationName === 'hs3d-emote-in')); if (waits) kept.hsLeft = WORDS_MS; else kept.hsTurn = true;
       } else if (says.kind !== 'emoji') {
         if (kept) kept.remove();
         if (!waits) continue;
@@ -858,7 +859,7 @@
   }
   function dropPair() {
     if (!pair) return; const { e, kind } = pair; pair = null;
-    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; e.removeAttribute('data-hs-cut'); delete e.dataset.hsTight; delete e.dataset.hsV; for (const k of ['x', 'y', 'b', 'w', 'h', 'f', 's', 't', 'n']) e.style.removeProperty('--hsq-' + k); }
+    if (kind === 'picker') e.hsPlace = null; else { delete e.dataset.hsQ; e.removeAttribute('data-hs-cut'); delete e.dataset.hsTight; delete e.dataset.hsV; for (const k of ['x', 'y', 'b', 'w', 'h', 'f', 's', 't', 'n', 'c']) e.style.removeProperty('--hsq-' + k); }
   }
   // [BOT-DECIDED] Points on a second line in a narrow round-end panel? Options: leave out the rounds and games, wider panel, or smaller print. Smaller print, the same for all rows
   // (down to 12 px names and 10.5 px points), so that each player keeps one line. Only a name that is still too long takes two lines; the points never do.
@@ -916,10 +917,10 @@
     // '3l' = as '3n', the lowest rows, only where '3n' is too high: 568x320 with safe areas and 6 opponents, and without them with 7, when all names are 10 px or more (the last two scores then stand beside the buttons).
     // '3s' = your own score and the winner above the buttons, the other scores on the seat cards: when a name on the closed-up seats would be under 10 px, 7 opponents with safe areas, 8 and 9 (scoresOnSeats, not in this list).
     // Swap choice in the 2D view: 'low' = the title on two lines, 4 px lower, only beside a reveal in one low row (besideTitle).
-    // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel) or below short tags (tagShort).
+    // Swap list: 't' = four columns (five for nine players, so that two rows are enough) with the title in the first cell, only above a reveal in one low row (underPanel) or below short tags (tagShort).
     const shapes = title ? [[0, ''], [200, ''], [150, ''], [150, 'low']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : innerHeight <= 350 ? [440, 426, 412].flatMap(w => [[w, '3n'], [w, '3l']]) : [])];
     for (const [w, v] of shapes) {
-      if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; if (v === 't') e.style.setProperty('--hsq-n', 4 - e.querySelectorAll('.spp-pick').length % 4); const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
+      if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; if (v === 't') { const n = e.querySelectorAll('.spp-pick').length, cols = n > 8 ? 5 : 4; e.style.setProperty('--hsq-c', cols); e.style.setProperty('--hsq-n', cols - n % cols); } const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
       const foot = atFoot(v);
       if (foot) { const t = e.querySelector('h3'); if (t && (t.scrollHeight > 58 || t.scrollWidth > t.clientWidth + 1) || '23'.includes(v[0]) && fs >= '3' && [...e.querySelectorAll('.score-row')].some(twoLines)) continue; }
       const h = e.offsetHeight;
@@ -1504,7 +1505,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg85');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225dk88');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
