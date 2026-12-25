@@ -195,6 +195,9 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 :is(.hs3d-host,.app.game) [data-hs-who-at=top]{flex-direction:column}
 :is(.hs3d-host,.app.game) [data-hs-who-at=side]{padding-block:.5px!important}
 :is(.hs3d-host,.app.game) [data-hs-who]::before{content:attr(data-hs-who);flex:none;width:var(--hsw-w);font-size:var(--hsw-f);line-height:.92;font-weight:700;letter-spacing:0;white-space:pre;text-align:center}
+/* a long name above words where two lines do not fit: one line of narrower letters, drawn at --hsw-x of their width */
+:is(.hs3d-host,.app.game) [data-hs-who-at=slim]{flex-direction:column;padding-inline:2px!important;border-radius:5px!important}
+:is(.hs3d-host,.app.game) [data-hs-who-at=slim]::before{transform:scaleX(var(--hsw-x));transform-origin:0 50%;text-align:left}
 /* a name on two lines above words: the words are capitals, so their line can be lower and the bubble stays inside its row */
 .hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]{line-height:10px;padding-bottom:1px!important}
 .hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]::before{margin-top:-1px}
