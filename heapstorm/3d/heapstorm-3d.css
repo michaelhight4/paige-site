@@ -298,8 +298,26 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]:has(>.score-row:nth-of-type(8))>.score-row:nth-of-type(n+7){grid-column:1}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]:has(>.score-row:nth-of-type(8))>h3{min-height:22px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3l"]:has(>.score-row:nth-of-type(8))>.reward{grid-area:4/2;text-align:right}
-.app.game:not(.hand-only):has(.endpanel[data-hs-v="3l"])>.roulette-overlay.hs-low .roulette-strip{padding:1px 5px}
-.app.game:not(.hand-only):has(.endpanel[data-hs-v="3l"])>.roulette-overlay.hs-low .roulette-cards{margin:0}
+.app.game:not(.hand-only):has(.endpanel:is([data-hs-v="3l"],[data-hs-v="3s"]))>.roulette-overlay.hs-low .roulette-strip{padding:1px 5px}
+.app.game:not(.hand-only):has(.endpanel:is([data-hs-v="3l"],[data-hs-v="3s"]))>.roulette-overlay.hs-low .roulette-cards{margin:0}
+/* 3s: your own score, the winner's line and the buttons; the other scores stand on the closed-up seats, in data-hs-pts (scoresOnSeats() in the bridge) */
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]{grid-template-columns:minmax(0,1fr);gap:0;padding:0 6px 1px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]>.score-row:not([data-hs-me]){display:none}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]>.score-row>span:is(:first-child,.score-meta),.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"][data-hs-fs="4"]>.score-row>.score-meta::after{line-height:10px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"][data-hs-fs="4"]>.score-row>span.score-meta{line-height:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]>h3{order:2;align-items:flex-start;min-height:20px!important;margin:0;line-height:10px!important}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]:has(>.reward)>h3{grid-area:2/1}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]>.reward{grid-area:2/1;place-self:end;font-size:10px;line-height:10px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]>.endbtns{grid-area:3/1!important;padding-top:3px;gap:5px;flex-wrap:nowrap}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3s"]>.endbtns button{font-size:11px;padding:4px;white-space:nowrap}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]{grid-template-rows:11px 10px!important;padding:1px 4px 1px 2px!important}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]::after{content:attr(data-hs-pts);grid-area:2/2/3/4;font-size:10px;line-height:10px;letter-spacing:-.35px;white-space:nowrap;text-align:left;color:#c9d3ee}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-won]::after{color:#ffe08a}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.avatar{grid-area:1/1/3/2!important}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.nameplate{height:13px!important;margin-bottom:-2px;line-height:11px}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts] .oname{line-height:11px!important;padding-bottom:2px}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.ocount,.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.ocount b{line-height:11px!important;font-size:11px!important}
+.app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]>.ko{top:1px;bottom:auto!important;font-size:9px;line-height:10px}
 /* ct: as c, the lowest rows (lowRows() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}

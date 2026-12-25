@@ -422,7 +422,7 @@
   }
   function undock(room) {
     if (!docked) return; docked = null;
-    for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; delete e.dataset.hsPick; delete e.dataset.hsLow; delete e.dataset.hsTwo; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hsd-' + k); }
+    for (const e of document.querySelectorAll('.seat[data-hs-dock]')) { delete e.dataset.hsDock; delete e.dataset.hsPick; delete e.dataset.hsLow; delete e.dataset.hsTwo; delete e.dataset.hsPts; delete e.dataset.hsWon; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hsd-' + k); }
     if (room && !room.three) { openSeats(room.g); readSeats(room); }
   }
   // puts the seats where value(boxes of the seats) is highest; false when no place gives a value
@@ -465,8 +465,8 @@
       const o = e.querySelector('.oname'); if (!o) continue; e.hsName = o.textContent; delete e.dataset.hsTwo; e.style.removeProperty('--hsd-f');
       const f0 = parseFloat(getComputedStyle(o).fontSize), text = document.createRange(); text.selectNodeContents(o);
       const over = () => { const t = text.getBoundingClientRect(), r = o.getBoundingClientRect(); return t.width > r.width + 0.1 || e.hasAttribute('data-hs-two') && t.height > r.height + 1.5; }, size = f => e.style.setProperty('--hsd-f', f + 'px');
-      let f = f0; const least = e.dataset.hsLow === '2' ? 9 : 10; while (over() && f > least) size(f = Math.max(least, f - 0.5));
-      if (over()) { e.dataset.hsTwo = ''; for (f = e.hasAttribute('data-hs-pick') ? 10 : 9, size(f); over() && f > 7.5;) size(f -= 0.5); if (over()) { e.dataset.hsTwo = 'b'; for (size(f = 9); over() && f > 7.5;) size(f -= 0.5); } }   // b: 20 letters and more, breaks inside a word
+      let f = f0; const least = e.dataset.hsPts ? 7.5 : e.dataset.hsLow === '2' ? 9 : 10; while (over() && f > least) size(f = Math.max(least, f - 0.5));   // hsPts: the score has the second line (scoresOnSeats)
+      if (over() && !e.dataset.hsPts) { e.dataset.hsTwo = ''; for (f = e.hasAttribute('data-hs-pick') ? 10 : 9, size(f); over() && f > 7.5;) size(f -= 0.5); if (over()) { e.dataset.hsTwo = 'b'; for (size(f = 9); over() && f > 7.5;) size(f -= 0.5); } }   // b: 20 letters and more, breaks inside a word
     }
   }
   // Open seats in the 2D view and on the Same Room TV: long names whole too, in smaller print (down to 9 px), then on two lines in little more than the height of one.
@@ -787,6 +787,7 @@
     // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows.
     // 2D view only, for low phones: '3n' = as '3c', narrower, in two columns, beside the closed-up seats and only where not all scores are in view otherwise (underPanel).
     // '3l' = as '3n', the lowest rows, only where '3n' is too high: 568x320 with safe areas and 6 opponents, and without them with 7 (the last two scores then stand beside the buttons).
+    // '3s' = your own score and the winner above the buttons, the other scores on the seat cards: 7 opponents with safe areas, 8 and 9 (scoresOnSeats, not in this list).
     // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel).
     const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : innerHeight <= 350 ? [440, 426, 412].flatMap(w => [[w, '3n'], [w, '3l']]) : [])];
     for (const [w, v] of shapes) {
@@ -814,6 +815,46 @@
       for (const r of freeBoxes(room, [...fixed, at], 5, 46)) { const f = r.top > at.top && fitLow(r, rv.total, rv.hd, row), v = f && f.print; if (f && (!best || v > best.v + 0.5)) best = { v, s, f, later: true, at, show: seatIn(r, f.width, f.height, c.x, r.top) }; }
     }
     return best;
+  }
+  // Low phones in the 2D view with so many players that seats, scores and a reveal do not fit beside each other: every score stands on the player's own closed-up seat card (data-hs-pts, drawn by the
+  // CSS), and the panel (shape '3s') keeps your own score, the winner's line and the buttons. The seats stand in two columns of four on the left, a ninth one above the panel; the low row under
+  // them belongs to the reveal and stays free without one, so nothing moves when it closes. Null when it does not fit: then the seats are as before.
+  function scoresOnSeats(room, e, rv) {
+    const list = oppSeats(room), arena = room.g.querySelector('.arena'), n = list.length, G = 4; if (docked || !arena || !room.hand || !n || n > 9 || !matchScores(e, list)) return null;
+    const { L, E } = edges(room), R = innerWidth - E, top = room.top + 4, floor = room.hand.top - 5, row = floor - LEAST_ROW, A = arena.getBoundingClientRect(), css = e.style, rows = [...e.querySelectorAll('.score-row')];
+    const inRow = room.controls.filter(r => r.top < floor && r.bottom > row), from = Math.max(L, ...inRow.filter(r => r.left < innerWidth / 2).map(r => r.right + 5)), to = Math.min(R, ...inRow.filter(r => r.left >= innerWidth / 2).map(r => r.left - 5));
+    const f = rv && fitLow(box(from, row, to, floor), rv.total, rv.hd, LEAST_ROW); if (rv && !f) return null;
+    const no = () => { undock(room); delete e.dataset.hsV; return null; }; e.dataset.hsV = '3s'; css.setProperty('--hsq-h', 'none'); css.setProperty('--hsq-w', 'max-content');
+    const w = Math.max(190, [...e.querySelector('.endbtns').children].reduce((s, b) => s + b.offsetWidth + 5, 7)), W = Math.floor((R - L - w - 2 * G) / 2); css.setProperty('--hsq-w', w + 'px');   // 7: the edges of the panel, less one gap
+    docked = { w: innerWidth, h: innerHeight, n, mode: dockMode(room), low: 2, gap: G }; list.forEach((s, i) => { s.dataset.hsLow = 2; s.dataset.hsDock = 's'; s.style.setProperty('--hsd-w', (i === 2 && n > 8 ? w : W) + 'px'); });
+    // the points without the goal where they would be too long, the same for all
+    let fs = '0'; for (const short of [false, true]) {
+      if (short) shortScores(e); e.dataset.hsFs = fs = short ? '4' : '0'; writeScores(e);
+      if (!list.some(ptsCut) && !rows.some(r => r.hasAttribute('data-hs-me') && twoLines(r))) break; if (short) return no();
+    }
+    const H = list[0].offsetHeight, extra = n > 8 ? 1 : 0, lines = Math.ceil((n - extra) / 2), high = e.offsetHeight, y0 = top + extra * (H + 2); if (Math.max(top + lines * (H + G) - G, y0 + high) > row - 2) return no();
+    list.forEach((s, i) => {   // from left to right, from the top down; with nine the third one stands above the panel
+      const k = extra && i > 2 ? i - 1 : i, third = extra && i === 2, x = third ? R - w : L + (k % 2) * (W + G), y = third ? top : top + (k >> 1) * (H + G);
+      s.style.setProperty('--hsd-x', (x - A.left).toFixed(1) + 'px'); s.style.setProperty('--hsd-y', (y - A.top).toFixed(1) + 'px');
+    });
+    fitNames(list); readSeats(room);
+    return { v: 100, s: { v: '3s', w, h: high, some: high, fs }, f, later: true, at: box(R - w, y0, R, y0 + high), show: f && seatIn(box(from, row, to, floor), f.width, f.height, (from + to) / 2, row) };
+  }
+  // finds the row of each player in the scores (the game sorts them): by name, and among equal names by points. False when a player has none
+  function matchScores(e, list) {
+    const name = t => t.replace(/^🤖 | (🏆|⛈)/gu, '').trim(), left = [...e.querySelectorAll('.score-row')], pts = s => parseInt(s, 10);
+    left.forEach(r => { delete r.dataset.hsMe; r.hsSeat = null; });
+    for (const s of list) {
+      const who = name(s.querySelector('.oname').textContent), same = left.filter(r => name(r.firstElementChild.textContent) === who), p = pts((s.querySelector('.oscore') || {}).textContent), r = same.find(r => pts(r.querySelector('.score-meta').textContent) === p) || same[0];
+      if (!r) return false; r.hsSeat = s; left.splice(left.indexOf(r), 1);
+    }
+    left.forEach(r => { r.dataset.hsMe = ''; }); return true;   // what is left is your own
+  }
+  // is the score wider than its card? Measured by itself: an emote bubble on the card would count in scrollWidth
+  const pen = document.createElement('canvas').getContext('2d');
+  function ptsCut(s) { const css = getComputedStyle(s, '::after'), t = s.dataset.hsPts; pen.font = css.fontWeight + ' ' + css.fontSize + ' ' + css.fontFamily; return s.querySelector('.nameplate').offsetLeft + pen.measureText(t).width + t.length * (parseFloat(css.letterSpacing) || 0) > s.clientWidth; }
+  function writeScores(e) {
+    const short = e.dataset.hsFs === '4'; for (const r of e.querySelectorAll('.score-row')) { const s = r.hsSeat; if (!s) continue; const m = r.querySelector('.score-meta'), t = short ? m.dataset.hsShort : m.textContent; if (s.dataset.hsPts !== t) s.dataset.hsPts = t; s.toggleAttribute('data-hs-won', r.classList.contains('winner')); }
   }
   function pairUp(room, q, rv) {
     dropPair(); const { e, kind } = q, picker = kind === 'picker', sizes = pairSizes(room, q), fixed = [room.hand, ...room.controls], c = tableMid(room), memo = new Map();
@@ -869,11 +910,11 @@
       if (kind === 'end' && innerHeight <= 350 && !(best && best.at.bottom - best.at.top >= best.s.h - 1)) {   // all scores in view, above a reveal in one low row when one is open, with the seats closed up for that; else as it was
         const was = docked && docked.low, under = (at, v) => underPanel(room, sizes, rv, at, c, [v]); undock(room);
         const v = ['3n', '3l'].find(v => [0, 1, v === '3l' ? 3 : 2].some(low => dock(room, at => { const o = under(at, v); return o ? o.v : 0; }, [], low)));
-        if (v) { best = under(room.seats, v); level = 0; } else if (was !== null) dock(room, seatsAt, [], was);
+        const on = !v && scoresOnSeats(room, e, rv); if (v) { best = under(room.seats, v); level = 0; } else if (on) { best = on; level = 0; } else if (was !== null) dock(room, seatsAt, [], was);
       }
       if (!best && kind !== 'swap') { best = solve([]); level = 3; }
     }
-    pair = { kind, e, w: innerWidth, h: innerHeight, three: room.three, grown: !rv };
+    pair = { kind, e, w: innerWidth, h: innerHeight, three: room.three, grown: !rv, around: aroundOf(room) };
     if (!best) { if (docked) undock(room); dropPair(); return null; }
     const a = best.at;
     if (picker) placePicker(e, best.s, a);
@@ -889,11 +930,14 @@
   // does the panel stand well where the game itself puts it?
   const standsFree = (room, q, r) => r.top >= room.top && r.bottom <= innerHeight && !(q.kind === 'end' && q.e.scrollHeight > q.e.clientHeight + 1) && ![room.hand, ...room.controls, ...room.seats].some(s => s && touch(s, r, 0));
   // the swap prompt without a reveal, and the round-end panel after the reveal has closed
+  const aroundOf = room => [room.hand, ...room.controls].filter(Boolean).map(flat4).join('|');
   function layoutPrompt(room) {
+    // low phones, 2D: the scores were placed while your hand or the buttons were still on their way (the phone was just turned): place them again
+    if (pair && pair.kind === 'end' && !room.three && innerHeight <= 350 && pair.around !== aroundOf(room)) { const rv = revealOf(room); undock(room); pair.e.hsTried = ''; dropPair(); if (rv) rv.hsPlace = null; }
     if (pair && (!pair.e.isConnected || pair.w !== innerWidth || pair.h !== innerHeight || pair.three !== room.three)) { if (docked && docked.mode !== 'pop') undock(room); dropPair(); }
     if (revealOf(room)) return; const q = promptOf(room);
     if (pair) {
-      if (pair.kind === 'end' && !pair.grown) {   // upwards, as far as the scores need; in the table view only up to the tags, which close up when that is not enough
+      if (pair.kind === 'end' && !pair.grown && pair.e.dataset.hsV !== '3s') {   // upwards, as far as the scores need; in the table view only up to the tags, which close up when that is not enough
         pair.grown = true; const { e } = pair, r = e.getBoundingClientRect(), low = e.querySelector('.endbtns button').getBoundingClientRect().bottom; delete e.dataset.hsTight; e.style.setProperty('--hsq-h', 'none'); const need = e.offsetHeight;
         const space = () => r.bottom - 4 - Math.max(room.top, ...[...room.controls, ...room.seats.filter(s => !touch(s, r, 0))].filter(c => c.top < r.top && c.left < r.right && c.right > r.left).map(c => c.bottom));
         if (room.three && !tagDock && space() < need) { const rows = tagRows(room); if (rows && !rows.some(q => touch(q, r, 0))) dockTags(room, rows); }
@@ -903,7 +947,7 @@
         if (wider) e.style.setProperty('--hsq-h', e.offsetHeight + 'px');
         else e.style.setProperty('--hsq-h', (high > max && cuts.length ? high - Math.min(...cuts) : max) + 'px');   // whole rows of scores
       }
-      if (pair.kind === 'end' && pair.e.dataset.hsFs === '4') shortScores(pair.e);   // in case the scores change while the panel is open
+      if (pair.kind === 'end' && pair.e.dataset.hsFs === '4') shortScores(pair.e); if (pair.e.dataset.hsV === '3s') writeScores(pair.e);   // in case the scores change while the panel is open
       if (pair.kind === 'end') { const st = room.g.querySelector('.arena > .status'), r = st && st.getBoundingClientRect(); if (st) st.toggleAttribute('data-hs-under', [pair.e.getBoundingClientRect(), ...room.controls].some(b => touch(r, b, 0))); }
       return;
     }
@@ -1223,9 +1267,10 @@
       const names = room.tags.filter(r => !prompts.some(q => touch(q, r, 0))), clear = room.three ? solid : [...solid, ...room.seats];
       const last = [...names, ...room.controls, ...boxes('.endbtns, .spp-btns, .wheel')]; let at = null;
       const t = cel.querySelector('.ctext'), head = () => {
-        if (!endHead || !t) return null; const p = endHead.parentElement.getBoundingClientRect(), h0 = endHead.getBoundingClientRect(), h = endHead.closest('[data-hs-v^="3"]') ? box(h0.left, h0.top, h0.right, p.bottom - 1) : h0, bonus = endHead.closest('[data-hs-v=rc],[data-hs-v="2c"],[data-hs-v^="3"],[data-hs-v=rt]') && boxes('.arena > .endpanel .reward', room.g)[0], r = bonus && bonus.left < h.right ? box(h.left, h.top, h.right, Math.max(h.bottom, bonus.bottom)) : endHead.closest('[data-hs-v^=r],[data-hs-v^="2"],[data-hs-v^="3"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
+        if (!endHead || !t) return null; const p = endHead.parentElement.getBoundingClientRect(), h0 = endHead.getBoundingClientRect(), h = endHead.closest('[data-hs-v^="3"]:not([data-hs-v="3s"])') ? box(h0.left, h0.top, h0.right, p.bottom - 1) : h0, bonus = endHead.closest('[data-hs-v=rc],[data-hs-v="2c"],[data-hs-v^="3"],[data-hs-v=rt]') && boxes('.arena > .endpanel .reward', room.g)[0], r = bonus && bonus.left < h.right ? box(h.left, h.top, h.right, Math.max(h.bottom, bonus.bottom)) : endHead.closest('[data-hs-v^=r],[data-hs-v^="2"],[data-hs-v^="3"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
         cel.dataset.hsHead = ''; cel.hsHead = headAt; cel.hsOver = [...room.tags, ...room.controls, ...boxes('.endpanel .score-row, .endpanel .endbtns')]; t.style.width = r.right - r.left + 'px'; let f = 18; do t.style.fontSize = f + 'px'; while (textHigh(t) > r.bottom - r.top && (f -= 0.5) >= 9);
-        if (f >= 10) return r; const over = cel.hsOver; delete cel.dataset.hsHead; const q = alone([...clear, ...bubs], 0.4); if (q) { cel.hsHead = ''; cel.hsOver = null; return q; }   // with 8 scores that line is too low: on a free place without its picture, if there is one
+        if (f >= 10) return r; const over = cel.hsOver; delete cel.dataset.hsHead; const seated = endHead.closest('[data-hs-v="3s"]'), q = alone([...clear, ...bubs], 0.4) || seated && alone(clear, 0.4); if (q) { cel.hsHead = ''; cel.hsOver = null; return q; }   // with 8 scores that line is too low: on a free place without its picture, if there is one
+        if (seated) { big.forEach(e => { e.style.display = 'none'; }); cel.hsHead = ''; cel.hsOver = null; return h0; }   // a reveal is open beside the scores on the seats: no free place, and the panel's own lines say the same (winner, bonus points)
         cel.dataset.hsHead = ''; cel.hsOver = over; t.style.width = r.right - r.left + 'px'; t.style.fontSize = Math.max(f, 9) + 'px'; return r;
       };
       // [BOT-DECIDED] A knock-out text without room for its picture (2D on the smallest phones, where the seats fill the sides)? Options: over names and buttons, smaller seats, or the text without the picture.
@@ -1309,7 +1354,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sa57');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ss61');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
