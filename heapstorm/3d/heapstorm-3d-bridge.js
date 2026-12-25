@@ -153,7 +153,7 @@
     let color = null; const cm = label.match(/^(Red|Blue|Green|Yellow)\b/); if (cm) color = LABEL_COLOR[cm[1]];
     let kind = 'number', value;
     for (const [re, k] of LABEL_KIND) if (re.test(label)) { kind = k; break; }
-    if (kind === 'number') { const vm = label.match(/(\d+)\s*$/); value = vm ? +vm[1] : 0; }
+    if (kind === 'number') { const vm = label.match(/^(?:Red|Blue|Green|Yellow) (\d+)\s*$/); value = vm ? +vm[1] : 0; if (!vm && label) return { id, kind: 'unknown', color, name: label.replace(/^(Red|Blue|Green|Yellow) /, '') }; }   // a new card shows its name, not a wrong face
     if (/^(Wild|Color Swap|Storm Reset)/.test(label)) color = null;
     return { id, kind, color, value };
   }
@@ -203,6 +203,30 @@
   function gameRoot() { return document.querySelector('.app.game'); }
   function isTableScreen() { const g = gameRoot(); return !!(g && (g.classList.contains('table-screen') || !g.querySelector('.hand'))); }
 
+  // Card sleeves: the 3D cards of an opponent and the 3D draw pile get the picture of the 2D card back at that seat or on the 2D draw pile, so both views always show the same one (Store sleeves and Skins Pack).
+  const sleeveArt = new Map(); // sleeve id -> Promise of a picture
+  function sleeveOf(svg) {   // a 2D card back
+    if (!svg) return 'classic';
+    const id = svg.getAttribute('data-hs-sp') || (/^(\S+) card sleeve$/.exec(svg.getAttribute('aria-label') || '') || [])[1] || 'classic';
+    if (id !== 'classic' && !sleeveArt.has(id)) { const p = sleevePicture(svg); sleeveArt.set(id, p); p.catch(() => sleeveArt.delete(id)); }   // failed: tried again later
+    return id;
+  }
+  async function sleevePicture(svg) {
+    const k = svg.cloneNode(true), NS = 'http://www.w3.org/2000/svg', layer = k.querySelector(':scope > .hs-sp-layer');
+    if (layer) [...k.children].forEach(e => e !== layer && e.remove());   // a Skins Pack sleeve hides the one below it
+    k.setAttribute('xmlns', NS); k.setAttribute('width', 256); k.setAttribute('height', 384);
+    // a picture cannot reach the page: bring along the patterns it uses from elsewhere, and the image files
+    const defs = k.insertBefore(document.createElementNS(NS, 'defs'), k.firstChild), have = new Set([...k.querySelectorAll('[id]')].map(e => e.id));
+    for (let more = true; more;) { more = false; for (const [, id] of k.outerHTML.matchAll(/url\((?:&quot;|["'])?#([^)"'&]+)/g)) if (!have.has(id)) { have.add(id); const e = document.getElementById(id); if (e) { defs.appendChild(e.cloneNode(true)); more = true; } } }
+    const css = document.createElementNS(NS, 'style'); css.textContent = '.hs-sp-rgb-glow{filter:blur(2px)}'; defs.appendChild(css);
+    await Promise.all([...k.querySelectorAll('image')].map(async e => {
+      const r = await fetch(e.getAttribute('href')); if (!r.ok) throw new Error('sleeve image ' + r.status); const b = await r.blob();
+      e.setAttribute('href', await new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }));
+    }));
+    const img = new Image(); img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(k)); await img.decode();
+    return img;
+  }
+
   function readState() {
     const g = gameRoot(); if (!g) return null;
     const me = g.querySelector('.me-seat');
@@ -227,7 +251,7 @@
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ wedgeId: wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
+      players.push({ wedgeId: wedgeIds[i + 1] || null, sleeveId: sleeveOf(s.querySelector('.sleevefan svg.card.back')), id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: portraitOf(s) || modelKey(BOT_CHARS[hashStr(id) % BOT_CHARS.length]), calledLast: !!(nm && /⛈/.test(nm.textContent)) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -242,7 +266,7 @@
     const prof = readJSON(PROFILE_KEY, {});
     const pending = /Take \+/.test(deckTxt);
     return {
-      theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
+      theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, deckSleeve: sleeveOf(g.querySelector('.pile.deck3d svg.card.back')), activeColor: LABEL_COLOR[activeName] || null,
       pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
     };
   }
@@ -985,11 +1009,11 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224ln14');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224ln15');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
-          container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true,
+          container: h, assetBase: BASE + '3d/', threeBase: BASE + '3d/vendor/three/', toggle: false, startVisible: true, sleeveArt: id => sleeveArt.get(id),
           onPlayCard: (id) => { const el = document.querySelector('.app.game .hand .hcard[data-card="' + CSS.escape(id) + '"]'); tapElement(el); setTimeout(sync, 60); },
           onDraw: () => { tapElement(document.querySelector('.app.game .pile.deck3d')); setTimeout(sync, 60); },
         });
@@ -1025,7 +1049,7 @@
       const st = readState(); if (!st) return;
       botEmotes(st); st.emotes = st.emotes.concat([]);
       { const fresh = readState(); if (fresh) st.emotes = fresh.emotes; }
-      const sig = JSON.stringify({ ...st, hand: st.hand.map(c => [c.id, c.playable]) });
+      const sig = JSON.stringify({ ...st, hand: st.hand.map(c => [c.id, c.playable, c.kind, c.color, c.value]) });
       if (sig !== lastSig) { lastSig = sig; v.update(st); }
       layoutControls(); layoutPopups();
     });
