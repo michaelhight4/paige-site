@@ -1,5 +1,9 @@
 /* Heapstorm: No Quarter — shapes of the opponents in the 2D view when the table is crowded. seats.js chooses the shape and the place. */
 .app.game .arena>.seat.opp:not(.tv-seat,[data-hs-dock]) .ocount b{min-width:4ch}   /* room for two digits, so that a seat keeps its width */
+/* the "+10!" sign on one line, and on higher screens a little lower: room for the seat opposite (seats.js keeps its place free) */
+.app.game .arena:not(:has(>.tv-seat)) .felt-inner>.stack.fire{white-space:nowrap}
+@media (min-height:521px){.app.game .arena:not(:has(>.tv-seat)) .felt-inner>.stack.fire{margin-top:6px}}
+@media (max-width:374px){.app.game .arena:not(:has(>.tv-seat)) .felt-inner>.stack.fire{margin-top:0;font-size:20px}}   /* 28 px would cover the number of the top card */
 /* 1: one card instead of a fan */
 .app.game .arena>.seat.opp[data-hs-snug]:not([data-hs-dock]) .sf:not(:nth-child(2)){display:none}
 .app.game .arena>.seat.opp[data-hs-snug]:not([data-hs-dock]) .sleevefan{padding:0}

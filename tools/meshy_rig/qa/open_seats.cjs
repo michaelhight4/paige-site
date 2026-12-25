@@ -1,5 +1,6 @@
 // node open_seats.cjs <port> [outdir] : the opponents in the 2D view while no panel is open (heapstorm/seats). 1 to 9 opponents on 13 screen sizes, one match per number of opponents.
 // No picture, name or count may lie on another seat, on the piles, the top bar, the buttons or the hand, or run off the screen; seats keep the playing order; long names are whole;
+// the signs of a forced draw ("+10!", at its largest, and "Take +10") are free of seats;
 // KO, Catch! and Pick keep off the other seats; nobody moves when only a card count changes. NS=4,9 : only these numbers of opponents.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [568, 320], [667, 375], [844, 390], [932, 430], [768, 1024], [1024, 768], [1366, 768], [1920, 1080]], NS = (process.env.NS || '9,8,7,6,5,4,3,2,1').split(',').map(Number);
@@ -37,6 +38,10 @@ const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [568,
             const add = (n, a, m, z, by = 0.5) => { const x = Math.min(a.right, z.right) - Math.max(a.left, z.left), y = Math.min(a.bottom, z.bottom) - Math.max(a.top, z.top); if (x > by && y > by) f.push(`${n} on ${m} ${x.toFixed(0)}x${y.toFixed(0)}`); };
             const list = (e, qs) => qs.flatMap(q => [...e.querySelectorAll(q)].filter(V).map(x => [q, R(x)])), parts = S.map(s => list(s, ['.avatar', '.hs-portrait-img', '.nameplate', '.sleevefan .card', '.ocount b', '.qa-x']));
             const fixed = list(document, ['.felt .deck-stack .card', '.felt .discard .card', '.felt .activecol', '.felt .pile span', '.arena > .status', '.hud', '.bottomseat .hand .hcard', '.quickacts > *', '.me-seat .avatar', '#hs-my-count.show', '.hs3d-toggle']);
+            if (!what || what === 'names') for (const [tag, cls, text, pulse] of [['div', 'stack fire heat4', '🔥 +10!', 1.08], ['button', 'take-btn', 'Take +10', 1]]) {   // the signs as the game draws them; they stay in the picture
+              const e = document.createElement(tag); e.className = 'qa-x ' + cls; e.textContent = text; e.style.setProperty('--heat', 1); e.style.setProperty('animation', 'none', 'important'); document.querySelector('.felt .felt-inner').append(e);
+              const r = R(e), x = r.width * (pulse - 1) / 2, y = r.height * (pulse - 1) / 2; fixed.push(['sign ' + text, { left: r.left - x, right: r.right + x, top: r.top - y, bottom: r.bottom + y }]);
+            }
             parts.forEach((a, i) => a.forEach(([q, r]) => { parts.forEach((z, j) => j !== i && z.forEach(([w, t]) => add(i + q, r, j + w, t, (q + w).includes('.qa-x') ? 3 : 0.5))); if (!what || what === 'names') { fixed.forEach(([w, t]) => add(i + q, r, w, t)); if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) f.push(i + q + ' off screen'); } if (q === '.qa-x') { add('own ' + what, r, 'name', R(S[i].querySelector('.nameplate')), 3); if (what !== 'ko' && r.height < 43.9) f.push('small button ' + r.height); } }));
             if (what === 'count' && at() !== was) f.push('seats move with a count');
             if (!what || what === 'names') {
