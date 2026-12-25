@@ -163,6 +163,7 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.swap-pick-prompt[data-hs-q]{padding:8px 10px;gap:8px;border-radius:14px;display:block}
 .app.game .arena>.swap-pick-prompt[data-hs-q] .spp-title{font-size:13px;line-height:16px;letter-spacing:.02em}
 .app.game .arena>.swap-pick-prompt[data-hs-q=title]{padding:5px 10px;border-radius:12px;pointer-events:none}
+.app.game .arena>.swap-pick-prompt[data-hs-q=title][data-hs-v=low]{padding-top:3px;padding-bottom:3px}   /* beside a reveal in one low row */
 .app.game .arena>.swap-pick-prompt[data-hs-q=title] .spp-title{font-size:12px}
 .app.game .arena>.swap-pick-prompt[data-hs-q=title] .spp-btns{display:none}
 .app.game .arena>.swap-pick-prompt[data-hs-q=swap] .spp-btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));gap:5px;margin-top:6px}
