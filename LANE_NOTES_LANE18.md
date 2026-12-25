@@ -16,7 +16,7 @@ Cut from lane 16 at e9c47c318. Nothing was pushed, merged or deployed. No online
 | `game` (3 sizes) | passed, after time-outs in the start menu ¹ | passed |
 | `buttons` (6 sizes) | passed | passed |
 | `effects` (5 sizes, both views) | passed as it was; **the stricter version fails** at 360x640 and 568x320 in 3D | passed, stricter version |
-| `tags` (208 cases) | passed | passed |
+| `tags` (208 cases) | passed | passed on repeating (once the test browser crashed) |
 | `tv` (10 set-ups) | passed | passed |
 | `hand` (14 sizes) | passed | passed |
 | `hand`, safe areas (9 phones and 1920x1080) | passed on repeating ¹ ² | passed |
@@ -29,7 +29,7 @@ Cut from lane 16 at e9c47c318. Nothing was pushed, merged or deployed. No online
 | `cards`, `sleeves` (from lane 13 ⁴) | **fail**: 3D card faces, classic back and draw pile sleeve of lanes 12 and 13 are not on this branch | not repeated, not changed here |
 | `seams` (from lane 13 ⁴) | **fails**: 164 flickering pixels, 0 from your place | fails: 86, 0 from your place |
 
-0 console or WebGL errors in the runs that finished.
+0 console or WebGL errors in the runs that finished. `seams` and `contact` ran just before or beside the last one-line changes to "YOUR TURN", which do not touch the 3D scene; all others ran on the final code.
 
 ¹ The game ignores a press longer than 450 ms (rule in the game bundle). With four lanes testing at once the simulated click took longer, and the match never started. `game.cjs` and `buttons.cjs` now try again.
 ² Seen once each and not again: at 932x430 a picker button cut off (base; two repeats passed), and at 360x640 a bubble on a name and on another bubble (while this lane was editing files; two repeats on each version passed).
@@ -80,13 +80,13 @@ Version value: `20261224qa18` for the bridge (`index.html`) and heapstorm-3d.js 
 ## Merging
 Trial merges, no branch changed:
 - **Lane 16** (d54a4b75f): no conflicts. In the merged copy `dock.cjs` passes in the two set-ups that fail here, and `overlaps.cjs` in the 2 sizes tried last.
-- **Lane 19** (34eee9d84): only the list of checks in `tools/meshy_rig/README.md`. Keep both.
+- **Lane 19** (ba3ac0e34): only the list of checks in `tools/meshy_rig/README.md`. Keep both.
 - **Lane 15** (a3571c0b1), merged result not run:
   - Version values: take one new value for all.
   - Comment above the card sleeves in the bridge: take lane 15's.
   - `layoutBubbles`: keep this lane's line about `.hs-storm-shake` and its longer `crowd = ...`, and lane 15's `plain` and `hush([])`.
   - `attachCharacter` in heapstorm-3d.js: take lane 15's `clone.traverse` line (`splitSides`) and leave out `clone.position.y = ...`; `sitOnChair` does that now.
-- **Lane 17** had no commit yet. It changes the 2D seats, so run `overlaps.cjs` after merging it.
+- **Lane 17** (9bef59942, work may still go on), merged result not run: only the version value in `heapstorm/index.html`. Keep its two new lines for `seats/`. It changes the 2D seats, so run `overlaps.cjs` after merging it.
 
 After merging run `chairs`, `overlaps`, `dock`, `effects` and `hand`.
 
