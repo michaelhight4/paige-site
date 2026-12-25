@@ -231,8 +231,8 @@
 
   const GAME_BUBBLE = '.emote-bubble:not(.hs-kept):not([data-hs-taken])';   // the game's own; the others belong to keepWords()
   function bubbleSays(b) {
-    const img = b.querySelector('img');   // a GIF that failed to load has become an emoji; mark: the emoji a kept GIF has taken in, time: how long they share the bubble
-    return img ? { kind: 'gif', value: img.src, mark: b.textContent, time: b.style.animationDuration } : { kind: b.classList.contains('b-quip') ? 'quip' : 'emoji', value: b.textContent };
+    const img = b.querySelector('img');   // a GIF that failed to load has become an emoji; mark: the emoji a kept GIF has taken in
+    return img ? { kind: 'gif', value: img.src, mark: b.textContent } : { kind: b.classList.contains('b-quip') ? 'quip' : 'emoji', value: b.textContent };
   }
   function readState() {
     const g = gameRoot(); if (!g) return null;
@@ -626,7 +626,7 @@
   // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait for room again.
   // An emoji of the same player goes first: the words step aside and come back for the time they had left (hsLeft), or not at all if that is too short to read.
   // If the emojis do not stop, the words join them after JOIN_MS: one bubble with the newest emoji and the words (data-hs-with), in place of the emoji's own bubble.
-  // A GIF does the same, with the emoji on the picture (.hs-mark): the bubble is no larger than the GIF alone. It stands halfway up the left side, so that words in the corners can be read, and jumps to the right side when half of the time is over (CSS).
+  // A GIF does the same, with the emoji on the picture (.hs-mark): the bubble is no larger than the GIF alone. It stands in the middle, so that words in the corners and along all four edges can be read (CSS).
   // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
   // [BOT-DECIDED] A GIF and one emoji after another? Options: the emoji beside the picture, taking turns, or the emoji on the picture. On the picture: small screens have no room for a wider bubble, and in turns some emojis would be missed.
   // [BOT-DECIDED] One emoji after another? Options: words and emojis take turns, two bubbles side by side, or one bubble with both. One bubble: no emoji is hidden, and there is nothing that could overlap.
@@ -1238,7 +1238,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb63');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb64');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

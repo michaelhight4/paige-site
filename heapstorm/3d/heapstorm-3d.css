@@ -185,11 +185,9 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .seat .hs-kept[data-hs-wait]{animation:none}
 @keyframes hs-kept{0%{transform:scale(.6);opacity:0}8%{transform:none;opacity:1}88%{opacity:1}to{transform:none;opacity:0}}
 .app.game .seat .emote-bubble[data-hs-taken],.app.game .seat:has(>.emote-bubble:not(.hs-kept):not([data-hs-taken]))>.hs-kept:not([data-hs-with]),.app.game .seat:has(>.hs-kept[data-hs-with])>.emote-bubble:not(.hs-kept){display:none}
-/* a kept GIF among emojis: the newest emoji stands at a side of the picture, halfway up, inside the bubble. No ground, only a thin light and dark outline, so the picture stays readable;
-   22 px is still 17 px where the bubble shrinks to 80%. At that height it leaves all four corners and the lines of words along the top and the bottom free. Halfway through the time they share it jumps from the left to the right side, so what is behind it can be seen too;
-   that time is the animation-duration of the bubble around it */
-.hs-mark{position:absolute;inset:0 auto 0 0;height:1em;margin:auto;font-size:22px;line-height:1;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000);animation:hs-mark step-end forwards;animation-duration:inherit}
-@keyframes hs-mark{50%,to{inset:0 0 0 auto}}
+/* a kept GIF among emojis: the newest emoji stands in the middle of the picture. No ground, only a thin light and dark outline, so the picture stays readable;
+   22 px is still 17 px where the bubble shrinks to 80%. There it leaves a quarter of the picture free on every side all the time: the corners, the lines along the top and the bottom, and the edges at half height */
+.hs-mark{position:absolute;inset:0;width:max-content;height:1em;margin:auto;font-size:22px;line-height:1;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000)}
 @media (min-width:900px) and (min-height:600px){.hs-mark{font-size:26px}[data-hs-bub=g] .hs-mark{font-size:22px}}
 .hs-mark:empty{display:none}
 /* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */

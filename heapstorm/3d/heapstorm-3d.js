@@ -1355,7 +1355,7 @@ export function createHeapstorm3D(opts) {
     } else localBubble.style.display = 'none';
   }
   function paintBubble(b, e) {
-    if (e.kind === 'gif') { if (b.dataset.v !== e.value) { b.innerHTML = ''; const img = document.createElement('img'); img.src = e.value; img.alt = 'Reaction GIF'; img.style.cssText = 'display:block;max-width:140px;max-height:110px;border-radius:10px'; img.onerror = () => { b.textContent = '\u{1F602}'; }; b.append(img, Object.assign(document.createElement('span'), { className: 'hs-mark' })); b.dataset.v = e.value; } const m = b.querySelector('.hs-mark'); if (m && m.textContent !== (e.mark || '')) m.textContent = e.mark || ''; b.style.animationDuration = e.mark && e.time || ''; b.style.padding = '4px'; }
+    if (e.kind === 'gif') { if (b.dataset.v !== e.value) { b.innerHTML = ''; const img = document.createElement('img'); img.src = e.value; img.alt = 'Reaction GIF'; img.style.cssText = 'display:block;max-width:140px;max-height:110px;border-radius:10px'; img.onerror = () => { b.textContent = '\u{1F602}'; }; b.append(img, Object.assign(document.createElement('span'), { className: 'hs-mark' })); b.dataset.v = e.value; } const m = b.querySelector('.hs-mark'); if (m && m.textContent !== (e.mark || '')) m.textContent = e.mark || ''; b.style.padding = '4px'; }
     else { if (b.dataset.v !== e.value) { b.textContent = e.value; b.dataset.v = e.value; } b.style.padding = e.kind === 'quip' ? '6px 12px' : '6px 10px'; b.style.fontSize = e.kind === 'quip' ? '18px' : '30px'; b.style.fontWeight = '800'; }
   }
   function updateEmotes() {
