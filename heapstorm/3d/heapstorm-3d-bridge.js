@@ -610,14 +610,18 @@
   const ownTag = (room, e) => room.three ? e.previousElementSibling : e.closest('.seat');
   const ownName = (room, e) => { const t = ownTag(room, e), b = t && t.querySelector(room.three ? 'b' : '.oname'); return b ? b.textContent.replace(/^\u{1F916}\s*|\s*\u26C8$/gu, '').trim() : ''; };
   const pen = document.createElement('canvas').getContext('2d');
+  const BREAK = '\u2010';   // the hyphen at the end of a line where a long word goes on in the next one; not the "-" a name can have itself
+  const wholeFirst = list => [...list].sort((a, b) => a.text.includes('\u2026') - b.text.includes('\u2026'));   // in the two rows: every way to write the whole name comes before the ones that cut it
   function nameLabels(name, words, px, pic) {   // ways to write the name, the best one first: above words on one line, or before them where a place is low and the name short; beside a picture on up to three lines, above a GIF (pic) on one
     pen.font = '700 ' + px + 'px ' + getComputedStyle(document.body).fontFamily; const long = t => pen.measureText(t).width;
     const cut = (t, max) => { if (long(t) <= max) return t; while (t && long(t + '\u2026') > max) t = [...t].slice(0, -1).join('').trimEnd(); return t + '\u2026'; };
     const label = (at, lines) => ({ at, px, text: lines.join('\n'), w: Math.ceil(Math.max(...lines.map(long))) + 1, sizes: {} });
     const w = name.split(/\s+/), last = w[w.length - 1], tight = (at, lines, max) => Object.assign(label(at, lines.map(t => cut(t, px * max))), { tight: true });   // tight: shorter ones, only for the two rows of bubbles below a reveal in one low row (rowHeight). A long name keeps its last word there: first words can be the same
+    // [BOT-DECIDED] Long names in those two rows, beside a GIF or an emoji? Options: cut them short (lane 62), print under 9 px, or break a long word. Break it: "Stormbr‐ inger Max" takes three lines, no more room than "Stormb… Max", and is whole.
+    const broken = max => { const out = []; for (let t of w) { const k = out.length - 1; if (k >= 0 && long(out[k] + ' ' + t) <= max) { out[k] += ' ' + t; continue; } while (long(t) > max) { const c = [...t]; let i = c.length - 3; while (i > 2 && long(c.slice(0, i).join('') + BREAK) > max) i--; if (i < 3) return []; out.push(c.slice(0, i).join('') + BREAK); t = c.slice(i).join(''); } out.push(t); } return out.length > 3 ? [] : [Object.assign(label('side', out), { tight: true })]; };
     if (words) return [label('top', [cut(name, px * 10.5)]), ...(px < 10 && long(name) <= px * 8 ? [label('side', [name])] : []), ...(w.length > 1 ? [tight('top', [w.slice(0, -1).join(' '), last], 7.2)] : []), ...[8.5, 7.2].map(k => tight('top', [w.length > 2 && long(name) > px * k ? w[0] + '\u2026' + last : name], k))];
     const each = Math.max(...w.map(long)), lines = []; for (const t of w) { const k = lines.length - 1; if (k >= 0 && (k === 2 || long(lines[k] + ' ' + t) <= each)) lines[k] += ' ' + t; else lines.push(t); }
-    return [label('side', lines.map(t => cut(t, px * 7))), ...(pic ? [label('top', [cut(name, px * 9)])] : []), ...(pic ? [5.5, 4.5] : [6.3, 5]).map(k => tight('side', lines, k))];
+    return [label('side', lines.map(t => cut(t, px * 7))), ...(pic ? [label('top', [cut(name, px * 9)])] : []), ...(pic ? [5.5, 4.5] : [6.3, 5]).flatMap(k => [...broken(px * k), tight('side', lines, k)])];
   }
   function showName(e, l, k) {   // k: the bubble is drawn smaller, its name is not
     if (!l) { if (e.dataset.hsWho) { delete e.dataset.hsWho; delete e.dataset.hsWhoAt; for (const p of ['w', 'f']) e.style.removeProperty('--hsw-' + p); } return; }
@@ -673,7 +677,7 @@
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
         if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || !q.mine && onPeople(at) || tagDock && away(at)) {   // the last one: its tag has moved up to the others
           const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free, anon = false;   // anon: also without the name
-          const tryAt = (sw, sh, z, s, cost) => { const look = (w, h) => h > most + 0.5 ? null : nearest(free.map(b => seatIn(b, w, h, x, y))); let p = look(sw * z, sh * z), l = null; if (p && !anon && away(p)) { p = null; for (l of e.hsNames[s ? 's' : 'n']) if ((!l.tight || rows.low) && (p = look(...sizeWithName(e, l, s, z)))) break; }
+          const tryAt = (sw, sh, z, s, cost) => { const look = (w, h) => h > most + 0.5 ? null : nearest(free.map(b => seatIn(b, w, h, x, y))); let p = look(sw * z, sh * z), l = null; if (p && !anon && away(p)) { p = null; for (l of rows.low ? wholeFirst(e.hsNames[s ? 's' : 'n']) : e.hsNames[s ? 's' : 'n']) if ((!l.tight || rows.low) && (p = look(...sizeWithName(e, l, s, z)))) break; }
             if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; label = l; } };
           const [cw, ch] = e.hsSizes.s;
           for (const more of people.length && !q.mine ? [grown(5), grown(3), people, []] : [[]]) if (!to) {   // first with room for the characters to sway, then off their whole boxes (crewBoxes are 3 px smaller), as a last step on one
@@ -1306,7 +1310,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls73');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls75');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
