@@ -693,7 +693,13 @@
   // (down to 12 px names and 10.5 px points), so that each player keeps one line. Only a name that is still too long takes two lines; the points never do.
   function fitScores(e) {
     const rows = [...e.querySelectorAll('.score-row')];
-    for (const v of ['0', '1', '2', '3']) { e.dataset.hsFs = v; if (!rows.some(twoLines)) return v; } return '3';
+    for (const v of ['0', '1', '2', '3']) { e.dataset.hsFs = v; if (!rows.some(twoLines)) return v; }
+    if (['3c', 'ct'].includes(e.dataset.hsV) && shortScores(e)) { e.dataset.hsFs = '4'; if (!rows.some(twoLines)) return '4'; e.dataset.hsFs = '3'; } return '3';
+  }
+  // [BOT-DECIDED] Two-digit rounds and games too wide even for '3c'? Options: print below 10 px, points on two lines, or shorter text. Shorter text for all rows (print '4'): "1045 pts" for "1045 / 1,000 pts".
+  // Points, rounds and games stay. The CSS shows data-hs-short in place of the game's own text, which is not changed. False: there is nothing to leave out.
+  function shortScores(e) {
+    let any = false; for (const m of e.querySelectorAll('.score-meta')) { const t = m.textContent, s = t.replace(/ \/ [\d,]+ pts/, ' pts'); if (s !== t) any = true; if (m.dataset.hsShort !== s) m.dataset.hsShort = s; } return any;
   }
   const twoLines = r => { const n = r.firstElementChild, t = document.createRange(); t.selectNodeContents(n); return new Set([...t.getClientRects()].map(q => Math.round(q.top / 9))).size > 1 || r.scrollWidth > r.clientWidth + 1; };
   // the largest print at which no button of the swap list needs more than 44 px height
@@ -717,6 +723,11 @@
     css.setProperty('--hsq-t', Math.max(0, r.bottom - foot - (e.getBoundingClientRect().bottom - end())) + 'px'); if (e.offsetHeight <= max && ![...e.querySelectorAll('.score-row')].some(twoLines)) return;
     [e.dataset.hsV, e.dataset.hsFs] = was; css.removeProperty('--hsq-t');
   }
+  // the heights at which the round-end panel ends below a whole row of scores, from all rows to none (a row with a long name can be higher than the others)
+  function rowCuts(e, h) {
+    const rows = new Map(); for (const r of e.querySelectorAll('.score-row')) { const q = r.getBoundingClientRect(), y = Math.round(q.top); rows.set(y, Math.max(rows.get(y) || 0, q.height)); }
+    const cuts = [h]; for (const q of [...rows.values()].reverse()) cuts.push(cuts[cuts.length - 1] - q); return cuts;
+  }
   // the sizes a panel can take: { w, h, min (it scrolls below h), cost }
   function pairSizes(room, q) {
     const { e, kind } = q, wide = innerWidth - edges(room).L - edges(room).E;
@@ -731,15 +742,15 @@
     for (const [w, v] of shapes) {
       if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
       const foot = v !== '' && 'r23'.includes(v[0]);   // the winner's line at the foot, beside the buttons
-      if (foot) { const t = e.querySelector('h3'); if (t && (t.scrollHeight > 58 || t.scrollWidth > t.clientWidth + 1) || '23'.includes(v[0]) && fs === '3' && [...e.querySelectorAll('.score-row')].some(twoLines)) continue; }
+      if (foot) { const t = e.querySelector('h3'); if (t && (t.scrollHeight > 58 || t.scrollWidth > t.clientWidth + 1) || '23'.includes(v[0]) && fs >= '3' && [...e.querySelectorAll('.score-row')].some(twoLines)) continue; }
       const h = e.offsetHeight;
       const row = e.querySelector('.endbtns'); if (row && [...row.children].reduce((n, b) => n + b.offsetWidth + 5, 0) > row.clientWidth + 5) continue;   // its buttons need the width
       // round end: at least one score in view, or (tight) only the winner and the buttons, without a strip of cut-off scores
-      const base = title ? h : Math.min(h, pad + (kind === 'end' ? (foot ? 0 : inside('h3')) + inside('.endbtns') : inside('.spp-title') + 78)), rowH = kind === 'end' ? (e.querySelector('.score-row') || e).getBoundingClientRect().height : 0, some = kind === 'end' && h > base + 28 ? h - Math.floor((h - base - 28) / rowH) * rowH : h; let min = base;
+      const base = title ? h : Math.min(h, pad + (kind === 'end' ? (foot ? 0 : inside('h3')) + inside('.endbtns') : inside('.spp-title') + 78)), cuts = kind === 'end' ? rowCuts(e, h) : null, some = cuts && h > base + 28 ? Math.min(...cuts.filter(c => c >= base + 28)) : h; let min = base;
       if (kind === 'end') { e.dataset.hsTight = ''; min = Math.min(h, e.offsetHeight); delete e.dataset.hsTight; }
       const grid = kind === 'swap' && !title && e.querySelector('.spp-btns'), cols = grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 1, holes = grid ? (cols - grid.childElementCount % cols) % cols : 0;
       if (v === 'c' && out.length && out[out.length - 1].at === w) out[out.length - 1].full = h;   // full: the height with all scores, rows closer together
-      out.push({ w: ow, h, min, some, fs, v, at: w, full: h, row: rowH, cost: holes * 3 + (kind === 'end' ? [460, 380, 320, 290, 270].indexOf(w) * 4 + 4 + (v === 'c' ? 6 : v === 'rt' ? 24 : v === '3c' ? 30 : v ? 14 : 0) : out.length * 4) + (kind === 'swap' ? title ? 0 : (13 - fs) * 3 : (+fs || 0) * 3) });
+      out.push({ w: ow, h, min, some, fs, v, at: w, full: h, cuts, cost: holes * 3 + (kind === 'end' ? [460, 380, 320, 290, 270].indexOf(w) * 4 + 4 + (v === 'c' ? 6 : v === 'rt' ? 24 : v === '3c' ? 30 : v ? 14 : 0) : out.length * 4) + (kind === 'swap' ? title ? 0 : (13 - fs) * 3 : (+fs || 0) * 3) });
     }
     delete e.dataset.hsV; return out;
   }
@@ -752,7 +763,7 @@
       let best = null; const size = b => (b.right - b.left) * (b.bottom - b.top);
       for (const b of freeBoxes(room, [...fixed, ...obs], 5).sort((p, q) => size(q) - size(p)).slice(0, 6)) for (const s of sizes) {
         const bw = b.right - b.left, bh = b.bottom - b.top; if (s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
-        let tall = Math.min(s.h, bh); if (s.row && tall < s.h) tall = Math.max(Math.min(tall, s.some), s.h - Math.ceil((s.h - tall) / s.row) * s.row);   // whole rows of scores
+        let tall = Math.min(s.h, bh); if (s.cuts && tall < s.h) tall = Math.max(Math.min(tall, s.some), ...s.cuts.filter(c => c <= tall));   // whole rows of scores
         if (!rv) { const at = seatIn(b, s.w, tall, c.x, titleOnly(kind, room) ? b.top : c.y), v = 1000 - s.cost - 250 * (1 - tall / s.h) - (tall < s.h - 1 ? 60 : 0) - (tall < s.some ? 200 : 0); if (!best || v > best.v) best = { v, s, at }; continue; }
         for (const h of new Set([tall, Math.min(tall, s.some), s.min])) for (const dir of dirs) {
           const across = dir === 'left' || dir === 'right'; let part, rest;
@@ -821,6 +832,7 @@
         if (wider) e.style.setProperty('--hsq-h', e.offsetHeight + 'px');
         else e.style.setProperty('--hsq-h', (high > max && cuts.length ? high - Math.min(...cuts) : max) + 'px');   // whole rows of scores
       }
+      if (pair.kind === 'end' && pair.e.dataset.hsFs === '4') shortScores(pair.e);   // in case the scores change while the panel is open
       if (pair.kind === 'end') { const st = room.g.querySelector('.arena > .status'), r = st && st.getBoundingClientRect(); if (st) st.toggleAttribute('data-hs-under', [pair.e.getBoundingClientRect(), ...room.controls].some(b => touch(r, b, 0))); }
       return;
     }
@@ -1180,7 +1192,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls45');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225ls47');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

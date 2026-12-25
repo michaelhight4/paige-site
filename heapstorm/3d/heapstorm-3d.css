@@ -266,6 +266,10 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>.reward{line-height:12px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]:has(>.reward) .score-row{border:0}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>.endbtns{margin-top:0;padding-top:2px;padding-bottom:calc(6px + var(--hsq-t,0px))}
+/* print 4, only in 3c and ct: the points without the goal (shortScores() in the bridge) */
+.app.game .arena>.endpanel[data-hs-q][data-hs-fs="4"]>.score-row>span:first-child{font-size:11px;line-height:10.5px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-fs="4"]>.score-row>span.score-meta{font-size:0;line-height:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-fs="4"]>.score-row>.score-meta::after{content:attr(data-hs-short);display:block;font-size:10.5px;line-height:11px;letter-spacing:-.1px}
 /* the win text on the panel's own first line, which comes back as the text fades */
 .app.game>.celebrate[data-hs-head] .burst{display:none}
 .app.game>.celebrate[data-hs-head] .ctext{padding:0 6px;line-height:1;background:none;text-shadow:none;overflow-wrap:anywhere;animation:hs3d-wintext 2.4s ease-out both}
