@@ -3,7 +3,7 @@
 // 3D: it covers no opponent, no opponent's cards, not the top card and not the colour; no bubble lies on the piles, on an opponent or on their cards. 2D: the button covers neither the colour label ("Yellow"), the words under the draw pile, the top card nor "+6!"; nothing lies on the hint line or on "+6!".
 // The colour is always yellow: its label and its hint are the longest.
 // From the first frame on, YOUR TURN and the bubbles are watched as well: they last only a moment (an overlap counts from 0.1 s). Once all characters are there, the button has to stay in its place.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s,568x320x5x16,568x320x6x16,320x568x2x10'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s,568x320x5x16,568x320x6x16,320x568x2x10,320x568x5x10,320x568x9x10,360x640x9x10'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
   const run = async size => {

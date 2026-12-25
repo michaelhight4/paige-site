@@ -352,8 +352,12 @@ html.hs3d-on .app.game .arena:has(>.swap-pick-prompt,>.endpanel,.take-btn)>.stat
 .app.game .arena>.status[data-hs-under]:not(.tv-banner){visibility:hidden}   /* 2D view: half of the line stood out below the round-end panel or a button */
 /* a forced draw: the game's own "Take +N" button, large, in the middle of the table (placed by layoutTake in the bridge) */
 html.hs3d-on .app.game .arena .take-btn{visibility:visible!important;pointer-events:auto;font-size:24px;line-height:1.2;padding:5px 24px;min-height:44px;white-space:nowrap;border-width:3px}
+/* 2D: always on one line. The piles of the smallest phones are so narrow (seats.css) that the button broke into two, and then it had no free place */
+html:not(.hs3d-on) .app.game .arena .take-btn{white-space:nowrap}
+html:not(.hs3d-on) .app.game .arena .take-btn[data-hs-take=two]{white-space:normal;width:min-content;padding:2px 10px;line-height:1.15}   /* 9 opponents on a phone: the room between the lowest seats is narrow and high */
+.app.game .arena .take-btn[data-hs-take=two]::after{content:"";position:absolute;inset:-5px 0}
 /* low screens: it stands on the draw pile (data-hs-take), where only its glow pulses; "low" is less high, but answers to a tap on 44 px */
-.app.game .arena .take-btn:is([data-hs-take=pile],[data-hs-take=low]){animation:hs3d-take 1s ease-in-out infinite}
+.app.game .arena .take-btn:is([data-hs-take=pile],[data-hs-take=low],[data-hs-take=two]){animation:hs3d-take 1s ease-in-out infinite}
 html.hs3d-on .app.game .arena .take-btn[data-hs-take=low]{min-height:0;padding:0 18px}
 html:not(.hs3d-on) .app.game .arena .take-btn[data-hs-take=low]{padding:0 10px;line-height:17px}
 .app.game .arena .take-btn[data-hs-take=low]::after{content:"";position:absolute;inset:-12px 0 -3px}

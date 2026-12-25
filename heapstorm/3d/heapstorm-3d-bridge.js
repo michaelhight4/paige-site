@@ -933,11 +933,13 @@
     e.style.left = cx - e.offsetWidth * (1 - k) / 2 + 'px'; e.style.top = cy - e.offsetHeight * (1 - k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
   }
   // "SKIP EVERYONE!" hangs below the first sign. After all signs have their place: off them, bubbles, names, buttons and the hand, where it would be cut off.
+  // [BOT-DECIDED] Low table view, a bubble on every player, and no free place at all? Options: smaller print, on a sign, or leave the text out. Left out, like YOUR TURN: it lay cut off on the buttons, and the sign on every player says the same. It shows up when a place gets free.
   function placeSkipAll(room, signs, bubs) {
     for (const e of signs) {
       const all = e.querySelector('.skipall'); if (!all) continue; const { cx, cy, k } = e.hsSign, w = all.offsetWidth, h = all.offsetHeight, y = cy + (e.offsetHeight + h) / 2 * k, at0 = around(cx, y, w, h);
       const obs = [...signs.map(q => q.hsSign.at), ...bubs, fadeBox(room), ...room.controls, ...room.tags].filter(Boolean), key = [w, h, ...[at0, ...obs].map(flat4)].join(); if (all.hsKey === key) continue; all.hsKey = key;
-      let p = null, z = 1; if (at0.left < 0 || at0.right > innerWidth || obs.some(q => touch(q, at0, 0))) { const free = freeBoxes(room, obs, 1, 24); for (z of [1, 0.9, 0.8, 0.7]) if ((p = nearest(free.map(b => seatIn(b, w * z, h * z, cx, y))))) break; if (!p) z = 1; }
+      let p = null, z = 1; const under = at0.left < 0 || at0.right > innerWidth || obs.some(q => touch(q, at0, 0)); if (under) { const free = freeBoxes(room, obs, 1, 24); for (z of [1, 0.9, 0.8, 0.7]) if ((p = nearest(free.map(b => seatIn(b, w * z, h * z, cx, y))))) break; if (!p) z = 1; }
+      all.style.visibility = under && !p ? 'hidden' : '';
       const s = z / k, X = p ? (p.left + p.right) / 2 : cx, Y = p ? (p.top + p.bottom) / 2 : y;   // the sign's own scale k works on the text as well
       all.style.scale = s === 1 ? '' : String(s); all.style.translate = ((X - cx) / k - w * (1 - s) / 2).toFixed(1) + 'px ' + ((Y - y) / k).toFixed(1) + 'px';
     }
@@ -957,14 +959,14 @@
     const all = around([q.deck, q.discard]), deck = onPage(q.deck), face = q.discard ? around([q.discard, q.color]) : null;
     const fixed = [room.hand, ...room.controls, ...room.tags], key = [e.textContent, innerWidth, innerHeight, ...[...fixed, all].filter(Boolean).flatMap(r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v / 3)))].join();
     if (!e.hsTake || e.hsTake.key !== key || performance.now() > e.hsTake.until) {   // characters move a little and load late: looked at again every half second
-      const people = crewBoxes(), old = e.hsTake, x = (all.left + all.right) / 2; let now = null;
+      const people = crewBoxes(), whole = people.map(r => box(r.left - 3, r.top - 3, r.right + 3, r.bottom + 3)), old = e.hsTake, x = (all.left + all.right) / 2; let now = null;
       // look: '' = usual size, it pulses by 8%; 'pile' = only its glow pulses; 'low' = the same and less high. off: how far its middle may be from the middle of the screen
-      const looks = [['', [...people, all], false, 0.06], ['pile', [...people, face], true, 0.16], ['low', [...people, face], true, 0.16], ['', [all], false, 1]];   // below the piles; over the draw pile, close to your hand, so that the cards of the others can sway; as a last step over a character
-      // a good place is kept while the characters sway: the button may not move under a finger
-      const good = old && old.key === key && old.rank < 3 && ![...fixed, ...looks[old.rank][1]].some(r => r && touch(r, old.at, -3));
+      const looks = [['', [all], false, 0.06], ['pile', [face], true, 0.16], ['low', [face], true, 0.16], ['low', [face, ...people], true, 0.16], ['', [all], false, 1]];   // below the piles; over the draw pile, close to your hand, so that the cards of the others can sway; the same without room to sway; as a last step over a character
+      // a good place is kept while the characters sway: the button may not move under a finger. So it starts off their whole boxes (3 px larger than crewBoxes). One that loads late and stands under it makes it move once
+      const good = old && old.key === key && old.rank < 4 && ![...fixed, ...looks[old.rank][1]].some(r => r && touch(r, old.at, -3)) && !(old.rank < 3 && people.some(r => touch(r, old.at, 0)));
       if (good) now = old; else for (const [rank, [look, obs, over, off]] of looks.entries()) {
         e.dataset.hsTake = look; const k = look ? 1 : 1.08, w = e.offsetWidth * k, t = e.offsetHeight * k, c = over ? [(deck.left + deck.right) / 2, room.hand ? room.hand.top : deck.bottom] : [x, all.bottom + t / 2 + 4];
-        const at = nearest(freeBoxes(room, [...fixed, ...obs], over ? 2 : 3, 30).map(b => seatIn(b, w, t, ...c)).filter(b => b && Math.abs((b.left + b.right - innerWidth) / 2) <= innerWidth * off)); if (at) { now = { rank, at }; break; }
+        const at = nearest(freeBoxes(room, [...fixed, ...obs, ...(rank < 3 ? whole : [])], over ? 2 : 3, 30).map(b => seatIn(b, w, t, ...c)).filter(b => b && Math.abs((b.left + b.right - innerWidth) / 2) <= innerWidth * off)); if (at) { now = { rank, at }; break; }
       }
       if (now && (!old || old.at !== now.at)) host.querySelectorAll('.hs3d-emote').forEach(b => { b.hsKey = ''; });   // open bubbles look for a place again
       e.hsTake = { ...now, key, until: performance.now() + 500 };
@@ -983,7 +985,7 @@
     const key = ['2D', e.textContent, innerWidth, innerHeight, ...[deck, ...fixed].flatMap(r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v / 3)))].join(), old = e.hsTake;
     if (!old || old.key !== key) {
       const low = Math.max(...signs.map(r => r.bottom)); let now = null;
-      for (const [look, over] of [['', false], ['pile', true], ['low', true]]) {   // on the draw pile only the glow pulses, not the size; low: the same and less high (320 px wide phones)
+      for (const [look, over] of [['', false], ['pile', true], ['low', true], ['low', false], ['two', false]]) {   // on the draw pile only the glow pulses, not the size; low: the same and less high (320 px wide phones); two: on two lines, between the lowest seats (9 opponents)
         e.dataset.hsTake = look; const k = look ? 1 : 1.08, w = e.offsetWidth * k, h = e.offsetHeight * k, c = over ? [(deck.left + deck.right) / 2, deck.bottom - h / 2] : [innerWidth / 2, low + h / 2 + 4];
         const at = nearest(freeBoxes(room, over ? fixed : [...fixed, deck], 2, 20).map(b => seatIn(b, w, h, ...c)).filter(b => b && b.far <= h)); if (at) { now = at; break; }
       }
@@ -999,10 +1001,10 @@
   function layoutHint(room, take) {
     const e = room.g.querySelector('.arena > .status'); if (!e || room.tv) return; delete e.dataset.hsTight; if (!take || room.three) return shift(e, null);
     const obs = [room.hand, ...room.controls, ...room.seats, ...boxes('.stack.fire, .pile-callout, ' + PILE_SIGNS, room.g)], [x, y] = e.hsShift || [0, 0];   // not the button: that looks for its place after the hint
-    // [BOT-DECIDED] Low screens with 5 or 6 opponents: the ends of the hint touched a seat. Options: two lines, move the seats, or a closer print. Closer (11 px instead of 12, less space at its ends): there is no height for two lines.
+    // [BOT-DECIDED] Low screens with 5 or 6 opponents: the ends of the hint touched a seat. Options: two lines, move the seats, or a closer print. Closer (11 px instead of 12, less space at its ends): there is no height for two lines. It may stand 1 px from its neighbours: with 9 opponents on a 320 px wide phone there is no more.
     for (const tight of take.hsTight === innerWidth ? [true] : [false, true]) {
       if (tight) e.dataset.hsTight = ''; const r = e.getBoundingClientRect(), home = box(r.left - x, r.top - y, r.right - x, r.bottom - y); if (!obs.some(q => q && touch(q, home, 0))) return shift(e, null);
-      const at = nearest(freeBoxes(room, obs, 2, 16).map(b => seatIn(b, r.right - r.left, r.bottom - r.top, (home.left + home.right) / 2, (home.top + home.bottom) / 2))); if (at) return shift(e, [Math.round(at.left - home.left), Math.round(at.top - home.top)]);
+      const at = nearest(freeBoxes(room, obs, tight ? 1 : 2, 16).map(b => seatIn(b, r.right - r.left, r.bottom - r.top, (home.left + home.right) / 2, (home.top + home.bottom) / 2))); if (at) return shift(e, [Math.round(at.left - home.left), Math.round(at.top - home.top)]);
     }
     delete e.dataset.hsTight; shift(e, null);
   }

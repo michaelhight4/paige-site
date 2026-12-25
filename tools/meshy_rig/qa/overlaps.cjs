@@ -5,7 +5,7 @@
 // 4. late-...: the same texts, but the bubbles open while the text is already there. They make way and, in the 2D view, cover no card count and not the colour in play
 //    (seats closed up into small cards by a round-end panel are left out: a bubble lies on its own card there, see layoutBubbles). A bubble without any
 //    free place may wait until the text is gone (printed as a note), but then it has to show up.
-// 5. Skip signs ("SKIP EVERYONE!" below the first one) on every opponent with those bubbles open: not on a bubble. "SKIP EVERYONE!" also not on a sign, a name, a button or the hand.
+// 5. Skip signs ("SKIP EVERYONE!" below the first one) on every opponent with those bubbles open: not on a bubble. "SKIP EVERYONE!" also not on a sign, a name, a button or the hand (it may be left out).
 // One exception in the 2D view, printed as a note: on a 320 px high phone with 6 or more opponents the win text may lie on the last score row.
 // Bubbles, prompt and texts are the game's own markup, put into the match by the test. Panels, reveals and long names are the business of dock.cjs.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9,568x320x5,568x320x6,667x375x4'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
@@ -59,7 +59,7 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
         if (mode === '3D') { await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(3000); }
         for (const what of ['bubbles', 'win', 'ko', 'storm', 'turn', 'skip', 'late-win', 'late-ko', 'late-storm']) {
           const late = what.startsWith('late'); await p.evaluate(on => QO.bubbles(on), what !== 'turn' && !late); await p.waitForTimeout(500);
-          let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => QO.run(w, 700), what); cases++; if (H < 360 && n > 5 && mode === '2D' && what === 'win') { const k = f.filter(x => / on button /.test(x)); f = f.filter(x => !k.includes(x)); if (k.length) notes.push('2D win: on a score row'); } fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
+          let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => QO.run(w, 700), what); cases++; if (H < 360 && n > 5 && mode === '2D' && what.endsWith('win')) { const k = f.filter(x => / on button /.test(x)); f = f.filter(x => !k.includes(x)); if (k.length) notes.push(`2D ${what}: on a score row`); } fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
           if (out) await p.screenshot({ path: `${out}/${W}x${H}_${mode}_${what}.png` });
           await p.evaluate(() => { QO.clear(); QO.bubbles(0); }); await p.waitForTimeout(what.endsWith('storm') ? 4500 : 400);
         }
