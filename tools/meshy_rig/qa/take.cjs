@@ -4,7 +4,7 @@
 // The colour is always yellow: its label and its hint are the longest. Two older cards lie under the top card, as in most of a match: the pile reaches lower with them.
 // Then the words in the open bubbles are replaced by longer and shorter ones for two seconds, in both views: after every drawn frame no bubble may be on the button, a name or another bubble.
 // From the first frame on, YOUR TURN and the bubbles are watched as well: they last only a moment (an overlap counts from 0.1 s). Once all characters are there, the button has to stay in its place. At the end one of your cards is raised under the pointer: the button keeps off it.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,568x320x5x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s,568x320x5x16,568x320x6x16,320x568x2x10,320x568x5x10,320x568x7x10,320x568x9x10,360x640x9x10,320x568x9x10s,320x568x8x10s,320x568x5x10s,320x568x9x10x2s,320x568x9x10x14s'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,568x320x5x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s,568x320x5x16,568x320x6x16,320x568x2x10,320x568x5x10,320x568x7x10,320x568x9x10,320x568x9x10x2,360x640x9x10,320x568x9x10s,320x568x8x10s,320x568x5x10s,320x568x9x10x2s,320x568x9x10x14s'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
   const run = async size => {
@@ -43,7 +43,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [, ,
         if (on) {
           const v = window.Heapstorm3DBridge.view, o = document.querySelector('.hs3d-host').getBoundingClientRect(), P = b => ({ left: b.left + o.left, right: b.right + o.left, top: b.top + o.top, bottom: b.bottom + o.top }), q = v.pileBoxes(), people = v.seatBoxes();
           if (people.length < document.querySelectorAll('.seat.opp').length * 2) f.push('not every opponent is there'); if (people.some(b => __hit(t, P(b), 4))) f.push('on an opponent or their cards'); for (const k of ['discard', 'color']) if (__hit(t, P(q[k]))) f.push('on the ' + k);
-          if (__rects('.hs3d-emote').some(r => people.some(b => __hit(r, P(b), 4)))) f.push('a bubble on an opponent or their cards');
+          if (__rects('.hs3d-emote').some(r => people.some(b => __hit(r, P(b), 2)))) f.push('a bubble on an opponent or their cards');
         } else {
           for (const [k, q] of [['the colour label', '.felt .activecol'], ['the words under the draw pile', '.felt .pile > span:last-child'], ['the top card', '.felt .dstack .pop'], ['the stack sign', '.stack.fire']]) { const r = __rects(q); if (!r.length) f.push(k + ' not shown'); if (r.some(r => __hit(t, r))) f.push('on ' + k); }
           const s = document.querySelector('.arena > .status'), r = s && R(s); if (!s || getComputedStyle(s).visibility === 'hidden' || s.scrollWidth > s.clientWidth + 1 || r.left < 0 || r.right > innerWidth) f.push('hint not whole');

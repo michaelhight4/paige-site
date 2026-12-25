@@ -550,6 +550,8 @@
   // [BOT-DECIDED] Table view, low screens: the names leave no room above them for the usual bubble, so it lay on the face. Options: leave it, lower the names, or look for a free place. A free place, the nearest
   // to the player's own name (above it as a compact bubble, else beside it). Characters are the first to give way: with no free place at a readable size a bubble may still cover one.
   // [BOT-DECIDED] Your own bubble on a character beside your hand (low screens)? Options: leave it, make it smaller, or move it like the others. Moved: the same rule for all bubbles, and it stays the nearest free place to its own.
+  // [BOT-DECIDED] A character swayed into a bubble that stood close above its head. Options: a fixed larger distance, let the bubble follow, or more room and a new place when it happens. The last one: first a place with room
+  // to sway on all sides, also for a smaller bubble (compact, down to 80%), then a closer one; if a character still comes into the bubble, it looks for a place again. A bubble that follows would never be still.
   let crew = { view: null, until: 0, list: [] };
   function crewBoxes() {   // the characters and the cards in their hands; they sway, so 3 px less, and measured twice a second
     const now = performance.now(), size = innerWidth + 'x' + innerHeight; if (crew.view === view && crew.size === size && now < crew.until) return crew.list;
@@ -578,7 +580,7 @@
       const P = (e.offsetParent || room.g).getBoundingClientRect(), tag = room.three && !mine, [w, h] = e.hsSizes.n, l = P.left + e.offsetLeft - (tag ? w / 2 : 0), t = P.top + e.offsetTop - (tag ? h : e.offsetHeight ? h - e.offsetHeight : 0);
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
     }
-    const people = room.three && list.length && !panels.length ? crewBoxes() : [], onPeople = b => people.some(p => touch(p, b, 0));
+    const people = room.three && list.length && !panels.length ? crewBoxes() : [], onPeople = b => people.some(p => touch(p, b, 0)), grown = d => people.map(p => box(p.left - d, p.top - d, p.right + d, p.bottom + d));
     const piles = room.three && list.length && !panels.length ? pilesOf() : null, onPiles = b => !!piles && touch(piles, b, 0);
     // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another), on a button, on the top bar or run off the screen
     crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0)) || underText(a.at)) || onPeople(a.at) || onPiles(a.at) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
@@ -591,17 +593,17 @@
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
       const at = e.hsHome.at, key = [base, people.length, Math.round(at.left), Math.round(at.top), d.join(), done.map(flat4).join()].join();   // whole boxes: a neighbour with longer words can keep its corner
-      if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox)) || !e.hsOnCrew && e.hsBox && onPeople(e.hsBox)) {   // the last one: a character swayed under it
-        e.hsKey = key; e.hsTexts = textKey; let to = null, k = 1, small = false, wait = false;
+      if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox)) || e.hsBox && e.hsCrew !== crew && onPeople(e.hsBox)) {   // the last one: a character has swayed into it. Looked at once for each measuring (crewBoxes), so at most twice a second
+        e.hsKey = key; e.hsTexts = textKey; e.hsCrew = crew; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
         if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || onPeople(at) || onPiles(at)) {
           const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free;
           const tryAt = (sw, sh, z, s, cost) => { const p = nearest(free.map(b => seatIn(b, sw * z, sh * z, x, y))); if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; } };
           const [cw, ch] = e.hsSizes.s;
-          const heap = piles ? [piles] : [];   // what gives way: first the room to sway below the characters, then the characters, then the piles
-          for (const more of [...(people.length ? [[...people.map(p => box(p.left, p.top, p.right, p.bottom + 5)), ...heap]] : []), [...people, ...heap], ...(people.length ? [heap] : []), ...(heap.length ? [[]] : [])]) if (!to) {
+          const heap = piles ? [piles] : [];   // what gives way: first the room for the characters to sway, then their whole boxes (crewBoxes are 3 px smaller), then the characters, then the piles
+          for (const more of [...(people.length ? [5, 3].map(d => [...grown(d), ...heap]) : []), [...people, ...heap], ...(people.length ? [heap] : []), ...(heap.length ? [[]] : [])]) if (!to) {
             free = freeBoxes(room, [...obs, ...more], 2, 14); for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
-            if (!q.mine) for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
+            if (!q.mine) for (const z of people.length ? [1, 0.9, 0.8] : [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
           }
           const card = docked && seat && seat.getBoundingClientRect();
           const line = card && docked.low === 2 && bubKind(e) !== 'e' && !to;   // a one-line card has no room for words beside the name: they wait
@@ -617,7 +619,7 @@
           if (underText(to || at)) wait = true;
         }
         if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub;
-        e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k }; e.hsOnCrew = !!e.hsBox && onPeople(e.hsBox);
+        e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
       }
       if (e.hsTo) {   // every frame, because its own top can change
         const { to, k } = e.hsTo;
