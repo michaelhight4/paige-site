@@ -6,18 +6,12 @@
 // 4. late-...: the same texts, but the bubbles open while the text is already there. They make way and, in the 2D view, cover no card count and not the colour in play
 //    (seats closed up into small cards by a round-end panel are left out: a bubble lies on its own card there, see layoutBubbles). A bubble without any
 //    free place may wait until the text is gone (printed as a note), but then it has to show up.
-<<<<<<< HEAD
 // 5. Skip signs ("SKIP EVERYONE!" with the first one) on every opponent, with those bubbles open and (skip-alone) without: not on a bubble, not on each other. "SKIP EVERYONE!" also not on a sign, a name, a button or the hand, and it has to be shown.
 // 6. Table view: no bubble on the piles while everybody emotes, looked at in every frame for a second (844x390 and 568x320 with 9 opponents are the narrow ones).
 // 7. 2D, shake-reveal: a reveal of 14 cards opens while a storm shakes the table and bubbles are already open. In every frame: no bubble on a name, on another bubble or under the reveal.
 // 8. replace: everybody emotes, and the words in the open bubbles are replaced by longer and shorter ones all the time. In every frame that was drawn: the same as in 1.
 // Bubbles, prompt and texts are the game's own markup, put into the match by the test. Panels, reveals and long names are the business of dock.cjs.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9,568x320x5,568x320x6,667x375x4,844x390x9,568x320x7,568x320x8,568x320x9', only] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
-=======
-// 5. Skip signs ("SKIP EVERYONE!" with the first one) on every opponent, with those bubbles open and (skip-alone) without: not on a bubble, not on each other. "SKIP EVERYONE!" also not on a sign, a name, a button or the hand, and it has to be shown.
-// Bubbles, prompt and texts are the game's own markup, put into the match by the test. Panels, reveals and long names are the business of dock.cjs.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9,568x320x5,568x320x6,667x375x4,568x320x7,568x320x8,568x320x9'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
->>>>>>> 2bbfd8b7d
 const S = sizes.split(',').map(s => s.split('x').map(Number));
 (async () => {
   let bad = 0;
@@ -82,7 +76,6 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
       });
       for (const mode of ['2D', '3D']) {
         if (mode === '3D') { await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(3000); }
-<<<<<<< HEAD
         for (const what of only ? [only] : ['bubbles', 'win', 'win-you', 'ko', 'storm', 'turn', 'skip', 'skip-alone', 'late-win', 'late-ko', 'late-storm', 'replace', mode === '2D' ? 'shake-reveal' : 'piles']) {
           const late = what.startsWith('late'); await p.evaluate(on => QO.bubbles(on), !['turn', 'replace', 'skip-alone'].includes(what) && !late); await p.waitForTimeout(500); if (what === 'skip-alone') await p.waitForFunction(() => ![...document.querySelectorAll('.hs3d-emote')].some(e => e.offsetWidth));
           let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => w === 'piles' ? QO.piles() : w === 'replace' ? QO.replace() : w === 'shake-reveal' ? QO.shake() : QO.run(w, 700), what.replace('-alone', '')); cases++; fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
@@ -92,17 +85,6 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
       }
     } catch (e) { fails.push('EXC ' + e.message.split('\n')[0]); }
     const ok = !fails.length && !errs.length && cases === (only ? 2 : 26); if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', `${W}x${H}`, 'opponents', n, 'cases', cases, 'errors', errs.length, errs.slice(0, 2), fails, notes.length ? 'notes ' + notes : ''); await b.close();
-=======
-        for (const what of ['bubbles', 'win', 'win-you', 'ko', 'storm', 'turn', 'skip', 'skip-alone', 'late-win', 'late-ko', 'late-storm']) {
-          const late = what.startsWith('late'); await p.evaluate(on => QO.bubbles(on), !['turn', 'skip-alone'].includes(what) && !late); await p.waitForTimeout(500); if (what === 'skip-alone') await p.waitForFunction(() => ![...document.querySelectorAll('.hs3d-emote')].some(e => e.offsetWidth));
-          let f; if (late) { const [g, n] = await p.evaluate(w => QO.late(w), what.slice(5)); f = g; if (n) notes.push(`${mode} ${what}: ${n} bubble(s) wait`); } else f = await p.evaluate(w => QO.run(w, 700), what.replace('-alone', '')); cases++; fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
-          if (out) await p.screenshot({ path: `${out}/${W}x${H}x${n}_${mode}_${what}.png` });
-          await p.evaluate(() => { QO.clear(); QO.bubbles(0); }); await p.waitForTimeout(what.endsWith('storm') ? 4500 : 400);
-        }
-      }
-    } catch (e) { fails.push('EXC ' + e.message.split('\n')[0]); }
-    const ok = !fails.length && !errs.length && cases === 22; if (!ok) bad++; console.log(ok ? 'ok  ' : 'FAIL', `${W}x${H}`, 'opponents', n, 'cases', cases, 'errors', errs.length, errs.slice(0, 2), fails, notes.length ? 'notes ' + notes : ''); await b.close();
->>>>>>> 2bbfd8b7d
   };
   for (let i = 0; i < S.length; i += 3) await Promise.all(S.slice(i, i + 3).map(run));
   process.exit(bad ? 1 : 0);
