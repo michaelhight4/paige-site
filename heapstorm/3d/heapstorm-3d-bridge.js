@@ -472,8 +472,8 @@
       if (over() && !e.dataset.hsPts) { e.dataset.hsTwo = ''; for (f = e.hasAttribute('data-hs-pick') ? 10 : 9, size(f); over() && f > 7.5;) size(f -= 0.5); if (over()) { e.dataset.hsTwo = 'b'; for (size(f = 9); over() && f > 7.5;) size(f -= 0.5); } }   // b: 20 letters and more, breaks inside a word
     }
   }
-  // did a name on the small cards get print under 10 px?
-  const smallNames = room => oppSeats(room).some(s => parseFloat(getComputedStyle(s.querySelector('.oname')).fontSize) < 10);
+  // are the seats closed up, with a name in print under 10 px?
+  const smallNames = room => !!docked && oppSeats(room).some(s => parseFloat(getComputedStyle(s.querySelector('.oname')).fontSize) < 10);
   // Open seats in the 2D view and on the Same Room TV: long names whole too, in smaller print (down to 9 px), then on two lines in little more than the height of one.
   function fitPlates(g) {
     for (const o of g.querySelectorAll('.seat.opp:not([data-hs-dock]) .oname')) {
@@ -791,8 +791,8 @@
     // Table view only, for low phones (568x320 with 6 opponents): '2c' = as '2', narrower, the rows and the bonus points as in 'rc'; 'rt' = as 'rc', the lowest rows, only where a name is too long for '2c';
     // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows.
     // 2D view only, for low phones: '3n' = as '3c', narrower, in two columns, beside the closed-up seats and only where not all scores are in view otherwise (underPanel).
-    // '3l' = as '3n', the lowest rows, only where '3n' is too high: 568x320 with safe areas and 6 opponents, and without them with 7 when all names are short (the last two scores then stand beside the buttons).
-    // '3s' = your own score and the winner above the buttons, the other scores on the seat cards: 7 opponents with safe areas or with a long name, 8 and 9 (scoresOnSeats, not in this list).
+    // '3l' = as '3n', the lowest rows, only where '3n' is too high: 568x320 with safe areas and 6 opponents, and without them with 7, when all names are 10 px or more (the last two scores then stand beside the buttons).
+    // '3s' = your own score and the winner above the buttons, the other scores on the seat cards: when a name on the closed-up seats would be under 10 px, 7 opponents with safe areas, 8 and 9 (scoresOnSeats, not in this list).
     // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel).
     const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : innerHeight <= 350 ? [440, 426, 412].flatMap(w => [[w, '3n'], [w, '3l']]) : [])];
     for (const [w, v] of shapes) {
@@ -821,7 +821,7 @@
     }
     return best;
   }
-  // Low phones in the 2D view with so many players that seats, scores and a reveal do not fit beside each other: every score stands on the player's own closed-up seat card (data-hs-pts, drawn by the
+  // Low phones in the 2D view with so many players, or such long names, that seats, scores and a reveal do not fit beside each other: every score stands on the player's own closed-up seat card (data-hs-pts, drawn by the
   // CSS), and the panel (shape '3s') keeps your own score, the winner's line and the buttons. The seats stand in two columns of four on the left, a ninth one above the panel; the low row under
   // them belongs to the reveal and stays free without one, so nothing moves when it closes. Null when it does not fit: then the seats are as before.
   function scoresOnSeats(room, e, rv) {
@@ -912,11 +912,12 @@
         if (!docked && top) dock(room, seatsAt, [], top.low);
         if (docked) best = solve(room.seats); else if (kind === 'swap') best = null;
       }
-      if (kind === 'end' && innerHeight <= 350 && !(best && best.at.bottom - best.at.top >= best.s.h - 1)) {   // all scores in view, above a reveal in one low row when one is open, with the seats closed up for that; else as it was
+      const allIn = best && best.at.bottom - best.at.top >= best.s.h - 1;
+      if (kind === 'end' && innerHeight <= 350 && (!allIn || smallNames(room))) {   // all scores in view, above a reveal in one low row when one is open, with the seats closed up for that, and no name under 10 px; else as it was
         const was = docked && docked.low, under = (at, v) => underPanel(room, sizes, rv, at, c, [v]); undock(room);
         const inPanel = () => ['3n', '3l'].find(v => [0, 1, v === '3l' ? 3 : 2].some(low => dock(room, at => { const o = under(at, v); return o ? o.v : 0; }, [], low)));
-        let v = inPanel(), on = null;
-        if (!v || room.plates.length > 6 && smallNames(room)) { undock(room); on = scoresOnSeats(room, e, rv); if (on) v = null; else if (v) v = inPanel(); }   // 7 opponents: the scores leave the panel when a name would be under 10 px beside it
+        let v = !allIn && inPanel(), on = null;
+        if (!v || smallNames(room)) { undock(room); on = scoresOnSeats(room, e, rv); if (on) v = null; else if (v) v = inPanel(); }   // the scores leave the panel when a name would be under 10 px beside it
         if (v) { best = under(room.seats, v); level = 0; } else if (on) { best = on; level = 0; } else if (was !== null) dock(room, seatsAt, [], was);
       }
       if (!best && kind !== 'swap') { best = solve([]); level = 3; }
@@ -1361,7 +1362,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225so71');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sn72');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
