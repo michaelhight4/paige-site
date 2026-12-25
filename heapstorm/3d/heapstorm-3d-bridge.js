@@ -626,9 +626,9 @@
   // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait for room again.
   // An emoji of the same player goes first: the words step aside and come back for the time they had left (hsLeft), or not at all if that is too short to read.
   // If the emojis do not stop, the words join them after JOIN_MS: one bubble with the newest emoji and the words (data-hs-with), in place of the emoji's own bubble.
-  // A GIF does the same, with the emoji in a corner of the picture (.hs-mark): the bubble is no larger than the GIF alone. Halfway it jumps to the opposite corner (CSS).
+  // A GIF does the same, with the emoji on the picture (.hs-mark): the bubble is no larger than the GIF alone. It stands halfway up the left side, so that words in the corners can be read, and jumps to the right side when half of the time is over (CSS).
   // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
-  // [BOT-DECIDED] A GIF and one emoji after another? Options: the emoji beside the picture, taking turns, or the emoji in its corner. In the corner: small screens have no room for a wider bubble, and in turns some emojis would be missed.
+  // [BOT-DECIDED] A GIF and one emoji after another? Options: the emoji beside the picture, taking turns, or the emoji on the picture. On the picture: small screens have no room for a wider bubble, and in turns some emojis would be missed.
   // [BOT-DECIDED] One emoji after another? Options: words and emojis take turns, two bubbles side by side, or one bubble with both. One bubble: no emoji is hidden, and there is nothing that could overlap.
   const WORDS_MS = 3500;   // as long as the game shows a bubble
   const REST_MS = 1000;    // words with less time left than this count as read
@@ -1238,7 +1238,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb60');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb63');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
