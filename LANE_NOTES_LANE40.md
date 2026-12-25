@@ -31,7 +31,7 @@ Without a conflict: lane 37's panel shape `rc`, `pairUp`, `placeSkips`, the css;
 ## Fixed after the merge
 | Fault | Where seen | Cause | Fix |
 |---|---|---|---|
-| Your own bubble on a character | 568x320 with 9 opponents, `overlaps` `replace`: 8 of 10 runs, lane 38: 3 of 9 | It is placed last and had no compact shape. With lane 39's larger room nothing was left for "TOO EASY" | It may take the compact shape, only where the usual one finds no place. It also keeps off your hand, and its words do not break (`white-space:nowrap`), else it was measured too high. 15 of 15 runs passed |
+| Your own bubble on a character | 568x320 with 9 opponents, `overlaps` `replace`: 9 of 10 runs, lane 38: 3 of 9 | It is placed last and had no compact shape. With lane 39's larger room nothing was left for "TOO EASY" | It may take the compact shape, only where the usual one finds no place. It also keeps off your hand, and its words do not break (`white-space:nowrap`), else it was measured too high. 15 of 15 runs passed |
 | Words of 9.6 px in a bubble | `dock`, 844x390 with 9 | Lane 39's compact bubble at 80%; `dock` wants 10.5 px | Words not under 90% (10.8 px), emojis still down to 80% |
 | 2D: words half under the round-end panel and on names | 568x320 with 6 and 9; lanes 37 and 38 have it too | A bubble that waits for room (`data-hs-wait`) was only hidden in 3D, and the checks left such bubbles out | Hidden in both views. `overlaps` and `take` now test every bubble that can be seen |
 
@@ -42,7 +42,7 @@ Without a conflict: lane 37's panel shape `rc`, `pairUp`, `placeSkips`, the css;
 | `dock` (9 set-ups) | passed. Known notes: the picker scrolls on the smallest phones while a reveal is open |
 | `open_seats` (1 to 9 opponents, 13 sizes, 702 cases) | passed. The matches with 5, 6 and 7 opponents did not start in time at first (too many checks at once), and passed when repeated |
 | `take` (its 26 set-ups and 568x320 with 9) | 25 of 27. 390x844 did not start in time, then 3 of 3. 568x320 with 6 and +16: "Take moves" once, then 12 of 12 |
-| `take`, 568x320 with 6 and +16, on lane 38's code with the new 2 px | 4 of 12 fail with a bubble on a character. Here 0 of 13 |
+| `take`, 568x320 with 6 and +16, on lane 38's code with the new 2 px | 4 of 12 fail with a bubble on a character. Here 0 of 15 |
 | `take`, lane 39's set-up (320x568, 9 opponents, 2 cards) | 9 of 9 |
 | `chairs`, `hand` (14 sizes), `tags` (208 cases), `buttons`, `effects` | passed, before the last fix (hidden bubbles in 2D); not run again |
 
@@ -50,8 +50,8 @@ Seen now and then in earlier runs. They are not new, and not fixed:
 | Fault | Here | Older code |
 |---|---|---|
 | `take`, 320x568 with 2 opponents: "YOUR TURN on the stack sign", for more than 0.1 s | 3 of 45 | lane 30 has it too (notes of lane 32); lane 38: 0 of 12 |
-| `dock`, 430x932 and 844x390 with 9: "layout does not come to rest" after the phone is turned | 2 of 6 in a short version, 2 of 4 whole lists | lane 38: 2 of 6 in the short version |
-| `overlaps`, 568x320 with 8, 2D: storm text on bubbles | 1 of 14 | lane 37: 1 of 12 |
+| `dock`, 430x932 and 844x390 with 9: "layout does not come to rest" after the phone is turned | 2 of 6 in a short version, 2 of 3 whole lists | lane 38: 2 of 6 in the short version |
+| `overlaps`, 568x320 with 8, 2D: storm text on bubbles | 1 of 15 | lane 37: 1 of 12 |
 
 Visual rules:
 - Characters and chairs: the same proportions for all (`chairs`).
