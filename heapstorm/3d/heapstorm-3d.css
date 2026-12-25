@@ -190,6 +190,12 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .seat .emote-bubble[data-hs-bub=q],.hs3d-emote[data-hs-bub=q]{font-size:12px!important;line-height:13px;padding:0 5px!important;border-radius:9px!important;letter-spacing:0;white-space:nowrap}
 .app.game .seat .emote-bubble[data-hs-bub=q]{border-width:1px}
 .app.game .seat .emote-bubble[data-hs-bub=g] img,.hs3d-emote[data-hs-bub=g] img{width:64px!important;height:48px!important;object-fit:cover}
+/* a bubble away from its own tag carries the name of its player: beside an emoji or GIF, above words (showName() in the bridge) */
+:is(.hs3d-host,.app.game) [data-hs-who]:not([style*="display: none"]){display:flex!important;align-items:center;gap:0 3px}
+:is(.hs3d-host,.app.game) [data-hs-who-at=top]{flex-direction:column}
+:is(.hs3d-host,.app.game) [data-hs-who-at=side]{padding-block:1px!important}
+:is(.hs3d-host,.app.game) [data-hs-who]::before{content:attr(data-hs-who);flex:none;width:var(--hsw-w);font-size:var(--hsw-f);line-height:1;font-weight:700;letter-spacing:0;white-space:pre;text-align:center}
+:is(.hs3d-host,.app.game) [data-hs-who-at=side]::before{line-height:.92}   /* three lines have to fit above the card count beside a reveal in one low row */
 /* low screens: heading beside the cards instead of above them, so the cards can be larger */
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-strip{flex-direction:row;align-items:center;gap:12px}
 .app.game>.roulette-overlay.hs-side .roulette-head{width:var(--hs3d-side,124px);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px}
