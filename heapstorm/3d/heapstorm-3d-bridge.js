@@ -621,7 +621,7 @@
     spread = list.some(q => q.e.hsShift || !q.e.hsBox);
   }
   // Words (and GIFs) that wait for room must not run out unseen: the game takes its bubble away after 3.5 seconds, seen or not. So a copy at the player's seat (.hs-kept) takes over as soon as
-  // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait again.
+  // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait again or an emoji of the same player goes first.
   // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
   const WORDS_MS = 3500;   // as long as the game shows a bubble
   function keepWords(room) {
@@ -629,12 +629,13 @@
       const id = seat.getAttribute('data-seat'), game = seat.querySelector(GAME_BUBBLE), kept = seat.querySelector('.hs-kept'), synth = room.three && synthEmotes.filter(q => q.seatId === id).pop();
       if (kept && room.three) kept.removeAttribute('data-hs-wait');   // left over from the 2D view: here the bubble at the table has the mark
       const says = synth || (game || kept) && bubbleSays(game || kept), e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : game || kept;
+      if (kept && (synth || game)) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; }   // something newer is shown in its place: after an emoji its time starts again
       if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) continue;   // not on the screen (yet)
       const waits = e.hasAttribute('data-hs-wait');
       if (!synth && !game) {   // the copy itself
         if (waits) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; } else if (!kept.hsTimer) kept.hsTimer = setTimeout(() => kept.remove(), WORDS_MS);
       } else if (says.kind !== 'emoji') {
-        if (kept) { clearTimeout(kept.hsTimer); kept.remove(); }
+        if (kept) kept.remove();
         if (!waits) continue;
         const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three);
         const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); } else inner.textContent = says.value;
@@ -1213,7 +1214,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb43');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb48');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
