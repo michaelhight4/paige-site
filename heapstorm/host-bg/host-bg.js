@@ -27,29 +27,12 @@
   var applied = { sig: null };
 
   // ---------- built-in table skins (drawn as tiling SVG patterns, same art as the Store animal prints) ----------
-  var SKINS = [
-    { id: 'classic-green', name: 'Classic Green Felt / Off' },
-    { id: 'animal-cheetah', name: 'Cheetah' },
-    { id: 'animal-cheetah-pink', name: 'Pink & Black Cheetah' },
-    { id: 'animal-cheetah-charcoal', name: 'Charcoal & Black Cheetah' },
-    { id: 'animal-leopard', name: 'Leopard' },
-    { id: 'animal-tiger', name: 'Tiger' },
-    { id: 'animal-zebra', name: 'Zebra' },
-    { id: 'animal-cowhide', name: 'Cowhide' },
-    { id: 'animal-giraffe', name: 'Giraffe' },
-    // COD-399: pink & charcoal variants of the other real animal prints
-    { id: 'animal-zebra-pink', name: 'Pink & Black Zebra' },
-    { id: 'animal-zebra-charcoal', name: 'Charcoal & Black Zebra' },
-    { id: 'animal-tiger-pink', name: 'Pink & Black Tiger' },
-    { id: 'animal-tiger-charcoal', name: 'Charcoal & Black Tiger' },
-    { id: 'animal-leopard-pink', name: 'Pink & Black Leopard' },
-    { id: 'animal-leopard-charcoal', name: 'Charcoal & Black Leopard' },
-    { id: 'animal-cowhide-pink', name: 'Pink & Black Cowhide' },
-    { id: 'animal-cowhide-charcoal', name: 'Charcoal & Black Cowhide' },
-    { id: 'animal-giraffe-pink', name: 'Pink & Black Giraffe' },
-    { id: 'animal-giraffe-charcoal', name: 'Charcoal & Black Giraffe' },
-    { id: 'chasing-rgb', name: 'Chasing RGB' }
-  ];
+  var SKINS = [{ id: 'classic-green', name: 'Classic Green Felt / Off' }, { id: 'chasing-rgb', name: 'Chasing RGB' }];
+  // one row per animal in the picker: classic, pink, charcoal
+  ['Cheetah', 'Leopard', 'Tiger', 'Zebra', 'Cowhide', 'Giraffe'].forEach(function (n) {
+    var id = 'animal-' + n.toLowerCase();
+    SKINS.push({ id: id, name: n }, { id: id + '-pink', name: 'Pink & Black ' + n }, { id: id + '-charcoal', name: 'Charcoal & Black ' + n });
+  });
   var SKIN_MAP = {}; SKINS.forEach(function (s) { SKIN_MAP[s.id] = s; });
   function E(cx, cy, rx, ry, fill, op, rot) { return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + rx + '" ry="' + ry + '" fill="' + fill + '" fill-opacity="' + op + '"' + (rot ? ' transform="rotate(' + rot + ' ' + cx + ' ' + cy + ')"' : '') + '/>'; }
   function C(cx, cy, r, fill, op) { return '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '" fill-opacity="' + op + '"/>'; }
@@ -124,12 +107,16 @@
   function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
 
   var SLEEVE_NAMES = { classic: 'Classic Storm', arcane: 'Arcane Sigil', dragonscale: 'Obsidian Dragonscale', knight: 'Gilded Knight Crest', astrolabe: 'Celestial Astrolabe', kraken: 'Coral Kraken', sunfire: 'Sunfire Pyramid', 'q-cardback': 'Royal Emerald Crest', 'q-lightning': 'Stormcaller', 'q-book': 'Forbidden Grimoire', 'q-bloodring': 'Crimson Signet', 'q-mimic': 'Cursed Mimic' };
+  // the Skins Pack keeps its equipped items in its own slots, which win over the profile's
+  function packName(kind) { try { return window.HSSkinsPack.equippedName(kind); } catch (e) { return null; } }
   function personalSleeveName() {
+    var p0 = packName('sleeve'); if (p0) return p0;
     var id = 'classic';
     try { var p = JSON.parse(ls('hs_profile_v1') || 'null'); if (p && typeof p.sleeveId === 'string') id = p.sleeveId; } catch (e) {}
     return SLEEVE_NAMES[id] || id;
   }
   function personalBgName() {
+    var p0 = packName('wedge'); if (p0) return p0;
     var id = 'slate';
     try { var p = JSON.parse(ls('hs_profile_v1') || 'null'); if (p && typeof p.wedgeId === 'string') id = p.wedgeId; } catch (e) {}
     return WEDGE_NAMES[id] || id;
@@ -257,7 +244,6 @@
   }
   function syncButtons(c, bg) {
     var show = !!(c && c.isHost);
-    var label = '🖼 Host Table BG' + (bg ? ' ✓' : '');
     var want = null, host = null;
     if (show && c.where === 'lobby') {
       host = document.querySelector('.app .panel.lobby') || (document.querySelector('.bot-pick') && document.querySelector('.app .panel.home'));
@@ -281,7 +267,11 @@
       else if (want === 'hud') host.insertBefore(kept, host.firstChild);
       else host.appendChild(kept);
     }
-    if (kept.textContent !== label) kept.textContent = label;
+    if (kept.getAttribute('data-on') !== String(!!bg)) {
+      kept.setAttribute('data-on', String(!!bg));
+      kept.setAttribute('aria-label', 'Host Table Background' + (bg ? ' (on)' : ''));
+      kept.innerHTML = '<span aria-hidden="true">🖼</span><span class="hs-hbg-txt">Host Table BG</span>' + (bg ? '<span aria-hidden="true">✓</span>' : '');
+    }
     kept.classList.toggle('hs-hbg-on', !!bg);
   }
 
@@ -352,33 +342,34 @@
     modal.hidden = true;
     modal.innerHTML =
       '<div class="hs-hbg-panel" role="dialog" aria-modal="true" aria-labelledby="hs-hbg-title">' +
-      '<button type="button" class="hs-hbg-close" aria-label="Close">✕</button>' +
-      '<h3 id="hs-hbg-title">Host Table Background</h3>' +
-      '<p class="hs-hbg-sub">Pick a table skin or upload your own image for the card table surface. Online, everyone in the room sees it. Your personal slice background and card sleeve stay exactly as you chose them.</p>' +
-      '<div class="hs-hbg-states">' +
-      '<div class="hs-hbg-state"><b>Your Personal Slice (Wedge):</b><span data-hs="personal"></span></div>' +
-      '<div class="hs-hbg-state"><b>Your Card Sleeve:</b><span data-hs="sleeve"></span></div>' +
-      '<div class="hs-hbg-state"><b>Room Table Background (Host):</b><span data-hs="room"></span></div>' +
-      '</div>' +
+      '<div class="hs-hbg-head"><h3 id="hs-hbg-title">Host Table Background</h3><button type="button" class="hs-hbg-close" aria-label="Close">✕</button></div>' +
+      '<div class="hs-hbg-now">' +
+      '<p class="hs-hbg-sub">Pick a table skin or upload your own image. Online, everyone in the room sees it. Your own slice and card sleeve never change.</p>' +
       '<div class="hs-hbg-preview" data-hs="preview" aria-hidden="true"></div>' +
-      '<div class="hs-hbg-label">Table skins</div>' +
+      '<div class="hs-hbg-states">' +
+      '<div class="hs-hbg-state"><b>Room Table</b><span data-hs="room"></span></div>' +
+      '<div class="hs-hbg-state"><b>Your Slice</b><span data-hs="personal"></span></div>' +
+      '<div class="hs-hbg-state"><b>Your Sleeve</b><span data-hs="sleeve"></span></div>' +
+      '</div></div>' +
+      '<div class="hs-hbg-pick"><div class="hs-hbg-label">Table skins</div>' +
       '<div class="hs-hbg-skins" data-hs="skins" role="group" aria-label="Table skins">' +
       SKINS.map(function (x) {
-        var style = x.id === 'classic-green' ? '' : ' style="background-image:url(&quot;' + skinUrl(x.id, 0.7) + '&quot;)"';
-        return '<button type="button" class="hs-hbg-skin' + (x.id === 'classic-green' ? ' hs-hbg-skin-green' : '') + (x.id === 'chasing-rgb' ? ' hs-hbg-skin-rgb' : '') + '" data-skin="' + x.id + '" aria-pressed="false"' + style + '><span>' + x.name + '</span></button>';
+        var art = REAL_TEX[x.id] ? '<img alt="" loading="lazy" decoding="async" draggable="false" src="' + skinUrl(x.id, 1) + '">'
+          : x.id === 'chasing-rgb' ? '<i style="background-image:url(&quot;' + skinUrl(x.id, 0.5) + '&quot;)"></i>' : '<i></i>';
+        return '<button type="button" class="hs-hbg-skin' + (REAL_TEX[x.id] ? '' : ' hs-hbg-skin-basic') + (x.id === 'chasing-rgb' ? ' hs-hbg-skin-rgb' : '') + '" data-skin="' + x.id + '" aria-pressed="false">' + art + '<span>' + x.name + '</span></button>';
       }).join('') +
-      '</div>' +
-      '<div class="hs-hbg-label">Or upload your own</div>' +
+      '</div></div>' +
+      '<div class="hs-hbg-own"><div class="hs-hbg-label">Or upload your own</div>' +
       '<div class="hs-hbg-row">' +
-      '<label class="hs-hbg-file-label"><button type="button" class="primary" data-hs="upload">⬆ Upload Custom Image</button></label>' +
-      '<input type="file" accept="image/*" class="hs-hbg-file" data-hs="file" aria-label="Upload custom table background image">' +
+      '<button type="button" class="primary" data-hs="upload">⬆ Upload Custom Image</button>' +
+      '<input type="file" accept="image/*" class="hs-hbg-file" data-hs="file" tabindex="-1" aria-label="Upload custom table background image">' +
       '</div>' +
       '<div class="hs-hbg-row"><span>Fit:</span>' +
       '<button type="button" data-hs="fit-cover" aria-pressed="true">Cover</button>' +
       '<button type="button" data-hs="fit-center" aria-pressed="false">Center</button>' +
       '</div>' +
-      '<div class="hs-hbg-row"><button type="button" class="danger" data-hs="clear">Use Personal / Classic Green Felt (Off)</button></div>' +
-      '<p class="hs-hbg-msg" data-hs="msg" aria-live="polite"></p>' +
+      '<div class="hs-hbg-row"><button type="button" class="danger" data-hs="clear">Turn Off (Classic Green Felt)</button></div>' +
+      '<p class="hs-hbg-msg" data-hs="msg" aria-live="polite"></p></div>' +
       '</div>';
     document.body.appendChild(modal);
     var q = function (k) { return modal.querySelector('[data-hs="' + k + '"]'); };
@@ -429,8 +420,8 @@
   function renderModal() {
     var c = ctx(), bg = currentBg(c);
     var fit = (bg && bg.fit) || pendingFit || 'cover';
-    q('personal').textContent = personalBgName() + ' (untouched)';
-    q('sleeve').textContent = personalSleeveName() + ' (untouched)';
+    q('personal').textContent = personalBgName();
+    q('sleeve').textContent = personalSleeveName();
     var suffix = c && c.mode === 'local' ? ' (vs bots)' : '';
     q('room').textContent = bg ? (bg.skin ? SKIN_MAP[bg.skin].name : 'Custom Image') + suffix : 'None (Classic Green Felt)';
     var pv = q('preview');

@@ -1,0 +1,71 @@
+/* Heapstorm: No Quarter: the menus outside the table (home, leaderboard, rules, match set-up, online and table screen lobby) on phones.
+   They are part of the game bundle; this file only corrects their layout. The Store is in skins-pack/, the character picker in portraits/,
+   the table background picker in host-bg/. Check: tools/meshy_rig/qa/menus.cjs */
+
+/* clear of the notch, the rounded corners and the home bar */
+.app:not(.game){padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left))}
+.modal:has(>.rules-modal){padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+
+/* [BOT-DECIDED] Dark brown label on the dark blue buttons (Start match, Join, Copy invite link)? Options: leave the bundle's colours, a lighter button, or a white label. White label: the button keeps its colour. */
+button.big.alt{color:#fff}
+
+/* nothing of the table may float over a dialog that fills the screen: card count, table view switch */
+html:has(.app.game .store-modal,.app.game .rules-modal,.hs-hbg-modal:not([hidden]),.hs-char-backdrop) :is(#hs-my-count,.hs3d-mycount,.hs3d-toggle){visibility:hidden}
+
+@media (max-width:699px),(max-height:520px){
+  /* every control is at least 44 px */
+  .app:not(.game) :is(button,input:not([type=checkbox])){min-height:44px}
+  .app:not(.game) button{min-width:44px}
+  .app:not(.game) .panel a{display:inline-flex;align-items:center;min-height:44px}
+  .rules-modal .big{min-height:44px}
+
+  /* [BOT-DECIDED] The top bar is wider than a phone. Options: a menu button, a bar that is swiped, or two rows. Two rows: everything stays in view and nothing new has to be learned. */
+  .app:not(.game) .top{flex-wrap:wrap;gap:6px 8px}
+  .app:not(.game) .brand{font-size:17px}
+  .app:not(.game) .top nav{flex:1 1 auto;flex-wrap:wrap;min-width:0}
+  .app:not(.game) .top nav button{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;margin:0;padding:4px 9px;font-size:13px;white-space:nowrap}
+
+  /* home: Store card with whole names, your name on its own line */
+  .app-home .home-fan.fan-right{margin-top:4px}
+  .app-home .hsc-info small{white-space:normal}
+  .app-home .hsc-pts{white-space:nowrap}
+  .app-home .home-util{flex-wrap:wrap}
+  .app-home .home-name{flex:1 1 300px;padding:0 10px}
+  .app-home .home-rules-btn,.app-home .hs-home-char-btn{flex:1 1 auto;justify-content:center}
+
+  /* leaderboard: all six columns fit, long names break */
+  .lb th,.lb td{font-size:12px;padding:6px 3px}
+  .lb th:nth-child(n+3),.lb td:nth-child(n+3){text-align:right}
+  .lb td:nth-child(2){overflow-wrap:anywhere}
+
+  /* match set-up: the number of bots in rows of buttons */
+  .bot-pick .bot-seg{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(44px,1fr));gap:4px}
+  .bot-pick .mini{margin:0;padding:0}
+
+  /* lobby */
+  .lobby .adv>.link{width:100%;text-align:center}
+  .lobby .seats li>span{min-width:0;overflow-wrap:anywhere;text-align:left}
+  .lobby .chk{display:flex;align-items:center;gap:10px;min-height:44px;text-align:left}
+  .lobby .chk input{flex:0 0 auto;width:24px;height:24px;margin:0}
+}
+@media (max-width:520px){
+  .app:not(.game) .row:has(>.code){flex-wrap:wrap}
+  .app:not(.game) .row>.code{flex:1 1 130px;width:auto}
+  .app:not(.game) .row:has(>.code)>.big{flex:1 1 auto}
+  .lobby .share{flex-wrap:wrap}
+  .lobby .share .big{flex:1 1 100%}
+  .roomcode.huge{font-size:52px;letter-spacing:6px}
+}
+
+/* top bar of a match. [BOT-DECIDED] Its buttons are 21 to 34 px high, and on phones up to 390 px Leave was off the screen. Options: 44 px buttons in a higher bar or two rows (moves the table),
+   a menu button, or the same bar with closer buttons that also answer to touches above and below. The last one: the table stays where it is. */
+@media (max-width:699px),(max-height:520px){
+  .hud-nav button{position:relative}
+  .hud-nav button::after{content:"";position:absolute;inset:-10px -1px}
+}
+@media (max-width:429px){
+  .app.game .hud{padding-left:3px;padding-right:3px;gap:2px;z-index:2}   /* above the picture of the top seat, which reaches into the bar at 320 px */
+  .app.game:not(.table-screen) .hud-pill{display:none}   /* logo and hand number, half cut there before */
+  .app.game:not(.table-screen) .hud-nav{flex:1 1 auto;gap:2px}
+  .app.game .hud-nav button{flex:1 0 auto;min-width:22px;margin:0;padding-left:4px;padding-right:4px}
+}
