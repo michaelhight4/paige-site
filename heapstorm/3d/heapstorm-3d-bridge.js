@@ -591,7 +591,7 @@
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
       const at = e.hsHome.at, key = [base, Math.round(at.left), Math.round(at.top), d.join(), done.map(flat4).join()].join();   // whole boxes: a neighbour with longer words can keep its corner
-      if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox))) {
+      if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox)) || !e.hsOnCrew && e.hsBox && onPeople(e.hsBox)) {   // the last one: a character swayed under it
         e.hsKey = key; e.hsTexts = textKey; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
         if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || onPeople(at) || onPiles(at)) {
@@ -617,7 +617,7 @@
           if (underText(to || at)) wait = true;
         }
         if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub;
-        e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
+        e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k }; e.hsOnCrew = !!e.hsBox && onPeople(e.hsBox);
       }
       if (e.hsTo) {   // every frame, because its own top can change
         const { to, k } = e.hsTo;
@@ -988,7 +988,7 @@
   const PILE_SIGNS = '.felt .discard .activecol, .felt .pile > span:last-child';
   function layoutFlatTake(room, e) {
     const felt = room.g.querySelector('.felt .felt-inner'), deck = felt && boxes('.deck-stack', felt)[0]; if (!deck) return shift(e, null);
-    if (room.g.querySelector('.hs-storm-shake') || felt.getAnimations().length) return;   // the table shakes for a moment
+    if (room.g.querySelector('.hs-storm-shake') || felt.getAnimations().length) { if (e.hsTake && e.hsTake.at) room.controls.push(e.hsTake.at); return; }   // the table shakes for a moment
     const calm = q => { const r = q.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, w = q.offsetWidth / 2, h = q.offsetHeight / 2; return box(x - w, y - h, x + w, y + h); };   // without the pulse, which grows and shrinks around the middle
     const signs = boxes(PILE_SIGNS, room.g), fire = felt.querySelector('.stack.fire'), hint = hintOf(room), fixed = [room.hand, ...room.controls, ...room.seats, ...signs, ...boxes('.dstack', felt), fire && calm(fire), hint && hint.getBoundingClientRect()].filter(Boolean);
     const key = ['2D', e.textContent, innerWidth, innerHeight, ...[deck, ...fixed].flatMap(r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v / 3)))].join(), old = e.hsTake;
@@ -999,9 +999,9 @@
         const at = nearest(freeBoxes(room, over ? fixed : [...fixed, deck], 2, 20).map(b => seatIn(b, w, h, ...c)).filter(b => b && b.far <= h)); if (at) { now = at; break; }
       }
       if (!now && hint && e.hsTight !== innerWidth) { e.hsTight = innerWidth; layoutHint(room, e); return layoutFlatTake(room, e); }   // 320 px wide phones: a hint on two lines takes the room of the button, so it gets the closer print on one line
-      e.hsTake = { at: now, key };
+      e.hsTake = { at: now, key }; room.g.querySelectorAll('.seat.opp .emote-bubble').forEach(b => { b.hsKey = ''; });   // open bubbles look for a place again
     }
-    const { at } = e.hsTake; if (!at) return shift(e, null); const r = calm(e), [x, y] = e.hsShift || [0, 0];
+    const { at } = e.hsTake; if (!at) return shift(e, null); room.controls.push(at); const r = calm(e), [x, y] = e.hsShift || [0, 0];
     shift(e, [Math.round((at.left + at.right) / 2 - (r.left + r.right) / 2 + x), Math.round((at.top + at.bottom) / 2 - (r.top + r.bottom) / 2 + y)]);
   }
   // [BOT-DECIDED] 2D, upright phones: the card count lay on the hint about a forced draw ("Stack +6+, play Red Reverse, or take +6"). Options: move the count, two lines, smaller print, or move the hint.
