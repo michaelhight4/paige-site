@@ -893,9 +893,10 @@ export function createHeapstorm3D(opts) {
 
   // Screen space taken by the page's own controls (Emote, Playable, log, card count), in canvas pixels. Set by the bridge.
   const insets = { left: 0, right: 0, bottom: 0, sig: '' };
-  function setControls(rects) {
+  function setControls(rects, top) {   // top: the "2D View" button when it is in the top corner, for layoutTags
     if (!canvas || !camera) return;
     const c = canvas.getBoundingClientRect(), W = c.width, H = c.height; if (!W || !H) return;
+    tags.corner = top ? { left: top.left - c.left, bottom: top.bottom - c.top } : null;
     let left = 0, right = 0, bottom = 0;
     for (const r of rects) {
       const l = r.left - c.left, rt = r.right - c.left, tp = r.top - c.top;
@@ -913,6 +914,9 @@ export function createHeapstorm3D(opts) {
   // while such a panel is open. The last one: nothing is cut and nothing scrolls, and while you play the cards keep their size.
   let panelOpen = false;
   function setPanelOpen(on) { if (on !== panelOpen) { panelOpen = on; layoutHand(); } }
+  // A forced draw on a small phone: smaller cards, and a raised one comes up less, so that "Take +N" has room above them. Set by the bridge (layoutTake).
+  let handSmall = 0;   // card size, 0 = as usual
+  function setHandSmall(size) { if (size !== handSmall) { handSmall = size; layoutHand(); } }
   // Pixel box of the fanned hand. rest = true ignores the lift of a hovered or selected card.
   const _hc = { v: null, e: null, q: null };
   function handBox(rest) {
@@ -949,7 +953,7 @@ export function createHeapstorm3D(opts) {
     const halfW = halfH * aspect;
     let spread = Math.min(halfW * (portrait ? 1.42 : 1.7), n * (portrait ? 0.058 : 0.105)), dx = 0, dy = 0;
     // [BOT-DECIDED] How does the whole hand fit on wide screens? Options: only raise it (covers half the table), smaller cards, or a flatter fan that is raised a little. Flatter: the cards keep their size.
-    const size = portrait ? 0.43 : panelOpen && container.clientHeight < 400 ? 0.35 : 0.56;   // 0.35: its top edge is where it was when the hand was cut off, and the panels fit as before
+    const size = portrait ? handSmall || 0.43 : panelOpen && container.clientHeight < 400 ? 0.35 : 0.56;   // 0.35: its top edge is where it was when the hand was cut off, and the panels fit as before
     const arcDeg = portrait ? Math.min(46, 5.5 * n) : Math.min(20, 2.6 * n), drop = portrait ? 0.06 : 0.035;   // drop: how much lower the outer cards sit
     const place = () => state.handCards.forEach((m, i) => {
       const t = n > 1 ? i / (n - 1) - 0.5 : 0;
@@ -958,7 +962,7 @@ export function createHeapstorm3D(opts) {
       const y = -halfH + (portrait ? 0.2 : 0.07) - Math.abs(t) * drop + dy;
       const z = -dist + i * 0.002 + Math.abs(t) * drop * Math.tan(0.32);   // the cards are tilted, so a lower one also lies further back: made up for here, else two neighbours can share one plane and flicker
       m.userData.base = { x, y, ang, z };
-      m.position.set(x, y + (m.userData.lift || 0), z);
+      m.position.set(x, y + (m.userData.lift || 0) * (portrait && handSmall ? 0.15 : 1), z);
       m.rotation.set(-0.32, 0, ang);   // tilted back slightly, as if held up in front of you
       m.scale.setScalar(size);
     });
@@ -1372,6 +1376,13 @@ export function createHeapstorm3D(opts) {
     }
   }
 
+  // Tells the bridge when a bubble opened, closed, moved or got other words, before that frame is drawn: so it can keep the bubbles apart (layoutBubbles() there) without a frame in between.
+  let bubbleKey = '';
+  function watchBubbles() {
+    const key = [...state.seats.values()].map(s => s.bubble).concat(localBubble || []).map(b => b && b.style.display !== 'none' ? [b.style.left, b.style.top, b.offsetWidth, b.offsetHeight, b.dataset.v].join() : '').join('|');
+    if (key !== bubbleKey) { bubbleKey = key; opts.onBubbles?.(); }
+  }
+
   // ---------- name tags: never overlap, whatever the screen size or number of opponents ----------
   // Tags sit above their own head. When they would collide they slide apart sideways by the smallest amount; on phones they
   // also use smaller type and, with many opponents, alternate between two or three rows.
@@ -1413,6 +1424,7 @@ export function createHeapstorm3D(opts) {
     const w = list.map(s => s.badge.offsetWidth), h = Math.max(...list.map(s => s.badge.offsetHeight));
     const rowH = []; list.forEach((s, i) => { rowH[i % rows] = Math.max(rowH[i % rows] || 0, s.badge.offsetHeight); });   // each row as high as its own tags
     const base = Math.min(...list.map(s => s.anchor.y)), stackH = rowH.reduce((n, v) => n + v + GAP, -GAP);
+    const rowY = (s, r) => rows > 1 ? Math.max(base, stackH + 4) - rowH.slice(0, r).reduce((n, v) => n + v + GAP, 0) : Math.max(h + 4, s.anchor.y);   // bottom edge of a tag
     for (let r = 0; r < rows; r++) {
       const idx = list.map((_, i) => i).filter(i => i % rows === r); if (!idx.length) continue;
       // smallest sideways shift that keeps the order: pool neighbours that collide, then keep the row on screen
@@ -1422,11 +1434,13 @@ export function createHeapstorm3D(opts) {
         pools.push({ sum: list[i].anchor.x - off[k], n: 1 });
         while (pools.length > 1 && pools[pools.length - 2].sum / pools[pools.length - 2].n > pools[pools.length - 1].sum / pools[pools.length - 1].n) { const q = pools.pop(), o = pools[pools.length - 1]; o.sum += q.sum; o.n += q.n; }
       });
-      const lo = EDGE + w[idx[0]] / 2, hi = W - EDGE - w[idx[idx.length - 1]] / 2 - off[idx.length - 1];
+      // [BOT-DECIDED] The last tag of the top row lay under "2D View" (320 px wide phones, 8 or 9 opponents). Options: move the button, all rows lower, or this row further left. The row: there is no room lower down.
+      const last = list[idx[idx.length - 1]], under = tags.corner && rowY(last, r) - last.badge.offsetHeight < tags.corner.bottom + 2, end = under ? tags.corner.left : W;
+      const lo = EDGE + w[idx[0]] / 2, hi = end - EDGE - w[idx[idx.length - 1]] / 2 - off[idx.length - 1];
       let k = 0;
       for (const q of pools) for (let j = 0; j < q.n; j++, k++) {
         const s = list[idx[k]], x = Math.max(lo, Math.min(hi, q.sum / q.n)) + off[k];
-        const y = rows > 1 ? Math.max(base, stackH + 4) - rowH.slice(0, r).reduce((n, v) => n + v + GAP, 0) : Math.max(h + 4, s.anchor.y);
+        const y = rowY(s, r);
         s.badge.style.left = x.toFixed(1) + 'px'; s.badge.style.top = y.toFixed(1) + 'px';
         s.tagTop = rows > 1 ? Math.max(base, stackH + 4) - stackH : y - h;
       }
@@ -1439,6 +1453,7 @@ export function createHeapstorm3D(opts) {
     raf = requestAnimationFrame(frame);
     const now = performance.now(); const dt = Math.min(0.05, (now - clock.last) / 1000); clock.last = now; clock.t += dt;
     const t = clock.t;
+    updateEmotes();   // before the bubbles are placed below: new words change their size
     for (const seat of state.seats.values()) {
       if (seat.mixer) seat.mixer.update(reduced ? 0 : dt);
       if (seat.model && seat.arms) {
@@ -1475,8 +1490,7 @@ export function createHeapstorm3D(opts) {
       
     }
     layoutTags();
-    // hover lift easing
-    updateEmotes();
+    watchBubbles();
     if (felt.rgb.visible && felt.rgbUniform) felt.rgbUniform.value = reduced ? 0 : t;
     updateDirFx(dt);
     updateRimFx(dt, t);
@@ -1504,7 +1518,7 @@ export function createHeapstorm3D(opts) {
       ready.then(() => { if (disposed) return; canvas.style.display = visible ? 'block' : 'none'; overlay.style.display = visible ? 'block' : 'none'; if (visible) { resize(); start(); } else stop(); });
     },
     isVisible() { return visible; },
-    setControls, setPanelOpen,
+    setControls, setPanelOpen, setHandSmall,
     // free area between the name tags and the hand, in canvas pixels (used for the Roulette reveal), plus the hand itself
     freeArea() {
       if (!camera || !canvas) return null;
