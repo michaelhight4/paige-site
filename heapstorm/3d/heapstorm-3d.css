@@ -191,7 +191,11 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .seat .hs-kept{animation:hs-kept 3.5s ease-out forwards}
 .app.game .seat .hs-kept[data-hs-wait]{animation:none}
 @keyframes hs-kept{0%{transform:scale(.6);opacity:0}8%{transform:none;opacity:1}88%{opacity:1}to{transform:none;opacity:0}}
-.app.game .seat .emote-bubble[data-hs-taken],.app.game .seat:has(>.emote-bubble:not(.hs-kept):not([data-hs-taken]))>.hs-kept{display:none}
+.app.game .seat .emote-bubble[data-hs-taken],.app.game .seat:has(>.emote-bubble:not(.hs-kept):not([data-hs-taken]))>.hs-kept{display:none!important}   /* !important: also when it carries a name (data-hs-who) */
+.hs3d-emote[data-hs-wait]{animation:none}
+/* a bubble that opens, or whose turn it is, is laid out one frame later: not seen until then */
+.hs3d-emote{animation:hs3d-emote-in .1s step-end}
+@keyframes hs3d-emote-in{from{opacity:0}}
 /* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */
 .app.game [data-hs-bub]{box-shadow:0 2px 8px #0009!important;z-index:9}
 .app.game .emote-bubble[data-hs-bub]:after{display:none}
@@ -200,6 +204,21 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .seat .emote-bubble[data-hs-bub=q],.hs3d-emote[data-hs-bub=q]{font-size:12px!important;line-height:13px;padding:0 5px!important;border-radius:9px!important;letter-spacing:0;white-space:nowrap}
 .app.game .seat .emote-bubble[data-hs-bub=q]{border-width:1px}
 .app.game .seat .emote-bubble[data-hs-bub=g] img,.hs3d-emote[data-hs-bub=g] img{width:64px!important;height:48px!important;object-fit:cover}
+/* a bubble away from its own tag carries the name of its player: beside an emoji or GIF, above words (showName() in the bridge). Three lines have to fit in one row of bubbles below a reveal in one low row */
+:is(.hs3d-host,.app.game) [data-hs-who]:not([style*="display: none"]){display:flex!important;align-items:center;gap:0 3px}
+:is(.hs3d-host,.app.game) [data-hs-who-at=top]{flex-direction:column}
+:is(.hs3d-host,.app.game) [data-hs-who-at=side]{padding-block:.5px!important}
+:is(.hs3d-host,.app.game) [data-hs-who]::before{content:attr(data-hs-who);flex:none;width:var(--hsw-w);font-size:var(--hsw-f);line-height:.92;font-weight:700;letter-spacing:0;white-space:pre;text-align:center}
+/* a long name above words where two lines do not fit: one line of narrower letters, drawn at --hsw-x of their width */
+:is(.hs3d-host,.app.game) [data-hs-who-at=slim]{flex-direction:column;padding-inline:2px!important;border-radius:5px!important}
+:is(.hs3d-host,.app.game) [data-hs-who-at=slim]::before{transform:scaleX(var(--hsw-x));transform-origin:0 50%;text-align:left}
+/* a name on two lines above words: the words are capitals, so their line can be lower and the bubble stays inside its row */
+.hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]{line-height:10px;padding-bottom:1px!important}
+.hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]::before{margin-top:-1px}
+/* a compact GIF at the table fills its bubble. Close to its name: in the lower one of the two rows every pixel counts, or the GIF gets less than 25 px high */
+.hs3d-host .hs3d-emote[data-hs-bub=g]{padding:0!important}
+.hs3d-host .hs3d-emote[data-hs-bub=g][data-hs-who-at=side]{padding:0 0 0 2px!important;column-gap:2px}
+.hs3d-host .hs3d-emote[data-hs-bub=g][data-hs-who-at=top]{padding:1px 3px 0!important}
 /* low screens: heading beside the cards instead of above them, so the cards can be larger */
 .app.game:not(.hand-only)>.roulette-overlay.hs-side .roulette-strip{flex-direction:row;align-items:center;gap:12px}
 .app.game>.roulette-overlay.hs-side .roulette-head{width:var(--hs3d-side,124px);flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:2px}
@@ -332,6 +351,11 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide]>.ko{top:auto;bottom:1px!important;left:2px;right:auto;box-sizing:border-box;width:20px;padding:0;text-align:center}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts]:is([data-hs-wide=b],[data-hs-wide=c]) .oname{letter-spacing:-.5px}
 .app.game .arena>.seat.opp[data-hs-dock][data-hs-pts][data-hs-wide=c] .oname{width:calc(100%/var(--hsd-k,1));max-width:none!important;flex:none;text-align:left;transform:scaleX(var(--hsd-k,1));transform-origin:0 0}
+/* 3c with eight scores and more: three rows of scores, below them the buttons with the winner's line beside them */
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row)){row-gap:1px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>.endbtns{grid-row:4/span 2;padding:0}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>h3{grid-row:4}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>.reward{grid-row:5}
 /* ct: as c, the lowest rows (lowRows() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}
@@ -364,6 +388,10 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .hs3d-host .hs3d-badge[data-hs-mini]{left:var(--hst-x,0)!important;top:var(--hst-y,0)!important;transform:none!important;translate:none!important;max-width:none!important;padding:2px 6px!important;font-size:12px!important;line-height:15px!important;border-radius:9px!important}
 .hs3d-host .hs3d-badge[data-hs-mini]>b{display:inline!important;margin-right:4px;font-size:inherit!important;white-space:nowrap!important}
 .hs3d-host .hs3d-badge[data-hs-mini=s]{font-size:11px!important;line-height:14px!important;padding:1px 5px!important}
+/* one row of short tags: the name alone, on one line or two (tagShort() in the bridge; 22px and 7px are its H and EDGE) */
+.hs3d-host .hs3d-badge[data-hs-mini=n]{box-sizing:border-box;width:var(--hst-w)!important;height:22px;padding:0!important;border-radius:6px!important;overflow:hidden;display:flex!important;align-items:center;justify-content:center}
+.hs3d-host .hs3d-badge[data-hs-mini=n]>:is(b,span){display:none!important}
+.hs3d-host .hs3d-badge[data-hs-mini=n]::after{content:attr(data-hs-name);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 2px;font-weight:700;font-size:var(--hst-f,9px);line-height:max(10px,1.1em);white-space:normal;overflow-wrap:anywhere;text-align:center}
 
 /* effect texts keep to one line where there is room */
 .app.game>.fxlayer .fx-banner.big{width:max-content}
@@ -435,9 +463,20 @@ html.hs3d-tall.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{flex-flo
 html.hs3d-tall.hs3d-on .app.game .quickacts .call{order:-1;min-height:44px}
 /* card count badge: "LAST CARD!" goes on a second line so it never reaches the buttons */
 html.hs3d-tall .hs3d-mycount{flex-wrap:wrap;gap:4px;padding:6px 8px;max-width:110px;box-sizing:border-box}
+/* 320 px wide phones, a reveal together with the swap choice, the round end or the emote picker: your card count is a small chip, the number alone, so two rows of bubbles have a place below your hand (cornerOpen() in the bridge) */
+html.hs3d-on.hs3d-corner .hs3d-mycount:not(.last){left:max(env(safe-area-inset-left,0px),8px);bottom:max(env(safe-area-inset-bottom,0px),6px);min-width:24px;height:26px;padding:0 2px;justify-content:center;border-radius:6px;overflow:hidden}
+html.hs3d-on.hs3d-corner .hs3d-mycount:not(.last) b{font-size:15px}
+html.hs3d-on.hs3d-corner .hs3d-mycount:not(.last)>span{position:absolute;clip-path:inset(50%)}
 @media (max-height:520px) and (orientation:landscape){
 html.hs3d-on .hs3d-mycount{flex-wrap:wrap;gap:4px;max-width:110px;box-sizing:border-box;padding:6px 8px;font-size:13px}
 html.hs3d-on .hs3d-mycount b{font-size:17px}
+/* a reveal in one low row (568x320): your card count is a small chip in the corner, the number alone, so two rows of bubbles have a place (rowHeight() in the bridge). "LAST CARD!" keeps its words */
+html.hs3d-on:has(.roulette-overlay.hs-low) .hs3d-mycount{padding-block:2px;bottom:max(env(safe-area-inset-bottom,0px),6px)}
+html.hs3d-on:has(.roulette-overlay.hs-low) .hs3d-mycount:not(.last){left:max(env(safe-area-inset-left,0px),8px);min-width:24px;height:26px;padding:0 2px;justify-content:center;border-radius:6px;overflow:hidden}
+html.hs3d-on:has(.roulette-overlay.hs-low) .hs3d-mycount:not(.last) b{font-size:15px}
+html.hs3d-on:has(.roulette-overlay.hs-low) .hs3d-mycount:not(.last)>span{position:absolute;clip-path:inset(50%)}
+/* low phones: "1 LAST CARD!" on one line, on two it takes the room of the reveal in one low row */
+@media (max-height:350px){html.hs3d-on .hs3d-mycount.last{flex-wrap:nowrap;white-space:nowrap}html.hs3d-on .hs3d-mycount.last>span:not(.hs3d-mycount-ico){display:none}html.hs3d-on .hs3d-mycount.last em{font-size:10px;letter-spacing:0}}
 /* two columns: [Emote | Playable] above [log | 2D View] */
 html.hs3d-on .app.game:not(.hand-only) .bottomseat .quickacts{display:grid;grid-template-columns:44px minmax(92px,auto);gap:6px;right:calc(env(safe-area-inset-right,0px) + 8px);bottom:calc(env(safe-area-inset-bottom,0px) + 8px)}
 html.hs3d-on .app.game .quickacts .call{order:-1;grid-column:1 / -1;min-height:44px}
