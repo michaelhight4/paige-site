@@ -20,7 +20,7 @@
  *  - index.html: companion-preview.css.
  */
 
-const VERSION = '20261224s419';
+const VERSION = '20261224s430';
 const CHAR_KEY = 'hs_3d_characters_v1';
 const BASE = new URL('./', import.meta.url).href;            // .../heapstorm/3d/
 const THREE_BASE = BASE + 'vendor/three/';
@@ -718,48 +718,77 @@ function ambient(tNow) {
 }
 
 // ---------------------------------------------------------------- online relay (existing room realtime channel)
+// COD-430: the room socket is captured by 3d/realtime-tap.js, loaded synchronously before the app bundle.
+// It understands Supabase Realtime v2 array frames [join_ref, ref, topic, event, payload] and v1 objects,
+// and records the socket from ANY realtime:heapstorm-* frame. The old hook here ignored array frames and
+// was installed only after the dynamic import, so moves never reached the other players.
+const normPlayer = s => String(s || '').replace(/\s*⛈\s*$/, '').trim().toLowerCase();
 function hookSockets() {
   if (window.__hsCompWsHook) return; window.__hsCompWsHook = true;
+  const RT = window.__hsRT;
+  if (RT && RT.on) { RT.on((ev, body) => { if (ev === 'hs_move') onRemoteMove(body); }); return; }
+  // Fallback if the early tap is missing: same rules, installed late.
   const OS = WebSocket.prototype.send;
+  const parse = d => { try { const m = JSON.parse(d); return Array.isArray(m) ? { join_ref: m[0], ref: m[1], topic: m[2], event: m[3], payload: m[4], v2: true } : m; } catch { return null; } };
   WebSocket.prototype.send = function (data) {
     try {
       if (typeof data === 'string' && data.includes('realtime:heapstorm-')) {
-        const m = JSON.parse(data);
-        if (Array.isArray(m) ? false : m.topic && m.topic.startsWith('realtime:heapstorm-')) {
-          if (m.event === 'phx_join') { S.net.ws = this; S.net.topic = m.topic; S.net.joinRef = m.join_ref || m.ref; }
-        }
+        const m = parse(data);
+        if (m && typeof m.topic === 'string' && m.topic.startsWith('realtime:heapstorm-')) { S.net.ws = this; S.net.topic = m.topic; S.net.v2 = !!m.v2; if (m.event === 'phx_join' || S.net.joinRef == null) S.net.joinRef = m.join_ref || m.ref; }
       }
     } catch {}
     return OS.apply(this, arguments);
   };
-  // vsn 2.0.0 uses array frames: [join_ref, ref, topic, event, payload]
-  const OSA = OS;
-  window.addEventListener('hs-comp-unused', () => {});
-  const attach = ws => { try { ws.addEventListener('message', ev => onWsMessage(ev.data)); } catch {} };
-  const OWS = window.WebSocket;
-  // track sockets via send hook: attach listener lazily
-  S.net.attach = ws => { if (ws && !ws.__hsComp) { ws.__hsComp = true; attach(ws); } };
+  S.net.attach = ws => { if (ws && !ws.__hsComp) { ws.__hsComp = true; try { ws.addEventListener('message', ev => onWsMessage(ev.data)); } catch {} } };
+}
+// Map a remote sender to the seat id this client uses for that player.
+function resolveRemoteSeat(seatId, name) {
+  const st = S.state; if (!st) return seatId == null ? null : String(seatId);
+  const players = st.players || [];
+  if (seatId != null && players.some(p => String(p.id) === String(seatId))) return String(seatId);
+  const nn = normPlayer(name);
+  if (nn) {
+    const hits = players.filter(p => normPlayer(p.name) === nn && String(p.id) !== String(st.youId));
+    if (hits.length === 1) return String(hits[0].id);
+  }
+  return seatId == null ? null : String(seatId);
+}
+function onRemoteMove(body) {
+  if (!body || !body.move || !S.state) return;
+  const n = normName(body.move); if (!n) return;
+  const id = resolveRemoteSeat(body.seatId, body.name);
+  if (id == null || id === String(S.state.youId)) return;
+  playMove(id, n, { src: 'net' });
 }
 function onWsMessage(data) {
   try {
     if (typeof data !== 'string' || !data.includes('hs_move')) return;
     const m = JSON.parse(data);
+    const event = Array.isArray(m) ? m[3] : m.event;
+    if (event !== 'broadcast') return;
     const payload = Array.isArray(m) ? m[4] : m.payload;
-    const ev = payload && (payload.event || (payload.payload && payload.event));
-    const body = payload && (payload.payload || payload);
-    if (ev === 'hs_move' && body && body.seatId && body.move) { const n = normName(body.move); if (n && S.state && String(body.seatId) !== String(S.state.youId)) playMove(body.seatId, n, { src: 'net' }); }
+    if (!payload || payload.event !== 'hs_move') return;
+    onRemoteMove(payload.payload);
   } catch {}
+}
+function myName() {
+  const me = S.state && (S.state.players || []).find(p => String(p.id) === String(S.state.youId));
+  if (me && me.name) return String(me.name);
+  const el = document.querySelector('.app.game .me-seat .oname');
+  return el ? el.textContent.replace(/\s*⛈\s*$/, '').trim() : '';
 }
 function sendNet(seatId, move) {
   try {
+    const payload = { seatId: String(seatId), move, name: myName() };
+    const RT = window.__hsRT;
+    if (RT && RT.send) { RT.send('hs_move', payload); return; }
     const ws = S.net.ws; if (!ws || ws.readyState !== 1 || !S.net.topic) return;
     S.net.attach && S.net.attach(ws);
     const ref = String(Date.now() % 1000000);
-    ws.send(JSON.stringify([S.net.joinRef, ref, S.net.topic, 'broadcast', { type: 'broadcast', event: 'hs_move', payload: { seatId: String(seatId), move } }]));
+    const body = { type: 'broadcast', event: 'hs_move', payload };
+    ws.send(JSON.stringify(S.net.v2 === false ? { topic: S.net.topic, event: 'broadcast', payload: body, ref, join_ref: S.net.joinRef } : [S.net.joinRef, ref, S.net.topic, 'broadcast', body]));
   } catch {}
 }
-// catch sockets created after load: patch addEventListener? Simpler: poll WebSocket instances via send hook.
-const _send = WebSocket.prototype.send;
 
 // ---------------------------------------------------------------- bridge API
 export function onTableState(st, view) {
@@ -805,7 +834,7 @@ function boot() {
     packs: Object.fromEntries(Object.entries(S.clips).map(([k, v]) => [k, v ? v.animations.map(a => a.name) : null])),
     anims: [...S.anims.entries()].map(([id, a]) => ({ id, name: a.name, t: +((now() - a.start) / 1000).toFixed(2) })),
     youId: S.state ? S.state.youId : null, players: S.state ? S.state.players.map(p => ({ id: p.id, hand: p.handCount, out: p.out, bot: p.bot })) : null,
-    log: S.log.slice(-15), del: (S.delLog||[]).slice(-8), dbg: S.dbg, clipDbg: S.clipDbg, face: (()=>{ try { const P=S.preview; const b=P.bones; const pos=o=>o.getWorldPosition(new S.THREE.Vector3()); const side=pos(b.upperL).sub(pos(b.upperR)).normalize(); const up=pos(b.head).sub(pos(b.hips)).normalize(); const fwd=new S.THREE.Vector3().crossVectors(side,up).normalize(); return { fwd: fwd.toArray().map(v=>+v.toFixed(2)), modelRotY: +P.model.rotation.y.toFixed(2), holderRotY: +P.holder.rotation.y.toFixed(2), headY:+pos(b.head).y.toFixed(2), footY:+pos(b.footL).y.toFixed(2) }; } catch(e) { return String(e); } })(), poseErr: S.poseErr, on: is3DOn(), net: { topic: S.net.topic },
+    log: S.log.slice(-15), del: (S.delLog||[]).slice(-8), dbg: S.dbg, clipDbg: S.clipDbg, face: (()=>{ try { const P=S.preview; const b=P.bones; const pos=o=>o.getWorldPosition(new S.THREE.Vector3()); const side=pos(b.upperL).sub(pos(b.upperR)).normalize(); const up=pos(b.head).sub(pos(b.hips)).normalize(); const fwd=new S.THREE.Vector3().crossVectors(side,up).normalize(); return { fwd: fwd.toArray().map(v=>+v.toFixed(2)), modelRotY: +P.model.rotation.y.toFixed(2), holderRotY: +P.holder.rotation.y.toFixed(2), headY:+pos(b.head).y.toFixed(2), footY:+pos(b.footL).y.toFixed(2) }; } catch(e) { return String(e); } })(), poseErr: S.poseErr, on: is3DOn(), net: { topic: (window.__hsRT && window.__hsRT.topic) || S.net.topic, tap: window.__hsRT ? window.__hsRT.debug() : null },
   });
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();

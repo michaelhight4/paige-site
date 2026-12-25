@@ -25,17 +25,19 @@
   <link rel="stylesheet" href="./cloud/cloud-save.css?v=20261224c1" />
   <script src="./cloud/cloud-save.js?v=20261224c1"></script>
   <!-- HS_CLOUD_END -->
+  <!-- COD-430: early room-socket tap, must run before the app bundle opens the realtime WebSocket -->
+  <script src="./3d/realtime-tap.js?v=20261224s430"></script>
   <script type="module" crossorigin src="/heapstorm/assets/index-CCs6m37o.js?v=20261224c1"></script>
   <link rel="stylesheet" crossorigin href="/heapstorm/assets/index-N4jIEyFN.css">
   <!-- HS_PORTRAITS_START -->
   <link rel="stylesheet" href="./portraits/portraits.css?v=20261224s415" />
-  <script defer src="./portraits/portraits.js?v=20261224s415"></script>
+  <script defer src="./portraits/portraits.js?v=20261224s430"></script>
   <!-- HS_PORTRAITS_END -->
   <!-- HS_3D_START -->
   <script type="importmap">{"imports":{"three":"/heapstorm/3d/vendor/three/three.module.js"}}</script>
   <link rel="stylesheet" href="./3d/heapstorm-3d.css?v=20261224s419" />
   <link rel="stylesheet" href="./3d/companion-preview.css?v=20261224s419" />
-  <script defer src="./3d/heapstorm-3d-bridge.js?v=20261224s419"></script>
+  <script defer src="./3d/heapstorm-3d-bridge.js?v=20261224s430"></script>
   <!-- HS_3D_END -->
   <!-- HS_HOST_BG_START -->
   <link rel="stylesheet" href="./host-bg/host-bg.css?v=20261223t" />

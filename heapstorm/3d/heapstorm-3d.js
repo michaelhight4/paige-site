@@ -348,7 +348,7 @@ function woodTextureCanvas() {
 
 // ---------- state normalisation ----------
 import { createStormWraiths } from './storm-wraiths.js?v=20261224s414b'; // COD-414
-import { poseSeat as companionPoseSeat } from './companion-preview.js?v=20261224s419'; // COD-419 companion preview + character moves
+import { poseSeat as companionPoseSeat } from './companion-preview.js?v=20261224s430'; // COD-419 companion preview + character moves
 
 export function normalizeState(s = {}) {
   const players = Array.isArray(s.players) ? s.players : [];

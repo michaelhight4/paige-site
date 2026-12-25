@@ -6,7 +6,7 @@
   'use strict';
   // COD-419: PC bottom-left companion preview + character moves (module boots itself; 3D only)
   let companion = null;
-  import('./companion-preview.js?v=20261224s419').then(m => { companion = m; }).catch(e => console.warn('[heapstorm-3d] companion failed', e));
+  import('./companion-preview.js?v=20261224s430').then(m => { companion = m; }).catch(e => console.warn('[heapstorm-3d] companion failed', e));
   if (window.__hs3dBridge) return; window.__hs3dBridge = true;
 
   const SCRIPT = (document.currentScript && document.currentScript.src) || location.href;
@@ -131,11 +131,12 @@
   function buyCharacter(id) {
     const item = CHARACTERS.find(c => c.id === id); if (!item) return 'Unknown character';
     const { cs, available } = reconcile();
-    if (cs.owned.includes(id)) { cs.equipped = id; writeJSON(CHAR_KEY, cs); return null; }
+    if (cs.owned.includes(id)) { cs.equipped = id; writeJSON(CHAR_KEY, cs); linkPortrait(id); return null; } // COD-430: keep the 2D portrait linked like equipCharacter
     if (available < item.price) return 'Not enough Storm Points (' + available + ' / ' + item.price + ')';
     cs.owned.push(id); cs.equipped = id;
     cs.ledger[id] = { price: item.price, after: Math.max(0, profilePoints() - (reconcile().spent) - item.price) };
     writeJSON(CHAR_KEY, cs);
+    linkPortrait(id); // COD-430: free/new 3D characters stay linked to their 2D portrait (no snap-back on reload)
     return null;
   }
   function equipCharacter(id) { const cs = charState(); if (!cs.owned.includes(id)) return; cs.equipped = id; writeJSON(CHAR_KEY, cs); linkPortrait(id); }
@@ -156,6 +157,20 @@
 
   // ---------- helpers ----------
   // match the 3D model to the opponent's 2D pop-out portrait when it has one
+  // COD-430: online opponents show the character THEY equipped (synced over the room channel by portraits.js),
+  // never the local seat+name hash stand-in. Bots keep their local portraits.
+  function remoteCharOf(seatEl) {
+    const R = window.__hsRemoteChars; if (!R) return null;
+    const av = seatEl.querySelector('.avatar');
+    const nm = seatEl.querySelector('.oname, .name');
+    const nameTxt = nm && nm.textContent ? nm.textContent.replace(/\s*⛈\s*$/, '').trim() : '';
+    const seatKey = seatEl.getAttribute('data-seat') || '';
+    if ((av && (av.textContent || '').includes('🤖')) || /bot/i.test(nameTxt) || /^bot/i.test(seatKey)) return null;
+    if (seatKey && R.bySeat && R.bySeat[seatKey]) return modelKey(R.bySeat[seatKey]);
+    const nn = nameTxt.toLowerCase();
+    if (nn && R.byName && R.byName[nn]) return modelKey(R.byName[nn]);
+    return null;
+  }
   const portraitOf = seatEl => { const img = seatEl.querySelector('.avatar img.hs-portrait-img, img.hs-portrait-img'); return img && img.dataset.charId ? img.dataset.charId : null; };
   const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
   const LABEL_COLOR = { Red: 'coral', Blue: 'teal', Green: 'violet', Yellow: 'amber' };
@@ -313,7 +328,7 @@
       const cnt = s.querySelector('.ocount b');
       const m = cnt && cnt.textContent.match(/\d+/);
       const nm = s.querySelector('.oname');
-      players.push({ wedgeId: wedgeIds[k + 1] || wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: (() => { const pid = portraitOf(s); if (pid) { usedChars.add(pid); return pid; } let c = botFallback[botFallbackIdx++ % botFallback.length]; for (let g = 0; usedChars.has(c) && g < botFallback.length; g++) c = botFallback[botFallbackIdx++ % botFallback.length]; usedChars.add(c); return c; })(), calledLast: !!(nm && /⛈/.test(nm.textContent)), ...sleeveOfSeat(s) });
+      players.push({ wedgeId: wedgeIds[k + 1] || wedgeIds[i + 1] || null, id, name: nm ? nm.textContent.replace(/\s*⛈\s*$/, '') : 'Player ' + (i + 1), handCount: m ? +m[0] : 0, isTurn: s.classList.contains('turn'), out: s.classList.contains('out'), bot: !!(s.querySelector('.avatar span') && /🤖/.test(s.querySelector('.avatar span').textContent)), characterId: (() => { const synced = remoteCharOf(s); if (synced) { usedChars.add(synced); return synced; } const pid = portraitOf(s); if (pid) { usedChars.add(pid); return pid; } let c = botFallback[botFallbackIdx++ % botFallback.length]; for (let g = 0; usedChars.has(c) && g < botFallback.length; g++) c = botFallback[botFallbackIdx++ % botFallback.length]; usedChars.add(c); return c; })(), calledLast: !!(nm && /⛈/.test(nm.textContent)), ...sleeveOfSeat(s) });
       collectEmote(s, id);
     });
     if (me) collectEmote(me.parentElement || me, youId);
@@ -380,7 +395,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s419');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s430');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

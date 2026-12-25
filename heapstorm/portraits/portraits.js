@@ -227,6 +227,100 @@
     }
   }
 
+
+  // COD-430: online character sync. Each player's equipped character lives only in their own localStorage
+  // (hs_3d_characters_v1.equipped / hs_avatar_id), so other clients used to hash seat+name to a stand-in.
+  // Now every client broadcasts its equipped character on the room channel (hs_char) and asks for the
+  // others' (hs_char_req) when it joins or a new seat appears. Remote picks override the hash fallback.
+  const REMOTE = (window.__hsRemoteChars = window.__hsRemoteChars || { bySeat: {}, byName: {} });
+  const normPlayer = (s) => String(s || '').replace(/\s*⛈\s*$/, '').trim().toLowerCase();
+  function myIdentity() {
+    const me = document.querySelector('.app.game .me-seat');
+    let seatId = me && me.getAttribute('data-seat');
+    if (!seatId || seatId === '__me' || seatId === 'me') seatId = null;
+    const nm = me && me.querySelector('.oname');
+    let name = nm ? nm.textContent.replace(/\s*⛈\s*$/, '').trim() : '';
+    if (!name) { try { name = localStorage.getItem('hs_name') || ''; } catch (_) {} }
+    return { seatId, name };
+  }
+  function myCharId() {
+    try { const s = JSON.parse(localStorage.getItem(CHAR3D_KEY) || '{}') || {}; if (typeof s.equipped === 'string' && s.equipped) return s.equipped; } catch (_) {}
+    const p3 = portraitTo3D(getSelected());
+    return p3 || getSelected();
+  }
+  let lastSent = '';
+  function broadcastChar(force) {
+    const RT = window.__hsRT; if (!RT || !RT.ready || !RT.ready()) return false;
+    const me = myIdentity();
+    if (!me.seatId && !me.name) return false;
+    const charId = myCharId();
+    const sig = RT.topic + '|' + me.seatId + '|' + me.name + '|' + charId;
+    if (!force && sig === lastSent) return false;
+    if (RT.send('hs_char', { seatId: me.seatId, name: me.name, charId })) { lastSent = sig; return true; }
+    return false;
+  }
+  function requestChars() {
+    const RT = window.__hsRT; if (!RT || !RT.ready || !RT.ready()) return;
+    const me = myIdentity();
+    RT.send('hs_char_req', { seatId: me.seatId, name: me.name });
+  }
+  function isSelf(body) {
+    const me = myIdentity();
+    if (body.seatId && me.seatId && String(body.seatId) === String(me.seatId)) return true;
+    if ((!body.seatId || !me.seatId) && body.name && me.name && normPlayer(body.name) === normPlayer(me.name)) return true;
+    return false;
+  }
+  let remoteChanged = false;
+  function onRoomEvent(ev, body) {
+    if (!body || typeof body !== 'object') return;
+    if (ev === 'hs_char') {
+      if (!body.charId || isSelf(body)) return;
+      const id = String(body.charId);
+      let changed = false;
+      if (body.seatId) { if (REMOTE.bySeat[String(body.seatId)] !== id) changed = true; REMOTE.bySeat[String(body.seatId)] = id; }
+      const nn = normPlayer(body.name);
+      if (nn) { if (REMOTE.byName[nn] !== id) changed = true; REMOTE.byName[nn] = id; }
+      if (changed) { remoteChanged = true; applyAll(); }
+    } else if (ev === 'hs_char_req') {
+      if (!isSelf(body)) broadcastChar(true);
+    }
+  }
+  function remoteCharForSeat(seat, nameTxt) {
+    const seatKey = seat.getAttribute('data-seat') || '';
+    if (seatKey && REMOTE.bySeat[seatKey]) return REMOTE.bySeat[seatKey];
+    const nn = normPlayer(nameTxt);
+    if (nn && REMOTE.byName[nn]) return REMOTE.byName[nn];
+    return null;
+  }
+  function remotePortraitId(charId) {
+    if (!charId) return null;
+    const pid = threeDToPortrait(charId);
+    if (pid) return pid;
+    return ROSTER_MAP[charId] ? charId : null;
+  }
+  // watch the room: announce ourselves, ask for others, notice new seats and character changes
+  let knownSeats = '';
+  let lastReqAt = 0;
+  function netTick() {
+    const RT = window.__hsRT; if (!RT) return;
+    if (!RT.ready || !RT.ready()) { lastSent = ''; knownSeats = ''; return; }
+    const seats = Array.from(document.querySelectorAll('.app.game .seat.opp, .app.game .me-seat')).map(s => s.getAttribute('data-seat') || '').sort().join(',');
+    const me = myIdentity();
+    const joined = !lastSent;
+    broadcastChar(false);
+    const now = Date.now();
+    if (me.seatId || me.name) {
+      if (joined || (seats !== knownSeats && now - lastReqAt > 800)) { requestChars(); lastReqAt = now; }
+    }
+    if (seats) knownSeats = seats;
+  }
+  function startNet() {
+    const RT = window.__hsRT; if (!RT || !RT.on) return;
+    RT.on(onRoomEvent);
+    setInterval(netTick, 700);
+    netTick();
+  }
+
   function updateSeats() {
     const myId = getSelected();
 
@@ -246,12 +340,17 @@
       const av = seat.querySelector('.avatar');
       if (!av) return;
       const seatKey = seat.getAttribute('data-seat') || '';
-      const nameEl = seat.querySelector('.name');
+      const nameEl = seat.querySelector('.oname, .name');
       const nameTxt = (nameEl && nameEl.textContent ? nameEl.textContent.trim() : '') || ('seat-' + idx);
       const isBot = (av.textContent || '').includes('🤖') || /bot/i.test(nameTxt) || /^bot/i.test(seatKey);
 
       let chosen = null;
-      if (isBot) {
+      // COD-430: a synced remote character from a human opponent always wins over the local hash stand-in
+      if (!isBot) {
+        const synced = remotePortraitId(remoteCharForSeat(seat, nameTxt));
+        if (synced && ROSTER_MAP[synced]) chosen = ROSTER_MAP[synced];
+      }
+      if (!chosen && isBot) {
         chosen = botOrder.find((c) => !used.has(c.id)) || null;
       }
       if (!chosen) {
@@ -463,7 +562,9 @@
     setSelected,
     openPicker,
     closePicker,
-    refresh: applyAll
+    refresh: applyAll,
+    remoteChars: REMOTE,
+    broadcastChar
   };
 
   if (document.readyState === 'loading') {
@@ -471,4 +572,5 @@
   } else {
     init();
   }
+  startNet();
 })();
