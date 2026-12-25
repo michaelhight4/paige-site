@@ -205,6 +205,10 @@
   var SKIN_CLASSES = SKINS.map(function (x) { return 'hs-host-skin-' + x.id; });
   function paintFelts(bg) {
     var felts = document.querySelectorAll('.table.felt');
+    // 3D mode draws the host background on the 3D felt. The 2D oval is painted with an inline
+    // background-image !important, which beats the stylesheet rule that hides it, so leave the
+    // 2D felt unpainted while the 3D table is showing.
+    if (document.documentElement.classList.contains('hs3d-on')) bg = null;
     for (var i = 0; i < felts.length; i++) {
       var f = felts[i];
       if (bg) {
@@ -231,6 +235,8 @@
       }
     }
   }
+
+  new MutationObserver(function () { refresh(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
 
   function refresh() {
     var c = ctx();
