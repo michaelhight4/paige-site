@@ -195,6 +195,9 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 :is(.hs3d-host,.app.game) [data-hs-who-at=top]{flex-direction:column}
 :is(.hs3d-host,.app.game) [data-hs-who-at=side]{padding-block:.5px!important}
 :is(.hs3d-host,.app.game) [data-hs-who]::before{content:attr(data-hs-who);flex:none;width:var(--hsw-w);font-size:var(--hsw-f);line-height:.92;font-weight:700;letter-spacing:0;white-space:pre;text-align:center}
+/* a name on two lines above words: the words are capitals, so their line can be lower and the bubble stays inside its row */
+.hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]{line-height:10px;padding-bottom:1px!important}
+.hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]::before{margin-top:-1px}
 /* a compact GIF at the table fills its bubble. Close to its name: in the lower one of the two rows every pixel counts, or the GIF gets less than 25 px high */
 .hs3d-host .hs3d-emote[data-hs-bub=g]{padding:0!important}
 .hs3d-host .hs3d-emote[data-hs-bub=g][data-hs-who-at=side]{padding:0 0 0 2px!important;column-gap:2px}
