@@ -591,7 +591,7 @@
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   // [BOT-DECIDED] Table view, a panel open, and not all bubbles find a place? Options: smaller print, over names or scores, leave them out (lane 52), or in turns. In turns: each stands for at least TURN ms,
   // then makes way for one that nobody has seen yet. A bubble that still waits for its first turn stays past its usual 3.5 seconds, up to KEEP ms (hsUntil, read by updateEmotes in heapstorm-3d.js).
-  // On each bubble: hsOn = since when it is shown (0: it waits), hsSeen = it has been shown for a whole turn (an emote lasts 3.5 seconds: what waits longer is a new one, unless it is a copy: hsKept, set by keepWords), hsOff = since when it waits.
+  // On each bubble: hsOn = since when it is shown (0: it waits), hsSeen = it has been shown for a whole turn (an emote lasts 3.5 seconds: what waits longer is a new one, unless it is a copy that was shown before: hsKept, set by keepWords), hsOff = since when it waits.
   const LONG = 1300, SHORT = 1150, KEEP = 12000;
   let TURN = LONG;   // shorter while many wait: with their names on them, sometimes only one bubble has room
   let turns = false;   // from the first bubble that waits until the panel closes or all bubbles are gone
@@ -728,43 +728,48 @@
   // [BOT-DECIDED] A GIF and one emoji after another? Options: the emoji beside the picture, taking turns, or the emoji on the picture. On the picture: small screens have no room for a wider bubble, and in turns some emojis would be missed.
   // [BOT-DECIDED] One emoji after another? Options: words and emojis take turns, two bubbles side by side, or one bubble with both. One bubble: no emoji is hidden, and there is nothing that could overlap.
   // [BOT-DECIDED] Words had their turn beside an open panel (takeTurns) and make way for another bubble? Options: they are done, turn after turn, or one turn and then in full once there is room. The last one (hsKept, read by noteTurn):
-  // after its turn a copy waits without making others leave, or the same words would take turns until the panel closes.
+  // after its turn (hsTurn) a copy waits without making others leave, or the same words would take turns until the panel closes.
   const WORDS_MS = 3500;   // as long as the game shows a bubble
-  const BLINK_MS = 50;     // waits no longer than this, as when the view changes: goes on with the time left, not from the start
   const REST_MS = 1000;    // words with less time left than this count as read
   const JOIN_MS = 3800;    // a little longer than one emoji lasts: a single emoji always stands alone
+  const FRAME_MS = 100;    // a frame counts for no more than this: while the table view is built the page stands still for a second, and nobody sees the bubble
+  function keepTime(copy) {   // the clock of a copy, in drawn frames. copy.hsIs, set by keepWords(): 'shown' (its time runs), 'waits' (it starts from the beginning, unless it waited only for a moment) or '' (the time stands still)
+    let last = performance.now(), waited = 0; const step = () => {
+      if (!copy.isConnected) return; const now = performance.now(), dt = Math.min(now - last, FRAME_MS); last = now; waited = copy.hsIs === 'waits' ? waited + dt : 0;
+      if (waited > FRAME_MS) copy.hsLeft = WORDS_MS; else if (copy.hsIs === 'shown' && (copy.hsLeft -= dt) <= 0) { copy.remove(); return; }
+      requestAnimationFrame(step); }; requestAnimationFrame(step);
+  }
   function keepWords(room, open) {   // open: no panel is in the way
     const now = performance.now();
     for (const seat of oppSeats(room)) {
       const id = seat.getAttribute('data-seat'), game = seat.querySelector(GAME_BUBBLE), kept = seat.querySelector('.hs-kept'), synth = room.three && synthEmotes.filter(q => q.seatId === id).pop();
       if (kept && room.three) kept.removeAttribute('data-hs-wait');   // left over from the 2D view: here the bubble at the table has the mark
       const news = synth || game && bubbleSays(game), emoji = news && news.kind === 'emoji' && news.value;
-      const stop = () => { if (kept.hsTimer) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; kept.hsLeft -= now - kept.hsFrom; } };
       const join = v => { kept.toggleAttribute('data-hs-with', !!v); kept.hsEmoji = v; if (kept.hsWords) kept.firstChild.textContent = (v ? v + ' ' : '') + kept.hsWords; else kept.lastChild.textContent = v; };
       if (kept && kept.hasAttribute('data-hs-with')) {
         if (news && !emoji) { kept.remove(); continue; }   // newer words: placed in the next frame
         if (emoji && kept.hsEmoji !== emoji) { join(emoji); continue; }
       } else if (kept && emoji) {
-        stop(); if (kept.hsLeft < REST_MS) { kept.remove(); continue; }
+        kept.hsIs = ''; if (kept.hsLeft < REST_MS) { kept.remove(); continue; }
         kept.style.animationDuration = kept.hsLeft + 'ms'; kept.hsAside ||= now;
         if (open && now - kept.hsAside >= JOIN_MS) { join(emoji); kept.toggleAttribute('data-hs-wait', !room.three); }   // 2D: hidden for the one frame until it has its place
         continue;
       }
       const own = kept && (!news || kept.hasAttribute('data-hs-with')), says = own ? bubbleSays(kept) : news, e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : own ? kept : game;
-      if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) { if (own) stop(); continue; }   // not on the screen (yet), as while the table view loads: its time stands still
-      const waits = e.hasAttribute('data-hs-wait'); e.hsKept = !!own;
+      if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) { if (own) kept.hsIs = ''; continue; }   // not on the screen (yet)
+      const waits = e.hasAttribute('data-hs-wait'); e.hsKept = !!own && !!kept.hsTurn;
       if (own) {   // the copy itself
         if (waits) {   // no room (any more): an emoji is shown alone again
-          stop(); kept.hsWaits ||= now; if (now - kept.hsWaits > BLINK_MS) kept.hsLeft = WORDS_MS; kept.hsAside = 0; kept.style.animationDuration = '';
+          kept.hsIs = 'waits'; kept.hsAside = 0; kept.style.animationDuration = '';
           if (kept.hasAttribute('data-hs-with')) { join(''); if (game && !room.three) game.setAttribute('data-hs-wait', ''); }
-        } else if (!kept.hsTimer) { if (kept.hsWaits && now - kept.hsWaits > BLINK_MS) kept.hsLeft = WORDS_MS; kept.hsWaits = 0; kept.hsFrom = now; kept.hsTimer = setTimeout(() => kept.remove(), kept.hsLeft); }
+        } else { kept.hsIs = 'shown'; kept.hsTurn = true; }
       } else if (!emoji) {
-        if (kept) { stop(); kept.remove(); }
+        if (kept) kept.remove();
         if (!waits) continue;
         const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three); copy.hsLeft = WORDS_MS;
         const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); copy.appendChild(document.createElement('span')).className = 'hs-mark'; } else inner.textContent = copy.hsWords = says.value;
         if (game) game.dataset.hsTaken = ''; for (let i = synthEmotes.length - 1; i >= 0; i--) if (synthEmotes[i].seatId === id) synthEmotes.splice(i, 1);
-        seat.append(copy);
+        seat.append(copy); keepTime(copy);
       }
     }
   }
