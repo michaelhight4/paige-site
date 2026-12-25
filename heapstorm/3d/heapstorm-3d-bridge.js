@@ -540,6 +540,13 @@
   // [BOT-DECIDED] Many players emote at once? Options: shrink the bubbles (lane 9: down to half size), let them overlap, one after the other, or a compact bubble. Compact bubble:
   // less padding and 12 px (words) or 22 px (emoji) print, in free space or on the player's own small card. The usual bubble shrinks to 80% at most.
   // On its own card an emoji lies over the picture and words over the points (on the narrowest cards also the count), for the 3.5 seconds they last.
+  // [BOT-DECIDED] Table view, low screens: the names leave no room above them for the usual bubble, so it lay on the face. Options: leave it, lower the names, or look for a free place. A free place, the nearest
+  // to the player's own name (above it as a compact bubble, else beside it). Characters are the first to give way: with no free place at a readable size a bubble may still cover one.
+  let crew = { view: null, until: 0, list: [] };
+  function crewBoxes() {   // the characters and the cards in their hands; they sway, so 3 px less, and measured twice a second
+    const now = performance.now(), size = innerWidth + 'x' + innerHeight; if (crew.view === view && crew.size === size && now < crew.until) return crew.list;
+    const h = host.getBoundingClientRect(); crew = { view, size, until: now + 500, list: view.seatBoxes().map(b => box(b.left + h.left + 3, b.top + h.top + 3, b.right + h.left - 3, b.bottom + h.top - 3)) }; return crew.list;
+  }
   let spread = false, crowd = false;   // bubbles would lie on each other without any pop-up: they are spread as well
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   function layoutBubbles(room, panels) {
@@ -557,8 +564,9 @@
       const P = (e.offsetParent || room.g).getBoundingClientRect(), tag = room.three && !mine, [w, h] = e.hsSizes.n, l = P.left + e.offsetLeft - (tag ? w / 2 : 0), t = P.top + e.offsetTop - (tag ? h : e.offsetHeight ? h - e.offsetHeight : 0);
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
     }
+    const people = room.three && list.length && !panels.length ? crewBoxes() : [], onPeople = b => people.some(p => touch(p, b, 0));
     // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another), on a button, on the top bar or run off the screen
-    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0))) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
+    crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0)) || onPeople(a.at)) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
     spread = false; if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
     const place = room.three ? names : room.seats, seatKey = [...place, ...panels].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
@@ -570,11 +578,14 @@
       if (e.hsKey !== key) {
         e.hsKey = key; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
-        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls].some(p => touch(p, at, 0))) {
-          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room)], free = freeBoxes(room, obs, 2, 14), x = at.left + w / 2 + d[0], y = at.top + h / 2 + d[1]; let far = Infinity;
+        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls].some(p => touch(p, at, 0)) || !q.mine && onPeople(at)) {
+          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room)], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free;
           const tryAt = (sw, sh, z, s, cost) => { const p = nearest(free.map(b => seatIn(b, sw * z, sh * z, x, y))); if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; } };
-          for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
-          const [cw, ch] = e.hsSizes.s; if (!q.mine) for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
+          const [cw, ch] = e.hsSizes.s;
+          for (const more of people.length && !q.mine ? [people, []] : [[]]) if (!to) {
+            free = freeBoxes(room, [...obs, ...more], 2, 14); for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
+            if (!q.mine) for (const z of [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
+          }
           const card = docked && seat && seat.getBoundingClientRect();
           const line = card && docked.low === 2 && bubKind(e) !== 'e' && !to;   // a one-line card has no room for words beside the name: they wait
           if (card && far > 70 && !(docked.low === 2 && bubKind(e) !== 'e')) {   // no free place close by: on its own card
@@ -902,13 +913,13 @@
   // [BOT-DECIDED] Low screens have no room below the piles, and above them the button covered the character across the table. Options: a small button, beside both piles (a fifth of the screen off the
   // middle), or over the draw pile. The draw pile: only card backs are covered, a tap on either draws the cards, and the top card, the colour and all characters stay in view.
   function layoutTake(room) {
-    const e = room.g.querySelector('.take-btn'); layoutHint(room, e); if (!e) return; if (!room.three) { e.hsTake = null; delete e.dataset.hsTake; return shift(e, null); }
+    const e = room.g.querySelector('.take-btn'); layoutHint(room, e); if (!e) return; if (!room.three) return layoutFlatTake(room, e);
     const q = view.pileBoxes && view.pileBoxes(), h = host.getBoundingClientRect(); if (!q || !q.deck || room.g.querySelector('.hs-storm-shake')) return;
     const onPage = b => box(b.left + h.left, b.top + h.top, b.right + h.left, b.bottom + h.top), around = l => { const b = l.filter(Boolean); return onPage(box(Math.min(...b.map(r => r.left)), Math.min(...b.map(r => r.top)), Math.max(...b.map(r => r.right)), Math.max(...b.map(r => r.bottom)))); };
     const all = around([q.deck, q.discard]), deck = onPage(q.deck), face = q.discard ? around([q.discard, q.color]) : null;
     const fixed = [room.hand, ...room.controls, ...room.tags], key = [e.textContent, innerWidth, innerHeight, ...[...fixed, all].filter(Boolean).flatMap(r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v / 3)))].join();
     if (!e.hsTake || e.hsTake.key !== key || performance.now() > e.hsTake.until) {   // characters move a little and load late: looked at again every half second
-      const people = view.seatBoxes().map(onPage).map(b => box(b.left + 3, b.top + 3, b.right - 3, b.bottom - 3)), old = e.hsTake, x = (all.left + all.right) / 2; let now = null;   // people: 3 px less, the corners of these boxes are empty
+      const people = crewBoxes(), old = e.hsTake, x = (all.left + all.right) / 2; let now = null;
       // look: '' = usual size, it pulses by 8%; 'pile' = only its glow pulses; 'low' = the same and less high. off: how far its middle may be from the middle of the screen
       const looks = [['', [...people, all], false, 0.06], ['pile', [...people, face], true, 0.16], ['low', [...people, face], true, 0.16], ['', [all], false, 1]];   // below the piles; over the draw pile, close to your hand, so that the cards of the others can sway; as a last step over a character
       // a good place is kept while the characters sway: the button may not move under a finger
@@ -920,20 +931,44 @@
       if (now && (!old || old.at !== now.at)) host.querySelectorAll('.hs3d-emote').forEach(b => { b.hsKey = ''; });   // open bubbles look for a place again
       e.hsTake = { ...now, key, until: performance.now() + 500 };
     }
-    const { at } = e.hsTake; if (!at) return; room.controls.push(at); room.piles = all;   // emote bubbles keep off it like off any button, and off the piles (layoutPopups)
+    const { at } = e.hsTake; if (!at) return; room.controls.push(at); room.piles = q.color ? around([q.deck, q.discard, q.color]) : all;   // emote bubbles keep off it like off any button, and off the piles (layoutPopups)
     const r = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0]; shift(e, [Math.round((at.left + at.right) / 2 - (r.left + r.right) / 2 + x), Math.round((at.top + at.bottom) / 2 - (r.top + r.bottom) / 2 + y)]);
+  }
+  // [BOT-DECIDED] 2D: "Take +N" lay on the colour label ("Yellow") and on the words under the draw pile. Options: move the two labels, a smaller button, or move the button. The button, as in the table view: below
+  // the labels in the middle where there is room, else on the draw pile. Only card backs are covered there, and a tap on either draws the cards.
+  const PILE_SIGNS = '.felt .discard .activecol, .felt .pile > span:last-child';
+  function layoutFlatTake(room, e) {
+    const felt = room.g.querySelector('.felt .felt-inner'), deck = felt && boxes('.deck-stack', felt)[0]; if (!deck) return shift(e, null);
+    if (room.g.querySelector('.hs-storm-shake') || felt.getAnimations().length) return;   // the table shakes for a moment
+    const calm = q => { const r = q.getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2, w = q.offsetWidth / 2, h = q.offsetHeight / 2; return box(x - w, y - h, x + w, y + h); };   // without the pulse, which grows and shrinks around the middle
+    const signs = boxes(PILE_SIGNS, room.g), fire = felt.querySelector('.stack.fire'), hint = hintOf(room), fixed = [room.hand, ...room.controls, ...room.seats, ...signs, ...boxes('.dstack', felt), fire && calm(fire), hint && hint.getBoundingClientRect()].filter(Boolean);
+    const key = ['2D', e.textContent, innerWidth, innerHeight, ...[deck, ...fixed].flatMap(r => [r.left, r.top, r.right, r.bottom].map(v => Math.round(v / 3)))].join(), old = e.hsTake;
+    if (!old || old.key !== key) {
+      const low = Math.max(...signs.map(r => r.bottom)); let now = null;
+      for (const [look, over] of [['', false], ['pile', true], ['low', true]]) {   // on the draw pile only the glow pulses, not the size; low: the same and less high (320 px wide phones)
+        e.dataset.hsTake = look; const k = look ? 1 : 1.08, w = e.offsetWidth * k, h = e.offsetHeight * k, c = over ? [(deck.left + deck.right) / 2, deck.bottom - h / 2] : [innerWidth / 2, low + h / 2 + 4];
+        const at = nearest(freeBoxes(room, over ? fixed : [...fixed, deck], 2, 20).map(b => seatIn(b, w, h, ...c)).filter(b => b && b.far <= h)); if (at) { now = at; break; }
+      }
+      if (!now && hint && e.hsTight !== innerWidth) { e.hsTight = innerWidth; layoutHint(room, e); return layoutFlatTake(room, e); }   // 320 px wide phones: a hint on two lines takes the room of the button, so it gets the closer print on one line
+      e.hsTake = { at: now, key };
+    }
+    const { at } = e.hsTake; if (!at) return shift(e, null); const r = calm(e), [x, y] = e.hsShift || [0, 0];
+    shift(e, [Math.round((at.left + at.right) / 2 - (r.left + r.right) / 2 + x), Math.round((at.top + at.bottom) / 2 - (r.top + r.bottom) / 2 + y)]);
   }
   // [BOT-DECIDED] 2D, upright phones: the card count lay on the hint about a forced draw ("Stack +6+, play Red Reverse, or take +6"). Options: move the count, two lines, smaller print, or move the hint.
   // The hint, just as far up as needed: the count belongs to your own seat, and there is free space below the table.
   const hintOf = room => room.three || room.tv ? null : room.g.querySelector('.arena > .status');
   function layoutHint(room, take) {
-    const e = room.g.querySelector('.arena > .status'); if (!e || room.tv) return; if (!take || room.three) return shift(e, null);
-    const r = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0], home = box(r.left - x, r.top - y, r.right - x, r.bottom - y), obs = [room.hand, ...room.controls, ...room.seats, ...boxes(FORCED, room.g)];
-    if (!obs.some(q => q && touch(q, home, 0))) return shift(e, null);
-    const at = nearest(freeBoxes(room, obs, 3, 20).map(b => seatIn(b, r.right - r.left, r.bottom - r.top, (home.left + home.right) / 2, (home.top + home.bottom) / 2)));
-    shift(e, at && [Math.round(at.left - home.left), Math.round(at.top - home.top)]);
+    const e = room.g.querySelector('.arena > .status'); if (!e || room.tv) return; delete e.dataset.hsTight; if (!take || room.three) return shift(e, null);
+    const obs = [room.hand, ...room.controls, ...room.seats, ...boxes('.stack.fire, .pile-callout, ' + PILE_SIGNS, room.g)], [x, y] = e.hsShift || [0, 0];   // not the button: that looks for its place after the hint
+    // [BOT-DECIDED] Low screens with 5 or 6 opponents: the ends of the hint touched a seat. Options: two lines, move the seats, or a closer print. Closer (11 px instead of 12, less space at its ends): there is no height for two lines.
+    for (const tight of take.hsTight === innerWidth ? [true] : [false, true]) {
+      if (tight) e.dataset.hsTight = ''; const r = e.getBoundingClientRect(), home = box(r.left - x, r.top - y, r.right - x, r.bottom - y); if (!obs.some(q => q && touch(q, home, 0))) return shift(e, null);
+      const at = nearest(freeBoxes(room, obs, 2, 16).map(b => seatIn(b, r.right - r.left, r.bottom - r.top, (home.left + home.right) / 2, (home.top + home.bottom) / 2))); if (at) return shift(e, [Math.round(at.left - home.left), Math.round(at.top - home.top)]);
+    }
+    delete e.dataset.hsTight; shift(e, null);
   }
-  const FORCED = '.take-btn, .stack.fire, .pile-callout';   // 2D: the signs of a forced draw in the middle
+  const FORCED = '.take-btn, .stack.fire, .pile-callout, ' + PILE_SIGNS;   // 2D: the signs of a forced draw in the middle
   function layoutEffects(room) {
     const fx = room.g.querySelector(':scope > .fxlayer'), fly = document.querySelector('body > .fly-layer'), storm = document.getElementById('hs-storm-vfx'), cel = room.g.querySelector(':scope > .celebrate');
     const mini = storm && storm.querySelector('.hsv-mini'), stormOn = storm && (storm.classList.contains('on') || mini && mini.classList.contains('go')), pop = document.querySelector('.your-turn-pop');

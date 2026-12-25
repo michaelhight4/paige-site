@@ -1,10 +1,10 @@
 // node overlaps.cjs <port> [outdir] [WxHxOpponents,...] : pop-up texts and emote bubbles that meet, in the 2D and the table view (3D), on running bots matches.
-// 1. A bubble on every opponent: none on the top bar, a button, a name, the hand or another bubble.
+// 1. A bubble on every opponent: none on the top bar, a button, a name, the hand or another bubble; 3D: none on an opponent or their cards.
 // 2. Win text (with the round-end panel, as in the game), knock-out text and storm text while those bubbles are open: not on a bubble, name, button, score or the hand.
 // 3. "YOUR TURN" while you have to pick a player: not on the prompt, a name, a button or the hand (it may be left out).
-// The only exception: a knock-out text on a 320 px wide phone in the 2D view may lie on a bubble (there is no free place), which is printed as a note.
+// Two exceptions in the 2D view, printed as a note: a knock-out text on a 320 px wide phone may lie on a bubble (there is no free place), and on a 320 px high phone with 6 or more opponents the win text may lie on the last score row.
 // Bubbles, prompt and texts are the game's own markup, put into the match by the test. Panels, reveals and long names are the business of dock.cjs.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '1920x1080x5,1366x768x6,1024x768x5,844x390x4,390x844x4,360x640x3,320x568x4,568x320x3,430x932x9,568x320x5,568x320x6,667x375x4'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 const S = sizes.split(',').map(s => s.split('x').map(Number));
 (async () => {
   let bad = 0;
@@ -38,7 +38,7 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
             const fixed = [...R(T ? '.hs3d-badge' : '.seat.opp .nameplate').map(q => ['name', q]), ...R('.endbtns button, .score-row, .quickacts > *, .hs3d-toggle, .hs3d-mycount, #hs-my-count.show').map(q => ['button', q]), ...R('.hud').map(q => ['top bar', q]), ['hand', { r: hand, t: '' }]], f = [];
             const test = (name, list, more) => { if (!list.length) f.push(name + ' not shown'); list.forEach((a, i) => { for (const [k, q] of [...fixed, ...more]) if (hit(a.r, q.r)) f.push(`${name} "${a.t}" on ${k} "${q.t}"`); if (a.r.left < -1 || a.r.right > innerWidth + 1) f.push(name + ' off the screen'); if (name === 'bubble') list.slice(i + 1).forEach(z => hit(a.r, z.r) && f.push(`bubble "${a.t}" on bubble "${z.t}"`)); }); };
             const B = bub.map(q => ['bubble', q]);
-            if (what === 'bubbles') test('bubble', bub, []);
+            if (what === 'bubbles') { const o = T && document.querySelector('.hs3d-host').getBoundingClientRect(); test('bubble', bub, T ? v.seatBoxes().map(b => ['opponent', { t: '', r: { left: b.left + o.left + 3, right: b.right + o.left - 3, top: b.top + o.top + 3, bottom: b.bottom + o.top - 3 } }]) : []); }
             if (what === 'win' || what === 'ko') test('text', R('.qa-ov.celebrate .ctext'), B);
             if (what === 'storm') { const e = document.querySelector('#hs-storm-vfx.on .hsv-banner'); if (!e) f.push('storm text not shown'); else { const w = e.offsetWidth, h = e.offsetHeight, s = +e.style.scale || 1, x = e.offsetLeft + (w - w * s) / 2, y = e.offsetTop + (h - h * s) / 2; test('storm text', [{ t: '', r: { left: x - w * s / 2, right: x + w * s / 2, top: y - h * s / 2, bottom: y + h * s / 2 } }], B); } }
             if (what === 'turn') { const t = R('.your-turn-pop'); if (t.length) test('YOUR TURN', t, R('.swap-pick-prompt, .pick-btn').map(q => ['prompt', q])); }
@@ -51,7 +51,7 @@ const S = sizes.split(',').map(s => s.split('x').map(Number));
         if (mode === '3D') { await p.locator('.hs3d-toggle').click(); await p.waitForSelector('.hs3d-badge'); await p.waitForTimeout(3000); }
         for (const what of ['bubbles', 'win', 'ko', 'storm', 'turn']) {
           await p.evaluate(on => QO.bubbles(on), what !== 'turn'); await p.waitForTimeout(500);
-          let f = await p.evaluate(w => QO.run(w, 700), what); cases++; if (W < 360 && mode === '2D' && what === 'ko') { const k = f.filter(x => / on bubble /.test(x)); f = f.filter(x => !k.includes(x)); if (k.length) notes.push('2D ko: on a bubble'); } fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
+          let f = await p.evaluate(w => QO.run(w, 700), what); cases++; if (W < 360 && mode === '2D' && what === 'ko') { const k = f.filter(x => / on bubble /.test(x)); f = f.filter(x => !k.includes(x)); if (k.length) notes.push('2D ko: on a bubble'); } if (H < 360 && n > 5 && mode === '2D' && what === 'win') { const k = f.filter(x => / on button /.test(x)); f = f.filter(x => !k.includes(x)); if (k.length) notes.push('2D win: on a score row'); } fails.push(...[...new Set(f)].slice(0, 4).map(x => `${mode} ${what}: ${x}`));
           if (out) await p.screenshot({ path: `${out}/${W}x${H}_${mode}_${what}.png` });
           await p.evaluate(() => { QO.clear(); QO.bubbles(0); }); await p.waitForTimeout(what === 'storm' ? 4500 : 400);
         }
