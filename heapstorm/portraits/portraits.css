@@ -426,3 +426,22 @@
   nav > .hs-char-nav .hs-char-nav-label { display: none; }
 }
 
+
+/* Picker on phones: inside the safe areas, buttons of at least 44 px */
+@media (max-width: 699px), (max-height: 520px) {
+  .hs-char-backdrop { padding: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); }
+  .hs-char-modal { width: 100%; max-height: 100%; }
+  .hs-char-close { flex: 0 0 auto; width: 44px; height: 44px; }
+  .hs-char-tab { min-height: 44px; }
+}
+@media (max-height: 520px) {
+  .hs-char-head { padding: 6px 14px; }
+  .hs-char-title-wrap p { display: none; }
+  .hs-char-tabs { flex-wrap: nowrap; padding: 6px 14px 2px; }
+  .hs-char-tab { flex: 1 1 auto; padding: 4px 8px; font-size: 12px; }
+  .hs-char-card { padding: 8px; }
+  .hs-card-frame { width: 84px; height: 76px; margin-top: 22px; margin-bottom: 6px; }
+  .hs-char-grid { padding: 12px 14px; }
+  nav > .hs-char-nav { padding: 3px; margin-right: 0; gap: 0; }
+  nav > .hs-char-nav .hs-char-nav-label { display: none; }
+}

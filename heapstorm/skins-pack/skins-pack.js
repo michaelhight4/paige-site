@@ -71,6 +71,13 @@
     { id: 'sleeve-giraffe-charcoal', kind: 'sleeve', name: 'Charcoal & Black Giraffe', price: 75, tier: 'animal', accent: '#8b909c', desc: 'Charcoal card back with deep black giraffe patches.' },
     { id: 'sleeve-chasing-rgb', kind: 'sleeve', name: 'Chasing RGB', price: 150, tier: 'rgb', accent: '#ff3df0', desc: 'Obsidian card back with a rainbow RGB glow chasing around the edge.' }
   ];
+  // Keep each animal's classic / pink / charcoal variants next to each other.
+  var ANIMAL_ORDER = ['cheetah', 'leopard', 'tiger', 'zebra', 'cowhide', 'giraffe'];
+  function animalRank(it) {
+    var p = it.id.split('-'), a = ANIMAL_ORDER.indexOf(p[1]);
+    return a === -1 ? 99 : a * 3 + (p[2] === 'pink' ? 1 : p[2] === 'charcoal' ? 2 : 0);
+  }
+  [WEDGES, SLEEVES].forEach(function (l) { l.sort(function (a, b) { return animalRank(a) - animalRank(b); }); });
   var ALL = WEDGES.concat(SLEEVES);
   var BY_ID = {}; ALL.forEach(function (i) { BY_ID[i.id] = i; });
   // native animal names -> used only to detect duplicates if a later bundle adds the same item
@@ -116,9 +123,6 @@
     'animal-cowhide-pink': 'cowhide-pink', 'animal-cowhide-charcoal': 'cowhide-charcoal', 'sleeve-cowhide-pink': 'cowhide-pink', 'sleeve-cowhide-charcoal': 'cowhide-charcoal',
     'animal-giraffe-pink': 'giraffe-pink', 'animal-giraffe-charcoal': 'giraffe-charcoal', 'sleeve-giraffe-pink': 'giraffe-pink', 'sleeve-giraffe-charcoal': 'giraffe-charcoal'
   };
-  var WEDGE_TILE = 300;   // table slice (SVG user units == CSS px on the table)
-  var SLEEVE_TILE = 64;   // card back (viewBox units, card is 100x150)
-  var NATIVE_THUMB_TILE = 64;
   // Native Store animal slices (Cheetah, Leopard, Tiger, Zebra, Cowhide, Giraffe) are drawn by the app bundle as
   // SVG <pattern id="...-animal-<name>-an"> blob tiles. Swap the pattern contents for the real texture image.
   function retileNative() {
@@ -128,17 +132,20 @@
       var m = /(animal-[a-z]+)-an$/.exec(pat.id);
       if (!m || !REAL_TEX[m[1]]) continue;
       var img = pat.querySelector(':scope > image[data-hs-real-tex]');
-      if (img && pat.children.length === 1) continue;
-      // COD-399: one single stretch of the print covers the whole slice/thumb (no repeating tiles)
-      pat.setAttribute('patternUnits', 'objectBoundingBox');
-      pat.setAttribute('patternContentUnits', 'objectBoundingBox');
-      pat.setAttribute('width', '1'); pat.setAttribute('height', '1');
+      // One copy of the print covers the whole slice / thumb. The pattern cell is the owner SVG's viewBox in user
+      // units (not a 1x1 bounding box, which would squash the print to the box's aspect ratio).
+      var vb = pat.ownerSVGElement && pat.ownerSVGElement.viewBox.baseVal;
+      var w = String((vb && vb.width) || 110), h = String((vb && vb.height) || 80);
+      if (img && pat.children.length === 1 && img.getAttribute('width') === w && img.getAttribute('height') === h) continue;
+      pat.setAttribute('patternUnits', 'userSpaceOnUse');
+      pat.setAttribute('patternContentUnits', 'userSpaceOnUse');
+      pat.setAttribute('width', w); pat.setAttribute('height', h);
       pat.removeAttribute('patternTransform');
       while (pat.firstChild) pat.removeChild(pat.firstChild);
       img = document.createElementNS(SVGNS, 'image');
       img.setAttribute('data-hs-real-tex', REAL_TEX[m[1]]);
       img.setAttribute('href', TEX_BASE + REAL_TEX[m[1]] + '.webp');
-      img.setAttribute('width', '1'); img.setAttribute('height', '1');
+      img.setAttribute('width', w); img.setAttribute('height', h);
       img.setAttribute('preserveAspectRatio', 'xMidYMid slice');
       pat.appendChild(img);
     }
@@ -221,29 +228,30 @@
     svg.setAttribute('width', '0'); svg.setAttribute('height', '0');
     svg.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden';
     var d = '<defs>' + grain('hs-sp-grain');
-    var DEF_IDS = Object.keys(TILES);
-    Object.keys(REAL_TEX).forEach(function (id) { if (DEF_IDS.indexOf(id) === -1) DEF_IDS.push(id); });
-    DEF_IDS.forEach(function (id) {
-      var t = TILES[id];
-      var tex = REAL_TEX[id];
-      if (tex) {
-        // COD-399: pattern == the filled element's bounding box, so ONE copy of the print stretches over the
-        // whole card back / slice / store preview with no repeating tiles.
-        d += '<pattern id="hs-sp-pat-' + id + '" width="1" height="1" patternUnits="objectBoundingBox" patternContentUnits="objectBoundingBox">' +
-          '<image href="' + TEX_BASE + tex + '.webp" x="0" y="0" width="1" height="1" preserveAspectRatio="xMidYMid slice"/></pattern>';
-      } else {
-        d += '<pattern id="hs-sp-pat-' + id + '" width="' + t.w + '" height="' + t.h + '" patternUnits="userSpaceOnUse">' + t.body +
-          '<rect width="' + t.w + '" height="' + t.h + '" filter="url(#hs-sp-grain)" opacity="0.10"/></pattern>';
-      }
-    });
     d += '<linearGradient id="hs-sp-rgb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff2d55"/><stop offset=".2" stop-color="#ffe600"/><stop offset=".4" stop-color="#34c759"/><stop offset=".6" stop-color="#00d4ff"/><stop offset=".8" stop-color="#5856d6"/><stop offset="1" stop-color="#ff2fd0"/></linearGradient>';
     svg.innerHTML = d + '</defs>';
     (document.body || document.documentElement).appendChild(svg);
+  }
+  // Sleeve art pattern, created only when a sleeve is actually worn so unused prints are never downloaded.
+  function ensurePattern(id) {
+    ensureDefs();
+    if (document.getElementById('hs-sp-pat-' + id)) return;
+    var t = TILES[id], d;
+    if (REAL_TEX[id]) {
+      // pattern cell == the 90x140 art area of the 100x150 card: one cropped, un-warped copy of the print
+      d = '<pattern id="hs-sp-pat-' + id + '" x="5" y="5" width="90" height="140" patternUnits="userSpaceOnUse">' +
+        '<image href="' + TEX_BASE + REAL_TEX[id] + '.webp" width="90" height="140" preserveAspectRatio="xMidYMid slice"/></pattern>';
+    } else {
+      d = '<pattern id="hs-sp-pat-' + id + '" width="' + t.w + '" height="' + t.h + '" patternUnits="userSpaceOnUse">' + t.body +
+        '<rect width="' + t.w + '" height="' + t.h + '" filter="url(#hs-sp-grain)" opacity="0.10"/></pattern>';
+    }
+    document.querySelector('#hs-sp-defs > defs').insertAdjacentHTML('beforeend', d);
   }
 
   // ---------------- card backs ----------------
   function skinCardBack(svg, sleeve) {
     if (svg.getAttribute('data-hs-sp') === sleeve) return;
+    ensurePattern(sleeve);
     // drop old layer
     var old = svg.querySelector(':scope > .hs-sp-layer');
     if (old) old.remove();
@@ -270,7 +278,8 @@
   function applySleeves(sleeve) {
     var backs = document.querySelectorAll('svg.card.back');
     for (var i = 0; i < backs.length; i++) {
-      if (sleeve) skinCardBack(backs[i], sleeve); else if (backs[i].hasAttribute('data-hs-sp')) unskinCardBack(backs[i]);
+      // Store previews must keep showing their own art, never the equipped sleeve
+      if (sleeve && !backs[i].closest('.store-grid')) skinCardBack(backs[i], sleeve); else if (backs[i].hasAttribute('data-hs-sp')) unskinCardBack(backs[i]);
     }
     var root = document.documentElement;
     if (sleeve) {
@@ -301,14 +310,15 @@
       var layer = g.querySelector(':scope > .hs-sp-wedge');
       if (mine && wedge) {
         if (!layer) {
-          layer = document.createElementNS(SVGNS, 'rect');
+          layer = document.createElementNS(SVGNS, 'image');
           layer.setAttribute('class', 'hs-sp-wedge');
           layer.setAttribute('x', '0'); layer.setAttribute('y', '0');
           layer.setAttribute('width', '100%'); layer.setAttribute('height', '100%');
+          layer.setAttribute('preserveAspectRatio', 'xMidYMid slice');
           g.appendChild(layer);
         }
-        var fill = 'url(#hs-sp-pat-' + wedge + ')';
-        if (layer.getAttribute('fill') !== fill) layer.setAttribute('fill', fill);
+        var href = TEX_BASE + REAL_TEX[wedge] + '.webp';
+        if (layer.getAttribute('href') !== href) layer.setAttribute('href', href);
         g.classList.add('hs-sp-wedge-on');
       } else if (layer) {
         layer.remove();
@@ -321,18 +331,25 @@
       var pv = prev.querySelector('.hs-sp-prev');
       if (wedge) {
         if (!pv) { pv = document.createElement('span'); pv.className = 'hs-sp-prev'; prev.appendChild(pv); }
-        pv.style.backgroundImage = patternDataUrl(wedge).slice(4, -1);
+        var bg = patternDataUrl(wedge);
+        if (pv.getAttribute('data-hs-id') !== wedge) { pv.setAttribute('data-hs-id', wedge); pv.style.backgroundImage = bg; }
       } else if (pv) pv.remove();
     }
-    var hs = document.querySelector('.home-store-card .hsc-sleeve');
-    if (hs) {
-      var sv = state().sleeve;
-      var sp = hs.querySelector('.hs-sp-prev');
-      if (sv) {
-        if (!sp) { sp = document.createElement('span'); sp.className = 'hs-sp-prev hs-sp-prev-sleeve'; hs.appendChild(sp); }
-        sp.style.backgroundImage = patternDataUrl(sv).slice(4, -1);
-      } else if (sp) sp.remove();
-    }
+    syncHomeNames();
+  }
+  function equippedName(kind) { var id = state()[kind]; return id ? BY_ID[id].name : null; }
+  // Home Store card caption: the app only knows its own items, so show the pack names when they are equipped.
+  function syncHomeNames() {
+    var small = document.querySelector('.home-store-card .hsc-info > small:not(.hs-sp-names)');
+    if (!small) return;
+    var mine = small.parentNode.querySelector('.hs-sp-names');
+    var sl = equippedName('sleeve'), we = equippedName('wedge');
+    small.classList.toggle('hs-sp-hide', !!(sl || we));
+    if (!sl && !we) { if (mine) mine.remove(); return; }
+    if (!mine) { mine = document.createElement('small'); mine.className = 'hs-sp-names'; small.parentNode.appendChild(mine); }
+    var nat = small.textContent.split(' · ');
+    var txt = (sl || nat[0]) + ' · ' + (we || nat[1] || '');
+    if (mine.textContent !== txt) mine.textContent = txt;
   }
 
   // ---------------- store ----------------
@@ -351,17 +368,51 @@
     if (/wedge|background|table/i.test(t)) return 'wedge';
     return null;
   }
-  function previewSvg(item) {
-    if (item.kind === 'sleeve') {
-      var rgb = item.id === 'sleeve-chasing-rgb';
-      return '<svg class="card back storm-back hs-sp-thumb" viewBox="0 0 100 150" width="54" height="81" aria-hidden="true">' +
-        '<rect x="1.5" y="1.5" width="97" height="147" rx="11" fill="#0e1424" stroke="' + (rgb ? 'url(#hs-sp-rgb)' : FRAMES[item.id]) + '" stroke-width="3"/>' +
+  function previewHtml(item) {
+    var rgb = item.id === 'sleeve-chasing-rgb';
+    if (rgb) {
+      ensurePattern(item.id);
+      return '<svg class="hs-sp-thumb" viewBox="0 0 100 150" width="54" height="81" aria-hidden="true">' +
+        '<rect x="1.5" y="1.5" width="97" height="147" rx="11" fill="#0e1424" stroke="url(#hs-sp-rgb)" stroke-width="3"/>' +
         '<rect x="5" y="5" width="90" height="140" rx="8" fill="url(#hs-sp-pat-' + item.id + ')"/>' +
-        (rgb ? '<rect class="hs-sp-rgb-chase" x="2.5" y="2.5" width="95" height="145" rx="10" fill="none" stroke="url(#hs-sp-rgb)" stroke-width="4" stroke-dasharray="26 14" pathLength="200"/>' : '') + '</svg>';
+        '<rect class="hs-sp-rgb-chase" x="2.5" y="2.5" width="95" height="145" rx="10" fill="none" stroke="url(#hs-sp-rgb)" stroke-width="4" stroke-dasharray="26 14" pathLength="200"/></svg>';
     }
-    return '<svg class="wedge-thumb hs-sp-thumb" viewBox="0 0 110 80" width="110" height="80" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-      '<rect x="0" y="0" width="110" height="80" rx="10" fill="url(#hs-sp-pat-' + item.id + ')"/>' +
-      '<rect x="0.75" y="0.75" width="108.5" height="78.5" rx="10" fill="none" stroke="#ffffff33" stroke-width="1.5"/></svg>';
+    var img = '<img alt="" loading="lazy" decoding="async" draggable="false" src="' + TEX_BASE + REAL_TEX[item.id] + '.webp"';
+    return item.kind === 'sleeve'
+      ? '<span class="hs-sp-thumb hs-sp-card" style="--hs-sp-f:' + FRAMES[item.id] + '">' + img + '></span>'
+      : img + ' class="hs-sp-thumb hs-sp-slice">';
+  }
+  // ---------- My Locker: the same Store lists, showing only what you own ----------
+  var lockerOn = false;
+  function syncLocker(modal) {
+    var head = modal.querySelector('.store-head'), bal = head && head.querySelector('.store-bal');
+    if (!bal) return;
+    var b = head.querySelector('.hs-sp-locker-btn');
+    if (!b) {
+      lockerOn = false; // a freshly opened Store always starts on the full catalogue
+      b = document.createElement('button');
+      b.type = 'button'; b.className = 'hs-sp-locker-btn'; b.textContent = 'My Locker';
+      b.title = 'Show only the sleeves and wedges you own';
+      b.addEventListener('click', function () {
+        lockerOn = !lockerOn; syncLocker(modal);
+        var g = modal.querySelector('.store-grid'); if (g) g.scrollTop = 0;
+      });
+      head.insertBefore(b, bal);
+    }
+    if (b.getAttribute('aria-pressed') !== String(lockerOn)) b.setAttribute('aria-pressed', String(lockerOn));
+    if (modal.classList.contains('hs-sp-locker') !== lockerOn) modal.classList.toggle('hs-sp-locker', lockerOn);
+  }
+  // Store copy never mentions the table view mode; the character panel is rendered by another module.
+  function tidyStoreText() {
+    var roots = document.querySelectorAll('.store-modal .hs3d-store-tab, .store-modal .hs3d-char-panel');
+    for (var i = 0; i < roots.length; i++) {
+      var w = document.createTreeWalker(roots[i], NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) {
+        var t = n.nodeValue.replace(/3D version of the/g, 'Matches the').replace(/3D stand-in for the/g, 'Pairs with the')
+          .replace(/\b(?:Wide )?3D\s*/g, '').replace(/(Available: ⚡ )\d+/, '$1' + balance());
+        if (t !== n.nodeValue) n.nodeValue = t;
+      }
+    }
   }
   function renderStore() {
     var modal = document.querySelector('.store-modal');
@@ -374,10 +425,11 @@
     var st = state();
     var bal = balance();
     var prof = profile();
+    syncLocker(modal);
 
     // balance display = native points - pack ledger
     var balEl = modal.querySelector('.store-bal');
-    if (balEl && st.spent > 0) {
+    if (balEl && st.spent + charSpent() > 0) {
       var want = '⚡ ' + bal + ' pts';
       if (balEl.textContent !== want) balEl.textContent = want;
     }
@@ -404,7 +456,7 @@
       var act = eq ? '<button class="mini on" disabled>Equipped ✓</button>'
         : owned ? '<button class="mini" data-hs-sp-act="equip">Equip</button>'
         : '<button class="mini buy' + (bal >= it.price ? '' : ' locked') + '" data-hs-sp-act="buy"' + (bal >= it.price ? '' : ' disabled') + '>Buy · ⚡ ' + it.price + '</button>';
-      div.innerHTML = '<div class="store-prev">' + previewSvg(it) + '</div>' +
+      div.innerHTML = '<div class="store-prev">' + previewHtml(it) + '</div>' +
         '<div class="store-info"><div class="store-name">' + it.name + ' <span class="tier t-' + it.tier + '">' + it.tier + '</span></div>' +
         '<div class="store-desc">' + it.desc + '</div></div>' +
         '<div class="store-act">' + act + '</div>';
@@ -482,9 +534,17 @@
     schedule();
   }
 
+  // Same rule as the app's own buttons: only a short, still tap counts (never the end of a drag or a long press).
+  var press = null;
+  document.addEventListener('pointerdown', function (e) { press = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+  function stillTap(e) {
+    var p = press; press = null;
+    return !!p && !e.button && performance.now() - p.t < 450 && Math.hypot(e.clientX - p.x, e.clientY - p.y) <= 8;
+  }
   function onActivate(e) {
     var t = e.target;
     if (!t || !t.closest) return;
+    if (e.type === 'pointerup' && !stillTap(e)) return;
     var b = t.closest('.hs-sp-item [data-hs-sp-act]');
     if (b) {
       e.preventDefault(); e.stopPropagation();
@@ -509,8 +569,14 @@
   }
   document.addEventListener('pointerup', onActivate, true);
   document.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') onActivate(e); }, true);
-
-
+  // The character panel does not know about pack purchases; stop it from spending points that are already gone.
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('.hs3d-char-act');
+    var m = b && /^⚡ (\d+)$/.exec(b.textContent.trim());
+    if (!m || Number(m[1]) <= balance()) return;
+    e.preventDefault(); e.stopPropagation();
+    toast('Not enough Storm Points (' + balance() + ' / ' + m[1] + ')');
+  }, true);
 
   // ---------------- main loop ----------------
   var scheduled = false;
@@ -523,17 +589,18 @@
     ensureDefs();
     retileNative();
     var st = state();
+    var spent = st.spent + charSpent();
     applySleeves(st.sleeve);
     applyWedge(st.wedge);
     renderStore();
     var nav = document.querySelector('.store-nav');
-    if (nav && st.spent > 0) {
+    if (nav && spent > 0) {
       for (var k = 0; k < nav.childNodes.length; k++) {
         var n = nav.childNodes[k];
         if (n.nodeType === 3 && /^\s*\d+\s*$/.test(n.nodeValue) && n.nodeValue.trim() !== String(balance())) n.nodeValue = String(balance());
       }
     }
-    if (st.spent > 0) {
+    if (spent > 0) {
       var want = String(balance());
       document.querySelectorAll('.hud-pts').forEach(function (el) {
         for (var k = 0; k < el.childNodes.length; k++) {
@@ -550,10 +617,10 @@
       });
     }
     var hp = document.querySelector('.home-store-card .hsc-pts');
-    if (hp && st.spent > 0) { var w = '⚡ ' + balance() + ' pts'; if (hp.textContent !== w) hp.textContent = w; }
+    if (hp && spent > 0) { var w = '⚡ ' + balance() + ' pts'; if (hp.textContent !== w) hp.textContent = w; }
   }
   function boot() {
-    new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+    new MutationObserver(function () { tidyStoreText(); schedule(); }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'viewBox'] });
     window.addEventListener('storage', schedule);
     schedule();
   }
@@ -562,6 +629,6 @@
   window.HSSkinsPack = {
     state: state, balance: balance, buy: buy, equip: equip,
     wedges: WEDGES.map(function (w) { return w.id; }), sleeves: SLEEVES.map(function (s) { return s.id; }),
-    refresh: refresh
+    refresh: refresh, equippedName: equippedName
   };
 })();
