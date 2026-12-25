@@ -25,12 +25,13 @@
   };
   const move = (seat, x, y) => { if (x || y) seat.style.setProperty('translate', x.toFixed(1) + 'px ' + y.toFixed(1) + 'px'); else seat.style.removeProperty('translate'); seat.hsAt = [x, y]; };
 
-  // the +N sign and the Take button come and go: their places are kept free where possible
+  // The +N sign and the Take button come and go. The place of the sign (first box, at its largest: --heat 1 from +12 on, and the top of its pulse) is always kept free, like the piles; that of the button where there is room.
   function comingAndGoing(g) {
     const felt = g.querySelector('.felt .felt-inner'); if (!felt) return [];
-    return [['div', 'stack fire heat1', '🔥 +10!'], ['button', 'take-btn', 'Take +10']].map(([tag, cls, text]) => {
-      const e = document.createElement(tag); e.className = cls; e.textContent = text; e.style.cssText = 'visibility:hidden;animation:none!important'; felt.append(e); const r = rect(e); e.remove(); return r;
-    }).filter(Boolean);
+    return [['div', 'stack fire heat1', '🔥 +10!', 1.08], ['button', 'take-btn', 'Take +10', 1]].map(([tag, cls, text, pulse]) => {
+      const e = document.createElement(tag); e.className = cls; e.textContent = text; e.style.cssText = '--heat:1;visibility:hidden;animation:none!important'; felt.append(e); const r = rect(e); e.remove(); if (!r) return null;
+      const x = (r.right - r.left) * (pulse - 1) / 2, y = (r.bottom - r.top) * (pulse - 1) / 2; return { left: r.left - x, top: r.top - y, right: r.right + x, bottom: r.bottom + y };
+    });
   }
 
   // the part of the free room that the seats would take
@@ -103,25 +104,25 @@
     const A = rect(arena); if (!A) return; const mid = { x: (A.left + A.right) / 2, y: (A.top + A.bottom) / 2 };
     const table = [innerWidth, innerHeight, seats.map(e => e.dataset.seat).join()].join('|'), tall = A.bottom - A.top;
     if (!now || now.table !== table || now.arena !== arena || Math.abs(now.tall - tall) > 24) now = { table, arena, tall, sig: '', seen: new Map(), extra: null, start: performance.now() };
-    const settling = performance.now() - now.start < SETTLE; if (settling) now.seen.clear();   // after a turn of the phone the page's own signs follow one by one: worked out anew until then
+    const settling = performance.now() - now.start < SETTLE; if (settling) { now.seen.clear(); now.extra = null; }   // after a turn of the phone the page's own signs follow one by one: worked out anew until then
     const found = FIXED.map(q => join([...document.querySelectorAll('.app.game ' + q + ', body > ' + q)].map(rect)));
     const sig = [A, ...found].map(r => r && [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join('|') + seats.map(e => e.querySelector('.oname').textContent + e.querySelector('.avatar').className + e.style.left + e.style.top).join('|');
     if (sig === now.sig) return; const first = !now.sig; now.sig = sig;
     // the colour sign and the status line change their width with every turn: the largest box so far counts, so that seats do not move with a text
     found.forEach((r, i) => { if (r) now.seen.set(i, join([now.seen.get(i) && shift(now.seen.get(i), mid.x, mid.y), r])); if (now.seen.has(i) && r) now.seen.set(i, shift(now.seen.get(i), -mid.x, -mid.y)); });
-    const always = [...now.seen.values()].map(r => shift(r, mid.x, mid.y));
+    if (!now.extra) now.extra = comingAndGoing(g).map(r => r && shift(r, -mid.x, -mid.y));
+    const [sign, take] = now.extra.map(r => r && shift(r, mid.x, mid.y)), lasting = [...now.seen.values()].map(r => shift(r, mid.x, mid.y)), always = sign ? [...lasting, sign] : lasting;
     fitNames(g);
     if (!first && !settling) { const p = seats.map(partsOf), all = p.flat(); if (!p.some((a, i) => a.some(r => r.left < 0 || r.right > innerWidth || always.some(f => depth(r, f, 0) > 0.5) || p.some((z, j) => j > i && z.some(o => depth(r, o, 0) > 0.5)))) && all.length) return; }   // still fits: nobody moves
-    if (!now.extra) now.extra = comingAndGoing(g).map(r => shift(r, -mid.x, -mid.y));
-    const extra = now.extra.map(r => shift(r, mid.x, mid.y)), hud = found[2], row = rect(g.querySelector('.bottomseat')), css = getComputedStyle(g), pad = k => Math.max(4, parseFloat(css[k]) || 0);
+    const hud = found[2], row = rect(g.querySelector('.bottomseat')), css = getComputedStyle(g), pad = k => Math.max(4, parseFloat(css[k]) || 0);
     const area = { left: pad('paddingLeft'), right: innerWidth - pad('paddingRight'), top: Math.max(A.top, hud ? hud.bottom + 2 : 0), bottom: Math.min(A.bottom, row ? row.top : innerHeight) };
     const t0 = performance.now(); let best = null;
     for (const shape of SHAPES) {
       seats.forEach(e => { move(e, 0, 0); if (shape) e.dataset.hsSnug = shape; else delete e.dataset.hsSnug; }); fitNames(g);
       const homes = seats.map(partsOf); if (homes.some(h => !h.length)) return;
-      if (shape !== '4' && crowd(homes, always, area) > 0.55) continue;   // so full that it cannot work: no time lost on it
+      if (shape !== '4' && crowd(homes, lasting, area) > 0.55) continue;   // (without the sign: it lies on the piles, their room would count twice) so full that it cannot work: no time lost on it
       for (const [rise, sides] of +shape > 2 ? [[2], [4], [2, true], [0]] : +shape > 1 ? [[2], [3], [4]] : [[2]]) {   // the small shapes: other ways of sharing the room, where the first one finds no place for all; 0 = columns()
-        const r = rise ? solve(homes, [...always.map(b => [b, 1]), ...extra.map(b => [b, 0.3])], area, mid, rise, sides) : columns(homes, always, area, mid); if (!r) continue; const fits = r.left < 2.5;   // under 2.5: gaps a little narrower than GAP, nothing touches
+        const r = rise ? solve(homes, [...always.map(b => [b, 1]), ...(take ? [[take, 0.3]] : [])], area, mid, rise, sides) : columns(homes, always, area, mid); if (!r) continue; const fits = r.left < 2.5;   // under 2.5: gaps a little narrower than GAP, nothing touches
         r.shape = shape; r.fits = fits; r.cost = r.far + SHAPE_COST[+shape] + r.soft + r.left * (fits ? 10 : 1000); if (!best || r.cost < best.cost) best = r; if (fits) break;
       }
       if (best.cost <= SHAPE_COST[+shape + 1]) break;   // a smaller shape cannot be better
