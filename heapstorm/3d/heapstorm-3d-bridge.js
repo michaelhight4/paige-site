@@ -459,30 +459,36 @@
     fitNames(list); readSeats(room); return true;
   }
   // [BOT-DECIDED] Long names on the small cards? Options: cut them (lane 9), wider cards, or smaller print and two lines. The last one: print down to 10 px on one line, then
-  // two lines of 9 px. The card keeps its size, so nothing beside it is covered and the reveal keeps its room.
-  const NARROW = 0.5;   // the narrowest letters on the score cards, as a part of their usual width: 24 times "W" just fits
+  // two lines of 10 px, with narrower letters where they are still too long. The card keeps its size, so nothing beside it is covered and the reveal keeps its room.
+  const NARROW = 0.5, WORDS = 0.68;   // the narrowest letters, as a part of their usual width: 24 times "W" just fits. On two lines a name breaks inside a word when its letters would be under WORDS
+  const linesOf = text => new Set([...text.getClientRects()].filter(r => r.width).map(r => Math.round(r.top / 5))).size;
+  // the widest letters, from their usual width down to least, at which the name is not over; false when there are none
+  function narrow(over, set, least) { for (let k = 1; ; k = Math.max(least, Math.round((k - 0.04) * 100) / 100)) { set(k); if (!over()) return true; if (k <= least) return false; } }
   function fitNames(list) {
     for (const e of list) {
-      const o = e.querySelector('.oname'); if (!o) continue; e.hsName = o.textContent; delete e.dataset.hsTwo; delete e.dataset.hsWide; e.style.removeProperty('--hsd-f');
+      const o = e.querySelector('.oname'); if (!o) continue; e.hsName = o.textContent; delete e.dataset.hsTwo; delete e.dataset.hsWide; e.style.removeProperty('--hsd-f'); e.style.removeProperty('--hsd-k');
       const f0 = parseFloat(getComputedStyle(o).fontSize), text = document.createRange(); text.selectNodeContents(o);
-      const over = () => { const t = text.getBoundingClientRect(), r = o.getBoundingClientRect(); return t.width > r.width + 0.1 || e.hasAttribute('data-hs-two') && t.height > r.height + 1.5; }, size = f => e.style.setProperty('--hsd-f', f + 'px');
-      let f = f0; const shrink = to => { while (over() && f > to) size(f = Math.max(to, f - 0.5)); }; shrink(!e.dataset.hsPts && e.dataset.hsLow === '2' ? 9 : 10);
+      const over = () => { const t = text.getBoundingClientRect(), r = o.getBoundingClientRect(); return t.width > r.width + 0.1 || e.hasAttribute('data-hs-two') && linesOf(text) > 2; }, size = f => e.style.setProperty('--hsd-f', f + 'px');
+      let f = f0; const shrink = to => { while (over() && f > to) size(f = Math.max(to, f - 0.5)); }; shrink(10);
       // hsPts: the score has the second line (scoresOnSeats). There the count makes room for the name first (data-hs-wide), then the letters stand closer (b), then they are narrower at the same height (c: names in capitals), and only below NARROW the print gets smaller than 10 px
       if (e.dataset.hsPts && over()) { e.dataset.hsWide = ''; size(f = f0); shrink(10); if (over()) { e.dataset.hsWide = 'b'; if (over()) { e.style.setProperty('--hsd-k', Math.max(NARROW, Math.floor(o.getBoundingClientRect().width / text.getBoundingClientRect().width * 100) / 100)); e.dataset.hsWide = 'c'; shrink(7.5); } } }
-      if (over() && !e.dataset.hsPts) { e.dataset.hsTwo = ''; for (f = e.hasAttribute('data-hs-pick') ? 10 : 9, size(f); over() && f > 7.5;) size(f -= 0.5); if (over()) { e.dataset.hsTwo = 'b'; for (size(f = 9); over() && f > 7.5;) size(f -= 0.5); } }   // b: 20 letters and more, breaks inside a word
+      if (over() && !e.dataset.hsPts) { const slim = k => e.style.setProperty('--hsd-k', k); e.dataset.hsTwo = ''; size(f = 10); if (!narrow(over, slim, WORDS)) { e.dataset.hsTwo = 'b'; if (!narrow(over, slim, NARROW)) shrink(7.5); } }   // b: breaks inside a word
     }
   }
-  // are the seats closed up, with a name in print under 10 px?
-  const smallNames = room => !!docked && oppSeats(room).some(s => parseFloat(getComputedStyle(s.querySelector('.oname')).fontSize) < 10);
-  // Open seats in the 2D view and on the Same Room TV: long names whole too, in smaller print (down to 9 px), then on two lines in little more than the height of one.
+  // are the seats closed up, with a name on two lines or in print under 10 px? At the round end the score cards have more room for it
+  const smallNames = room => !!docked && oppSeats(room).some(s => s.hasAttribute('data-hs-two') || parseFloat(getComputedStyle(s.querySelector('.oname')).fontSize) < 10);
+  // Open seats in the 2D view and on the Same Room TV: long names whole too, in smaller print (down to 10 px), then in slightly narrower letters, then on two lines in little more than the height of one.
   function fitPlates(g) {
     for (const o of g.querySelectorAll('.seat.opp:not([data-hs-dock]) .oname')) {
       if (!o.offsetWidth) continue; const seat = o.closest('.seat'), key = [o.textContent, innerWidth, innerHeight, g.querySelectorAll('.seat.opp').length, seat.dataset.hsSnug].join('|'); if (o.hsFit === key) continue; o.hsFit = key;
-      const text = document.createRange(); text.selectNodeContents(o); const clear = () => { o.removeAttribute('data-hs-wrap'); o.style.removeProperty('--hs-nf'); }; o.style.maxWidth = '';
+      const text = document.createRange(); text.selectNodeContents(o); const clear = () => { o.removeAttribute('data-hs-wrap'); for (const k of ['f', 'k', 'w']) o.style.removeProperty('--hs-n' + k); }; o.style.maxWidth = '';
       const over = () => text.getBoundingClientRect().width > o.getBoundingClientRect().width + 0.1 || o.hasAttribute('data-hs-wrap') && o.scrollHeight > o.clientHeight + 1, size = f => o.style.setProperty('--hs-nf', f + 'px');
       const fit = () => {
-        clear(); if (!over()) return; o.dataset.hsWrap = '1'; let f = parseFloat(getComputedStyle(o).fontSize);
-        while (over() && f > 9) size(f = Math.max(9, f - 0.5)); if (over()) { o.dataset.hsWrap = '2'; for (size(f = 9.5); over() && f > 7.5;) size(f -= 0.5); } if (over()) o.dataset.hsWrap = '3';
+        clear(); let f = parseFloat(getComputedStyle(o).fontSize); if (f >= 10 && !over()) return; o.dataset.hsWrap = '1'; size(f = Math.max(10, f));
+        while (over() && f > 10) size(f = Math.max(10, f - 0.5)); if (!over()) return;
+        const slim = k => { o.style.setProperty('--hs-nw', wide + 'px'); o.style.setProperty('--hs-nk', k); }; let wide = o.getBoundingClientRect().width;   // the room for the name: it stays the same, only the letters get narrower
+        if (narrow(over, slim, 0.88)) return; o.style.removeProperty('--hs-nk'); o.style.removeProperty('--hs-nw'); o.dataset.hsWrap = '2'; wide = o.getBoundingClientRect().width;
+        if (!narrow(over, slim, WORDS)) { o.dataset.hsWrap = '3'; if (!narrow(over, slim, NARROW)) while (over() && f > 7.5) size(f -= 0.5); }
       };
       fit(); if (!seat.matches('.tv-seat')) continue; const r = o.closest('.nameplate').getBoundingClientRect(), out = Math.max(3 - r.left, r.right - innerWidth + 3); if (out > 0) { o.style.maxWidth = Math.max(48, Math.floor(o.getBoundingClientRect().width - 2 * out)) + 'px'; fit(); }   // Same Room TV: seats at the edge of a narrow screen, the plate ran off it (the 2D view moves the seat)
     }
@@ -1012,7 +1018,9 @@
       if (!paired && room.three && !(best && best.fits)) {   // table view, not all cards fit: with the tags closed up (only then: the place it takes is where emote bubbles go)
         const rows = tagRows(room), q = rows && place([...(room.end ? [room.end] : []), ...rows], 0); if (worth(q) > worth(best)) { best = q; dockTags(room, rows); }
       }
-      if (!paired && !room.three && !room.end && !(best && best.fits && best.w >= 32) && dock(room, at => worth(place(at, 0)))) {
+      // the seats close up; lower cards (28 px, 22 px) only where the reveal would cover seats otherwise: 568x320 with safe areas and 7 opponents
+      if (!paired && !room.three && !room.end && !(best && best.fits && best.w >= 32)) for (const low of [0, 1, 2]) {
+        if (low && best) break; if (!dock(room, at => worth(place(at, 0)), [], low)) continue;
         const q = place(room.seats, 0); if (worth(q) > worth(best)) best = q; else undock(room);
       }
       if (!best && !room.three) {   // not even then: the place that covers the fewest names, and those step aside
@@ -1066,7 +1074,7 @@
     // beside the seats, else (2D) with the seats closed up at the edge, else beside the names
     if (others.length) best = find([...room.seats, ...others]);
     if (!best) best = find(room.seats);
-    if (!best && !room.three && dock(room, at => { const q = find(at); return q ? 100 - sizes.indexOf(q.s) * 10 - q.far / 1000 : 0; }, boxes(':scope > .roulette-overlay .roulette-strip', room.g))) best = find(room.seats);
+    for (const low of [0, 1, 2]) if (!best && !room.three && dock(room, at => { const q = find(at); return q ? 100 - sizes.indexOf(q.s) * 10 - q.far / 1000 : 0; }, boxes(':scope > .roulette-overlay .roulette-strip', room.g), low)) best = find(room.seats);
     if (!best) best = find(room.names);
     if (!best) { best = leastHiding(room, sizes, x, y); if (best) best.room = gif ? box(best.left, best.top, best.right, best.bottom) : best.room; }   // no place beside the names: the shape and spot that cover the fewest, and those step aside
     if (!best) { const s = sizes[sizes.length - 1], t = room.top + 4; best = { left: Math.max(4, btn.right - s.w), top: t, right: btn.right, bottom: t + s.h, room: box(0, t, innerWidth, t + s.h), s }; }
@@ -1362,7 +1370,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sn72');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225sn74');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
