@@ -522,24 +522,42 @@
 
   function tick() { updateCatch(); updateCount(); }
 
+  function isOwnNode(n) {
+    var el = n && n.nodeType === 1 ? n : (n && n.parentElement);
+    return !!(el && el.closest && el.closest("#hs-my-count, #hs-catch-pill, #hs-storm-vfx"));
+  }
   function start() {
+    var inMo = false;
     var mo = new MutationObserver(function (muts) {
-      for (var i = 0; i < muts.length; i++) {
-        var mu = muts[i];
-        if (mu.type === "childList") {
-          mu.addedNodes.forEach(scanNode);
-          // COD-431: a reused callout/banner whose text node was replaced (added text node) still counts
-          if (mu.target && mu.target.nodeType === 1) scanNode(mu.target);
-        } else if (mu.type === "characterData" && mu.target.parentElement) {
-          scanNode(mu.target.parentElement);
+      if (inMo) return;
+      var external = false;
+      for (var k = 0; k < muts.length; k++) {
+        if (!isOwnNode(muts[k].target)) { external = true; break; }
+      }
+      if (!external) return;
+      inMo = true;
+      try {
+        for (var i = 0; i < muts.length; i++) {
+          var mu = muts[i];
+          if (isOwnNode(mu.target)) continue;
+          if (mu.type === "childList") {
+            mu.addedNodes.forEach(scanNode);
+            // COD-431: a reused callout/banner whose text node was replaced (added text node) still counts
+            if (mu.target && mu.target.nodeType === 1) scanNode(mu.target);
+          } else if (mu.type === "characterData" && mu.target.parentElement) {
+            scanNode(mu.target.parentElement);
+          }
         }
+        for (var j = 0; j < muts.length; j++) {
+          if (!isOwnNode(muts[j].target) && muts[j].type === "childList") muts[j].addedNodes.forEach(scanCaught);
+        }
+        checkLog();
+        checkCaughtLog();
+        tick();
+      } finally {
+        try { mo.takeRecords(); } catch (e) {}
+        inMo = false;
       }
-      for (var j = 0; j < muts.length; j++) {
-        if (muts[j].type === "childList") muts[j].addedNodes.forEach(scanCaught);
-      }
-      checkLog();
-      checkCaughtLog();
-      tick();
     });
     // COD-431: also watch class changes (a seat callout reused from SKIPPED -> "c-storm")
     mo.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });

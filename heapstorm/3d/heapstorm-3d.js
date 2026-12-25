@@ -1906,14 +1906,14 @@ export function createHeapstorm3D(opts) {
       seat.aura.intensity = on ? 4 + pulse * 2 : 0;
       if (seat.halo) { seat.halo.material.opacity = on ? 0.7 + pulse * 0.3 : 0; const sc = 1.85 + pulse * 0.25; seat.halo.scale.set(sc, sc, 1); }
       if (seat.turnRing) { seat.turnRing.material.opacity = on ? 0.65 + pulse * 0.35 : 0; const rs = 1 + pulse * 0.12; seat.turnRing.scale.set(rs, rs, 1); seat.turnRing.rotation.z = t * 0.8; }
-      if (seat.badge) { seat.badge.style.boxShadow = on ? '0 0 0 3px #ffd23a, 0 0 22px 6px rgba(255,200,40,.85)' : '0 4px 14px rgba(0,0,0,.45)'; seat.badge.style.background = on ? 'rgba(60,42,4,.92)' : 'rgba(10,12,20,.78)'; }
+      if (seat.badge && seat._badgeOn !== on) { seat._badgeOn = on; seat.badge.style.boxShadow = on ? '0 0 0 3px #ffd23a, 0 0 22px 6px rgba(255,200,40,.85)' : '0 4px 14px rgba(0,0,0,.45)'; seat.badge.style.background = on ? 'rgba(60,42,4,.92)' : 'rgba(10,12,20,.78)'; }
       if (seat.model) seat.model.traverse(o => { if (o.isMesh && o.material && 'emissive' in o.material === false) {} });
       // badges (COD-403: anchors are collected here, laid out together after the seat loop)
       const head = new THREE.Vector3(); seat.root.getWorldPosition(head); head.y += (seat.headTopY ?? (SEAT_Y + CHAR_H * 0.85)) + 0.14;
       const pr = projectToOverlay(head);
       const W = container.clientWidth, H = container.clientHeight;
       badgeAnchors.push({ seat, pr });
-      if (seat.bubble) {
+      if (seat.bubble && seat.bubble.style.display !== 'none') {
         // COD-398: emote/GIF bubble directly over the top of this opponent's head (stacked above the name badge)
         const bbw = seat.bubble.offsetWidth || 60, bbh = seat.bubble.offsetHeight || 40;
         const badgeH = seat.badge && seat.badge.style.display !== 'none' ? (seat.badge.offsetHeight || 40) : 0;

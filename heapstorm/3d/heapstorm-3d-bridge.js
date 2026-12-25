@@ -409,7 +409,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s432');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s435');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -750,11 +750,10 @@
       bub.classList.toggle('side', side);
       bub.__want = { cx, bottom, bw, bh, or };
       wants.push(bub);
-      const L = cx.toFixed(1) + 'px', T = bottom.toFixed(1) + 'px';
-      if (Math.abs(parseFloat(bub.style.left) - cx) > 0.6 || !bub.style.left) bub.style.left = L;
-        if (Math.abs(parseFloat(bub.style.top) - bottom) > 0.6 || !bub.style.top) bub.style.top = T;
     });
-    // COD-409: bubbles must not cover each other either (crowded portrait tables): lift overlapping bubbles into higher rows
+    // COD-409/COD-433: resolve all bubble-vs-bubble overlaps BEFORE writing style.left/top once.
+    // Writing unlifted coords in loop 1 and lifted coords in loop 2 ping-ponged the style MutationObserver
+    // into an infinite synchronous microtask loop ("This page isn't responding") whenever 2+ bubbles overlapped.
     wants.sort((a, b) => a.__want.cx - b.__want.cx);
     const placed = [];
     for (const bub of wants) {
@@ -773,15 +772,35 @@
         w.bottom = nb;
       }
       placed.push(box());
-      if (Math.abs(parseFloat(bub.style.left) - w.cx) > 0.6) bub.style.left = w.cx.toFixed(1) + 'px';
-      if (Math.abs(parseFloat(bub.style.top) - w.bottom) > 0.6) bub.style.top = w.bottom.toFixed(1) + 'px';
+      const curL = parseFloat(bub.style.left), curT = parseFloat(bub.style.top);
+      if (!bub.style.left || !Number.isFinite(curL) || Math.abs(curL - w.cx) > 0.6) bub.style.left = w.cx.toFixed(1) + 'px';
+      if (!bub.style.top || !Number.isFinite(curT) || Math.abs(curT - w.bottom) > 0.6) bub.style.top = w.bottom.toFixed(1) + 'px';
     }
   }
-  // NOTE: no MutationObserver here - re-styling from inside a style observer can ping-pong forever and freeze the page; the rAF loop below runs after the 3D frame.
-  // The 3D frame registers its next rAF before our loop runs, so it writes bubble positions AFTER us each frame.
-  // A style MutationObserver fires after the frame's DOM writes and before paint, so re-place bubbles there (writes only when off by >0.6px, so no ping-pong).
-  new MutationObserver(() => placeEmoteBubbles()).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
-  (function emoteLoop() { placeEmoteBubbles(); requestAnimationFrame(emoteLoop); })();
+  // COD-433: guard re-entrancy, only react to .hs3d-emote/.hs3d-badge style changes, and drain our own
+  // records with takeRecords() so placeEmoteBubbles() can never re-trigger itself in a microtask loop.
+  let placingEmotes = false;
+  function runPlaceEmoteBubbles() {
+    if (placingEmotes) return;
+    placingEmotes = true;
+    try { placeEmoteBubbles(); }
+    finally {
+      try { emoteObs.takeRecords(); } catch {}
+      placingEmotes = false;
+    }
+  }
+  const emoteObs = new MutationObserver((muts) => {
+    if (placingEmotes) return;
+    for (let i = 0; i < muts.length; i++) {
+      const t = muts[i].target;
+      if (t && t.nodeType === 1 && (t.classList.contains('hs3d-emote') || t.classList.contains('hs3d-badge'))) {
+        runPlaceEmoteBubbles();
+        return;
+      }
+    }
+  });
+  emoteObs.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['style'] });
+  (function emoteLoop() { runPlaceEmoteBubbles(); requestAnimationFrame(emoteLoop); })();
 
   // ---------- boot ----------
   let scheduled = false;
