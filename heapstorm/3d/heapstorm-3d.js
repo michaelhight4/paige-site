@@ -1495,6 +1495,12 @@ export function createHeapstorm3D(opts) {
       const hand = handBox(false);
       return { top, bottom: hand ? Math.min(H, hand.top) : H, hand };
     },
+    // the draw pile and the discard pile on the screen, in canvas pixels
+    pileBox() {
+      const P = [piles.deck, piles.discard].flatMap(g => { const b = new THREE.Box3().setFromObject(g); return b.isEmpty() ? [] : [0, 1, 2, 3, 4, 5, 6, 7].map(i => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).project(camera)); });
+      const x = P.map(v => (v.x + 1) / 2 * container.clientWidth), y = P.map(v => (1 - v.y) / 2 * container.clientHeight);
+      return P.length ? { left: Math.min(...x), top: Math.min(...y), right: Math.max(...x), bottom: Math.max(...y) } : null;
+    },
     // foot of each name tag's anchor (just above the head), in canvas pixels, by seat id: used for the skip signs
     seatPoints() { const o = {}; for (const s of state.seats.values()) if (s.anchor && !s.anchor.behind) o[s.p.id] = { x: s.anchor.x, y: s.anchor.y }; return o; },
     showEmote(seatId, kind, value) { state.cur.emotes = [...(state.cur.emotes || []), { seatId, kind, value, at: Date.now() }]; },

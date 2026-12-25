@@ -897,6 +897,16 @@
   // Card effects (flying card, skip signs, storm, banners, KO and win texts): same effects, same length, but behind tags, prompts and hand.
   // [BOT-DECIDED] Shorten the effects, remove them on phones, or put them behind? Put behind: nothing is lost and nothing is covered, not even for a moment.
   // Only a card you play yourself is drawn over your hand, because it starts there (0.4 s).
+  // [BOT-DECIDED] A forced draw (a +2 to +10 stack is on you) was not shown at all in the table view, because "Take +N" lies on the hidden 2D table. Options: a new text of its own, the 2D
+  // fire sign, or the game's own "Take +N" button, large, beside the piles. The button: it says what to do, answers to a tap, and all other texts already keep off it (PROMPTS).
+  function layoutTake(room) {
+    const e = room.g.querySelector('.take-btn'); if (!e) return; if (!room.three) return shift(e, null);
+    const q = view.pileBox && view.pileBox(), h = host.getBoundingClientRect(); if (!q || room.g.querySelector('.hs-storm-shake')) return;
+    const p = box(q.left + h.left, q.top + h.top, q.right + h.left, q.bottom + h.top), r = e.getBoundingClientRect(), [x, y] = e.hsShift || [0, 0], w = e.offsetWidth * 1.08, t = e.offsetHeight * 1.08;   // 1.08: it pulses
+    const at = nearest(freeBoxes(room, [room.hand, ...room.controls, ...room.tags, p], 3, 30).map(b => seatIn(b, w, t, (p.left + p.right) / 2, p.bottom + t / 2 + 4)));
+    if (!at) return; room.controls.push(at);   // emote bubbles keep off it like off any button
+    shift(e, [Math.round((at.left + at.right) / 2 - (r.left + r.right) / 2 + x), Math.round((at.top + at.bottom) / 2 - (r.top + r.bottom) / 2 + y)]);
+  }
   function layoutEffects(room) {
     const fx = room.g.querySelector(':scope > .fxlayer'), fly = document.querySelector('body > .fly-layer'), storm = document.getElementById('hs-storm-vfx'), cel = room.g.querySelector(':scope > .celebrate');
     const mini = storm && storm.querySelector('.hsv-mini'), stormOn = storm && (storm.classList.contains('on') || mini && mini.classList.contains('go')), pop = document.querySelector('.your-turn-pop');
@@ -991,7 +1001,7 @@
   function layoutPopups() {
     const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) fitPlates(g);
     const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); return handOnlyEffects(); }
-    checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutAside(room); const fx = layoutEffects(room);
+    checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutTake(room); layoutAside(room); const fx = layoutEffects(room);
     if (!popRaf && (fx || pair || tagDock || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
   }
   function ensureHost() {
