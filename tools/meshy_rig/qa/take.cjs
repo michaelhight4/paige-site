@@ -1,8 +1,8 @@
 // node take.cjs <port> [outdir] [WxHxOpponentsxStack[s],...] : a forced draw. A saved bots match gets a +6 stack (or another one) on you and is resumed, in the 2D and the table view (3D). A trailing s means with the safe areas of a phone (notch, home bar).
 // "Take +6" has to be in view near the middle, bold and on top, not on a name, bubble, button, the top bar or the hand, also while every opponent emotes, and a tap on it has to draw the cards.
-// 3D: it covers no opponent, no opponent's cards, not the top card and not the colour; no bubble lies on the piles. 2D: nothing lies on the hint line or on "+6!".
+// 3D: it covers no opponent, no opponent's cards, not the top card and not the colour; no bubble lies on the piles. 2D: nothing lies on the hint line or on "+6!", no part of a seat either.
 // From the first frame on, YOUR TURN and the bubbles are watched as well: they last only a moment (an overlap counts from 0.1 s). Once all characters are there, the button has to stay in its place.
-const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out, sizes = '390x844,844x390,1366x768,320x568,568x320,360x640x4x16,844x390x5x16,568x320x4x10,568x320x5x10,667x375x3x10,844x390x4x10s,390x844x3x6s,568x320x3x6s'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] }); let bad = 0;
   const run = async size => {
@@ -41,7 +41,7 @@ const { chromium } = require('playwright'); const fs = require('fs'); const [, ,
         } else {
           const s = document.querySelector('.arena > .status'), r = s && R(s); if (!s || getComputedStyle(s).visibility === 'hidden' || s.scrollWidth > s.clientWidth + 1 || r.left < 0 || r.right > innerWidth) f.push('hint not whole');
           else for (const q of document.querySelectorAll('#hs-my-count.show,.me-seat,.quickacts>*,.hs3d-toggle,.hud,.your-turn-pop,.take-btn,.stack.fire,.seat.opp,.bottomseat .hand')) { const z = R(q); if (z.width && getComputedStyle(q).visibility !== 'hidden' && __hit(z, r)) f.push('hint under ' + (q.id || q.className)); }
-          const fire = document.querySelector('.stack.fire'); if (!fire) f.push('no stack sign'); else for (const q of __rects('#hs-my-count.show,.your-turn-pop,.quickacts>*,.hs3d-toggle')) if (__hit(q, R(fire))) f.push('something on the stack sign');
+          const fire = document.querySelector('.stack.fire'); if (!fire) f.push('no stack sign'); else for (const q of __rects('#hs-my-count.show,.your-turn-pop,.quickacts>*,.hs3d-toggle')) if (__hit(q, R(fire))) f.push('something on the stack sign'); if (fire) for (const q of ['.avatar', '.hs-portrait-img', '.nameplate', '.sleevefan .card', '.ocount b']) if (__rects('.seat.opp ' + q).some(r => __hit(r, R(fire)))) f.push('seat ' + q + ' on the stack sign');
         }
         return f; }, stack);
         f.forEach(x => fails.push(tag + ': ' + x)); if (out) await p.screenshot({ path: `${out}/${size}_${tag.replace(/ /g, '_')}.png` }); };
