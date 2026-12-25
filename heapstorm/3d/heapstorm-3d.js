@@ -105,7 +105,7 @@ export const PORTRAIT_TO_3D = {
 };
 const SEAT_Y = 0.46;   // chair seat height
 const CHAR_H = 1.22;   // chibi height in metres
-const MODEL_V = '?v=20261224t1'; // bump when any models3d/*.glb changes, the file names stay the same
+const MODEL_V = '?v=20261224t2'; // bump when any models3d/*.glb changes, the file names stay the same
 const BOT_CYCLE = ['cowboy', 'witch', 'ninja', 'cow', 'pirate', 'chef', 'goblin', 'knight', 'viking', 'shiba', 'wizard', 'samurai', 'detective', 'rogue', 'skeleton', 'farmer', 'madscientist', 'ranger', 'elf', 'monk', 'cleric', 'casual', 'warrior'];
 
 // Table themes keyed by the Store "wedge" id used by the 2D table.
@@ -768,13 +768,18 @@ export function createHeapstorm3D(opts) {
     const sit = (m.height - d.under) * scale;
     return scale * Math.min(SIT_MAX, Math.max(SIT_MIN, sit)) / sit;
   }
+  // Claws that hang far below the fist would reach over the rail onto the felt: these sit higher, by this many metres.
+  // Below zero: folds of the coat at the knees came up through the felt, so they sit a little lower. chairs.cjs reports who needs a value here.
+  // [BOT-DECIDED] Claws over the rail? Options: a smaller character, other arms, the chair further back, or a higher chair. A higher chair, as for tall hats: size and pose stay as they are.
+  const CHAIR_LIFT = { 'meshy-the-watcher': 0.19, 'meshy-a-lean-white-furred-predator-with': 0.12, 'meshy-prismatic-slime-wraith': 0.12, 'meshy-violet-wraith': 0.05, 'meshy-scarab-wraith': 0.02,
+    'meshy-crimson-autumn-archer': -0.03, 'meshy-midnight-corsair': -0.03 };
   // Raise the chair to the sitter's thighs so the shoulders clear the table rim. Rigs without "hs" are measured by their arm bones (a tall hat leaves little body, and the hands were in the rail).
   function fitChair(seat, m, scale) {
     const d = rigData(seat.model), arm = !d && findBone(seat.model, ARM_NAMES.L.upper);
     const under = d ? d.under + 0.008 / scale : m.minY + SIT_DROP / scale;   // the height in the model that rests on the seat
     let shoulder = d ? d.shoulder : null;
     if (arm) { seat.model.updateWorldMatrix(true, true); ensureTmp(); shoulder = seat.model.worldToLocal(arm.getWorldPosition(_v1)).y; }
-    const y = shoulder == null ? SEAT_Y : Math.min(0.74, Math.max(SEAT_Y, TABLE.top + 0.25 - (shoulder - under) * scale));
+    const y = shoulder == null ? SEAT_Y : Math.min(0.74, Math.max(SEAT_Y, TABLE.top + 0.25 - (shoulder - under) * scale) + (CHAIR_LIFT[seat.charId] || 0));
     seat.sitY = y - under * scale;
     seat.fanFwd = d ? d.reach * scale + 0.012 : 0.25;
     seat.chairBase.scale.y = y / 0.46; seat.chairBase.position.y = y / 2; seat.chairBack.position.y = y + 0.28;
