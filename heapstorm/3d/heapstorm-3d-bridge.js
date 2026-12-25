@@ -178,15 +178,17 @@
   const BOT_EMOJIS = ['😂', '😱', '🔥', '💀', '😈', '👑', '😭', '👏'];
   const BOT_QUIPS = ['NO WAY', 'RIP', 'PAYBACK', 'TOO EASY'];
   const synthEmotes = []; // {seatId, kind, value, at}
+  const EMOTE_MS = 3500;    // as long as the table view shows one
   let nextBotEmoteAt = 0;
+  function addEmote(seatId, kind, value) { synthEmotes.push({ seatId, kind, value, at: Date.now() }); setTimeout(schedule, EMOTE_MS + 20); }   // looked at again when it is over: words may be waiting behind it
   function pushEmote(seatId, kind, value) {
-    synthEmotes.push({ seatId, kind: kind || 'emoji', value: value || '😂', at: Date.now() });
+    addEmote(seatId, kind || 'emoji', value || '😂');
     if (synthEmotes.length > 20) synthEmotes.splice(0, synthEmotes.length - 20);
     lastSig = ''; sync();
   }
   function botEmotes(st) {
     const now = Date.now();
-    for (let i = synthEmotes.length - 1; i >= 0; i--) if (now - synthEmotes[i].at > 3600) synthEmotes.splice(i, 1);
+    for (let i = synthEmotes.length - 1; i >= 0; i--) if (now - synthEmotes[i].at >= EMOTE_MS) synthEmotes.splice(i, 1);
     const bots = st.players.filter(p => p.bot && !p.out);
     if (bots.length) {
       if (!nextBotEmoteAt) nextBotEmoteAt = now + 3500;
@@ -194,7 +196,7 @@
         nextBotEmoteAt = now + 7000 + Math.random() * 6000;
         const b = bots[Math.floor(Math.random() * bots.length)];
         const quip = Math.random() < 0.25;
-        synthEmotes.push({ seatId: b.id, kind: quip ? 'quip' : 'emoji', value: quip ? BOT_QUIPS[Math.floor(Math.random() * BOT_QUIPS.length)] : BOT_EMOJIS[Math.floor(Math.random() * BOT_EMOJIS.length)], at: now });
+        addEmote(b.id, quip ? 'quip' : 'emoji', quip ? BOT_QUIPS[Math.floor(Math.random() * BOT_QUIPS.length)] : BOT_EMOJIS[Math.floor(Math.random() * BOT_EMOJIS.length)]);
       }
     }
     return synthEmotes;
@@ -244,7 +246,7 @@
     const opps = [...g.querySelectorAll('.seat.opp')];
     const emotes = [];
     const collectEmote = (seatEl, id) => {
-      const b = seatEl.querySelector(GAME_BUBBLE) || seatEl.querySelector('.hs-kept');
+      const b = seatEl.querySelector('.hs-kept[data-hs-with]') || seatEl.querySelector(GAME_BUBBLE) || seatEl.querySelector('.hs-kept');
       if (b) emotes.push({ seatId: id, ...bubbleSays(b), at: Date.now() + 60000 }); // DOM controls lifetime
     };
     opps.forEach((s, i) => {
@@ -268,7 +270,7 @@
     const pending = /Take \+/.test(deckTxt);
     return {
       theme: packWedge() || prof.wedgeId || 'slate', youId, players, hand, top, trail, drawCount: dm ? +dm[1] : 0, activeColor: LABEL_COLOR[activeName] || null,
-      pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes),
+      pendingDraw: pending ? 1 : 0, canDraw: !!g.querySelector('.pile.deck3d.can'), direction: g.querySelector('.dir-ring.ccw') ? -1 : 1, emotes: emotes.concat(synthEmotes.filter(q => !g.querySelector('.seat[data-seat="' + CSS.escape(q.seatId) + '"] > .hs-kept[data-hs-with]'))),
     };
   }
 
@@ -535,7 +537,7 @@
       if (sig !== asideSig || room.plates.some(q => !aside.seen.has(q.e))) { asideSig = sig; aside = findPlaces(room, panels); aside.seen = new Set(room.plates.map(q => q.e)); }
       room.plates.forEach(q => { const d = aside.to.get(q.e) || null; shift(q.e, d); pointer(q.e, d); });
     }
-    layoutBubbles(room, [...panels, ...boxes('.arena > .swap-pick-prompt, .arena > .endpanel', room.g)]); keepWords(room);
+    layoutBubbles(room, [...panels, ...boxes('.arena > .swap-pick-prompt, .arena > .endpanel', room.g)]); keepWords(room, !panels.length);
     room.tags = room.plates.map(q => q.e.getBoundingClientRect());
   }
   // Emote bubbles keep clear of an open reveal or picker too: beside the name they belong to, smaller when there is little room.
@@ -621,24 +623,44 @@
     spread = list.some(q => q.e.hsShift || !q.e.hsBox);
   }
   // Words (and GIFs) that wait for room must not run out unseen: the game takes its bubble away after 3.5 seconds, seen or not. So a copy at the player's seat (.hs-kept) takes over as soon as
-  // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait again or an emoji of the same player goes first.
+  // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait for room again.
+  // An emoji of the same player goes first: the words step aside and come back for the time they had left (hsLeft), or not at all if that is too short to read.
+  // If the emojis do not stop, the words join them after JOIN_MS: one bubble with the newest emoji and the words (data-hs-with), in place of the emoji's own bubble.
   // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
+  // [BOT-DECIDED] One emoji after another? Options: words and emojis take turns, two bubbles side by side, or one bubble with both. One bubble: no emoji is hidden, and there is nothing that could overlap.
   const WORDS_MS = 3500;   // as long as the game shows a bubble
-  function keepWords(room) {
+  const REST_MS = 1000;    // words with less time left than this count as read
+  const JOIN_MS = 3800;    // a little longer than one emoji lasts: a single emoji always stands alone
+  function keepWords(room, open) {   // open: no panel is in the way
+    const now = performance.now();
     for (const seat of oppSeats(room)) {
       const id = seat.getAttribute('data-seat'), game = seat.querySelector(GAME_BUBBLE), kept = seat.querySelector('.hs-kept'), synth = room.three && synthEmotes.filter(q => q.seatId === id).pop();
       if (kept && room.three) kept.removeAttribute('data-hs-wait');   // left over from the 2D view: here the bubble at the table has the mark
-      const says = synth || (game || kept) && bubbleSays(game || kept), e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : game || kept;
-      if (kept && (synth || game)) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; }   // something newer is shown in its place: after an emoji its time starts again
+      const news = synth || game && bubbleSays(game), emoji = news && news.kind === 'emoji' && news.value;
+      const stop = () => { if (kept.hsTimer) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; kept.hsLeft -= now - kept.hsFrom; } };
+      const join = v => { kept.toggleAttribute('data-hs-with', !!v); kept.firstChild.textContent = (v ? v + ' ' : '') + kept.hsWords; };
+      if (kept && kept.hasAttribute('data-hs-with')) {
+        if (news && !emoji) { kept.remove(); continue; }   // newer words: placed in the next frame
+        if (emoji && !kept.textContent.startsWith(emoji + ' ')) { join(emoji); continue; }
+      } else if (kept && emoji) {
+        stop(); if (kept.hsLeft < REST_MS) { kept.remove(); continue; }
+        kept.style.animationDuration = kept.hsLeft + 'ms'; kept.hsAside ||= now;
+        if (open && kept.hsWords && now - kept.hsAside >= JOIN_MS) { join(emoji); kept.toggleAttribute('data-hs-wait', !room.three); }   // 2D: hidden for the one frame until it has its place
+        continue;
+      }
+      const own = kept && (!news || kept.hasAttribute('data-hs-with')), says = own ? bubbleSays(kept) : news, e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : own ? kept : game;
       if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) continue;   // not on the screen (yet)
       const waits = e.hasAttribute('data-hs-wait');
-      if (!synth && !game) {   // the copy itself
-        if (waits) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; } else if (!kept.hsTimer) kept.hsTimer = setTimeout(() => kept.remove(), WORDS_MS);
-      } else if (says.kind !== 'emoji') {
-        if (kept) kept.remove();
+      if (own) {   // the copy itself
+        if (waits) {   // no room (any more): an emoji is shown alone again
+          stop(); kept.hsLeft = WORDS_MS; kept.hsAside = 0; kept.style.animationDuration = '';
+          if (kept.hasAttribute('data-hs-with')) { join(''); if (game && !room.three) game.setAttribute('data-hs-wait', ''); }
+        } else if (!kept.hsTimer) { kept.hsFrom = now; kept.hsTimer = setTimeout(() => kept.remove(), kept.hsLeft); }
+      } else if (!emoji) {
+        if (kept) { stop(); kept.remove(); }
         if (!waits) continue;
-        const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three);
-        const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); } else inner.textContent = says.value;
+        const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three); copy.hsLeft = WORDS_MS;
+        const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); } else inner.textContent = copy.hsWords = says.value;
         if (game) game.dataset.hsTaken = ''; for (let i = synthEmotes.length - 1; i >= 0; i--) if (synthEmotes[i].seatId === id) synthEmotes.splice(i, 1);
         seat.append(copy);
       }
@@ -1214,7 +1236,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb48');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb51');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
