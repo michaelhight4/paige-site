@@ -3,7 +3,7 @@
 // Each control has to be 44x44 px, whole, free of others and of the safe areas, and really on top after scrolling to it; no text may be cut or lie on other text; no page may scroll sideways.
 // The online API is answered here (room logic of the game bundle on this browser's localStorage); nothing leaves the computer. ONLY=store,lobby : only the screens whose name contains one of these.
 const { chromium } = require('playwright'); const fs = require('fs');
-const [, , port = '5315', out, sizes = '320x568,320x568s,360x640,360x640s,390x844,390x844s,844x390,844x390s,568x320'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
+const [, , port = '5315', out, sizes = '320x568,320x568s,360x640,360x640s,390x844,390x844s,844x390,844x390s,568x320,568x320s'] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
 const only = (process.env.ONLY || '').split(',').filter(Boolean), wanted = n => !only.length || only.some(o => n.includes(o));
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const board = ['Maximilian Stormbringer', 'WWWWWWWWWWWWWWWWWWWWWWWW', 'Al'].map((n, i) => ({ display_name: n, player_key: 'k' + i, wins: 128 - i, points: 123456 - i, games_played: 1045, knockouts: 310 }));
