@@ -26,8 +26,9 @@ Version value: `20261225rb60` in all 13 places. `MODEL_V` is unchanged.
 | `dock` (whole list of 10, in two halves at the same time) | passed |
 | `dock`, the new rule on the lane 59 style (568x320, 6 opponents, 2D) | fails as it should: the left of the GIF is free for only 0.6 to 0.7 seconds |
 | `overlaps` (whole list of 15, in two halves) | passed |
-| `take` (whole list of 20, in two halves) | passed |
+| `take` (whole list of 20, in two halves) | 18 passed, 2 faults, see below; both sizes passed when run again |
 
+- The faults in `take`, with the processor at or near 100% from the other checks: in 568x320 with 4 opponents the click on "Resume bots game" ran out of time, and in 360x640 with 9 opponents a bubble lay on an opponent or their cards once in 3D ("3D emotes"; only words and plain emojis there, no GIF). Run again, 568x320 passed twice and 360x640 four times, on this code and on that of lane 59. The cause of the second one is not known.
 - Time on each side as measured in `dock`: 1.4 to 1.6 seconds left and right, in 568x320 with 6 opponents and 320x568 with 4 (with and without safe areas), in 2D and after a change to 3D. No overlap with names, buttons, the hand, panels or other bubbles.
 - `dock` was also run once in 568x320 with 6 opponents in 3D, which is not in its list. It has 13 faults there, all about the scores and the swap list (scores scroll, half a row, swap list fades out), none about bubbles. `LANE_NOTES_LANE54.md` lists older faults in that set-up. The lane 59 code was not run there to compare.
 - Both corners were looked at with a script that is not kept, on a picture with words at the top and the bottom (320x568, 568x320, 390x844, 1366x768, 2D and 3D): the words in the free corner are whole.
@@ -47,6 +48,7 @@ Not run, because only the inside of the bubble changed: `open_seats`, `reveal`, 
 ## Leftovers
 - Words are still covered for half of the shared time, only not in both corners at once.
 - After a change from 2D to 3D the GIF can stay a little longer than its time (see lane 54); the emoji then stays in the upper right corner for the rest.
+- Once in `take` a bubble lay on an opponent in 3D (360x640, 9 opponents), see Checks.
 - The other leftovers of `LANE_NOTES_LANE59.md` and `LANE_NOTES_LANE54.md` still hold. The bubble that changed size back and forth in 844x390 (lane 59) did not come up in this run; its cause is still not known.
 
 ## Merging
