@@ -1,5 +1,5 @@
 // node open_seats.cjs <port> [outdir] : the opponents in the 2D view while no panel is open (heapstorm/seats). 1 to 9 opponents on 13 screen sizes, one match per number of opponents.
-// No picture, name or count may lie on another seat, on the piles, the top bar, the buttons or the hand, or run off the screen; seats keep the playing order; long names are whole;
+// No picture, name or count may lie on another seat, on the piles, the top bar, the buttons or the hand, or run off the screen; seats keep the playing order; long names are whole and 10 px or more;
 // the signs of a forced draw ("+10!", at its largest, and "Take +10") are free of seats;
 // KO, Catch! and Pick keep off the other seats; nobody moves when only a card count changes. NS=4,9 : only these numbers of opponents.
 const { chromium } = require('playwright'); const fs = require('fs'); const [, , port = '5315', out] = process.argv; if (out) fs.mkdirSync(out, { recursive: true });
@@ -47,7 +47,7 @@ const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [430, 932], [568,
             if (!what || what === 'names') {
               const t = R(document.querySelector('.arena')), turn = S.map((s, i) => { const l = parts[i].map(q => q[1]), x = (Math.min(...l.map(r => r.left)) + Math.max(...l.map(r => r.right))) / 2 - (t.left + t.right) / 2, y = (Math.min(...l.map(r => r.top)) + Math.max(...l.map(r => r.bottom))) / 2 - (t.top + t.bottom) / 2; return (Math.atan2(y, x) * 180 / Math.PI + 630) % 360; });
               turn.forEach((a, i) => i && turn[i - 1] > a + 4 && f.push(`out of playing order: ${i - 1} ${turn[i - 1].toFixed(0)}, ${i} ${a.toFixed(0)}`));
-              for (const s of S) { const o = s.querySelector('.oname'), g = document.createRange(); g.selectNodeContents(o); const a = g.getBoundingClientRect(), z = R(o); if (a.width > z.width + 1 || a.height > z.height + 1.5 + parseFloat(getComputedStyle(o).fontSize) * 0.35) f.push('name cut: ' + o.textContent); }
+              for (const s of S) { const o = s.querySelector('.oname'), g = document.createRange(); g.selectNodeContents(o); const a = g.getBoundingClientRect(), z = R(o); if (a.width > z.width + 1 || a.height > z.height + 1.5 + parseFloat(getComputedStyle(o).fontSize) * 0.35) f.push('name cut: ' + o.textContent); if (parseFloat(getComputedStyle(o).fontSize) < 9.9) f.push('name too small: ' + o.textContent + ' ' + getComputedStyle(o).fontSize); }
             }
             const shape = S[0].dataset.hsSnug || '0'; window.__undo = () => { document.querySelectorAll('.qa-x').forEach(e => e.remove()); S.forEach((s, i) => { s.querySelector('.oname').firstChild.data = old[i][0]; s.querySelector('.ocount b').lastChild.data = old[i][1]; }); };
             return { f: [...new Set(f)], shape };
