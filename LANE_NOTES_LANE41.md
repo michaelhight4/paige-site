@@ -67,4 +67,4 @@ All of these were there before:
 - `dock` counts 4 more cases per set-up. When the 3D scores at 568x320 fit, take the `'2D'` off the last set-up in its list.
 - Take one new version value for all, and keep `MODEL_V`.
 
-Screenshot: `qa_shots_lane41/01_reveal_bubbles_2d.jpg`.
+Screenshot: `qa_shots_lane41/01_reveal_bubbles_2d.jpg`. Top: 6 opponents. Bottom: after the panels have closed, taken from the run with 9 opponents (the check passed there and with 6).
