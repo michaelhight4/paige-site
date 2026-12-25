@@ -231,8 +231,8 @@
 
   const GAME_BUBBLE = '.emote-bubble:not(.hs-kept):not([data-hs-taken])';   // the game's own; the others belong to keepWords()
   function bubbleSays(b) {
-    const img = b.querySelector('img');   // a GIF that failed to load has become an emoji
-    return img ? { kind: 'gif', value: img.src } : { kind: b.classList.contains('b-quip') ? 'quip' : 'emoji', value: b.textContent };
+    const img = b.querySelector('img');   // a GIF that failed to load has become an emoji; mark: the emoji a kept GIF has taken in
+    return img ? { kind: 'gif', value: img.src, mark: b.textContent } : { kind: b.classList.contains('b-quip') ? 'quip' : 'emoji', value: b.textContent };
   }
   function readState() {
     const g = gameRoot(); if (!g) return null;
@@ -626,7 +626,9 @@
   // they wait. layoutBubbles() places it like any other bubble, and the table view reads it from the seat (readState). Its 3.5 seconds start when it is seen, and start again if it has to wait for room again.
   // An emoji of the same player goes first: the words step aside and come back for the time they had left (hsLeft), or not at all if that is too short to read.
   // If the emojis do not stop, the words join them after JOIN_MS: one bubble with the newest emoji and the words (data-hs-with), in place of the emoji's own bubble.
+  // A GIF does the same, with the emoji in a corner of the picture (.hs-mark): the bubble is no larger than the GIF alone.
   // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
+  // [BOT-DECIDED] A GIF and one emoji after another? Options: the emoji beside the picture, taking turns, or the emoji in its corner. In the corner: small screens have no room for a wider bubble, and in turns some emojis would be missed.
   // [BOT-DECIDED] One emoji after another? Options: words and emojis take turns, two bubbles side by side, or one bubble with both. One bubble: no emoji is hidden, and there is nothing that could overlap.
   const WORDS_MS = 3500;   // as long as the game shows a bubble
   const REST_MS = 1000;    // words with less time left than this count as read
@@ -638,14 +640,14 @@
       if (kept && room.three) kept.removeAttribute('data-hs-wait');   // left over from the 2D view: here the bubble at the table has the mark
       const news = synth || game && bubbleSays(game), emoji = news && news.kind === 'emoji' && news.value;
       const stop = () => { if (kept.hsTimer) { clearTimeout(kept.hsTimer); kept.hsTimer = 0; kept.hsLeft -= now - kept.hsFrom; } };
-      const join = v => { kept.toggleAttribute('data-hs-with', !!v); kept.firstChild.textContent = (v ? v + ' ' : '') + kept.hsWords; };
+      const join = v => { kept.toggleAttribute('data-hs-with', !!v); kept.hsEmoji = v; if (kept.hsWords) kept.firstChild.textContent = (v ? v + ' ' : '') + kept.hsWords; else kept.lastChild.textContent = v; };
       if (kept && kept.hasAttribute('data-hs-with')) {
         if (news && !emoji) { kept.remove(); continue; }   // newer words: placed in the next frame
-        if (emoji && !kept.textContent.startsWith(emoji + ' ')) { join(emoji); continue; }
+        if (emoji && kept.hsEmoji !== emoji) { join(emoji); continue; }
       } else if (kept && emoji) {
         stop(); if (kept.hsLeft < REST_MS) { kept.remove(); continue; }
         kept.style.animationDuration = kept.hsLeft + 'ms'; kept.hsAside ||= now;
-        if (open && kept.hsWords && now - kept.hsAside >= JOIN_MS) { join(emoji); kept.toggleAttribute('data-hs-wait', !room.three); }   // 2D: hidden for the one frame until it has its place
+        if (open && now - kept.hsAside >= JOIN_MS) { join(emoji); kept.toggleAttribute('data-hs-wait', !room.three); }   // 2D: hidden for the one frame until it has its place
         continue;
       }
       const own = kept && (!news || kept.hasAttribute('data-hs-with')), says = own ? bubbleSays(kept) : news, e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : own ? kept : game;
@@ -660,7 +662,7 @@
         if (kept) { stop(); kept.remove(); }
         if (!waits) continue;
         const copy = document.createElement('div'); copy.className = 'emote-bubble hs-kept b-' + says.kind; copy.setAttribute('aria-live', 'polite'); copy.toggleAttribute('data-hs-wait', !room.three); copy.hsLeft = WORDS_MS;
-        const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); } else inner.textContent = copy.hsWords = says.value;
+        const inner = copy.appendChild(document.createElement(says.kind === 'gif' ? 'img' : 'span')); if (says.kind === 'gif') { inner.src = says.value; inner.alt = 'Reaction GIF'; inner.onerror = () => copy.remove(); copy.appendChild(document.createElement('span')).className = 'hs-mark'; } else inner.textContent = copy.hsWords = says.value;
         if (game) game.dataset.hsTaken = ''; for (let i = synthEmotes.length - 1; i >= 0; i--) if (synthEmotes[i].seatId === id) synthEmotes.splice(i, 1);
         seat.append(copy);
       }
@@ -1236,7 +1238,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb51');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225rb54');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
