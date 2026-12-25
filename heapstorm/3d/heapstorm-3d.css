@@ -186,8 +186,11 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 @keyframes hs-kept{0%{transform:scale(.6);opacity:0}8%{transform:none;opacity:1}88%{opacity:1}to{transform:none;opacity:0}}
 .app.game .seat .emote-bubble[data-hs-taken],.app.game .seat:has(>.emote-bubble:not(.hs-kept):not([data-hs-taken]))>.hs-kept:not([data-hs-with]),.app.game .seat:has(>.hs-kept[data-hs-with])>.emote-bubble:not(.hs-kept){display:none}
 /* a kept GIF among emojis: the newest emoji stands in the middle of the picture. No ground, only a thin light and dark outline, so the picture stays readable;
-   22 px is still 17 px where the bubble shrinks to 80%. There it leaves a quarter of the picture free on every side all the time: the corners, the lines along the top and the bottom, and the edges at half height */
-.hs-mark{position:absolute;inset:0;width:max-content;height:1em;margin:auto;font-size:22px;line-height:1;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000)}
+   22 px is still 17 px where the bubble shrinks to 80%. There it leaves a quarter of the picture free on every side all the time: the corners, the lines along the top and the bottom, and the edges at half height.
+   After 1 second it goes to half its size, for 1 second in the lower left and for 1 second in the lower right quarter of its own box: so it never leaves that box, and every part of the middle is free for a time.
+   With the time a GIF is seen alone, that makes at least 1 second for every part, whenever the emoji comes (3.5 seconds in all, WORDS_MS in the bridge) */
+.hs-mark{position:absolute;inset:0;width:max-content;height:1em;margin:auto;font-size:22px;line-height:1;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #000);animation:hs-mark 3s step-end infinite}
+@keyframes hs-mark{0%,to{transform:none}33.3%{transform:scale(.5);transform-origin:0 100%}66.7%{transform:scale(.5);transform-origin:100% 100%}}
 @media (min-width:900px) and (min-height:600px){.hs-mark{font-size:26px}[data-hs-bub=g] .hs-mark{font-size:22px}}
 .hs-mark:empty{display:none}
 /* compact emote bubble, for many emotes at once (layoutBubbles() in the bridge) */
