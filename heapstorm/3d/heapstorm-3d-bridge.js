@@ -285,13 +285,16 @@
     host.style.top = top + 'px';
   }
   // Tell the table where the page's own controls are, so the fanned hand never sits under them.
+  let countRight = 0;   // right edge of your card count at its usual width
   function layoutControls() {
     const root = document.documentElement;
     if (!host || !root.classList.contains('hs3d-on')) return;
     const h = host.getBoundingClientRect(); if (!h.height) return;
     root.classList.toggle('hs3d-tall', h.width / h.height < 0.9);   // same limit as the upright camera in heapstorm-3d.js
     if (!view || !view.setControls) return;
-    const all = boxes('.app.game .quickacts > *, .hs3d-mycount, .hs3d-toggle'), low = r => r.top > h.top + h.height / 2; view.setControls(all.filter(low), all.find(r => !low(r)));   // the second one: "2D View" in the top corner, the name tags keep off it
+    const all = boxes('.app.game .quickacts > *, .hs3d-toggle'), [count] = boxes('.hs3d-mycount'), chip = !!document.querySelector('.app.game > .roulette-overlay.hs-low');
+    if (count) { if (!chip) countRight = count.right; all.push(box(count.left, count.top, Math.max(count.right, countRight), count.bottom)); }   // beside a reveal in one low row the count is a small chip (css): the hand stays where it is, the room is for bubbles
+    const low = r => r.top > h.top + h.height / 2; view.setControls(all.filter(low), all.find(r => !low(r)));   // the second one: "2D View" in the top corner, the name tags keep off it
   }
 
   // ---------- room for pop-ups and card effects, in both views ----------
@@ -363,21 +366,34 @@
     }
     out.print = print; return out;
   }
+  // [BOT-DECIDED] Low phones with 7 and more opponents: closed-up tags take two or three rows, and the scores (or the swap list) do not fit below them. Options: scroll, hide the tags, or one row of short tags.
+  // One row (data-hs-mini="n"): the name alone, in one line of 11 or 10 px where all names fit so, else on two lines of 9 px, each tag as wide as its name needs; what is too long there ends in "...". Only beside a panel that lists every player with the whole name.
+  function tagShort(room) {
+    const { L, E } = edges(room), all = room.plates, G = 3, EDGE = 7, LEAST = 40, H = 22, y = room.top + 3, n = all.length, W = innerWidth - E - L - G * (n - 1); if (!room.three || !n || room.controls.some(r => r.top < y + H && r.bottom > y)) return null;
+    const pen = document.createElement('canvas').getContext('2d'); const long = t => Math.ceil(pen.measureText(t).width) + 1, font = px => { pen.font = '700 ' + px + 'px ' + getComputedStyle(all[0].e).fontFamily; }, sum = l => l.reduce((a, b) => a + b, 0), names = all.map(q => shortName(q.e));
+    let size, print = 0; for (const px of [11, 10]) if (!print) { font(px); size = names.map(t => Math.max(LEAST, long(t) + EDGE)); if (sum(size) <= W) print = px; }
+    const least = []; if (!print) { font(print = 9); size = names.map((t, i) => { const w = t.split(/\s+/); least[i] = Math.max(LEAST, Math.max(...w.map(long)) + EDGE); return Math.max(LEAST, Math.min(...w.map((_, k) => Math.max(long(w.slice(0, k + 1).join(' ')), long(w.slice(k + 1).join(' '))))) + EDGE); }); }
+    for (let over = sum(size) - W; over > 0; over--) { let k = 0; const spare = i => size[i] - least[i]; for (let i = 1; i < n; i++) if (spare(i) > Math.max(0, spare(k)) || spare(k) <= 0 && spare(i) <= 0 && size[i] > size[k]) k = i; size[k]--; }   // too wide together: first the names that have a third line, then the widest
+    const home = tagDock ? tagDock.home : new Map(all.map(q => [q.e, q.base])), x = i => { const b = home.get(all[i].e) || all[i].base; return b.left + b.right; }, gap = Math.min(18, (W - sum(size)) / (n + 1)), out = [];
+    let at = (innerWidth - E + L - sum(size) - (G + gap) * (n - 1)) / 2; for (const i of all.map((_, i) => i).sort((a, b) => x(a) - x(b))) { out[i] = box(at, y, at + size[i], y + H); at += size[i] + G + gap; }
+    out.print = 'n'; out.px = print; return out;
+  }
+  const shortName = e => e.querySelector('b').textContent.replace(/^\u{1F916}\s*/u, '').trim();
   function dockTags(room, rows) {
     const h = host.getBoundingClientRect(), home = tagDock ? tagDock.home : new Map(room.plates.map(q => [q.e, q.base]));
-    room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = rows.print || ''; q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
-    tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home }; room.tags = room.names = room.seats = rows;
+    room.plates.forEach((q, i) => { shift(q.e, null); pointer(q.e, null); q.e.dataset.hsMini = rows.print || ''; if (rows.print === 'n') { q.e.dataset.hsName = shortName(q.e); q.e.style.setProperty('--hst-w', (rows[i].right - rows[i].left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-f', rows.px + 'px'); } q.e.style.setProperty('--hst-x', (rows[i].left - h.left).toFixed(1) + 'px'); q.e.style.setProperty('--hst-y', (rows[i].top - h.top).toFixed(1) + 'px'); q.at = q.base = rows[i]; });
+    tagDock = { w: innerWidth, h: innerHeight, sig: tagSig(room), home, print: rows.print }; room.tags = room.names = room.seats = rows;
   }
   function undockTags(room) {
     if (!tagDock) return; const { home } = tagDock; tagDock = null;
-    for (const e of document.querySelectorAll('.hs3d-badge[data-hs-mini]')) { delete e.dataset.hsMini; e.style.removeProperty('--hst-x'); e.style.removeProperty('--hst-y'); }
+    for (const e of document.querySelectorAll('.hs3d-badge[data-hs-mini]')) { delete e.dataset.hsMini; delete e.dataset.hsName; for (const k of ['x', 'y', 'w', 'f']) e.style.removeProperty('--hst-' + k); }
     if (room && room.three) { room.plates.forEach(q => { q.at = q.base = home.get(q.e) || q.base; }); room.tags = room.names = room.seats = room.plates.map(q => q.base); }   // the table puts them there in its next frame
   }
   function checkTags(room) {
     if (!tagDock) return; const rv = revealOf(room), open = rv || pair || room.g.querySelector('.bottomseat > .emote-panel');
     const all = room.plates.every(q => q.e.hasAttribute('data-hs-mini')), same = room.three && tagDock.w === innerWidth && tagDock.h === innerHeight && all;
     if (open && same) {   // a count or the turn sign changed: the rows are set again, the panels stay where they are
-      if (tagSig(room) === tagDock.sig) return; const rows = tagRows(room), panels = popPanels(room); if (rows && !rows.some(r => panels.some(p => touch(p, r, 0)))) { dockTags(room, rows); return; }
+      if (tagSig(room) === tagDock.sig) return; const rows = tagDock.print === 'n' ? tagShort(room) : tagRows(room), panels = popPanels(room); if (rows && !rows.some(r => panels.some(p => touch(p, r, 0)))) { dockTags(room, rows); return; }
     }
     undockTags(room); if (open) { dropPair(); if (rv) rv.hsPlace = null; const q = promptOf(room); if (q) q.e.hsTried = ''; }
   }
@@ -573,17 +589,72 @@
   };
   let spread = false, crowd = false;   // bubbles would lie on each other without any pop-up: they are spread as well
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
+  // [BOT-DECIDED] Table view, a panel open, and not all bubbles find a place? Options: smaller print, over names or scores, leave them out (lane 52), or in turns. In turns: each stands for at least TURN ms,
+  // then makes way for one that nobody has seen yet. A bubble that still waits for its first turn stays past its usual 3.5 seconds, up to KEEP ms (hsUntil, read by updateEmotes in heapstorm-3d.js).
+  // On each bubble: hsOn = since when it is shown (0: it waits), hsSeen = it has been shown for a whole turn (an emote lasts 3.5 seconds: what waits longer is a new one, unless it is a copy: hsKept, set by keepWords), hsOff = since when it waits.
+  const LONG = 1300, SHORT = 1150, KEEP = 12000;
+  let TURN = LONG;   // shorter while many wait: with their names on them, sometimes only one bubble has room
+  let turns = false;   // from the first bubble that waits until the panel closes or all bubbles are gone
+  let queue = false;   // in turns, and more than half of the bubbles waited at once: GIFs stay small, so two find room where a large one would stand alone (rowHeight). Until the turns end
+  const fresh = e => e.hasAttribute('data-hs-wait') && !e.hsSeen;
+  function takeTurns(list, open) {   // the order in which bubbles look for a place: those that stay, those not seen yet, those that make way, those that had their turn
+    const now = Date.now(), theirs = list.filter(q => !q.mine), waiting = theirs.filter(q => fresh(q.e)).length; turns = open && theirs.length > 0 && (turns || waiting > 0); queue = turns && (queue || theirs.filter(q => q.e.hasAttribute('data-hs-wait')).length > theirs.length / 2); if (!turns) return;
+    const next = waiting > 0; TURN = waiting > 3 ? SHORT : LONG; const rank = ({ e, mine }) => mine ? 0 : fresh(e) ? 2 : e.hasAttribute('data-hs-wait') ? 4 : next && now - e.hsOn >= TURN ? 3 : 1;
+    for (const q of list) { q.rank = rank(q); if (q.rank === 3) q.e.hsKey = ''; }
+    list.sort((a, b) => a.rank - b.rank || (a.rank === 2 ? a.e.hsOff - b.e.hsOff : a.rank === 1 ? a.e.hsOn - b.e.hsOn : 0));
+  }
+  // A wide bubble could wait for ever while small ones took turns in the two halves of its place. When it has waited for two turns, no other one opens until those in view have had their turn.
+  const holds = (q, list) => q.rank === 2 && q.e.hasAttribute('data-hs-wait') && Date.now() - q.e.hsOff > 2 * TURN && list.some(o => o.rank === 1);
+  function noteTurn(q, held) {
+    const { e } = q, now = Date.now();
+    if (e.hasAttribute('data-hs-wait')) { if (e.hsOn && now - e.hsOn >= TURN) e.hsSeen = true; e.hsOn = 0; e.hsOff = e.hsOff || now; if (now - e.hsOff > 3500 && !e.hsKept) e.hsSeen = false; if (e.hsSeen) e.hsUntil = 0; else if (!e.hsUntil) e.hsUntil = now + KEEP; }
+    else { if (!e.hsOn || q.rank === 3 && !held || q.moved) { e.hsOn = now; if (e.hsUntil) e.hsUntil = now + TURN; } e.hsOff = 0; }
+  }
+  // Whose bubble is it? One that stands away from its own tag (2D: seat), or closer to another one, carries the player's name (data-hs-who, drawn by the css): beside an emoji or a GIF, above words.
+  // [BOT-DECIDED] How to show the owner of a moved bubble? Options: a line or an arrow to the tag, the same colour on both, or the name. The name: a line would cross scores and names, eight colours are hard to tell apart.
+  const AWAY = 14;   // px between a bubble and its own tag from which on it needs the name
+  const apart = (a, b) => Math.hypot(Math.max(0, b.left - a.right, a.left - b.right), Math.max(0, b.top - a.bottom, a.top - b.bottom));
+  const ownTag = (room, e) => room.three ? e.previousElementSibling : e.closest('.seat');
+  const ownName = (room, e) => { const t = ownTag(room, e), b = t && t.querySelector(room.three ? 'b' : '.oname'); return b ? b.textContent.replace(/^\u{1F916}\s*|\s*\u26C8$/gu, '').trim() : ''; };
+  const pen = document.createElement('canvas').getContext('2d');   // measures text; also for ptsCut()
+  function nameLabels(name, words, px, pic) {   // ways to write the name, the best one first: above words on one line, or before them where a place is low and the name short; beside a picture on up to three lines, above a GIF (pic) on one
+    pen.font = '700 ' + px + 'px ' + getComputedStyle(document.body).fontFamily; const long = t => pen.measureText(t).width;
+    const cut = (t, max) => { if (long(t) <= max) return t; while (t && long(t + '\u2026') > max) t = [...t].slice(0, -1).join('').trimEnd(); return t + '\u2026'; };
+    const label = (at, lines) => ({ at, px, text: lines.join('\n'), w: Math.ceil(Math.max(...lines.map(long))) + 1, sizes: {} });
+    const w = name.split(/\s+/), last = w[w.length - 1], tight = (at, lines, max) => Object.assign(label(at, lines.map(t => cut(t, px * max))), { tight: true });   // tight: shorter ones, only for the two rows of bubbles below a reveal in one low row (rowHeight). A long name keeps its last word there: first words can be the same
+    if (words) return [label('top', [cut(name, px * 10.5)]), ...(px < 10 && long(name) <= px * 8 ? [label('side', [name])] : []), ...(w.length > 1 ? [tight('top', [w.slice(0, -1).join(' '), last], 7.2)] : []), ...[8.5, 7.2].map(k => tight('top', [w.length > 2 && long(name) > px * k ? w[0] + '\u2026' + last : name], k))];
+    const each = Math.max(...w.map(long)), lines = []; for (const t of w) { const k = lines.length - 1; if (k >= 0 && (k === 2 || long(lines[k] + ' ' + t) <= each)) lines[k] += ' ' + t; else lines.push(t); }
+    return [label('side', lines.map(t => cut(t, px * 7))), ...(pic ? [label('top', [cut(name, px * 9)])] : []), ...(pic ? [5.5, 4.5] : [6.3, 5]).map(k => tight('side', lines, k))];
+  }
+  function showName(e, l, k) {   // k: the bubble is drawn smaller, its name is not
+    if (!l) { if (e.dataset.hsWho) { delete e.dataset.hsWho; delete e.dataset.hsWhoAt; for (const p of ['w', 'f']) e.style.removeProperty('--hsw-' + p); } return; }
+    e.dataset.hsWho = l.text; e.dataset.hsWhoAt = l.at; e.style.setProperty('--hsw-w', (l.w / k).toFixed(2) + 'px'); e.style.setProperty('--hsw-f', (l.px / k).toFixed(2) + 'px');
+  }
+  function sizeWithName(e, l, small, k) {   // on the screen; measured once for each size
+    if (!l.sizes[k]) { const was = e.dataset.hsBub; if (small) e.dataset.hsBub = bubKind(e); else delete e.dataset.hsBub; showName(e, l, k); l.sizes[k] = [e.offsetWidth * k, e.offsetHeight * k]; showName(e, null); if (was) e.dataset.hsBub = was; else delete e.dataset.hsBub; }
+    return l.sizes[k];
+  }
+  // Below a reveal in one low row (568x320) there is room for two rows of bubbles, the lower one beside your card count. No bubble may be higher than its row, or it would take the turn of another one.
+  // [BOT-DECIDED] GIFs there? Options: always one row high (26 px), always large and one at a time, or by the number of players who emote. The last one: up to FEW players get large GIFs, one after the other.
+  const FEW = 3; let many = false;   // many: more than FEW emoted at once; until all their bubbles are gone, or the last ones would wait for large GIFs
+  const GIF_LOW = 0.52;   // the smallest scale of a compact GIF (48 px) that takes turns: 25 px high. With no place for that it waits, unless it does not fit with all other bubbles gone either (320 px wide phones with two panels open)
+  function rowHeight(room, list) {   // { any, gif }: the most a bubble or a GIF may take; low: there is such a reveal
+    const strip = room.g.querySelector(':scope > .hs-low > .roulette-strip'), n = list.filter(q => !q.mine).length; many = n > FEW || many && n > 0;
+    if (!room.three) return { any: Infinity, gif: innerHeight <= 350 && list.filter(q => bubKind(q.e) === 'g').length > FEW ? 54 : Infinity, low: false };   // 2D on low phones: with their names on them, more than FEW GIFs of full size leave no room for the last one
+    if (!strip) return { any: Infinity, gif: many && queue ? 29 : Infinity, low: false };
+    const row = (edges(room).floor - strip.getBoundingClientRect().bottom - 4) / 2; return { any: n > 1 ? row : Infinity, gif: many ? row : Infinity, low: true };
+  }
   function layoutBubbles(room, panels) {
     const all = [...(room.three ? host : room.g).querySelectorAll(room.three ? '.hs3d-emote' : '.seat.opp .emote-bubble')], done = [], list = [];
     if (!room.three && all.length && all.every(e => e.hsWhat) && room.g.querySelector('.hs-storm-shake')) return;   // the storm shakes the table for half a second: bubbles shake along, but look for no new place
-    const plain = e => { e.removeAttribute('data-hs-wait'); if (e.hsShift) { shift(e, null); e.style.scale = ''; } if (e.dataset.hsBub) delete e.dataset.hsBub; e.hsKey = ''; };
+    const plain = e => { e.removeAttribute('data-hs-wait'); if (e.hsShift) { shift(e, null); e.style.scale = ''; } if (e.dataset.hsBub) delete e.dataset.hsBub; showName(e, null); e.hsKey = ''; };
     for (const e of all) {
-      if (!e.offsetWidth || !e.offsetHeight) { plain(e); continue; }
-      const mine = e.classList.contains('hs3d-emote-local'), what = e.innerHTML + innerWidth + (e.querySelector('img') ? e.offsetWidth : '');
-      if (e.hsWhat !== what) {   // size as usual and as a compact bubble
-        plain(e); const n = [e.offsetWidth, e.offsetHeight]; let s = n;
+      if (!e.offsetWidth || !e.offsetHeight) { plain(e); e.hsOn = e.hsOff = e.hsUntil = 0; e.hsSeen = false; continue; }
+      const mine = e.classList.contains('hs3d-emote-local'), pic = e.querySelector('img'), name = mine ? '' : ownName(room, e), what = e.innerHTML + innerWidth + (pic ? pic.naturalWidth : '') + name;   // naturalWidth: a GIF that has loaded. Not its width on the screen, which is smaller in a compact bubble
+      if (e.hsWhat !== what) {   // size as usual and as a compact bubble. In turns: a new text in an open bubble goes on with the same turn
+        plain(e); if (!turns) e.hsOn = 0; e.hsUntil = 0; e.hsSeen = false; const n = [e.offsetWidth, e.offsetHeight]; let s = n;
         e.dataset.hsBub = bubKind(e); s = [e.offsetWidth, e.offsetHeight]; delete e.dataset.hsBub;
-        e.hsWhat = e.innerHTML + innerWidth + (e.querySelector('img') ? e.offsetWidth : ''); e.hsSizes = { n, s };
+        e.hsWhat = what; e.hsSizes = { n, s }; const words = bubKind(e) === 'q'; e.hsNames = name ? { n: nameLabels(name, words, 11, !!pic), s: nameLabels(name, words, 9, !!pic) } : null;
       }
       const P = (e.offsetParent || room.g).getBoundingClientRect(), tag = room.three && !mine, [w, h] = e.hsSizes.n, l = P.left + e.offsetLeft - (tag ? w / 2 : 0), t = P.top + e.offsetTop - (tag ? h : e.offsetHeight ? h - e.offsetHeight : 0);
       list.push({ e, tag, mine, w, h, at: box(l, t, l + w, t + h) });
@@ -592,49 +663,59 @@
     const piles = room.three && list.length && !panels.length ? pilesOf() : null, onPiles = b => !!piles && touch(piles, b, 0);
     // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another), on a button, on the top bar or run off the screen
     crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0)) || underText(a.at)) || onPeople(a.at) || onPiles(a.at) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
-    spread = false; if (!panels.length && !crowd) { list.forEach(q => plain(q.e)); return; }
+    spread = false; takeTurns(list, room.three && panels.length > 0); if (!panels.length && !crowd) { list.forEach(q => { plain(q.e); noteTurn(q); }); return; }
     const textKey = texts.map(flat4).join();
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
-    const place = room.three ? names : room.seats, seatKey = [...place, ...panels].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
+    const homes = room.three ? null : [...room.g.querySelectorAll('.seat.opp')], tags = homes ? homes.map(e => e.getBoundingClientRect()) : names;
+    const place = room.three ? names : room.seats, seatKey = [...place, ...panels, ...(room.three && panels.length ? [...room.controls, room.hand].filter(Boolean) : [])].map(r => [r.left, r.top, r.right, r.bottom].map(Math.round).join()).join();
+    const rows = rowHeight(room, list); let held = false;   // held: a bubble that has waited for long comes next (holds)
     for (const q of list) {
-      const { e, w, h } = q, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
+      const { e, w, h } = q, kind = bubKind(e), most = q.mine ? Infinity : kind === 'g' ? rows.gif : rows.any, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
-      const base = [asideSig, seatKey, w, h].join(); if (!e.dataset.hsBub && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
-      const at = e.hsHome.at, key = [base, people.length, Math.round(at.left), Math.round(at.top), d.join(), done.map(flat4).join()].join();   // whole boxes: a neighbour with longer words can keep its corner
-      if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox)) || e.hsBox && e.hsCrew !== crew && onPeople(e.hsBox)) {   // the last one: a character has swayed into it. Looked at once for each measuring (crewBoxes), so at most twice a second
-        e.hsKey = key; e.hsTexts = textKey; e.hsCrew = crew; let to = null, k = 1, small = false, wait = false;
+      const base = [asideSig, seatKey, w, h, most].join(); if (!e.dataset.hsBub && !e.dataset.hsWho && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
+      const at = e.hsHome.at, key = [base, people.length, Math.round(at.left), Math.round(at.top), d.join(), done.map(flat4).join(), held].join();   // whole boxes: a neighbour with longer words can keep its corner
+      if (turns && e.hsBox && !e.hsTo) e.hsBox = at;   // in its usual place it moves along with its tag: the others keep off where it is now
+      const stays = turns && q.rank === 1 && e.hsKey && e.hsBox && e.hsBase === base && !underText(e.hsBox) && !done.some(r => touch(r, e.hsBox, 0));   // in turns: it keeps its place when another one goes
+      if (!stays && (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox)) || e.hsBox && e.hsCrew !== crew && onPeople(e.hsBox))) {   // the last one: a character has swayed into it. Looked at once for each measuring (crewBoxes), so at most twice a second
+        e.hsKey = key; e.hsBase = base; e.hsTexts = textKey; e.hsCrew = crew; let to = null, k = 1, small = false, wait = false, label = null;
+        const mark = ownTag(room, e), me = q.mine ? -1 : homes ? homes.indexOf(mark) : room.plates.findIndex(p => p.e === mark), away = b => me >= 0 && !!e.hsNames && (r => r > AWAY || tags.some((t, i) => i !== me && apart(b, t) <= r))(apart(b, tags[me]));
         const rest = room.three ? [] : docked ? docked.low === 2 && bubKind(e) === 'q' ? room.seats.map(r => box(r.left - 4, r.top, r.right + 4, r.bottom)) : room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
-        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || q.mine && room.hand && touch(room.hand, at, 0) || onPeople(at) || onPiles(at)) {   // the hand: your own bubble gets its height from the 3D view, for a moment still for the compact shape
-          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free;
-          const tryAt = (sw, sh, z, s, cost) => { const p = nearest(free.map(b => seatIn(b, sw * z, sh * z, x, y))); if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; } };
+        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || q.mine && room.hand && touch(room.hand, at, 0) || onPeople(at) || onPiles(at) || tagDock && away(at)) {   // the hand: your own bubble gets its height from the 3D view, for a moment still for the compact shape. The last one: its tag has moved up to the others
+          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free, anon = false;   // anon: also without the name
+          const tryAt = (sw, sh, z, s, cost) => { const look = (w, h) => h > most + 0.5 ? null : nearest(free.map(b => seatIn(b, w, h, x, y))); let p = look(sw * z, sh * z), l = null; if (p && !anon && away(p)) { p = null; for (l of e.hsNames[s ? 's' : 'n']) if ((!l.tight || rows.low) && (p = look(...sizeWithName(e, l, s, z)))) break; }
+            if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; label = l; } };
           const [cw, ch] = e.hsSizes.s;
           const heap = piles ? [piles] : [];   // what gives way: first the room for the characters to sway, then their whole boxes (crewBoxes are 3 px smaller), then the characters, then the piles
           for (const more of [...(people.length ? [5, 3].map(d => [...grown(d), ...heap]) : []), [...people, ...heap], ...(people.length ? [heap] : []), ...(heap.length ? [[]] : [])]) if (!to) {
             free = freeBoxes(room, [...obs, ...more], 2, 14); for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
             if (!q.mine || !to) for (const z of people.length && bubKind(e) !== 'q' ? [1, 0.9, 0.8] : [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);   // words not under 90%: 10.8 px
           }
-          const card = docked && seat && seat.getBoundingClientRect();
-          const full = card && (docked.low === 2 || seat.hasAttribute('data-hs-two')) && bubKind(e) !== 'e', line = full && !to;   // a one-line card, or one with a name on two lines, has no room for words beside the name: they wait
+          const card = docked && seat && seat.getBoundingClientRect(), full = card && (docked.low === 2 || seat.hasAttribute('data-hs-two')) && kind !== 'e';   // a one-line card, or one with a name on two lines, has no room for words beside the name: they wait
+          if (!(room.three && panels.length)) for (anon of full ? [false] : [false, true]) if (!to) { for (const z of [1, 0.9, 0.8]) { tryAt(w, h, z, false, (1 - z) * 260); if (!q.mine && (kind !== 'q' || z > 0.8)) tryAt(cw, ch, z, true, 40 + (1 - z) * 400); } }   // no turns here: smaller (compact words not under 90%), and with no room for the name at all better without it than on something
+          const line = full && !to;
           if (card && far > 70 && !full) {   // no free place close by: on its own card
-            const kind = bubKind(e), pic = seat.querySelector('.avatar').getBoundingClientRect(), z = Math.min(1, (kind === 'q' ? card.bottom - card.top < 32 ? 13.2 : 15 : card.bottom - card.top + docked.gap) / ch, (kind === 'e' ? pic.right + 6.5 - card.left : card.right - card.left) / cw), W = cw * z, Hh = ch * z;
-            to = kind === 'e' ? box(pic.right + 2.5 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 2.5, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - (Hh < 14 ? 0 : 1), card.right - 1, card.bottom - (Hh < 14 ? 0 : 1)); k = z; small = true;
+            const pic = seat.querySelector('.avatar').getBoundingClientRect(), z = Math.min(1, (kind === 'q' ? card.bottom - card.top < 32 ? 13.2 : 15 : card.bottom - card.top + docked.gap) / ch, (kind === 'e' ? pic.right + 6.5 - card.left : card.right - card.left) / cw), W = cw * z, Hh = ch * z;
+            to = kind === 'e' ? box(pic.right + 2.5 - W, (pic.top + pic.bottom - Hh) / 2, pic.right + 2.5, (pic.top + pic.bottom + Hh) / 2) : box(card.right - W - 1, card.bottom - Hh - (Hh < 14 ? 0 : 1), card.right - 1, card.bottom - (Hh < 14 ? 0 : 1)); k = z; small = true; label = null;
           }
           // [BOT-DECIDED] Closed-up tags, and no free place for a bubble at a readable size? Options: tiny print (7 px), over a name, over the panel, or on the own tag. An emoji lies on
-          // the card count of its own tag; words would cover the name there, so they wait until there is room. Only seen at 320 px width with a reveal and another panel open.
+          // the card count of its own tag; words would cover the name there, so they wait until there is room. With a reveal in one low row, and on low phones when another bubble has found a place, an emoji waits too: places change hands there (takeTurns). Only seen at 320 px width with a reveal and another panel open.
           const own = !to && tagDock && room.three && !q.mine && e.previousElementSibling, t = own && own.matches('.hs3d-badge') && own.getBoundingClientRect(); wait = !!line;
-          if (t && t.width) { if (bubKind(e) === 'q') wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
-          if (!wait) for (const z of [0.7, 0.6, 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
-          if (underText(to || at)) wait = true;
+          if (t && t.width && bubKind(e) === 'g') { for (const z of [0.8, 0.7, 0.6, 0.54, GIF_LOW, ...(done.length > list.filter(o => o.mine).length ? [] : [0.5, 0.45])]) if (!to) tryAt(cw, ch, z, true, 0); wait = !to; }   // a GIF can be made out when it is small
+          else if (t && t.width) { if (bubKind(e) === 'q' || own.dataset.hsMini === 'n' || room.g.querySelector(':scope > .hs-low') || innerHeight <= 350 && done.length) wait = true; else { const z = Math.min(0.9, (t.bottom - t.top + 2.2) / ch); to = box(t.right + 2 - cw * z, (t.top + t.bottom - ch * z) / 2, t.right + 2, (t.top + t.bottom + ch * z) / 2); k = z; small = true; } }
+          if (!wait) for (const z of [0.7, 0.6, kind === 'g' && room.three && panels.length ? GIF_LOW : 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
+          if (held && q.rank !== 1 && q.rank !== 3 || underText(to || at) || !to && room.three && !q.mine && panels.length) wait = true;   // never on a panel at the table: it waits for its turn
         }
-        if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub;
-        e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
+        if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub; showName(e, to && !wait && label, k);
+        const old = e.hsBox; e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
+        const far = (a, b) => ['left', 'top', 'right', 'bottom'].some(k => Math.abs(a[k] - b[k]) > 8);
+        if (q.tag && panels.length && old && e.hsBox && far(old, e.hsBox)) { q.moved = true; e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; }   // it moves: hidden until it is laid out there (hs3d-emote-in)
       }
       if (e.hsTo) {   // every frame, because its own top can change
         const { to, k } = e.hsTo;
         // centre of the bubble = its layout centre + translate + scale * its own transform (table view: -50%, -100%)
         const P = (e.offsetParent || room.g).getBoundingClientRect(), m = q.tag ? k : 0, w = e.offsetWidth, h = e.offsetHeight; e.style.transformOrigin = '50% 50%'; e.style.scale = k < 1 ? k.toFixed(2) : ''; shift(e, [(to.left + to.right) / 2 - (P.left + e.offsetLeft + w / 2 - m * w / 2), (to.top + to.bottom) / 2 - (P.top + e.offsetTop + h / 2 - m * h)]);
       } else { shift(e, null); e.style.scale = ''; }
-      if (e.hsBox) done.push(e.hsBox);
+      if (e.hsBox) done.push(e.hsBox); if (!q.mine) noteTurn(q, held); held = held || holds(q, list);
     }
     spread = list.some(q => q.e.hsShift || !q.e.hsBox);
   }
@@ -646,7 +727,10 @@
   // [BOT-DECIDED] The same player sends something new while words wait? Options: the new one replaces them, a queue, or by kind. By kind: newer words replace them, an emoji is shown and the words come after it.
   // [BOT-DECIDED] A GIF and one emoji after another? Options: the emoji beside the picture, taking turns, or the emoji on the picture. On the picture: small screens have no room for a wider bubble, and in turns some emojis would be missed.
   // [BOT-DECIDED] One emoji after another? Options: words and emojis take turns, two bubbles side by side, or one bubble with both. One bubble: no emoji is hidden, and there is nothing that could overlap.
+  // [BOT-DECIDED] Words had their turn beside an open panel (takeTurns) and make way for another bubble? Options: they are done, turn after turn, or one turn and then in full once there is room. The last one (hsKept, read by noteTurn):
+  // after its turn a copy waits without making others leave, or the same words would take turns until the panel closes.
   const WORDS_MS = 3500;   // as long as the game shows a bubble
+  const BLINK_MS = 50;     // waits no longer than this, as when the view changes: goes on with the time left, not from the start
   const REST_MS = 1000;    // words with less time left than this count as read
   const JOIN_MS = 3800;    // a little longer than one emoji lasts: a single emoji always stands alone
   function keepWords(room, open) {   // open: no panel is in the way
@@ -667,13 +751,13 @@
         continue;
       }
       const own = kept && (!news || kept.hasAttribute('data-hs-with')), says = own ? bubbleSays(kept) : news, e = room.three ? host.querySelector('.hs3d-emote[data-seat="' + CSS.escape(id || '') + '"]') : own ? kept : game;
-      if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) continue;   // not on the screen (yet)
-      const waits = e.hasAttribute('data-hs-wait');
+      if (!says || !e || !e.offsetWidth || room.three && e.dataset.v !== says.value) { if (own) stop(); continue; }   // not on the screen (yet), as while the table view loads: its time stands still
+      const waits = e.hasAttribute('data-hs-wait'); e.hsKept = !!own;
       if (own) {   // the copy itself
         if (waits) {   // no room (any more): an emoji is shown alone again
-          stop(); kept.hsLeft = WORDS_MS; kept.hsAside = 0; kept.style.animationDuration = '';
+          stop(); kept.hsWaits ||= now; if (now - kept.hsWaits > BLINK_MS) kept.hsLeft = WORDS_MS; kept.hsAside = 0; kept.style.animationDuration = '';
           if (kept.hasAttribute('data-hs-with')) { join(''); if (game && !room.three) game.setAttribute('data-hs-wait', ''); }
-        } else if (!kept.hsTimer) { kept.hsFrom = now; kept.hsTimer = setTimeout(() => kept.remove(), kept.hsLeft); }
+        } else if (!kept.hsTimer) { if (kept.hsWaits && now - kept.hsWaits > BLINK_MS) kept.hsLeft = WORDS_MS; kept.hsWaits = 0; kept.hsFrom = now; kept.hsTimer = setTimeout(() => kept.remove(), kept.hsLeft); }
       } else if (!emoji) {
         if (kept) { stop(); kept.remove(); }
         if (!waits) continue;
@@ -810,11 +894,11 @@
     // end (data-hs-v): 'c' = rows closer together, 'r' = the winner's line beside the buttons as well, '2' = the scores in two columns too,
     // 'rc' = as 'r', the rows closer still and the bonus points under the winner's line (568x320 with 6 opponents). The usual shape comes first; the buttons keep 44 px.
     // Table view only, for low phones (568x320 with 6 opponents): '2c' = as '2', narrower, the rows and the bonus points as in 'rc'; 'rt' = as 'rc', the lowest rows, only where a name is too long for '2c';
-    // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows.
+    // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel) or below short tags (tagShort).
+    // '3c' = three columns, the points under each name, the seventh score and the winner's line beside the buttons: for 568x320 with safe areas, where the names take two rows; from eight scores on, the buttons have a row of their own.
     // 2D view only, for low phones: '3n' = as '3c', narrower, in two columns, beside the closed-up seats and only where not all scores are in view otherwise (underPanel).
     // '3l' = as '3n', the lowest rows, only where '3n' is too high: 568x320 with safe areas and 6 opponents, and without them with 7 (the last two scores then stand beside the buttons).
     // '3s' = your own score and the winner above the buttons, the other scores on the seat cards: 7 opponents with safe areas, 8 and 9 (scoresOnSeats, not in this list).
-    // Swap list: 't' = four columns with the title in the first cell, only above a reveal in one low row (underPanel).
     const shapes = title ? [[0, ''], [200, ''], [150, '']] : kind === 'swap' ? [...[460, 700, 580, 400, 360, 304, 250, 200].map(w => [w, '']), ...(room.three ? [[WIDE3, 't']] : [])] : [...[460, 380, 320, 290, 270].flatMap(w => [[w, ''], [w, 'c']]), [540, 'r'], [460, 'r'], [410, 'r'], [460, 'rc'], [410, 'rc'], [720, '2'], [620, '2'], ...(room.three ? [[WIDE, '2c'], [400, 'rt'], [380, 'rt'], [WIDE3, '3c']] : innerHeight <= 350 ? [440, 426, 412].flatMap(w => [[w, '3n'], [w, '3l']]) : [])];
     for (const [w, v] of shapes) {
       if (w > wide || v === 'rt' && out.some(s => s.v === '2c')) continue; e.style.setProperty('--hsq-w', w ? w + 'px' : 'max-content'); if (v) e.dataset.hsV = v; else delete e.dataset.hsV; if (v === 't') e.style.setProperty('--hsq-n', 4 - e.querySelectorAll('.spp-pick').length % 4); const fs = kind === 'end' ? fitScores(e) : kind === 'swap' && !title ? fitPicks(e) : '', ow = Math.ceil(e.getBoundingClientRect().width); if (ow > wide) continue;
@@ -877,7 +961,6 @@
     left.forEach(r => { r.dataset.hsMe = ''; }); return true;   // what is left is your own
   }
   // is the score wider than its card? Measured by itself: an emote bubble on the card would count in scrollWidth
-  const pen = document.createElement('canvas').getContext('2d');
   function ptsCut(s) { const css = getComputedStyle(s, '::after'), t = s.dataset.hsPts; pen.font = css.fontWeight + ' ' + css.fontSize + ' ' + css.fontFamily; return s.querySelector('.nameplate').offsetLeft + pen.measureText(t).width + t.length * (parseFloat(css.letterSpacing) || 0) > s.clientWidth; }
   function writeScores(e) {
     const short = e.dataset.hsFs === '4'; for (const r of e.querySelectorAll('.score-row')) { const s = r.hsSeat; if (!s) continue; const m = r.querySelector('.score-meta'), t = short ? m.dataset.hsShort : m.textContent; if (s.dataset.hsPts !== t) s.dataset.hsPts = t; s.toggleAttribute('data-hs-won', r.classList.contains('winner')); }
@@ -888,10 +971,10 @@
     const fit = b => { const k = Math.floor(b.right - b.left) + 'x' + Math.floor(b.bottom - b.top); if (!memo.has(k)) memo.set(k, fitReveal(b, rv.total, rv.hd, rv.pad) || fitHead(b, rv.hd, rv.pad)); return memo.get(k); };
     const foot = s => kind === 'end' && atFoot(s.v);   // the winner's line at the foot lies on the last score when not all fit: the win text would stand on that score
     const later = (s, bh) => kind !== 'end' || s.full <= bh;   // round end: room for all scores once the reveal has closed, without moving the buttons
-    const solve = obs => {
+    const solve = (obs, any) => {   // any: the swap list may take the shape 't' as well
       let best = null; const size = b => (b.right - b.left) * (b.bottom - b.top);
       for (const b of freeBoxes(room, [...fixed, ...obs], 5).sort((p, q) => size(q) - size(p)).slice(0, 6)) for (const s of sizes) {
-        const bw = b.right - b.left, bh = b.bottom - b.top; if (['t', '3n', '3l'].includes(s.v) || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
+        const bw = b.right - b.left, bh = b.bottom - b.top; if (s.v === 't' && !any || ['3n', '3l'].includes(s.v) || s.w > bw || s.min > bh || LOW.includes(s.v) && s.h > bh || rv && (s.v === '2c' || s.v === '3c')) continue;   // these two with a reveal open would take the bubbles' room: the panel widens when the reveal closes (widenEnd)
         let tall = Math.min(s.h, bh); if (s.cuts && tall < s.h) tall = Math.max(Math.min(tall, s.some), ...s.cuts.filter(c => c <= tall));   // whole rows of scores
         if (!rv) { const at = seatIn(b, s.w, tall, c.x, titleOnly(kind, room) ? b.top : c.y), v = 1000 - s.cost - 250 * (1 - tall / s.h) - (tall < s.h - 1 ? 60 : 0) - (tall < s.some ? 200 : 0) - (tall < s.h - 1 && foot(s) ? 200 : 0); if (!best || v > best.v) best = { v, s, at }; continue; }
         for (const h of new Set([tall, Math.min(tall, s.some), s.min])) for (const dir of dirs) {
@@ -917,6 +1000,9 @@
       if (rv && !picker && innerHeight <= 350 && !(best && best.at.bottom - best.at.top >= best.s.h - 1)) {
         let o = underPanel(room, sizes, rv, room.names, c); if (!o && !tagDock) { const rows = tagRows(room); o = rows && underPanel(room, sizes, rv, rows, c); if (o) dockTags(room, rows); }
         if (o) { best = o; level = 0; }
+      }
+      if (!picker && innerHeight <= 350 && !(best && best.at.bottom - best.at.top >= best.s.h - 1)) {   // still not all in view: one row of short tags
+        const rows = tagShort(room), o = rows && (rv ? underPanel(room, sizes, rv, rows, c) : solve(rows, true)); if (o && o.at.bottom - o.at.top >= o.s.h - 1) { best = o; level = 0; dockTags(room, rows); }
       }
       if (!best) { best = solve([]); level = 3; }
     } else {
@@ -1293,7 +1379,7 @@
       const names = room.tags.filter(r => !prompts.some(q => touch(q, r, 0))), clear = room.three ? solid : [...solid, ...room.seats];
       const last = [...names, ...room.controls, ...boxes('.endbtns, .spp-btns, .wheel')]; let at = null;
       const t = cel.querySelector('.ctext'), head = () => {
-        if (!endHead || !t) return null; const p = endHead.parentElement.getBoundingClientRect(), h0 = endHead.getBoundingClientRect(), h = endHead.closest('[data-hs-v^="3"]:not([data-hs-v="3s"])') ? box(h0.left, h0.top, h0.right, p.bottom - 1) : h0, bonus = endHead.closest('[data-hs-v=rc],[data-hs-v="2c"],[data-hs-v^="3"],[data-hs-v=rt]') && boxes('.arena > .endpanel .reward', room.g)[0], r = bonus && bonus.left < h.right ? box(h.left, h.top, h.right, Math.max(h.bottom, bonus.bottom)) : endHead.closest('[data-hs-v^=r],[data-hs-v^="2"],[data-hs-v^="3"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
+        if (!endHead || !t) return null; const p = endHead.parentElement.getBoundingClientRect(), h0 = endHead.getBoundingClientRect(), under = boxes('.arena > .endpanel .score-row', room.g).filter(q => q.left < h0.right && q.right > h0.left && q.top > h0.top + 1).map(q => q.top), h = endHead.closest('[data-hs-v^="3"]:not([data-hs-v="3s"])') ? box(h0.left, h0.top, h0.right, Math.min(p.bottom, ...under) - 1) : h0, bonus = endHead.closest('[data-hs-v=rc],[data-hs-v="2c"],[data-hs-v^="3"],[data-hs-v=rt]') && boxes('.arena > .endpanel .reward', room.g)[0], r = bonus && bonus.left < h.right ? box(h.left, h.top, h.right, Math.max(h.bottom, bonus.bottom)) : endHead.closest('[data-hs-v^=r],[data-hs-v^="2"],[data-hs-v^="3"]') ? h : box(p.left + 4, Math.max(p.top + 1, h.top - 5), p.right - 4, h.bottom - 1); if (h.top < p.top - 2 || h.bottom > p.bottom + 2) return null;
         cel.dataset.hsHead = ''; cel.hsHead = headAt; cel.hsOver = [...room.tags, ...room.controls, ...boxes('.endpanel .score-row, .endpanel .endbtns')]; t.style.width = r.right - r.left + 'px'; let f = 18; do t.style.fontSize = f + 'px'; while (textHigh(t) > r.bottom - r.top && (f -= 0.5) >= 9);
         if (f >= 10) return r; const over = cel.hsOver; delete cel.dataset.hsHead; const seated = endHead.closest('[data-hs-v="3s"]'), q = alone([...clear, ...bubs], 0.4) || seated && alone(clear, 0.4); if (q) { cel.hsHead = ''; cel.hsOver = null; return q; }   // with 8 scores that line is too low: on a free place without its picture, if there is one
         if (seated) { big.forEach(e => { e.style.display = 'none'; }); cel.hsHead = ''; cel.hsOver = null; return h0; }   // a reveal is open beside the scores on the seats: no free place, and the panel's own lines say the same (winner, bonus points)

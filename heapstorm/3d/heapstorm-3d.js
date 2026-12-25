@@ -1372,7 +1372,7 @@ export function createHeapstorm3D(opts) {
       if (e && (!e.at || now - e.at < 3500)) {
         paintBubble(b, e);
         b.style.display = 'block';
-      } else { b.style.display = 'none'; }
+      } else if (!(now < b.hsUntil)) b.style.display = 'none';   // hsUntil: it waited for room and has not been seen yet (takeTurns in the bridge)
     }
   }
 
