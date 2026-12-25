@@ -277,9 +277,10 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .endpanel[data-hs-fs="3"] .score-row{font-size:12px;gap:5px;line-height:14px}
 .app.game .endpanel[data-hs-fs="3"] .score-meta{font-size:10.5px;letter-spacing:-.1px}
 @media (max-width:699px),(max-height:520px){.app.game .endpanel .endbtns button{min-height:44px}}
-/* swap list above a reveal in one low row: four columns, the title in the first cell (--hsq-n: how many columns it takes, so that no cell stays empty) */
-.app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t]{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:3px 8px;border-width:1px}
+/* swap list above a reveal in one low row: four columns or five (--hsq-c), the title in the first cell (--hsq-n: how many columns it takes, so that no cell stays empty) */
+.app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t]{display:grid;grid-template-columns:repeat(var(--hsq-c,4),minmax(0,1fr));gap:4px;padding:3px 8px;border-width:1px}
 .app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t] .spp-btns{display:contents}
+.app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t] .spp-pick:is(:nth-child(9),:has(~:nth-child(9))){padding:3px 1px}   /* five columns: a long name keeps to three lines */
 .app.game .arena>.swap-pick-prompt[data-hs-q=swap][data-hs-v=t] .spp-title{grid-column:span var(--hsq-n,1);align-self:center;font-size:12px;line-height:14px}
 /* round end on low or narrow screens (pairSizes() in the bridge). c: rows closer together; r: the winner's line beside the buttons as well; 2: scores in two columns too;
    rc: as r, the rows closer still and the bonus points under the winner's line; 2c: as 2, narrower, the rows and bonus points as in rc; rt: as rc, the lowest rows;
@@ -367,6 +368,10 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>.endbtns{grid-row:4/span 2;padding:0}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>h3{grid-row:4}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(8 of .score-row))>.reward{grid-row:5}
+/* ten scores: the tenth stands below the winner's line (and the bonus points), beside the buttons; that line is high enough for the win text in 10 px */
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(10 of .score-row)):has(>.reward)>.endbtns{grid-row:4/span 3}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(10 of .score-row)):not(:has(>.reward))>h3{min-height:24px}
+.app.game .arena>.endpanel[data-hs-q][data-hs-v="3c"]:has(>:nth-child(10 of .score-row))>.reward{line-height:12px}
 /* ct: as c, the lowest rows (lowRows() in the bridge) */
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]{padding-top:3px}
 .app.game .arena>.endpanel[data-hs-q][data-hs-v=ct]>h3{margin:0;font-size:13px!important;line-height:16px!important}
@@ -402,7 +407,7 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 /* one row of short tags: the name alone, on one line or two (tagShort() in the bridge; 22px and 7px are its H and EDGE) */
 .hs3d-host .hs3d-badge[data-hs-mini=n]{box-sizing:border-box;width:var(--hst-w)!important;height:22px;padding:0!important;border-radius:6px!important;overflow:hidden;display:flex!important;align-items:center;justify-content:center}
 .hs3d-host .hs3d-badge[data-hs-mini=n]>:is(b,span){display:none!important}
-.hs3d-host .hs3d-badge[data-hs-mini=n]::after{content:attr(data-hs-name);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:0 2px;font-weight:700;font-size:var(--hst-f,9px);line-height:max(10px,1.1em);white-space:normal;overflow-wrap:anywhere;text-align:center}
+.hs3d-host .hs3d-badge[data-hs-mini=n]::after{content:attr(data-hs-name);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;box-sizing:border-box;flex:none;width:calc((100% - 4px)/var(--hst-k,1));transform:scaleX(var(--hst-k,1));font-weight:700;font-size:var(--hst-f,9px);line-height:max(10px,1.1em);white-space:normal;overflow-wrap:anywhere;text-align:center}   /* --hst-k: narrower letters, the box is wider by as much */
 
 /* effect texts keep to one line where there is room */
 .app.game>.fxlayer .fx-banner.big{width:max-content}
