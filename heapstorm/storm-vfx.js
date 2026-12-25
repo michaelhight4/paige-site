@@ -300,7 +300,7 @@
   }
 
   /* ================= Catch Storm helper + caught mini-flash ================= */
-  var catchPill = null, catchTarget = null, caughtSeen = new WeakSet(), caughtLogSeen = null, lastCaught = 0;
+  var catchPill = null, catchTarget = null, catchCooldownUntil = 0, caughtSeen = new WeakSet(), caughtLogSeen = null, lastCaught = 0;
 
   function liveCatchButtons() {
     return Array.prototype.filter.call(document.querySelectorAll("button.catch"), function (b) {
@@ -353,13 +353,15 @@
     var lastPillFire = 0;
     function fireCatchFromPill(e) {
       var now = Date.now();
-      if (now - lastPillFire < 250) return;
+      if (now - lastPillFire < 900) return;
       lastPillFire = now;
+      catchCooldownUntil = now + 900;
       if (e) { e.preventDefault(); e.stopPropagation(); }
       var btns = liveCatchButtons();
       var target = (catchTarget && btns.indexOf(catchTarget) >= 0) ? catchTarget : btns[0];
+      if (catchPill) { catchPill.classList.remove("show"); catchPill.style.display = "none"; }
       if (target) triggerCatchButton(target);
-      setTimeout(updateCatch, 60);
+      setTimeout(updateCatch, 950);
     }
     catchPill.addEventListener("pointerup", function (e) {
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -376,9 +378,9 @@
       if (btns.indexOf(b) < 0) b.classList.remove("hs-catch-live");
     });
     btns.forEach(function (b) { if (!b.classList.contains("hs-catch-live")) b.classList.add("hs-catch-live"); });
-    if (!btns.length) {
+    if (!btns.length || Date.now() < catchCooldownUntil) {
       if (catchPill) { catchPill.classList.remove("show"); catchPill.style.display = "none"; }
-      catchTarget = null;
+      if (!btns.length) catchTarget = null;
       return;
     }
     // Prefer a real seat .catch button as the click target; fall back to ho-catch
