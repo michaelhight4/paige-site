@@ -219,6 +219,9 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 /* the emoji in a kept GIF (.hs-mark) stands in the middle of the picture, not of the picture and the name */
 [data-hs-who-at=side]>.hs-mark{left:calc(var(--hsw-w) + 3px)}
 [data-hs-who-at=top]>.hs-mark{top:calc(var(--hsw-f)*.92)}
+/* a name on two lines above words: the words are capitals, so their line can be lower and the bubble stays inside its row */
+.hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]{line-height:10px;padding-bottom:1px!important}
+.hs3d-host .hs3d-emote[data-hs-bub=q][data-hs-who-at=top][data-hs-who*="\a "]::before{margin-top:-1px}
 /* a compact GIF at the table fills its bubble. Close to its name: in the lower one of the two rows every pixel counts, or the GIF gets less than 25 px high */
 .hs3d-host .hs3d-emote[data-hs-bub=g]{padding:0!important}
 .hs3d-host .hs3d-emote[data-hs-bub=g][data-hs-who-at=side]{padding:0 0 0 2px!important;column-gap:2px}
