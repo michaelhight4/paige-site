@@ -129,6 +129,8 @@
     if (!(opts && opts.from3D)) link3D(id);
     applyAll();
     if (modalEl) renderModalGrid();
+    broadcastChar(true);
+    try { window.dispatchEvent(new CustomEvent('hs-char-change', { detail: { charId: myCharId(), portraitId: id } })); } catch (_) {}
   }
 
   function hashStr(str) {
@@ -156,6 +158,29 @@
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
+  function roomCode() {
+    const RT = window.__hsRT;
+    if (RT && typeof RT.topic === 'string' && RT.topic.indexOf('realtime:heapstorm-') === 0) {
+      return RT.topic.slice('realtime:heapstorm-'.length).trim().toUpperCase();
+    }
+    try {
+      const q = new URLSearchParams(window.location.search).get('room');
+      if (q && q.trim()) return q.trim().toUpperCase();
+    } catch (_) {}
+    return '';
+  }
+  function botOrderForSeed(seed) {
+    const custom = ROSTER.filter(c => c.group === 'custom');
+    const classic = ROSTER.filter(c => c.group !== 'custom');
+    // [BOT-DECIDED] Bot portrait mix. Q: should bots be all-custom or mixed? Options: (a) uniform over all ~84 portraits (~62% custom), (b) mostly custom. Chose (b): 2 of every 3 bot seats get a custom 3D-character portrait, 1 gets a classic one, so a 9-bot table always shows several custom characters while classics still appear.
+    const cu = shuffled(custom, seed), cl = shuffled(classic, seed ^ 0x9e3779b9);
+    const order = []; let ci = 0, li = 0;
+    while (ci < cu.length || li < cl.length) {
+      for (let k = 0; k < 2 && ci < cu.length; k++) order.push(cu[ci++]);
+      if (li < cl.length) order.push(cl[li++]);
+    }
+    return order;
+  }
   let botSeed = null;
   function botPortraitOrder(seatKeys) {
     // Re-seed only when a genuinely new table appears (seat keys change); keep stable otherwise.
@@ -167,16 +192,7 @@
         botSeed = { key, seed: s };
       } else botSeed = { key, seed: hashStr(key + '|' + botSeed.seed) };
     }
-    const custom = ROSTER.filter(c => c.group === 'custom');
-    const classic = ROSTER.filter(c => c.group !== 'custom');
-    // [BOT-DECIDED] Bot portrait mix. Q: should bots be all-custom or mixed? Options: (a) uniform over all ~84 portraits (~62% custom), (b) mostly custom. Chose (b): 2 of every 3 bot seats get a custom 3D-character portrait, 1 gets a classic one, so a 9-bot table always shows several custom characters while classics still appear.
-    const cu = shuffled(custom, botSeed.seed), cl = shuffled(classic, botSeed.seed ^ 0x9e3779b9);
-    const order = []; let ci = 0, li = 0;
-    while (ci < cu.length || li < cl.length) {
-      for (let k = 0; k < 2 && ci < cu.length; k++) order.push(cu[ci++]);
-      if (li < cl.length) order.push(cl[li++]);
-    }
-    return order;
+    return botOrderForSeed(botSeed.seed);
   }
 
   function setPortraitOnAvatar(avatarEl, charId, isMe) {
@@ -280,7 +296,11 @@
       if (body.seatId) { if (REMOTE.bySeat[String(body.seatId)] !== id) changed = true; REMOTE.bySeat[String(body.seatId)] = id; }
       const nn = normPlayer(body.name);
       if (nn) { if (REMOTE.byName[nn] !== id) changed = true; REMOTE.byName[nn] = id; }
-      if (changed) { remoteChanged = true; applyAll(); }
+      if (changed) {
+        remoteChanged = true;
+        applyAll();
+        try { window.dispatchEvent(new CustomEvent('hs-remote-char', { detail: { seatId: body.seatId, name: body.name, charId: id } })); } catch (_) {}
+      }
     } else if (ev === 'hs_char_req') {
       if (!isSelf(body)) broadcastChar(true);
     }
@@ -300,10 +320,18 @@
   }
   // watch the room: announce ourselves, ask for others, notice new seats and character changes
   let knownSeats = '';
+  let lastTopic = '';
   let lastReqAt = 0;
   function netTick() {
     const RT = window.__hsRT; if (!RT) return;
     if (!RT.ready || !RT.ready()) { lastSent = ''; knownSeats = ''; return; }
+    if (RT.topic && RT.topic !== lastTopic) {
+      lastTopic = RT.topic;
+      lastSent = '';
+      knownSeats = '';
+      REMOTE.bySeat = {};
+      REMOTE.byName = {};
+    }
     const seats = Array.from(document.querySelectorAll('.app.game .seat.opp, .app.game .me-seat')).map(s => s.getAttribute('data-seat') || '').sort().join(',');
     const me = myIdentity();
     const joined = !lastSent;
@@ -317,6 +345,13 @@
   function startNet() {
     const RT = window.__hsRT; if (!RT || !RT.on) return;
     RT.on(onRoomEvent);
+    if (RT.onJoin) {
+      RT.onJoin(() => {
+        lastSent = '';
+        broadcastChar(true);
+        requestChars();
+      });
+    }
     setInterval(netTick, 700);
     netTick();
   }
@@ -332,14 +367,42 @@
     const otherSeats = Array.from(document.querySelectorAll('.seat.opp, .tv-seat'));
     if (otherSeats.length === 0) return;
 
+    const code = roomCode();
     const pool = ROSTER.filter((c) => c.id !== myId);
     const used = new Set([myId]);
-    const botOrder = botPortraitOrder(otherSeats.map((s, i) => s.getAttribute('data-seat') || ('seat-' + i)));
+    // COD-432: in an online room, assign every bot deterministically from roomCode + sorted bot seatKey
+    // (never Math.random() and never excluding local myId), so EVERY device renders the exact same 3D model for every bot.
+    const onlineBotMap = {};
+    if (code) {
+      const botMeta = [];
+      otherSeats.forEach((seat, idx) => {
+        const av = seat.querySelector('.avatar');
+        if (!av) return;
+        const seatKey = seat.getAttribute('data-seat') || ('seat-' + idx);
+        const nameEl = seat.querySelector('.oname, .name');
+        const nameTxt = (nameEl && nameEl.textContent ? nameEl.textContent.trim() : '') || ('seat-' + idx);
+        const isBot = (av.textContent || '').includes('🤖') || /bot/i.test(nameTxt) || /^bot/i.test(seatKey);
+        if (isBot) botMeta.push({ seatKey, nameTxt });
+      });
+      botMeta.sort((a, b) => a.seatKey.localeCompare(b.seatKey) || a.nameTxt.localeCompare(b.nameTxt));
+      const roomOrder = botOrderForSeed(hashStr('hs-room-bots:' + code));
+      const botUsed = new Set();
+      botMeta.forEach((bm) => {
+        const start = hashStr(code + '|' + bm.seatKey) % roomOrder.length;
+        let pick = null;
+        for (let step = 0; step < roomOrder.length; step++) {
+          const cand = roomOrder[(start + step) % roomOrder.length];
+          if (!botUsed.has(cand.id)) { pick = cand; break; }
+        }
+        if (pick) { botUsed.add(pick.id); onlineBotMap[bm.seatKey] = pick; }
+      });
+    }
+    const botOrder = code ? [] : botPortraitOrder(otherSeats.map((s, i) => s.getAttribute('data-seat') || ('seat-' + i)));
 
     otherSeats.forEach((seat, idx) => {
       const av = seat.querySelector('.avatar');
       if (!av) return;
-      const seatKey = seat.getAttribute('data-seat') || '';
+      const seatKey = seat.getAttribute('data-seat') || ('seat-' + idx);
       const nameEl = seat.querySelector('.oname, .name');
       const nameTxt = (nameEl && nameEl.textContent ? nameEl.textContent.trim() : '') || ('seat-' + idx);
       const isBot = (av.textContent || '').includes('🤖') || /bot/i.test(nameTxt) || /^bot/i.test(seatKey);
@@ -351,7 +414,7 @@
         if (synced && ROSTER_MAP[synced]) chosen = ROSTER_MAP[synced];
       }
       if (!chosen && isBot) {
-        chosen = botOrder.find((c) => !used.has(c.id)) || null;
+        chosen = (code && onlineBotMap[seatKey]) || botOrder.find((c) => !used.has(c.id)) || null;
       }
       if (!chosen) {
         const startIdx = hashStr(seatKey + '|' + nameTxt) % pool.length;
@@ -564,7 +627,8 @@
     closePicker,
     refresh: applyAll,
     remoteChars: REMOTE,
-    broadcastChar
+    broadcastChar,
+    roomCode
   };
 
   if (document.readyState === 'loading') {

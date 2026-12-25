@@ -89,7 +89,7 @@
       sleeve: BY_ID[s.sleeve] && BY_ID[s.sleeve].kind === 'sleeve' ? s.sleeve : null
     };
   }
-  function save(s) { lsSet(KEY, JSON.stringify(s)); }
+  function save(s) { lsSet(KEY, JSON.stringify(s));  try { window.dispatchEvent(new CustomEvent('hs-skins-pack-change', { detail: s })); } catch (e) {} }
   function profile() { try { return JSON.parse(ls(PROFILE) || 'null') || {}; } catch (e) { return {}; } }
   // Storm Points already spent on 3D Chibi Characters (their own ledger hs_3d_characters_v1), read-only here.
   function charSpent() {

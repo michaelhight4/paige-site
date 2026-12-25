@@ -20,7 +20,7 @@
  *  - index.html: companion-preview.css.
  */
 
-const VERSION = '20261224s430';
+const VERSION = '20261224s432';
 const CHAR_KEY = 'hs_3d_characters_v1';
 const BASE = new URL('./', import.meta.url).href;            // .../heapstorm/3d/
 const THREE_BASE = BASE + 'vendor/three/';

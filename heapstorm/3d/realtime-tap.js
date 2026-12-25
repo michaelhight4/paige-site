@@ -1,4 +1,4 @@
-/* Heapstorm: No Quarter — early Supabase Realtime room-socket tap (COD-430).
+/* Heapstorm: No Quarter — early Supabase Realtime room-socket tap (COD-430 / COD-432).
  *
  * Loaded synchronously in index.html BEFORE the app bundle, so it sees the room WebSocket being created
  * and the phx_join frame even when the 3D modules load later (e.g. a refresh straight back into a room).
@@ -13,12 +13,13 @@
  *   .ws, .topic, .joinRef, .vsn        the live room socket (captured from ANY room frame, sent or received)
  *   .send(event, payload)             send a broadcast event on the room channel
  *   .on(fn)                           fn(eventName, body, frame) for every broadcast relayed on the room channel
+ *   .onJoin(fn)                       fn(topic) whenever the room channel joins / becomes ready
  *   .debug()                          diagnostics
  */
 (function () {
   'use strict';
   if (window.__hsRT) return;
-  var RT = window.__hsRT = { ws: null, topic: null, joinRef: null, vsn: null, handlers: [], sent: 0, recv: 0, seen: [] };
+  var RT = window.__hsRT = { ws: null, topic: null, joinRef: null, vsn: null, handlers: [], joinHandlers: [], sent: 0, recv: 0, seen: [] };
   var ROOM = 'realtime:heapstorm-';
   var NativeWS = window.WebSocket;
   if (!NativeWS) return;
@@ -37,6 +38,10 @@
   }
   function isRoom(f) { return !!(f && typeof f.topic === 'string' && f.topic.indexOf(ROOM) === 0); }
 
+  function fireJoin(topic) {
+    RT.joinHandlers.slice().forEach(function (fn) { try { fn(topic); } catch (e) { console.warn('[heapstorm-rt] join handler failed', e); } });
+  }
+
   function watch(ws) {
     if (!ws || ws.__hsRTWatched) return;
     ws.__hsRTWatched = true;
@@ -46,16 +51,29 @@
         if (typeof Blob !== 'undefined' && d instanceof Blob) { d.text().then(function (t) { onIncoming(ws, t); }).catch(function () {}); return; }
         onIncoming(ws, d);
       });
+      ws.addEventListener('close', function () {
+        if (RT.ws === ws) { RT.ws = null; RT.joinRef = null; }
+      });
     } catch (e) {}
   }
   function capture(ws, f) {
     if (!isRoom(f)) return;
     watch(ws);
-    // any room frame identifies the socket + topic (not only phx_join: heartbeat, broadcast, presence...)
-    if (RT.ws !== ws || RT.topic !== f.topic) { RT.ws = ws; RT.topic = f.topic; if (f.event !== 'phx_join') RT.joinRef = f.join_ref != null ? f.join_ref : RT.joinRef; }
+    var changed = (RT.ws !== ws || RT.topic !== f.topic);
+    if (changed) {
+      RT.ws = ws;
+      RT.topic = f.topic;
+      RT.joinRef = f.joinRef != null ? f.joinRef : null;
+    }
     RT.vsn = f.vsn;
-    if (f.event === 'phx_join') RT.joinRef = f.joinRef != null ? f.joinRef : f.ref;
-    else if (RT.joinRef == null && f.joinRef != null) RT.joinRef = f.joinRef;
+    if (f.event === 'phx_join') {
+      RT.joinRef = f.joinRef != null ? f.joinRef : f.ref;
+    } else if (RT.joinRef == null && f.joinRef != null) {
+      RT.joinRef = f.joinRef;
+    }
+    if (changed || (f.event === 'phx_reply' && f.payload && f.payload.status === 'ok' && f.ref === RT.joinRef)) {
+      if (RT.ready()) fireJoin(RT.topic);
+    }
   }
   function onIncoming(ws, data) {
     var f = parse(data); if (!isRoom(f)) return;
@@ -87,6 +105,11 @@
   try { window.WebSocket = TappedWebSocket; } catch (e) {}
 
   RT.on = function (fn) { if (typeof fn === 'function' && RT.handlers.indexOf(fn) === -1) RT.handlers.push(fn); };
+  RT.onJoin = function (fn) {
+    if (typeof fn !== 'function') return;
+    if (RT.joinHandlers.indexOf(fn) === -1) RT.joinHandlers.push(fn);
+    if (RT.ready()) { try { fn(RT.topic); } catch (e) {} }
+  };
   RT.ready = function () { return !!(RT.ws && RT.topic && RT.ws.readyState === 1); };
   RT.send = function (event, payload) {
     if (!RT.ready()) return false;

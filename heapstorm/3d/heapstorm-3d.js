@@ -348,7 +348,7 @@ function woodTextureCanvas() {
 
 // ---------- state normalisation ----------
 import { createStormWraiths } from './storm-wraiths.js?v=20261224s431d'; // COD-414
-import { poseSeat as companionPoseSeat } from './companion-preview.js?v=20261224s430'; // COD-419 companion preview + character moves
+import { poseSeat as companionPoseSeat } from './companion-preview.js?v=20261224s432'; // COD-419 companion preview + character moves
 
 export function normalizeState(s = {}) {
   const players = Array.isArray(s.players) ? s.players : [];
@@ -1278,6 +1278,7 @@ export function createHeapstorm3D(opts) {
       // weapons held in the hands would poke through the card fan: tuck them away
       clone.traverse(o => { if (o.isMesh && /(sword|staff|dagger|weapon)/i.test(o.name)) o.visible = false; });
       seat.fanPlaced = false;
+      updateBadge(seat);
     } catch (e) {
       // COD-403: a GLB that fails to load (network / decode) falls back to the free starter Warrior
       // instead of leaving an empty chair. Drop the rejected promise so a later retry can re-fetch.
@@ -1444,7 +1445,7 @@ export function createHeapstorm3D(opts) {
   }
   function paintRealAnimal(id, tex) {
     if (!loaders.texLoader) loaders.texLoader = new THREE.TextureLoader();
-    loaders.texLoader.load(assetBase + 'skins-pack/textures/' + tex + '.webp', t => {
+    loaders.texLoader.load(assetBase.replace(/3d\/$/, '') + 'skins-pack/textures/' + tex + '.webp', t => {
       if (disposed || state.cur.theme !== id || hostBg.url) { t.dispose(); return; }
       felt.mat.map = crisp(t); felt.mat.needsUpdate = true;
     }, undefined, () => {});

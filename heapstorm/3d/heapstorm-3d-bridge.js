@@ -6,7 +6,7 @@
   'use strict';
   // COD-419: PC bottom-left companion preview + character moves (module boots itself; 3D only)
   let companion = null;
-  import('./companion-preview.js?v=20261224s430').then(m => { companion = m; }).catch(e => console.warn('[heapstorm-3d] companion failed', e));
+  import('./companion-preview.js?v=20261224s432').then(m => { companion = m; }).catch(e => console.warn('[heapstorm-3d] companion failed', e));
   if (window.__hs3dBridge) return; window.__hs3dBridge = true;
 
   const SCRIPT = (document.currentScript && document.currentScript.src) || location.href;
@@ -128,18 +128,24 @@
     writeJSON(CHAR_KEY, cs);
     return { cs, available: Math.max(0, pts - spent), spent };
   }
+  function notifyCharChange(id) {
+    try { const P = window.HeapstormPortraits; if (P && P.broadcastChar) P.broadcastChar(true); } catch {}
+    try { window.dispatchEvent(new CustomEvent('hs-char-change', { detail: { charId: id } })); } catch {}
+    lastSig = ''; sync();
+  }
   function buyCharacter(id) {
     const item = CHARACTERS.find(c => c.id === id); if (!item) return 'Unknown character';
     const { cs, available } = reconcile();
-    if (cs.owned.includes(id)) { cs.equipped = id; writeJSON(CHAR_KEY, cs); linkPortrait(id); return null; } // COD-430: keep the 2D portrait linked like equipCharacter
+    if (cs.owned.includes(id)) { cs.equipped = id; writeJSON(CHAR_KEY, cs); linkPortrait(id); notifyCharChange(id); return null; } // COD-430/432: keep the 2D portrait linked & broadcast immediately
     if (available < item.price) return 'Not enough Storm Points (' + available + ' / ' + item.price + ')';
     cs.owned.push(id); cs.equipped = id;
     cs.ledger[id] = { price: item.price, after: Math.max(0, profilePoints() - (reconcile().spent) - item.price) };
     writeJSON(CHAR_KEY, cs);
     linkPortrait(id); // COD-430: free/new 3D characters stay linked to their 2D portrait (no snap-back on reload)
+    notifyCharChange(id);
     return null;
   }
-  function equipCharacter(id) { const cs = charState(); if (!cs.owned.includes(id)) return; cs.equipped = id; writeJSON(CHAR_KEY, cs); linkPortrait(id); }
+  function equipCharacter(id) { const cs = charState(); if (!cs.owned.includes(id)) return; cs.equipped = id; writeJSON(CHAR_KEY, cs); linkPortrait(id); notifyCharChange(id); }
   // COD-403: equipping a 3D character that has a 2D portrait also equips that portrait on the 2D side
   function linkPortrait(id) {
     const P = window.HeapstormPortraits; if (!P || !P.threeDToPortrait || !P.setSelected) return;
@@ -266,6 +272,11 @@
     return { sleeveId: id, sleeveArt: art };
   }
   function localSleeve() {
+    // COD-432: Skins Pack sleeve override applies immediately mid-match
+    if (document.documentElement.classList.contains('hs-sp-sleeve')) {
+      const pack = readJSON('hs_skins_pack_v1', null);
+      if (pack && typeof pack.sleeve === 'string') return { sleeveId: pack.sleeve, sleeveArt: null };
+    }
     // your own equipped sleeve: the face-down backs in your hand (drawn cards) carry it
     const svg = document.querySelector('.app.game .hand svg.card.back') || document.querySelector('.app.game .me-seat .sleevefan svg');
     if (svg) { const id = svgSleeveId(svg); const skinned = svg.hasAttribute('data-hs-sp'); if (!sleeveArtCache.get(id) || !skinned) sleeveArtCache.set(id, serializeSleeve(svg)); return { sleeveId: id, sleeveArt: sleeveArtCache.get(id) }; }
@@ -312,9 +323,12 @@
     };
     // COD-403: fallback bot 3D characters (used only if the 2D portrait engine has not tagged a seat):
     // shuffled, non-repeating draw from the FULL 3D roster including Gary's custom Meshy models.
+    const onlineCode = (window.HeapstormPortraits && window.HeapstormPortraits.roomCode && window.HeapstormPortraits.roomCode()) || '';
     const botFallback = (() => {
-      const pool = BOT_CHARS.filter(c => modelKey(c) !== modelKey(cs.equipped));
-      const seed = hashStr(oppsDom.map((s, i) => s.getAttribute('data-seat') || ('opp' + i)).join('|') + '|' + oppsDom.length);
+      const pool = onlineCode ? BOT_CHARS.slice() : BOT_CHARS.filter(c => modelKey(c) !== modelKey(cs.equipped));
+      const seed = onlineCode
+        ? hashStr('hs-room-bots:' + onlineCode)
+        : hashStr(oppsDom.map((s, i) => s.getAttribute('data-seat') || ('opp' + i)).join('|') + '|' + oppsDom.length);
       let a = seed; const rnd = () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
       for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
       // custom Meshy models first so bots visibly use the new roster, classics after
@@ -395,7 +409,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s431');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261224s432');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
@@ -648,6 +662,9 @@
     const g = gameRoot();
     if (!active || !g) { hideCallout(); clearActionToast(); callout.topSeen = false; callout.lastTop = null; placeQuickacts(false); return; }
     placeQuickacts(true);
+    // COD-432: .hs3d-callout lives on document.body at z-index 66, above .app.game (z-index 4), so it would cover
+    // .app.game > .modal (Wild color picker when stacking +10/+6/+4 on a Draw Stack, and the Store modal).
+    if (document.querySelector('.modal')) { hideCallout(); clearActionToast(); return; }
     const deck = deckEl();
     const status = g.querySelector('.arena .status');
     const statusTxt = status ? status.textContent.trim() : '';
@@ -801,9 +818,19 @@
   new MutationObserver(checkCalledFallback).observe(document.body, { childList: true, subtree: true, characterData: true });
 
   function schedule() { if (scheduled) return; scheduled = true; requestAnimationFrame(() => { scheduled = false; ensureToggle(); sync(); syncStore(); }); }
+  function forceSync() { lastSig = ''; sync(); }
   function boot() {
     new MutationObserver(schedule).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'aria-label'] });
     window.addEventListener('resize', () => { layoutHost(); schedule(); });
+    // COD-432: immediate mid-game sync for remote/local 3D character swaps and all cosmetic changes
+    ['hs-remote-char', 'hs-char-change', 'hs-skins-pack-change', 'hs-host-bg-change'].forEach(ev => window.addEventListener(ev, forceSync));
+    window.addEventListener('storage', e => { if (!e || !e.key || /hs_(3d_characters|avatar|profile|skins_pack|host_table_bg)/.test(e.key)) forceSync(); });
+    document.addEventListener('click', e => {
+      if (e.target && e.target.closest && e.target.closest('.store-modal .store-act button')) {
+        setTimeout(forceSync, 80);
+        setTimeout(forceSync, 450);
+      }
+    }, true);
     setInterval(() => { if (mode === '3d') { lastSig = ''; sync(); } }, 700); // catches emote expiry
     schedule();
     syncEquipFromPortrait();
