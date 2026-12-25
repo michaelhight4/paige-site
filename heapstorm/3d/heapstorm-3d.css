@@ -53,6 +53,7 @@ html.hs3d-on .app.game .bottomseat .quickacts,html.hs3d-on .app.game .bottomseat
 html.hs3d-on .app.game .bottomseat{z-index:30}
 html.hs3d-on .app.game .bottomseat .quickacts .emote-open{box-shadow:0 0 0 2px rgba(255,226,122,.55),0 4px 14px rgba(0,0,0,.6)}
 .hs3d-emote{z-index:6}
+.hs3d-emote-local{white-space:nowrap}   /* else its words break while layoutBubbles() measures it near the edge */
 html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomseat .emote-panel *{pointer-events:auto}
 
 /* Roulette reveal: the game's own panel (who flips, colour, counter, cards, MATCH, Skip / Continue), the same in both views. It floats over the

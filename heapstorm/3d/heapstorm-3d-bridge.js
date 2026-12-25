@@ -550,8 +550,10 @@
   // [BOT-DECIDED] Table view, low screens: the names leave no room above them for the usual bubble, so it lay on the face. Options: leave it, lower the names, or look for a free place. A free place, the nearest
   // to the player's own name (above it as a compact bubble, else beside it). Characters are the first to give way: with no free place at a readable size a bubble may still cover one.
   // [BOT-DECIDED] Your own bubble on a character beside your hand (low screens)? Options: leave it, make it smaller, or move it like the others. Moved: the same rule for all bubbles, and it stays the nearest free place to its own.
+  // [BOT-DECIDED] It is placed last, and with 9 opponents who all emote on a 568x320 phone no place was left for its longest words. Options: place it first, less room for the characters to sway, or the compact bubble as for the others.
+  // The compact one, only where the usual one finds no place.
   // [BOT-DECIDED] A character swayed into a bubble that stood close above its head. Options: a fixed larger distance, let the bubble follow, or more room and a new place when it happens. The last one: first a place with room
-  // to sway on all sides, also for a smaller bubble (compact, down to 80%), then a closer one; if a character still comes into the bubble, it looks for a place again. A bubble that follows would never be still.
+  // to sway on all sides, also for a smaller bubble (compact, down to 80%, words to 90%), then a closer one; if a character still comes into the bubble, it looks for a place again. A bubble that follows would never be still.
   let crew = { view: null, until: 0, list: [] };
   function crewBoxes() {   // the characters and the cards in their hands; they sway, so 3 px less, and measured twice a second
     const now = performance.now(), size = innerWidth + 'x' + innerHeight; if (crew.view === view && crew.size === size && now < crew.until) return crew.list;
@@ -574,7 +576,7 @@
       const mine = e.classList.contains('hs3d-emote-local'), what = e.innerHTML + innerWidth + (e.querySelector('img') ? e.offsetWidth : '');
       if (e.hsWhat !== what) {   // size as usual and as a compact bubble
         plain(e); const n = [e.offsetWidth, e.offsetHeight]; let s = n;
-        if (!mine) { e.dataset.hsBub = bubKind(e); s = [e.offsetWidth, e.offsetHeight]; delete e.dataset.hsBub; }
+        e.dataset.hsBub = bubKind(e); s = [e.offsetWidth, e.offsetHeight]; delete e.dataset.hsBub;
         e.hsWhat = e.innerHTML + innerWidth + (e.querySelector('img') ? e.offsetWidth : ''); e.hsSizes = { n, s };
       }
       const P = (e.offsetParent || room.g).getBoundingClientRect(), tag = room.three && !mine, [w, h] = e.hsSizes.n, l = P.left + e.offsetLeft - (tag ? w / 2 : 0), t = P.top + e.offsetTop - (tag ? h : e.offsetHeight ? h - e.offsetHeight : 0);
@@ -596,14 +598,14 @@
       if (e.hsKey !== key || e.hsTexts !== textKey && (e.hasAttribute('data-hs-wait') || underText(e.hsBox)) || e.hsBox && e.hsCrew !== crew && onPeople(e.hsBox)) {   // the last one: a character has swayed into it. Looked at once for each measuring (crewBoxes), so at most twice a second
         e.hsKey = key; e.hsTexts = textKey; e.hsCrew = crew; let to = null, k = 1, small = false, wait = false;
         const rest = room.three ? [] : docked ? room.seats : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
-        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || onPeople(at) || onPiles(at)) {
+        if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || q.mine && room.hand && touch(room.hand, at, 0) || onPeople(at) || onPiles(at)) {   // the hand: your own bubble gets its height from the 3D view, for a moment still for the compact shape
           const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free;
           const tryAt = (sw, sh, z, s, cost) => { const p = nearest(free.map(b => seatIn(b, sw * z, sh * z, x, y))); if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; } };
           const [cw, ch] = e.hsSizes.s;
           const heap = piles ? [piles] : [];   // what gives way: first the room for the characters to sway, then their whole boxes (crewBoxes are 3 px smaller), then the characters, then the piles
           for (const more of [...(people.length ? [5, 3].map(d => [...grown(d), ...heap]) : []), [...people, ...heap], ...(people.length ? [heap] : []), ...(heap.length ? [[]] : [])]) if (!to) {
             free = freeBoxes(room, [...obs, ...more], 2, 14); for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
-            if (!q.mine) for (const z of people.length ? [1, 0.9, 0.8] : [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);
+            if (!q.mine || !to) for (const z of people.length && bubKind(e) !== 'q' ? [1, 0.9, 0.8] : [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);   // words not under 90%: 10.8 px
           }
           const card = docked && seat && seat.getBoundingClientRect();
           const line = card && docked.low === 2 && bubKind(e) !== 'e' && !to;   // a one-line card has no room for words beside the name: they wait
