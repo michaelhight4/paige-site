@@ -187,11 +187,12 @@
     if (box.previousSibling !== anchor || box.parentNode !== anchor.parentNode) anchor.parentNode.insertBefore(box, anchor.nextSibling);
     var rows = box.querySelector('.hslk-public-rows');
     var list = lobbies || [];
-    var sig = JSON.stringify(list);
+    // prefix distinguishes 'not loaded yet' (lobbies === null) from 'loaded, none open' ([])
+    var sig = (lobbies ? '1:' : '0:') + JSON.stringify(list);
     if (rows.dataset.sig === sig) return;
     rows.dataset.sig = sig;
     rows.textContent = '';
-    if (!list.length) { rows.appendChild(el('p', 'hslk-empty', lobbies ? 'No public lobbies open right now. Create one!' : 'Loading…')); return; }
+    if (!list.length) { rows.appendChild(el('p', 'hslk-empty', 'Looking for a lobby…')); return; }
     list.forEach(function (l) {
       var r = el('div', 'hslk-row');
       r.appendChild(el('span', 'hslk-code', l.code));
