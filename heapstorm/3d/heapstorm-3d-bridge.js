@@ -1385,6 +1385,7 @@
     delete e.dataset.hsTight; shift(e, null);
   }
   const FORCED = '.take-btn, .stack.fire, .pile-callout, ' + PILE_SIGNS;   // 2D: the signs of a forced draw in the middle
+  const SWING = 12;   // px: the furthest a seat goes while a storm shakes the table (hsvShake in storm-vfx.css), its small turn included
   function layoutEffects(room) {
     const fx = room.g.querySelector(':scope > .fxlayer'), fly = document.querySelector('body > .fly-layer'), storm = document.getElementById('hs-storm-vfx'), cel = room.g.querySelector(':scope > .celebrate');
     const mini = storm && storm.querySelector('.hsv-mini'), stormOn = storm && (storm.classList.contains('on') || mini && mini.classList.contains('go')), pop = document.querySelector('.your-turn-pop');
@@ -1409,7 +1410,7 @@
       if (e.hsPlaced && !(e.hsAt && prompts.some(q => touch(q, e.hsAt, 0)))) return;   // moves again only when a prompt or a reveal opens on top of it
       e.hsPlaced = true; e.hsAt = null;
       const w = e.offsetWidth, h = e.offsetHeight; if (!w || !h) return;
-      let k = 1, at = null; for (const [more, least] of [[bubs, 0.5], [[], 0.3]]) { if (at) break; const free = freeBoxes(room, [room.hand, ...solid, ...more], 4); for (k = 1; k > least && !(at = nearest(free.map(b => seatIn(b, w * k, h * k, x, y)))); k -= scaled ? 0.05 : 1); }
+      let k = 1, at = null; for (const [more, least, gap] of [...(scaled && !room.three && room.g.querySelector('.hs-storm-shake') ? [[bubs, 0.8, SWING]] : []), [bubs, 0.5, 4], [[], 0.3, 4]]) { if (at) break; const free = freeBoxes(room, [room.hand, ...solid, ...more], gap); for (k = 1; k > least && !(at = nearest(free.map(b => seatIn(b, w * k, h * k, x, y)))); k -= scaled ? 0.05 : 1); }
       if (!at) return;
       e.hsAt = at; e.style.left = (at.left + at.right) / 2 - (w - w * k) / 2 + 'px'; e.style.top = (at.top + at.bottom) / 2 - (h - h * k) / 2 + 'px'; e.style.scale = k < 1 ? String(k) : '';
     };
@@ -1498,13 +1499,21 @@
   // [BOT-DECIDED] 2D: a reveal, picker or panel opens while a storm shakes the table (0.55 s), and the open bubbles kept their old places under it and on the names. Options: place the bubbles anew in every
   // frame, once, or stop the shake. Stop it: seats that swing against a panel that stands still can always touch it. The lightning, rain and text go on.
   const stopShake = g => { const e = g.querySelector('.hs-storm-shake'); if (e && g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel, .arena > .swap-pick-prompt, .arena > .endpanel')) e.classList.remove('hs-storm-shake'); };
+  // [BOT-DECIDED] 2D: the storm text lay on bubbles for as long as the storm shook the table, because bubbles look for no new place meanwhile (layoutBubbles), and seats swung into a text close by. Options: a much smaller
+  // text, bubbles placed anew in every frame, a text that swings along (then into the hand), or no shake where it is tight. The last one: bubbles make way at once. With room for the swing around the text (see putText) the table shakes as before.
+  function calmStorm(room) {   // true: the shake has just been stopped
+    const e = !room.three && texts.length && room.g.querySelector('.hs-storm-shake'); if (!e) return false;
+    const m = new DOMMatrix(getComputedStyle(e).transform), near = r => texts.some(t => touch(t, box(r.left - m.e, r.top - m.f, r.right - m.e, r.bottom - m.f), SWING - 2));   // measured from where they stand without the swing
+    if (!boxes('.seat.opp .nameplate, .seat.opp .emote-bubble', e).some(near)) return false;   // your hand and the buttons are not on the shaking table
+    e.classList.remove('hs-storm-shake'); return true;
+  }
   function layoutPopups() {
     const g = gameRoot(); if (g && !document.documentElement.classList.contains('hs3d-on')) { stopShake(g); openSeats(g); }
     if (g && view && view.setPanelOpen) view.setPanelOpen(!!g.querySelector('.endpanel, .swap-pick-prompt'));   // before the free room is measured
     const room = readRoom(); if (!room) { dropPair(); undock(); undockTags(); document.querySelectorAll('.hs-kept').forEach(e => { e.hsShown = false; }); return handOnlyEffects(); }   // no room: also while the table view loads, then the time of kept words stands still
     checkDock(room); checkTags(room); layoutPrompt(room); layoutReveal(room); layoutPicker(room); layoutTake(room);
-    const n = room.controls.length; if (room.piles) room.controls.push(room.piles); layoutAside(room); room.controls.length = n;   // the piles count for names and bubbles only: effects such as the flying card may cross them
-    const fx = layoutEffects(room);
+    const aside = () => { const n = room.controls.length; if (room.piles) room.controls.push(room.piles); layoutAside(room); room.controls.length = n; }; aside();   // the piles count for names and bubbles only: effects such as the flying card may cross them
+    const fx = layoutEffects(room); if (calmStorm(room)) aside();   // the bubbles make way before the text is drawn
     if (!popRaf && (fx || pair || tagDock || crowd || spread || room.g.querySelector(':scope > .roulette-overlay, .bottomseat > .emote-panel'))) popRaf = requestAnimationFrame(() => { popRaf = 0; layoutControls(); layoutPopups(); });
   }
   function ensureHost() {
@@ -1528,7 +1537,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225bn100');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225so103');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
