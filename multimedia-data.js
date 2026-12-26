@@ -12,7 +12,9 @@ window.MM_GAMES=[
  {id:"slime-world",title:"Life of a Trash Mob",sub:"Slime World",tag:"In development",img:null,
   blurb:"You're a slime, the little monster every hero smacks on the way to the real fight. Rise from trash mob to legend.",page:"/games/slime-world.html",play:null},
  {id:"bellmont",title:"Bellmont",sub:"Life or Death",tag:"In development",img:null,
-  blurb:"Your parents left a debt, and the loan shark wants it paid. Work odd jobs, earn trust, learn a trade in a 3D low-poly town.",page:"/games/bellmont.html",play:null}
+  blurb:"Your parents left a debt, and the loan shark wants it paid. Work odd jobs, earn trust, learn a trade in a 3D low-poly town.",page:"/games/bellmont.html",play:null},
+ {id:"card-lounge",title:"3D Card Lounge",sub:"Blackjack Classic",tag:"Playable now",img:"assets/home/card-lounge-card.webp",
+  blurb:"A 3D casino lounge with play-money chips. Blackjack Classic is live: side bets, free borrow up to 10,000, and beginner guidance. More tables coming.",page:"/card-lounge/",play:"/card-lounge/"},
 ];
 
 // NOVELS: the revolving novel slot, shown inside the WordPad-style window.
@@ -66,6 +68,7 @@ window.MM_FREE_GAMES=[
  {id:"kilumen",title:"Kilumen",sub:"Start of a Journey",tag:"Alpha",img:"assets/home/kilumen-card.webp",blurb:"A 2D open-world creature battler. Find, raise and battle creatures across a wide world.",play:"/kilumen/",page:"/games/kilumen.html"},
  {id:"boundwake",title:"Boundwake",sub:"Fantasy life",tag:"Alpha",img:"assets/home/boundwake-card.webp",blurb:"A fantasy life sim. Age a year at a time, train skills, awaken mana, enter tournaments, and walk the realms.",play:"/boundwake/",page:"/games/boundwake.html"},
  {id:"lifeline",title:"Lifeline",sub:"",tag:"Playable now",img:"assets/home/lifeline-card.webp",blurb:"A text life sim. Tap Age, live a year, and decide what kind of life it turns into: school, jobs, love, fame.",play:"/play/",page:"/games/lifeline.html"},
+  {id:"card-lounge",title:"3D Card Lounge",sub:"Blackjack Classic",tag:"Playable now",img:"assets/home/card-lounge-card.webp",blurb:"A 3D casino lounge with play-money chips. Blackjack Classic is live: side bets, free borrow up to 10,000, and beginner guidance. More tables coming.",play:"/card-lounge/",page:null},
  {id:"heapstorm",title:"Heapstorm",sub:"No Quarter",tag:"Playable now",img:"assets/home/heapstorm-card.webp?v=20261224art1",blurb:"A fast, brutal multiplayer card game. Stack draw cards, bounce penalties with Reverse, swap hands in the storm, and survive. Play online with a room code or invite link, or play vs bots.",play:"/heapstorm/",page:null},
  {id:"riftward",title:"Riftward",sub:"",tag:"In maintenance",img:"assets/home/riftward-card-v2.webp",blurb:"A 2D fantasy MMO RPG set around Briar Gate. Currently being rebuilt.",play:null,page:"/games/riftward.html"}
 ];

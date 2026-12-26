@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D Card Lounge — Blackjack (Classic) | Paige Games</title>
+<meta name="description" content="Paige Games 3D Card Lounge. Play Blackjack Classic with play-money chips, side bets and beginner guidance.">
+<link rel="icon" href="/favicon.ico">
+<link rel="stylesheet" href="lounge.css?v=1">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="stage" aria-hidden="false"></div>
+
+<!-- Lobby -->
+<section id="lobby" class="lobby">
+  <header class="lobby-head">
+    <a class="back" href="/games.html">← Paige Games</a>
+    <h1>3D Card Lounge</h1>
+    <p class="tagline">Play-money casino tables. No real money, no cash-out.</p>
+  </header>
+  <div class="game-grid">
+    <article class="game-card live" id="card-blackjack">
+      <div class="game-art bj">♠ ♥</div>
+      <h2>Blackjack</h2>
+      <p>Step 1 · Classic Mode · Live</p>
+      <div class="mode-row">
+        <button class="btn primary" id="play-bj-classic" data-testid="play-blackjack">Play Classic</button>
+        <button class="btn soon" disabled title="Tournament Mode arrives in Step 4">Tournament · Coming Soon</button>
+      </div>
+    </article>
+    <article class="game-card soon-card">
+      <div class="game-art">♣</div>
+      <h2>Three Card Poker</h2>
+      <p>Step 2 · Coming Soon</p>
+      <button class="btn soon" disabled>Coming Soon</button>
+    </article>
+    <article class="game-card soon-card">
+      <div class="game-art">♦</div>
+      <h2>Texas Hold'em</h2>
+      <p>Step 3 · Coming Soon · Blinds 250 / 500</p>
+      <button class="btn soon" disabled>Coming Soon</button>
+    </article>
+    <article class="game-card soon-card">
+      <div class="game-art">🏆</div>
+      <h2>Tournament Mode</h2>
+      <p>Step 4 · Coming Soon · 25,000 stack</p>
+      <button class="btn soon" disabled>Coming Soon</button>
+    </article>
+    <article class="game-card soon-card">
+      <div class="game-art">🎰</div>
+      <h2>Slot Machines</h2>
+      <p>Step 5 · Coming Soon · Cosmetic jackpots</p>
+      <button class="btn soon" disabled>Coming Soon</button>
+    </article>
+  </div>
+  <p class="lobby-note">Every cosmetic is free and unlocked until the Slot Machines arrive.</p>
+</section>
+
+<!-- Table HUD -->
+<div id="hud" class="hud hidden">
+  <div class="topbar">
+    <button class="btn small" id="btn-lobby" data-testid="leave-table">← Leave Table</button>
+    <div class="step-banner" id="step-banner" data-testid="step-banner">Step 1 of 3 — Place your bet</div>
+    <div class="top-actions">
+      <button class="btn small" id="btn-guide" data-testid="quick-guide">Quick Guide</button>
+      <button class="btn small" id="btn-cosmetics" data-testid="cosmetics">Cosmetics (All Free)</button>
+    </div>
+  </div>
+
+  <aside class="stats" id="stats" data-testid="stats">
+    <div class="stat"><span>Stack</span><b id="stat-stack" data-testid="stack">10,000</b></div>
+    <div class="stat"><span>Session Net P/L</span><b id="stat-session" data-testid="session-net">0</b></div>
+    <div class="stat"><span>Career Net P/L</span><b id="stat-career" data-testid="career-net">0</b></div>
+    <div class="stat small-stats"><span>Career W / L / P</span><b id="stat-wlp" data-testid="wlp">0 / 0 / 0</b></div>
+    <button class="btn borrow" id="btn-borrow" data-testid="borrow">Borrow</button>
+    <div class="borrow-hint" id="borrow-hint"></div>
+  </aside>
+
+  <div class="callout" id="callout" data-testid="callout" role="status" aria-live="polite"></div>
+
+  <div class="badges" id="badges"></div>
+
+  <div class="prompt" id="prompt" data-testid="prompt"></div>
+
+  <!-- Betting controls -->
+  <div class="betbar" id="betbar" data-testid="betbar">
+    <div class="chips" id="chips">
+      <button class="chip" data-chip="100" aria-label="100 chip">100</button>
+      <button class="chip" data-chip="500" aria-label="500 chip">500</button>
+      <button class="chip" data-chip="1000" aria-label="1,000 chip">1K</button>
+    </div>
+    <div class="bet-spots-mini" id="spot-buttons">
+      <button class="spot-btn" data-spot="triple">Triple Match <b data-amt="triple">0</b></button>
+      <button class="spot-btn main" data-spot="main">Main <b data-amt="main">0</b></button>
+      <button class="spot-btn" data-spot="lucky7">Lucky 7s <b data-amt="lucky7">0</b></button>
+      <button class="spot-btn" data-spot="bust">Dealer Bust <b data-amt="bust">0</b></button>
+    </div>
+    <div class="bet-actions">
+      <button class="btn" id="btn-clear" data-testid="clear-bets">Clear</button>
+      <button class="btn" id="btn-rebet" data-testid="rebet">Rebet</button>
+      <button class="btn primary big" id="btn-deal" data-testid="deal" disabled>Deal</button>
+    </div>
+  </div>
+
+  <!-- Action bar -->
+  <div class="actionbar hidden" id="actionbar" data-testid="actionbar">
+    <button class="act" id="act-hit" data-testid="hit"><b>HIT</b><small>Take 1 card</small></button>
+    <button class="act" id="act-stand" data-testid="stand"><b>STAND</b><small id="stand-help">Keep your total</small></button>
+    <button class="act" id="act-double" data-testid="double"><b>DOUBLE</b><small id="double-help">2x bet, 1 card</small></button>
+    <button class="act" id="act-split" data-testid="split"><b>SPLIT</b><small id="split-help">Play 2 hands</small></button>
+  </div>
+
+  <!-- Insurance -->
+  <div class="insurance hidden" id="insurance" data-testid="insurance">
+    <p><b>Dealer shows an Ace.</b> Insurance pays 2:1 if the dealer has Blackjack.</p>
+    <div class="ins-row">
+      <button class="btn primary" id="ins-take" data-testid="ins-take">Take Insurance <small id="ins-amt"></small></button>
+      <button class="btn" id="ins-decline" data-testid="ins-decline">No Insurance</button>
+    </div>
+  </div>
+
+  <div class="nextbar hidden" id="nextbar">
+    <button class="btn primary big" id="btn-next" data-testid="next-hand">Next Hand</button>
+  </div>
+</div>
+
+<!-- Borrow modal -->
+<div class="modal hidden" id="borrow-modal" role="dialog" aria-modal="true" aria-labelledby="borrow-title">
+  <div class="modal-box">
+    <h3 id="borrow-title">Borrow Chips (Free)</h3>
+    <p id="borrow-info"></p>
+    <div class="borrow-row">
+      <input type="number" id="borrow-amount" data-testid="borrow-amount" min="1" step="100" inputmode="numeric">
+      <button class="btn" id="borrow-max" data-testid="borrow-max">Max</button>
+    </div>
+    <p class="err" id="borrow-error" data-testid="borrow-error"></p>
+    <p class="fine">Borrowing is free and never changes your Net Profit/Loss. You can't borrow past 10,000.</p>
+    <div class="modal-actions">
+      <button class="btn" id="borrow-cancel">Cancel</button>
+      <button class="btn primary" id="borrow-confirm" data-testid="borrow-confirm">Borrow</button>
+    </div>
+  </div>
+</div>
+
+<!-- Quick guide -->
+<div class="modal hidden" id="guide-modal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <h3>Blackjack Quick Guide</h3>
+    <ol>
+      <li>Bet 100–1,000 on the glowing main circle. Side circles are optional.</li>
+      <li>Get closer to 21 than the dealer without going over.</li>
+      <li>Hit takes a card. Stand keeps your total. Double doubles the bet and takes one card. Split is for a pair.</li>
+      <li>Blackjack pays 3 to 2. The dealer stands on soft 17.</li>
+    </ol>
+    <div class="modal-actions"><button class="btn primary" id="guide-close">Got it</button></div>
+  </div>
+</div>
+
+<!-- Cosmetics -->
+<div class="modal hidden" id="cosmetics-modal" role="dialog" aria-modal="true">
+  <div class="modal-box wide">
+    <h3>Cosmetics <span class="free-pill">All Free</span></h3>
+    <p class="fine">Everything is unlocked until the Slot Machines arrive in Step 5.</p>
+    <h4>Table Felt</h4><div class="opt-row" id="opt-felt"></div>
+    <h4>Card Back</h4><div class="opt-row" id="opt-back"></div>
+    <h4>Your Character</h4><div class="opt-row" id="opt-char"></div>
+    <div class="modal-actions"><button class="btn primary" id="cosmetics-close">Done</button></div>
+  </div>
+</div>
+
+<div class="tooltip hidden" id="tooltip"></div>
+
+<script type="module" src="main.js?v=1"></script>
+</body>
+</html>
