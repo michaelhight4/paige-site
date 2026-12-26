@@ -609,7 +609,8 @@
   const bubKind = e => e.querySelector('img') ? 'g' : /[a-z]/i.test(e.textContent) ? 'q' : 'e';
   // [BOT-DECIDED] Table view, a panel open, and not all bubbles find a place? Options: smaller print, over names or scores, leave them out (lane 52), or in turns. In turns: each stands for at least TURN ms,
   // then makes way for one that nobody has seen yet. A bubble that still waits for its first turn stays past its usual 3.5 seconds, up to KEEP ms (hsUntil, read by updateEmotes in heapstorm-3d.js).
-  // On each bubble: hsOn = since when it is shown (0: it waits), hsSeen = it has been shown for a whole turn (an emote lasts 3.5 seconds: what waits longer is a new one, unless it is a copy that was shown before: hsKept, set by keepWords), hsOff = since when it waits.
+  // On each bubble: hsOn = since when it is shown (0: it waits), hsSeen = it has been shown for a whole turn (an emote lasts 3.5 seconds: what waits longer is a new one, unless it is a copy that was shown before: hsKept, set by keepWords), hsOff = since when it waits,
+  // hsSince = since when it had waited before it opened: one that has to go before its turn is over gets its old place in the queue back.
   const LONG = 1300, SHORT = 1150, KEEP = 12000;
   let TURN = LONG;   // shorter while many wait: with their names on them, sometimes only one bubble has room
   let turns = false;   // from the first bubble that waits until the panel closes or all bubbles are gone
@@ -617,7 +618,9 @@
   const fresh = e => e.hasAttribute('data-hs-wait') && !e.hsSeen;
   function takeTurns(list, open) {   // the order in which bubbles look for a place: those that stay, those not seen yet, those that make way, those that had their turn
     const now = Date.now(), theirs = list.filter(q => !q.mine), waiting = theirs.filter(q => fresh(q.e)).length; turns = open && theirs.length > 0 && (turns || waiting > 0); queue = turns && (queue || theirs.filter(q => q.e.hasAttribute('data-hs-wait')).length > theirs.length / 2); if (!turns) return;
-    const next = waiting > 0; TURN = waiting > 3 ? SHORT : LONG; const rank = ({ e, mine }) => mine ? 0 : fresh(e) ? 2 : e.hasAttribute('data-hs-wait') ? 4 : next && now - e.hsOn >= TURN ? 3 : 1;
+    // [BOT-DECIDED] A player whose bubble waits, or who had none, sends something new? Options: it opens at once (it then pushed out one that had just opened, and that one came last), or it queues. It queues: like the others that wait, behind those that open now.
+    const fromNow = e => !e.hsOn && !e.hasAttribute('data-hs-wait'); for (const { e } of theirs) if (fromNow(e)) e.hsOff = e.hsOff || now;
+    const next = waiting > 0; TURN = waiting > 3 ? SHORT : LONG; const rank = ({ e, mine }) => mine ? 0 : fresh(e) || fromNow(e) ? 2 : e.hasAttribute('data-hs-wait') ? 4 : next && now - e.hsOn >= TURN ? 3 : 1;
     for (const q of list) { q.rank = rank(q); if (q.rank === 3) q.e.hsKey = ''; }
     list.sort((a, b) => a.rank - b.rank || (a.rank === 2 ? a.e.hsOff - b.e.hsOff : a.rank === 1 ? a.e.hsOn - b.e.hsOn : 0));
   }
@@ -625,8 +628,8 @@
   const holds = (q, list) => q.rank === 2 && q.e.hasAttribute('data-hs-wait') && Date.now() - q.e.hsOff > 2 * TURN && list.some(o => o.rank === 1);
   function noteTurn(q, held) {
     const { e } = q, now = Date.now();
-    if (e.hasAttribute('data-hs-wait')) { if (e.hsOn && now - e.hsOn >= TURN) e.hsSeen = true; e.hsOn = 0; e.hsOff = e.hsOff || now; if (now - e.hsOff > 3500 && !e.hsKept) e.hsSeen = false; if (e.hsSeen) e.hsUntil = 0; else if (!e.hsUntil) e.hsUntil = now + KEEP; }
-    else { if (!e.hsOn || q.rank === 3 && !held || q.moved) { e.hsOn = now; if (e.hsUntil) e.hsUntil = now + TURN; } e.hsOff = 0; }
+    if (e.hasAttribute('data-hs-wait')) { if (e.hsOn && now - e.hsOn >= TURN) { e.hsSeen = true; e.hsSince = 0; } else if (e.hsOn) e.hsUntil = 0; e.hsOn = 0; e.hsOff = e.hsOff || e.hsSince || now; if (now - e.hsOff > 3500 && !e.hsKept) e.hsSeen = false; if (e.hsSeen) e.hsUntil = 0; else if (!e.hsUntil) e.hsUntil = now + KEEP; }
+    else { if (!e.hsOn || q.rank === 3 && !held || q.moved) { e.hsOn = now; if (e.hsUntil) e.hsUntil = now + TURN; } e.hsSince = turns ? e.hsOff || e.hsSince : 0; e.hsOff = 0; }
   }
   // Whose bubble is it? One that stands away from its own tag (2D: seat), or closer to another one, carries the player's name (data-hs-who, drawn by the css): beside an emoji or a GIF, above words.
   // [BOT-DECIDED] How to show the owner of a moved bubble? Options: a line or an arrow to the tag, the same colour on both, or the name. The name: a line would cross scores and names, eight colours are hard to tell apart.
@@ -682,10 +685,10 @@
     if (!room.three && all.length && all.every(e => e.hsWhat) && room.g.querySelector('.hs-storm-shake')) return;   // the storm shakes the table for half a second: bubbles shake along, but look for no new place
     const plain = e => { e.removeAttribute('data-hs-wait'); if (e.hsShift) { shift(e, null); e.style.scale = ''; } if (e.dataset.hsBub) delete e.dataset.hsBub; showName(e, null); e.hsKey = ''; };
     for (const e of all) {
-      if (!e.offsetWidth || !e.offsetHeight) { plain(e); e.hsOn = e.hsOff = e.hsUntil = 0; e.hsSeen = false; continue; }
+      if (!e.offsetWidth || !e.offsetHeight) { plain(e); e.hsOn = e.hsOff = e.hsSince = e.hsUntil = 0; e.hsSeen = false; continue; }
       const mine = e.classList.contains('hs3d-emote-local'), pic = e.querySelector('img'), name = mine ? '' : ownName(room, e), what = e.innerHTML + innerWidth + (pic ? pic.naturalWidth : '') + name;   // naturalWidth: a GIF that has loaded. Not its width on the screen, which is smaller in a compact bubble
       if (e.hsWhat !== what) {   // size as usual and as a compact bubble. In turns: a new text in an open bubble goes on with the same turn
-        plain(e); e.hsFirst = e.hsCut = false; if (!turns) e.hsOn = 0; e.hsUntil = 0; e.hsSeen = false; const n = [e.offsetWidth, e.offsetHeight]; let s = n;
+        plain(e); e.hsFirst = e.hsCut = false; if (!turns) e.hsOn = 0; if (e.hsSeen) e.hsOff = e.hsSince = 0; e.hsUntil = 0; e.hsSeen = false; const n = [e.offsetWidth, e.offsetHeight]; let s = n;
         e.dataset.hsBub = bubKind(e); s = [e.offsetWidth, e.offsetHeight]; delete e.dataset.hsBub;
         e.hsWhat = what; e.hsSizes = { n, s }; const words = bubKind(e) === 'q'; e.hsNames = name ? { n: nameLabels(name, words, 11, !!pic), s: nameLabels(name, words, 9, !!pic) } : null;
       }
@@ -1565,7 +1568,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261226mg110');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261226lb111');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
