@@ -12,6 +12,7 @@
   var wantPublic = true;      // Create Lobby toggle choice (default Public)
   var snap = null;            // latest room snapshot seen from the API
   var snapCode = '';
+  var leftRoomKey = '';       // code:token already sent to /leave (avoids duplicate keepalive leaves)
   var kickedNotice = '';
 
   // ---- API key: reuse the anon key the app bundle already ships (read from any request it makes) ----
@@ -47,11 +48,17 @@
         try { var b = JSON.parse(init.body); b.isPublic = wantPublic; init = Object.assign({}, init, { body: JSON.stringify(b) }); } catch (e) {}
       }
       var p = nativeFetch(input, init);
+      if (method === 'POST' && /^\/rooms\/([A-Z0-9]{5})\/leave\b/i.test(path)) {
+        var leaveCode = path.match(/^\/rooms\/([A-Z0-9]{5})\/leave\b/i)[1].toUpperCase();
+        leftRoomKey = leaveCode + ':' + token(leaveCode);
+        if (snapCode === leaveCode) { snap = null; snapCode = ''; }
+        p.then(function () { if (typeof refreshList === 'function') refreshList(true); }).catch(function () {});
+      }
       if (/^\/rooms\/[A-Z0-9]{5}\//i.test(path) && path.indexOf('/leave') === -1) {
         p.then(function (r) {
           if (!r.ok) return;
           r.clone().json().then(function (j) {
-            if (j && j.room && j.room.code && Array.isArray(j.seats)) { snap = j; snapCode = j.room.code; schedule(); }
+            if (j && j.room && j.room.code && Array.isArray(j.seats)) { snap = j; snapCode = j.room.code; leftRoomKey = ''; schedule(); }
           }).catch(function () {});
         }).catch(function () {});
       }
@@ -453,8 +460,30 @@
       schedule(); return;
     }
   });
+  function leaveWaitingLobbyOnUnload() {
+    var code = roomCode() || snapCode;
+    if (!code) return;
+    // Only auto-leave on tab close / navigation when sitting in a waiting lobby (never mid-match)
+    var inLobby = (snap && snapCode === code && snap.room && snap.room.status === 'lobby') || !!document.querySelector('.lobby .roomcode');
+    if (!inLobby) return;
+    var tok = token(code);
+    if (!tok) return;
+    var key = code + ':' + tok;
+    if (leftRoomKey === key) return;
+    leftRoomKey = key;
+    try {
+      nativeFetch(API + '/rooms/' + code + '/leave', {
+        method: 'POST',
+        headers: headers(),
+        body: JSON.stringify({ token: tok }),
+        keepalive: true
+      }).catch(function () {});
+    } catch (e) {}
+  }
   function start() {
     mo.observe(document.body, { childList: true, subtree: true });
+    window.addEventListener('pagehide', leaveWaitingLobbyOnUnload);
+    window.addEventListener('beforeunload', leaveWaitingLobbyOnUnload);
     render();
     setInterval(function () { if (joinScreenAnchor()) refreshList(false); render(); }, 4000);
     // live refresh: any cg_rooms change (created, joined, started, closed) re-reads the filtered public list
