@@ -335,38 +335,101 @@
     });
     p.appendChild(el('small', 'hslk-panel-hint', 'Tap Kick, then Confirm. Removed players cannot rejoin this room.'));
     document.body.appendChild(p);
-    var anchor = document.getElementById('hslk-match-btn');
+    placePanel(p);
+  }
+
+  // Place the kick panel where it covers no seat, nameplate, badge, emote, turn callout, hand card or
+  // the 3D toggle. Keeps the original spot when that spot is already clear; otherwise picks the clear
+  // spot closest to it (ties prefer higher, then more to the left).
+  var OBSTACLES = '.status, .quickacts, .sort-toggle, .mini-log, header.hud, header.top, .hs-comp-pill, .hs-comp-card, .seat, .nameplate, .hs3d-badge, .hs3d-emote, .emote-bubble, .emote-btn, .your-turn-pop, .seat-callout, .pile-callout, .hs3d-callout, .hand, [data-card], .hs3d-toggle, .modal';
+  function visibleRect(e) {
+    var cs = getComputedStyle(e);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) === 0) return null;
+    var r = e.getBoundingClientRect();
+    return (r.width > 0 && r.height > 0) ? r : null;
+  }
+  // In 3D the DOM hand is opacity:0 and the visible hand is drawn on the canvas, reaching higher than the DOM rects
+  // (~70px on phones, ~20px on wider screens). Treat that taller band as the hand.
+  function hand3dRect() {
+    if (!document.documentElement.classList.contains('hs3d-on')) return null;
+    var cards = document.querySelectorAll('.app.game .hand .hcard');
+    var top = Infinity, left = Infinity, right = -Infinity, bottom = -Infinity;
+    cards.forEach(function (e) { var r = e.getBoundingClientRect(); if (!r.width) return; top = Math.min(top, r.top); left = Math.min(left, r.left); right = Math.max(right, r.right); bottom = Math.max(bottom, r.bottom); });
+    if (top === Infinity) return null;
+    var lift = window.innerWidth < 700 ? 76 : 28;
+    return { left: Math.min(left, 0), top: top - lift, right: Math.max(right, window.innerWidth), bottom: bottom };
+  }
+  function obstacleRects() {
+    var out = [];
+    document.querySelectorAll(OBSTACLES).forEach(function (e) {
+      if (e.closest && e.closest('#hslk-panel')) return;
+      // In 3D the 2D .seat boxes are transparent placeholders; the visible players are the 3D models + .hs3d-badge labels
+      if (document.documentElement.classList.contains('hs3d-on') && e.matches('.seat, .nameplate')) return;
+      var r = visibleRect(e); if (r) out.push(r);
+    });
+    var h3 = hand3dRect(); if (h3) out.push(h3);
+    // "Your turn" / "<name>'s turn" status text (class names differ between 2D and 3D)
+    document.querySelectorAll('div, span, p, strong').forEach(function (e) {
+      if (e.children.length || (e.closest && e.closest('#hslk-panel'))) return;
+      if (!/^\s*(Your turn|.+'s turn)\s*$/.test(e.textContent || '')) return;
+      var r = visibleRect(e); if (r) out.push(r);
+    });
+    return out;
+  }
+  function overlapArea(a, b, pad) {
+    var w = Math.min(a.right, b.right + pad) - Math.max(a.left, b.left - pad);
+    var h = Math.min(a.bottom, b.bottom + pad) - Math.max(a.top, b.top - pad);
+    return (w > 0 && h > 0) ? w * h : 0;
+  }
+  function placePanel(p) {
     var bar = document.querySelector('header.hud') || document.querySelector('header.top');
     var bottom = bar ? bar.getBoundingClientRect().bottom : 44;
     var top = bottom + 6;
-    // 2D phone layout: the opponent seat sits at the top centre, so drop the panel just below it
-    if (!document.documentElement.classList.contains('hs3d-on') && window.innerWidth <= 700) {
+    var phone = window.innerWidth <= 700;
+    var on3d = document.documentElement.classList.contains('hs3d-on');
+    // preferred spot (original placement)
+    var prefLeft = 8;
+    if (phone && !on3d) {
+      // 2D phone layout: the opponent seat sits at the top centre, so drop the panel just below it
       document.querySelectorAll('.seat.opp').forEach(function (seat) {
         var r = seat.getBoundingClientRect();
         if (r.width && r.right > 8 && r.left < 236) top = Math.max(top, r.bottom + 8);
       });
+      // phones: 2D uses the open right side between the table and the hand
+      var table = document.querySelector('.table');
+      var top2 = table ? table.getBoundingClientRect().bottom - 4 : bottom + 6;
+      top = top2;
+      prefLeft = window.innerWidth - 6 - p.getBoundingClientRect().width;
     }
-    // phones: 3D keeps the clear top-left corner; 2D uses the open right side between the table and the hand
-    if (window.innerWidth <= 700) {
-      p.style.left = 'auto';
-      if (document.documentElement.classList.contains('hs3d-on')) {
-        p.style.bottom = 'auto';
-        p.style.top = Math.round(bottom + 6) + 'px';
-        p.style.left = '8px';
-        p.style.right = 'auto';
-      } else {
-        var table = document.querySelector('.table');
-        var top2 = table ? table.getBoundingClientRect().bottom - 4 : bottom + 6;
-        p.style.bottom = 'auto';
-        p.style.top = Math.round(top2) + 'px';
-        p.style.right = '6px';
+    var W = p.getBoundingClientRect().width, H = p.getBoundingClientRect().height;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    prefLeft = Math.max(4, Math.min(prefLeft, vw - W - 4));
+    top = Math.max(4, Math.min(top, vh - H - 4));
+    var obs = obstacleRects();
+    function cost(x, y) {
+      var a = { left: x, top: y, right: x + W, bottom: y + H };
+      var c = 0;
+      for (var i = 0; i < obs.length; i++) c += overlapArea(a, obs[i], 4);
+      return c;
+    }
+    var best = { x: prefLeft, y: top, c: cost(prefLeft, top) };
+    if (best.c > 0) {
+      var bestD = Infinity;
+      var minY = Math.max(4, Math.round(bottom + 4));
+      for (var y = minY; y + H <= vh - 4; y += 4) {
+        for (var x = 4; x + W <= vw - 4; x += 4) {
+          var c = cost(x, y);
+          if (c > best.c) continue;
+          var d = Math.abs(x - prefLeft) + Math.abs(y - top);
+          if (c < best.c || d < bestD) { best = { x: x, y: y, c: c }; bestD = d; }
+        }
       }
-      return;
     }
     p.style.bottom = 'auto';
-    p.style.top = Math.round(top) + 'px';
-    p.style.left = '8px';
     p.style.right = 'auto';
+    p.style.left = Math.round(best.x) + 'px';
+    p.style.top = Math.round(best.y) + 'px';
+    p.dataset.overlap = String(Math.round(best.c));
   }
 
   // ---------- main loop ----------
