@@ -709,8 +709,9 @@
       const { e, w, h } = q, kind = bubKind(e), most = q.mine ? Infinity : kind === 'g' ? rows.gif : rows.any, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
       // [BOT-DECIDED] An emoji with a name of 24 capitals beside it, no panel open ("STORMBRIN… MAXIMILIAN")? Options: a wider bubble, smaller print, or the ways to write it that are there for the two rows. Those: a long word is broken.
       // [BOT-DECIDED] The same beside a panel (swap choice, round end)? Options: leave it cut (lane 100), only the ways that fit without a wait, or whole like words there. Like words: whole, and where the other bubbles leave no room it waits for its turn (cutName).
-      // [BOT-DECIDED] GIFs with no panel open? Options: leave them cut, or whole too. Whole, on smaller GIFs where it takes that (GIF_STEPS). Beside a panel GIFs stay as they were: large ones take turns there.
-      const whole = rows.low || room.three && innerHeight <= 350 && (kind !== 'g' || !panels.length);   // names are written whole if there is any way to: in the two rows, and on a low phone above words and beside an emoji, with or without a panel, and on a GIF without one (on a compact bubble: a large one with two lines of name takes the turn of another one)
+      // [BOT-DECIDED] GIFs with no panel open? Options: leave them cut, or whole too. Whole, on smaller GIFs where it takes that (GIF_STEPS).
+      // [BOT-DECIDED] GIFs beside a panel? Options: leave them cut (lane 106), smaller GIFs for all as with no panel, or whole like emojis there. Like emojis: whole, and where the other bubbles leave no room the GIF waits for its turn (cutName).
+      const whole = rows.low || room.three && innerHeight <= 350;   // names are written whole if there is any way to: in the two rows, and on a low phone on every bubble, with or without a panel (on a compact bubble: a large one with two lines of name takes the turn of another one)
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h, most].join(); if (!e.dataset.hsBub && !e.dataset.hsWho && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
       const at = e.hsHome.at, key = [base, people.length, Math.round(at.left), Math.round(at.top), d.join(), done.map(flat4).join(), held].join();   // whole boxes: a neighbour with longer words can keep its corner
@@ -734,6 +735,8 @@
             free = freeBoxes(room, [...obs, ...more], 2, 14); for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
             if (!q.mine || !to) for (const z of gifStep && kind === 'g' ? scales : people.length && bubKind(e) !== 'q' ? [1, 0.9, 0.8] : [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);   // words not under 90%: 10.8 px
           }
+          // [BOT-DECIDED] A GIF beside a panel with room only for a cut name at 90% of its size? Options: wait at once, or try it smaller first. Smaller first, down to GIF_LOW: fewer GIFs wait, and one that stands alone has its whole name too.
+          if (kind === 'g' && !q.mine && whole && !rows.low && panels.length) for (const z of [0.8, 0.7, 0.6, 0.54, GIF_LOW]) if (label && label.text.includes('\u2026')) tryAt(cw, ch, z, true, 0);
           const card = docked && seat && seat.getBoundingClientRect(), full = card && (docked.low === 2 || seat.hasAttribute('data-hs-two')) && kind !== 'e';   // a one-line card, or one with a name on two lines, has no room for words beside the name: they wait
           if (!(room.three && panels.length)) for (anon of full ? [false] : [false, true]) if (!to) { for (const z of scales) { tryAt(w, h, z, false, (1 - z) * 260); if (!q.mine && (kind !== 'q' || z > 0.8)) tryAt(cw, ch, z, true, 40 + (1 - z) * 400); } }   // no turns here: smaller (compact words not under 90%), and with no room for the name at all better without it than on something
           const line = full && !to;
@@ -749,7 +752,7 @@
           const turn = kind === 'e' && !q.mine && room.three && panels.length && done.length > list.filter(o => o.mine).length;   // an emoji under 17 px beside a panel: it waits for its turn, unless it does not fit with the other bubbles gone either
           if (!wait && !turn) for (const z of [0.7, 0.6, kind === 'g' && room.three && panels.length ? GIF_LOW : 0.5]) if (!to && !q.mine) tryAt(e.hsSizes.s[0], e.hsSizes.s[1], z, true, 0); else if (!to) tryAt(w, h, z, false, 0);
           // [BOT-DECIDED] Words beside a panel, and between the other bubbles only a place too small for the whole name (81 x 21 px)? Options: cut the name (lane 80), a letter under 66% of its width, or wait. Wait for a turn, like the small emoji above, unless it does not fit with the other bubbles gone either.
-          const cutName = (kind === 'q' || kind === 'e' && !rows.low) && whole && room.three && panels.length > 0 && !!label && label.text.includes('\u2026') && done.length > list.filter(o => o.mine).length;
+          const cutName = (kind === 'q' || !rows.low) && whole && room.three && panels.length > 0 && !!label && label.text.includes('\u2026') && done.length > list.filter(o => o.mine).length;
           if (cutName || held && q.rank !== 1 && q.rank !== 3 || underText(to || at) || !to && room.three && !q.mine && panels.length) wait = true;   // never on a panel at the table: it waits for its turn
         }
         e.hsCut = !panels.length && whole && (label ? label.text.includes('\u2026') : !q.mine && away(to || at) || !to && [...names, ...done].some(p => touch(p, at, 0)) || kind === 'g' && !!to && k < GIF_LOW);   // cut, no room for the name or the bubble at all, or only for a GIF that is too small
@@ -1556,7 +1559,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225gn106');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261226gp109');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
