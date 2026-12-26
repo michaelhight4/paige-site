@@ -680,7 +680,7 @@
       if (!e.offsetWidth || !e.offsetHeight) { plain(e); e.hsOn = e.hsOff = e.hsUntil = 0; e.hsSeen = false; continue; }
       const mine = e.classList.contains('hs3d-emote-local'), pic = e.querySelector('img'), name = mine ? '' : ownName(room, e), what = e.innerHTML + innerWidth + (pic ? pic.naturalWidth : '') + name;   // naturalWidth: a GIF that has loaded. Not its width on the screen, which is smaller in a compact bubble
       if (e.hsWhat !== what) {   // size as usual and as a compact bubble. In turns: a new text in an open bubble goes on with the same turn
-        plain(e); if (!turns) e.hsOn = 0; e.hsUntil = 0; e.hsSeen = false; const n = [e.offsetWidth, e.offsetHeight]; let s = n;
+        plain(e); e.hsFirst = false; if (!turns) e.hsOn = 0; e.hsUntil = 0; e.hsSeen = false; const n = [e.offsetWidth, e.offsetHeight]; let s = n;
         e.dataset.hsBub = bubKind(e); s = [e.offsetWidth, e.offsetHeight]; delete e.dataset.hsBub;
         e.hsWhat = what; e.hsSizes = { n, s }; const words = bubKind(e) === 'q'; e.hsNames = name ? { n: nameLabels(name, words, 11, !!pic), s: nameLabels(name, words, 9, !!pic) } : null;
       }
@@ -692,6 +692,8 @@
     // without a pop-up they stay where the game puts them, unless one would lie on another, on a name (lane 10: only on another), on a button, on the top bar or run off the screen
     crowd = !panels.length && (crowd && list.some(q => q.e.hsShift) || list.some((a, i) => !a.mine && (a.at.left < 0 || a.at.right > innerWidth || a.at.top < room.top || room.controls.some(r => touch(r, a.at, 0)) || room.names.some(r => touch(r, a.at, 0)) || underText(a.at)) || onPeople(a.at) || onPiles(a.at) || list.some((b, j) => j > i && touch(a.at, b.at, 0))));
     spread = false; takeTurns(list, room.three && panels.length > 0); if (!panels.length && !crowd) { list.forEach(q => { plain(q.e); noteTurn(q); }); return; }
+    // [BOT-DECIDED] No panel open, and other bubbles left no place for a whole name above words? Options: cut the name, wait for a turn, or look first. Look first (hsFirst, until the bubble shows something else): without a panel there is room for all, only the order was bad.
+    if (!panels.length && list.some(q => q.e.hsFirst)) { const first = q => q.mine ? 2 : q.e.hsFirst ? 1 : 0; list.sort((a, b) => first(b) - first(a)); }
     const textKey = texts.map(flat4).join();
     const names = room.plates.map(q => { const [x, y] = q.e.hsShift || [0, 0]; return box(q.base.left + x, q.base.top + y, q.base.right + x, q.base.bottom + y); }), status = room.three ? [] : boxes('.arena > .status', room.g);
     const homes = room.three ? null : [...room.g.querySelectorAll('.seat.opp')], tags = homes ? homes.map(e => e.getBoundingClientRect()) : names;
@@ -699,7 +701,7 @@
     const rows = rowHeight(room, list); let held = false;   // held: a bubble that has waited for long comes next (holds)
     for (const q of list) {
       const { e, w, h } = q, kind = bubKind(e), most = q.mine ? Infinity : kind === 'g' ? rows.gif : rows.any, seat = e.closest('.seat'), plate = seat && room.plates.find(q => q.e.closest('.seat') === seat), d = plate && plate.e.hsShift || [0, 0];
-      const whole = rows.low || kind === 'q' && room.three && panels.length > 0 && innerHeight <= 350;   // names are written whole if there is any way to: in the two rows, and above words on a low phone beside any panel (there on a compact bubble: a large one with two lines of name takes the turn of another one)
+      const whole = rows.low || kind === 'q' && room.three && innerHeight <= 350;   // names are written whole if there is any way to: in the two rows, and above words on a low phone, with or without a panel (there on a compact bubble: a large one with two lines of name takes the turn of another one)
       // The table view puts a bubble higher or lower depending on its own height. While it is compact its usual place is the one measured before, else it would change size every frame.
       const base = [asideSig, seatKey, w, h, most].join(); if (!e.dataset.hsBub && !e.dataset.hsWho && !e.hasAttribute('data-hs-wait') || !e.hsHome || e.hsHome.base !== base) e.hsHome = { base, at: q.at };
       const at = e.hsHome.at, key = [base, people.length, Math.round(at.left), Math.round(at.top), d.join(), done.map(flat4).join(), held].join();   // whole boxes: a neighbour with longer words can keep its corner
@@ -711,13 +713,14 @@
         // rest: closed-up seats count 4 px wider on both sides, that far an emoji on its own card can stick out
         const rest = room.three ? [] : docked ? room.seats.map(r => box(r.left - 4, r.top, r.right + 4, r.bottom)) : [...room.g.querySelectorAll('.seat.opp .avatar, .seat.opp .ocount')].filter(a => !seat || !seat.contains(a)).map(a => a.getBoundingClientRect());
         if (at.left < 0 || at.right > innerWidth || at.top < room.top || [...panels, ...names, ...rest, ...status, ...done, ...room.controls, ...texts].some(p => touch(p, at, 0)) || q.mine && room.hand && touch(room.hand, at, 0) || onPeople(at) || onPiles(at) || tagDock && away(at)) {   // the hand: your own bubble gets its height from the 3D view, for a moment still for the compact shape. The last one: its tag has moved up to the others
-          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free, anon = false;   // anon: also without the name
+          const obs = [...panels, room.hand, ...room.controls, ...done, ...names, ...rest, ...status, ...ownRow(room), ...texts, ...(texts.length ? facts(room) : [])], tag = !q.mine && onPeople(at) && room.plates.find(p => p.e === e.previousElementSibling), x = tag ? (tag.at.left + tag.at.right) / 2 : at.left + w / 2 + d[0], y = tag ? (tag.at.top + tag.at.bottom) / 2 : at.top + h / 2 + d[1]; let far = Infinity, free, anon = false, step = 0;   // anon: also without the name
           const tryAt = (sw, sh, z, s, cost) => { const look = (w, h) => h > most + 0.5 ? null : nearest(free.map(b => seatIn(b, w, h, x, y))); let p = look(sw * z, sh * z), l = null; if (p && !anon && away(p)) { p = null; for (l of whole ? wholeFirst(e.hsNames[s ? 's' : 'n']) : e.hsNames[s ? 's' : 'n']) if ((!l.tight || rows.low || whole && s) && (p = look(...sizeWithName(e, l, s, z)))) break; }
-            if (l && whole && l.text.includes('\u2026')) cost += CUT;
+            if (l && whole && l.text.includes('\u2026')) cost += CUT * step;
             if (p && p.far + cost < far) { far = p.far + cost; to = p; k = z; small = s; label = l; } };
           const [cw, ch] = e.hsSizes.s;
           const heap = piles ? [piles] : [];   // what gives way: first the room for the characters to sway, then their whole boxes (crewBoxes are 3 px smaller), then the characters, then the piles
-          for (const more of [...(people.length ? [5, 3].map(d => [...grown(d), ...heap]) : []), [...people, ...heap], ...(people.length ? [heap] : []), ...(heap.length ? [[]] : [])]) if (!to) {
+          for (const more of [...(people.length ? [5, 3].map(d => [...grown(d), ...heap]) : []), [...people, ...heap], ...(people.length ? [heap] : []), ...(heap.length ? [[]] : [])]) if (!to || whole && label && label.text.includes('\u2026')) {   // a name that is cut looks on, and stays where it was found first (step) if no place has room for all of it
+            step++;
             free = freeBoxes(room, [...obs, ...more], 2, 14); for (const z of [1, 0.9, 0.8]) tryAt(w, h, z, false, (1 - z) * 260);
             if (!q.mine || !to) for (const z of people.length && bubKind(e) !== 'q' ? [1, 0.9, 0.8] : [1, 0.9]) tryAt(cw, ch, z, true, 40 + (1 - z) * 400);   // words not under 90%: 10.8 px
           }
@@ -739,6 +742,7 @@
           const cutName = kind === 'q' && whole && room.three && panels.length > 0 && !!label && label.text.includes('\u2026') && done.length > list.filter(o => o.mine).length;
           if (cutName || held && q.rank !== 1 && q.rank !== 3 || underText(to || at) || !to && room.three && !q.mine && panels.length) wait = true;   // never on a panel at the table: it waits for its turn
         }
+        if (!panels.length && whole && label && label.text.includes('\u2026')) e.hsFirst = true;
         if (small && to) { if (!e.dataset.hsBub) e.dataset.hsBub = bubKind(e); } else if (e.dataset.hsBub) delete e.dataset.hsBub; showName(e, to && !wait && label, k);
         const old = e.hsBox; e.toggleAttribute('data-hs-wait', wait); e.hsBox = wait ? null : to || at; e.hsTo = to && { to, k };
         const far = (a, b) => ['left', 'top', 'right', 'bottom'].some(k => Math.abs(a[k] - b[k]) > 8);
@@ -1540,7 +1544,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg98');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261225mg102');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
