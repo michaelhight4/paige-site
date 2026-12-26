@@ -30,7 +30,7 @@ The rules for places, sizes, names and panels are as they were.
 | | Lane 110 | This lane |
 |---|---|---|
 | New case: the last bubble stays for 1 s | 0 of 18 (gone after 40 to 118 ms) | 19 of 19 |
-| Last bubble, words beside a panel and a reveal, only this case | up to 8.6 s, 2 of 28 over the limit of 7.5 (first run); up to 6.8 s (second run) | up to 4.7 s in 19 tries |
+| Last bubble, words beside a panel and a reveal, only this case | up to 8.6 s, 2 of 29 over the limit of 7.5 (first run); up to 6.8 s (second run) | up to 4.7 s in 19 tries |
 | The same in 6 full runs of `568x320x8x1xend` | not run | up to 4.3 s |
 
 All checks on the final code, every set-up as its own job, 12 at a time, the version value looked at before each job:
