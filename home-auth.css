@@ -1,0 +1,55 @@
+/* Homepage player account bar: restores the Supabase "Continue with Google" sign-in that the
+   Dec 17 multimedia redesign removed from index.html. Scoped to .home-acct / dialog.auth so the
+   current homepage design is untouched. Dialog styles adapted from home.css (previous layout). */
+.home-acct{display:flex;align-items:center;align-self:center;gap:8px;flex-shrink:0;margin-left:4px}
+.home-acct [hidden]{display:none!important}
+.hg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid #fff;background:#fff;color:#1f1f1f;font:800 14px var(--body);cursor:pointer;white-space:nowrap;transition:transform .2s,box-shadow .2s}
+.hg-btn:hover,.hg-btn:focus-visible{transform:translateY(-1px);box-shadow:0 6px 20px rgba(255,255,255,.25)}
+.hg-btn svg{width:18px;height:18px;flex-shrink:0}
+.hg-btn[disabled]{opacity:.7;cursor:progress}
+.home-acct .acctbtn{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:200px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.08);color:#fff;font:800 14px var(--body);cursor:pointer}
+.home-acct .acctbtn .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.home-acct .acctbtn .creator,.authbox .creator{display:inline-block;font:900 11px var(--body);letter-spacing:.12em;padding:3px 7px;border-radius:6px;background:#f0c45c;color:#1a1200}
+.home-acct .signout{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:#fff;font:700 14px var(--body);cursor:pointer;white-space:nowrap}
+.home-acct .signout:hover{background:rgba(255,255,255,.08)}
+.mnav .dacct{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);display:grid;gap:10px}
+.mnav .dacct .hg-btn,.mnav .dacct .acctbtn{width:100%;min-height:52px;font-size:17px}
+@media(min-width:981px){.mnav .dacct{display:none}}
+@media(max-width:980px){.home-acct{margin-left:auto;margin-right:0}.mburger{margin-left:0}.home-acct .signout{display:none!important}}
+@media(max-width:560px){.hg-btn{padding:0 11px;font-size:13px;gap:6px}.hg-btn .gl-long{display:none}.home-acct .acctbtn{max-width:130px;padding:0 10px}}
+@media(min-width:561px){.hg-btn .gl-short{display:none}}
+
+dialog.auth{border:0;padding:0;background:transparent;color:#fff;margin:auto;width:min(100vw - 24px,420px);max-height:calc(100dvh - 24px)}
+dialog.auth::backdrop{background:rgba(2,3,10,.72);backdrop-filter:blur(4px)}
+.authbox{position:relative;background:#16141c;border:1px solid var(--line);border-radius:22px;padding:24px 20px 20px;box-shadow:0 10px 60px rgba(200,255,46,.14);overflow-y:auto;max-height:calc(100dvh - 24px);color:#fff}
+.authbox h2{font:26px/1.2 var(--disp);margin:0 48px 6px 0;outline:none}
+.authbox form,.authbox [data-view=account]{display:grid;gap:8px}
+.authbox [hidden]{display:none!important}
+.authbox label{font-weight:800;font-size:14px;margin-top:6px}.authbox .hint{font-weight:400;color:var(--mute)}
+.authbox input{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid #5a5566;background:#0d0c11;color:#fff;font:16px var(--body)}
+.authbox input:focus-visible{border-color:var(--games);outline:none}
+.authbox input[aria-invalid=true]{border-color:#ff8fa3}
+.authbox .btn{width:100%;margin-top:8px;min-height:48px;font-size:16px}
+.authbox .btn:not(.ghost){--b:var(--games);--t:#0d0c11}
+.authbox .btn.ghost{--b:#fff;color:#fff}
+.authbox .btn.google{background:#fff;color:#1f1f1f;border-color:#fff;gap:10px}
+.authbox .btn.google::before{content:"";width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23EA4335' d='M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.2C12.4 13.6 17.7 9.5 24 9.5z'/%3E%3Cpath fill='%234285F4' d='M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z'/%3E%3Cpath fill='%23FBBC05' d='M10.5 28.6A14.5 14.5 0 0 1 9.7 24c0-1.6.3-3.1.8-4.6l-7.9-6.2A24 24 0 0 0 0 24c0 3.9.9 7.5 2.6 10.8l7.9-6.2z'/%3E%3Cpath fill='%2334A853' d='M24 48c6.3 0 11.7-2.1 15.6-5.8l-7.7-6c-2.1 1.4-4.8 2.3-7.9 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.2C6.5 42.6 14.6 48 24 48z'/%3E%3C/svg%3E") center/contain no-repeat}
+.ax{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer}
+.alink{background:none;border:0;padding:6px 2px;color:#c8ff2e;font:700 14px var(--body);text-decoration:underline;cursor:pointer;min-height:32px}
+.alink:hover{color:#fff}.alink.right{justify-self:end}
+.aswitch{margin:10px 0 0;text-align:center;color:var(--mute);font-size:14px}
+.anote{margin:4px 0;color:var(--mute);font-size:14px}
+.amsg{margin:0;font-size:14px;font-weight:700;padding:10px 12px;border-radius:10px;background:rgba(200,255,46,.12);color:#e6ffb0;border:1px solid rgba(200,255,46,.4)}
+.amsg:empty{display:none}
+.amsg.err{background:rgba(255,95,120,.12);color:#ffc2cc;border-color:rgba(255,95,120,.5)}
+.or{display:flex;align-items:center;gap:10px;color:var(--mute);font-size:13px;margin-top:6px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.who{font-weight:800;word-break:break-all;margin:6px 0}
+/* Keep the Paige Industries logo on one line: below 1200px the account bar drops to its own
+   right-aligned row inside the header instead of squeezing the logo and nav labels. */
+.mlogo{flex-shrink:0}
+.mlogo .t,.mlogo small{white-space:nowrap}
+/* Below 1200px the header has no spare room beside the logo and nav, so home-auth.js moves the
+   account bar into the hero text column (left side, clear of the album sticker on the right). */
+.hero .in>.home-acct{margin:0 0 14px;justify-content:flex-start}
+.hero .in>.home-acct .hg-btn{box-shadow:0 4px 18px rgba(0,0,0,.45)}
+@media(max-width:560px){.hg-btn .gl-long{display:inline}.hg-btn .gl-short{display:none}.hg-btn{font-size:14px;padding:0 14px;gap:8px}}
