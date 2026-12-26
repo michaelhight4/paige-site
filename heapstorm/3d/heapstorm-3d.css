@@ -224,6 +224,7 @@ html.hs3d-on .app.game .bottomseat .emote-panel,html.hs3d-on .app.game .bottomse
 /* the emoji in a kept GIF (.hs-mark) stands in the middle of the picture, not of the picture and the name */
 [data-hs-who-at=side]>.hs-mark{left:calc(var(--hsw-w) + 3px)}
 [data-hs-who-at=top]>.hs-mark{top:calc(var(--hsw-f)*.92)}
+[data-hs-who-at=top][data-hs-who*="\a "]>.hs-mark{top:calc(var(--hsw-f)*1.84)}   /* a name on two lines above a GIF */
 /* a long name above words where two lines do not fit: one line of narrower letters, drawn at --hsw-x of their width */
 :is(.hs3d-host,.app.game) [data-hs-who-at=slim]{flex-direction:column;padding-inline:2px!important;border-radius:5px!important}
 :is(.hs3d-host,.app.game) [data-hs-who-at=slim]::before{transform:scaleX(var(--hsw-x));transform-origin:0 50%;text-align:left}
