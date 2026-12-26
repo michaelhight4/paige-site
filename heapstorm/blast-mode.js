@@ -223,6 +223,44 @@
     }
     relabelText(on);
   }
+  // 3D forced-action callout: rewrite classic draw-stack wording for the launcher.
+  function relabelCallout(on) {
+    var c = document.querySelector('.hs3d-callout');
+    if (!c) return;
+    var parts = c.querySelectorAll('.hs3d-callout-kicker, .hs3d-callout-badge, .hs3d-callout-sub, .hs3d-callout-btn, .hs3d-action-toast');
+    var all = Array.prototype.slice.call(parts);
+    var toasts = document.querySelectorAll('.hs3d-action-toast');
+    for (var q = 0; q < toasts.length; q++) all.push(toasts[q]);
+    for (var i = 0; i < all.length; i++) {
+      var e = all[i];
+      if (!on) {
+        if (e.dataset.hsbC !== undefined && e.textContent !== e.dataset.hsbC) e.textContent = e.dataset.hsbC;
+        if (e.dataset.hsbC !== undefined) delete e.dataset.hsbC;
+        continue;
+      }
+      var cur = e.textContent;
+      if (e.dataset.hsbC !== undefined && e.dataset.hsbOut === cur) continue;
+      var src = cur;
+      var red = false;
+      var snapNow = currentSnap();
+      var bl = snapNow && snapNow.view && snapNow.view.blast;
+      if (bl && bl.forcedButton === 'red') red = true;
+      var out = src;
+      out = out.replace(/DRAW STACK ON YOU/g, red ? 'RED OVERDRIVE ON YOU' : 'BLAST STACK ON YOU');
+      out = out.replace(/\+(\d+) INCOMING!/g, function (m, n) { return red ? 'RED OVERDRIVE!' : n + ' YELLOW PRESS' + (n === '1' ? '' : 'ES') + '!'; });
+      out = out.replace(/Stack \+\d+\+, play ([A-Za-z]+) Reverse, or take \+(\d+)/g, function (m, col, n) {
+        return red ? 'Stack a Wild Overdrive, or hold RED OVERDRIVE' : 'Stack a Blast card (+' + n + ' or higher), play ' + col + ' Reverse, or press YELLOW (' + n + ' press' + (n === '1' ? '' : 'es') + ')';
+      });
+      out = out.replace(/Take \+(\d+)/g, function (m, n) { return red ? '🔥 Hold RED' : '🟡 Press YELLOW (' + n + ' left)'; });
+      out = out.replace(/take \+(\d+)/g, 'press the launcher');
+      for (var sIdx = 0; sIdx < TEXT_SWAPS.length; sIdx++) out = out.replace(TEXT_SWAPS[sIdx][0], TEXT_SWAPS[sIdx][1]);
+      e.dataset.hsbC = src;
+      if (out !== cur) e.textContent = out;
+      e.dataset.hsbOut = e.textContent;
+      if (e.classList.contains('hs3d-callout-btn')) e.setAttribute('aria-label', e.textContent + ' (same as the launcher)');
+    }
+  }
+
   function restoreCard(svg) {
     svg.setAttribute('aria-label', svg.dataset.hsbOrig);
     var texts = svg.querySelectorAll('text');
@@ -380,6 +418,7 @@
     var blastRoom = !!(s && s.room.mode === 'blast' && s.view);
     document.documentElement.classList.toggle('hsb-blast', blastRoom);
     relabelCards(blastRoom);
+    relabelCallout(blastRoom);
     var inGame = blastRoom && s.room.status !== 'lobby' && !!document.querySelector('.app.game, .hs3d-canvas, canvas, .table');
     if (!inGame) {
       if (launcher) launcher.root.hidden = true;
@@ -456,7 +495,7 @@
     var obstacles = [];
     var sels = ['.app.game .hand', '.hand', 'button.pile', '.pile', '.discard', '.seat', '.seat.opp', '.quickacts', '.emote-open',
       'header', '.hud', 'nav', '.hs3d-callout', '.hs3d-emote', '.hs3d-badge', '.status', '.tv-banner', '.hs3d-leader', '.emote-bar', '.emotes',
-      '.hs3d-mycount', '#hsb-callout:not([hidden])', '.inspector'];
+      '.hs3d-mycount', '#hsb-callout:not([hidden])', '.inspector', '.hs3d-callout:not([hidden]) .hs3d-callout-card', '.hs3d-callout:not([hidden])'];
     sels.forEach(function (sel) {
       var els = document.querySelectorAll(sel);
       for (var i = 0; i < els.length; i++) {
@@ -606,13 +645,20 @@
     var s = currentSnap();
     if (!s || s.room.mode !== 'blast' || !s.view || isTable()) return;
     var t = ev.target;
-    var pile = t && t.closest ? t.closest('button.pile, button.ho-draw') : null;
+    var pile = t && t.closest ? t.closest('button.pile, button.ho-draw, .hs3d-callout-btn') : null;
     if (!pile) return;
     ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+    if (ev.type === 'click') return; // pointerdown already handled the press
     var info = myTurnInfo();
     if (!info || !info.mine) { toast('Wait for your turn'); return; }
     if (info.forced === 'red') { toast('Hold the RED Overdrive on the Card Launcher!'); return; }
     press('yellow');
+  }, true);
+  document.addEventListener('click', function (ev) {
+    var s = currentSnap();
+    if (!s || s.room.mode !== 'blast' || !s.view) return;
+    var t = ev.target;
+    if (t && t.closest && t.closest('button.pile, button.ho-draw, .hs3d-callout-btn')) { ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation(); }
   }, true);
 
   function renderAll() {
