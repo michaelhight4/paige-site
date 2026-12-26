@@ -17,7 +17,20 @@ Cut from lane 99 at ec385fcc9. Merged: cc/hs-lane100-emoji-capital-name-1225 at 
 | `dock.cjs`, lane 100's case with emojis and names in capitals | kept, in that form: `turns(m, kind, 2, 6, true)` |
 
 ## Checks (headless Chromium, processor at 100%, mostly other work)
-Still running when this was committed. `dock` at 568x320 with 6 and 7 opponents, `end` (names, capitals, emojis), and at 320x568 with 4: passed.
+All set-ups of each list were run, each once, on the merged code. Nothing failed, so nothing was repeated.
+
+| Check | Result |
+|---|---|
+| `dock` (44 set-ups) | passed |
+| `overlaps` (16 sizes) | passed |
+| `open_seats` (1 to 9 opponents, 13 sizes) | passed |
+| `take` (26 set-ups) | passed |
+| `tv` (10 sizes) | passed |
+
+- Names, capitals and emojis are in `dock` at 568x320, `end`, 6 to 9 opponents, with and without safe areas (8 set-ups).
+- What failed now and then in lanes 99 and 100 (name tags under the picker with 9 opponents, "nothing to send an emoji after", storm text on bubbles) did not come up. One run each does not show that it is gone.
+- No limit in a check was changed.
+- Not run: `hand`, `chairs`, `tags`, `buttons`, `effects`, `reveal`, `menus`, `store`, `game`, `contact`, `seats`. The 3D scene (`heapstorm-3d.js`) and the models are lane 99's. Not tested: a real phone, Safari, online matches. No pictures were looked at or kept.
 
 ## Decisions
 - [BOT-DECIDED] The branch was there already, at ec385fcc9 and clean. Options: a new one, or use it. Used it.
