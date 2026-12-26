@@ -251,13 +251,45 @@
       out = out.replace(/Stack \+\d+\+, play ([A-Za-z]+) Reverse, or take \+(\d+)/g, function (m, col, n) {
         return red ? 'Stack a Wild Overdrive, or hold RED OVERDRIVE' : 'Stack a Blast card (+' + n + ' or higher), play ' + col + ' Reverse, or press YELLOW (' + n + ' press' + (n === '1' ? '' : 'es') + ')';
       });
-      out = out.replace(/Take \+(\d+)/g, function (m, n) { return red ? '🔥 Hold RED' : '🟡 Press YELLOW (' + n + ' left)'; });
+      out = out.replace(/Take \+(\d+)/g, function (m, n) { return red ? 'Hold RED OVERDRIVE' : 'Press YELLOW (' + n + ' left)'; });
       out = out.replace(/take \+(\d+)/g, 'press the launcher');
       for (var sIdx = 0; sIdx < TEXT_SWAPS.length; sIdx++) out = out.replace(TEXT_SWAPS[sIdx][0], TEXT_SWAPS[sIdx][1]);
       e.dataset.hsbC = src;
       if (out !== cur) e.textContent = out;
       e.dataset.hsbOut = e.textContent;
       if (e.classList.contains('hs3d-callout-btn')) e.setAttribute('aria-label', e.textContent + ' (same as the launcher)');
+    }
+  }
+
+  // Draw-pile caption ("Take +4 · 169") becomes the launcher prompt in Blast Mode.
+  function relabelDeck(on) {
+    var spans = document.querySelectorAll('button.pile > span:not(.deck-stack)');
+    var snapNow = currentSnap();
+    var bl = snapNow && snapNow.view && snapNow.view.blast;
+    var red = !!(bl && bl.forcedButton === 'red');
+    for (var i = 0; i < spans.length; i++) {
+      var e = spans[i];
+      if (!on) { if (e.dataset.hsbD !== undefined) { e.textContent = e.dataset.hsbD; delete e.dataset.hsbD; } continue; }
+      var cur = e.textContent;
+      if (e.dataset.hsbD !== undefined && e.dataset.hsbDOut === cur) continue;
+      var m = /Take \+(\d+)/.exec(cur);
+      var out = cur;
+      if (m) out = (red ? 'Red OD · ' : 'Press · ') + m[1] + ' left';
+      else if (/^Draw/.test(cur)) out = cur.replace(/^Draw/, 'Press');
+      e.dataset.hsbD = cur;
+      if (out !== cur) e.textContent = out;
+      e.dataset.hsbDOut = e.textContent;
+    }
+    var ho = document.querySelectorAll('button.ho-draw');
+    for (var j = 0; j < ho.length; j++) {
+      var h = ho[j];
+      if (!on) { if (h.dataset.hsbD !== undefined) { h.textContent = h.dataset.hsbD; delete h.dataset.hsbD; } continue; }
+      var c2 = h.textContent;
+      if (h.dataset.hsbD !== undefined && h.dataset.hsbDOut === c2) continue;
+      var o2 = c2.replace(/Take \+(\d+)/, red ? 'Hold RED' : 'Press YELLOW ($1 left)').replace(/Draw$/, 'Press Yellow');
+      h.dataset.hsbD = c2;
+      if (o2 !== c2) h.textContent = o2;
+      h.dataset.hsbDOut = h.textContent;
     }
   }
 
@@ -419,6 +451,7 @@
     document.documentElement.classList.toggle('hsb-blast', blastRoom);
     relabelCards(blastRoom);
     relabelCallout(blastRoom);
+    relabelDeck(blastRoom);
     var inGame = blastRoom && s.room.status !== 'lobby' && !!document.querySelector('.app.game, .hs3d-canvas, canvas, .table');
     if (!inGame) {
       if (launcher) launcher.root.hidden = true;
