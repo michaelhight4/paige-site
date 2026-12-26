@@ -57,6 +57,7 @@ export function loadProfile() {
     felt: FELTS.some(f => f.id === p.felt) ? p.felt : 'burgundy',
     cardBack: CARD_BACKS.some(b => b.id === p.cardBack) ? p.cardBack : 'crimson',
     guidance: p.guidance !== false,
+    viewMode: p.viewMode === '2d' ? '2d' : '3d',
   };
 }
 export function saveProfile(p) { safeSet(KEYS.profile, p); }

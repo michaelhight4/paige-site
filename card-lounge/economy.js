@@ -110,13 +110,58 @@ export class ClassicSession {
     return result.profit;
   }
 
-  // One round result, from the combined net of every bet settled in that round.
-  recordRound(roundNet) {
-    const key = roundNet > 0 ? 'handsWon' : roundNet < 0 ? 'handsLost' : 'handsPushed';
+  // One round result. W/L/P follows the MAIN hand outcome vs the dealer, never the combined net:
+  // a main-hand win stays a Win even when losing side bets pull the round net negative.
+  // Net P/L itself is recorded per settled bet in recordSettlement and includes side bets.
+  recordRound(roundNet, settlements) {
+    const basis = settlements ? mainHandSummary(settlements).profit : roundNet;
+    const key = basis > 0 ? 'handsWon' : basis < 0 ? 'handsLost' : 'handsPushed';
     this.session[key] += 1;
     this.career[key] += 1;
     this.session.roundsPlayed += 1;
     this.career.roundsPlayed += 1;
     return key;
   }
+}
+
+const signed = (n) => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n).toLocaleString('en-US');
+
+// Main-hand result only (splits included). Side bets and insurance are excluded.
+export function mainHandSummary(settlements) {
+  const main = (settlements || []).filter(x => x.type === 'main');
+  const profit = main.reduce((a, b) => a + b.profit, 0);
+  return { main, profit, outcome: profit > 0 ? 'win' : profit < 0 ? 'loss' : 'push' };
+}
+
+// Center callout headline, based on the main hand vs the dealer.
+// Never says DEALER WINS when the player beat the dealer on the main hand.
+export function settlementHeadline(settlements, roundNet, info = {}) {
+  const { main, profit, outcome } = mainHandSummary(settlements);
+  const sidesDiffer = roundNet !== profit;
+  const bj = main.length === 1 && main[0].label === 'Blackjack';
+  if (outcome === 'win') {
+    if (sidesDiffer) return { text: (bj ? 'BLACKJACK' : 'YOU WIN MAIN') + ' (' + signed(profit) + ') · Net ' + signed(roundNet), cls: 'win' };
+    if (bj) return { text: 'BLACKJACK!', cls: 'win' };
+    return { text: (info.dealerBust ? 'DEALER BUSTS! ' : 'YOU WIN! ') + signed(profit), cls: 'win' };
+  }
+  if (outcome === 'loss') {
+    if (main.length && main.every(m => m.label === 'Bust') && !sidesDiffer) return { text: 'BUST!', cls: 'lose' };
+    const who = info.dealerBlackjack ? 'DEALER BLACKJACK' : 'DEALER WINS';
+    if (sidesDiffer) return { text: who + ' MAIN (' + signed(profit) + ') · Net ' + signed(roundNet), cls: 'lose' };
+    return { text: who + ' ' + signed(profit), cls: 'lose' };
+  }
+  if (sidesDiffer) return { text: 'PUSH · Net ' + signed(roundNet), cls: 'push' };
+  return { text: 'PUSH', cls: 'push' };
+}
+
+// Bottom breakdown line. Always names the main-hand payout explicitly.
+export function settlementBreakdown(settlements, roundNet) {
+  const main = (settlements || []).filter(x => x.type === 'main');
+  const sides = (settlements || []).filter(x => x.type !== 'main');
+  const bits = [];
+  if (main.length === 1) bits.push('Main: ' + main[0].label + ' ' + signed(main[0].profit));
+  else main.forEach((m, i) => bits.push('Hand ' + (i + 1) + ': ' + m.label + ' ' + signed(m.profit)));
+  for (const x of sides) bits.push(x.label + ' ' + signed(x.profit));
+  bits.push('Round net ' + signed(roundNet));
+  return bits.join('  ·  ');
 }

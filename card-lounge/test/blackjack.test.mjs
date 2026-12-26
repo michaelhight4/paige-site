@@ -332,3 +332,49 @@ test('hand-by-hand Net P/L: win, loss, push, blackjack, double, split, borrow', 
   assert.equal(sess.career.roundsPlayed, 6);
   assert.equal(sess.career.handsWon + sess.career.handsLost + sess.career.handsPushed, 6);
 });
+
+test('main hand WIN + losing side bets -> net negative: headline never says DEALER WINS, W/L/P records a Win, Net P/L is combined net', async () => {
+  const { settlementHeadline, settlementBreakdown, mainHandSummary } = await import('../economy.js');
+  // P: A,8 = soft 19. Double draws K -> soft 19. Dealer 10,7 = 17. Sides 1,000 each all lose.
+  const r = playRound(['AS','2C','3D','10H','8H','4C','4D','7S','KH'], { main: 1000, triple: 1000, lucky7: 1000, bust: 1000 }, ['double']);
+  const s = r.seats[0];
+  const main = s.settlements.filter(x => x.type === 'main');
+  assert.equal(main.length, 1);
+  assert.equal(main[0].label, 'Win');
+  assert.equal(main[0].profit, 2000);
+  assert.equal(s.hands[0].doubled, true);
+  assert.equal(handValue(s.hands[0].cards).total, 19);
+  assert.equal(handValue(r.dealer).total, 17);
+  const sides = s.settlements.filter(x => x.type !== 'main');
+  assert.equal(sides.length, 3);
+  assert.ok(sides.every(x => x.profit === -1000));
+  assert.equal(s.roundNet, -1000);
+
+  const head = settlementHeadline(s.settlements, s.roundNet, { dealerBust: false, dealerBlackjack: false });
+  assert.ok(!/DEALER WINS/.test(head.text), head.text);
+  assert.equal(head.text, 'YOU WIN MAIN (+2,000) · Net −1,000');
+  assert.equal(head.cls, 'win');
+  const line = settlementBreakdown(s.settlements, s.roundNet);
+  assert.ok(line.startsWith('Main: Win +2,000'), line);
+  assert.ok(line.includes('Round net −1,000'), line);
+
+  const sess = new ClassicSession();
+  sess.placeStake(4000);
+  for (const x of s.settlements) sess.recordSettlement(x);
+  sess.recordRound(s.roundNet, s.settlements);
+  assert.equal(sess.career.handsWon, 1);
+  assert.equal(sess.career.handsLost, 0);
+  assert.equal(sess.career.handsPushed, 0);
+  assert.equal(sess.career.netProfitLoss, -1000);
+  assert.equal(sess.session.netProfitLoss, -1000);
+  assert.equal(mainHandSummary(s.settlements).outcome, 'win');
+
+  // Opposite case: main hand loses but winning side bets make the net positive -> still a Loss, no YOU WIN.
+  const loseMain = [{ type: 'main', label: 'Lose', profit: -100 }, { type: 'triple', label: 'Triple Match: Flush', profit: 900 }];
+  const h2 = settlementHeadline(loseMain, 800, {});
+  assert.ok(!/YOU WIN/.test(h2.text), h2.text);
+  const s2 = new ClassicSession();
+  s2.recordRound(800, loseMain);
+  assert.equal(s2.career.handsLost, 1);
+  assert.equal(s2.career.handsWon, 0);
+});

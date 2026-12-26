@@ -1,8 +1,9 @@
 // main.js — Card Lounge controller. Wires the lobby, the Blackjack Classic table, the 3D scene and the HUD.
 // Rules: rules-blackjack.js · Economy: economy.js · Storage: profile-store.js · Rendering: scene-3d.js
 import { LoungeScene, seatSpots, texToWorld } from './scene-3d.js';
+import { LoungeScene2D } from './scene-2d.js';
 import { BlackjackRound, Shoe, handValue, isNatural, validateBetAmount, canAddChip, SIDE_BETS } from './rules-blackjack.js';
-import { ClassicSession, MIN_BET, MAX_BET, maxBorrow } from './economy.js';
+import { ClassicSession, MIN_BET, MAX_BET, maxBorrow, settlementHeadline, settlementBreakdown } from './economy.js';
 import { loadProfile, saveProfile, loadStats, saveStats, FELTS, CARD_BACKS, CHARACTERS } from './profile-store.js';
 
 const $ = (id) => document.getElementById(id);
@@ -12,10 +13,10 @@ const sleep = (ms) => new Promise(r => setTimeout(r, window.__clFast ? Math.min(
 
 const SPOT_NAMES = { main: 'Main', triple: 'Triple Match', lucky7: 'Lucky 7s', bust: 'Dealer Bust' };
 const SPOT_TIPS = {
-  main: 'Main bet: 100–1,000. Beat the dealer without going over 21.',
-  triple: 'Triple Match: your first 2 cards + dealer upcard. Straight flush / trips / straight / flush 9:1, suited pair 25:1, colored pair 12:1, mixed pair 6:1.',
-  lucky7: 'Lucky 7s: count 7s in your first 2 cards + dealer upcard. One 7 = 2:1, two 7s = 25:1, three 7s = 200:1, three suited 7s = 500:1.',
-  bust: 'Dealer Bust: pays only if the dealer busts. 3 cards 1:1, 4 cards 2:1, 5 cards 9:1, 6 cards 50:1, 7+ cards 100:1.',
+  main: 'Main bet\nBeat the dealer without going over 21: 1:1\nBlackjack: 3:2\nBet 100–1,000',
+  triple: 'Triple Match\nYour first 2 cards + dealer upcard\nStraight Flush 9:1\nThree of a Kind 9:1\nStraight 9:1\nFlush 9:1\nSuited Pair 25:1\nColored Pair 12:1\nMixed Pair 6:1',
+  lucky7: 'Lucky 7s\nCount 7s in your first 2 cards + dealer upcard\nOne 7: 2:1\nTwo 7s: 25:1\nThree 7s: 200:1\nThree Suited 7s: 500:1',
+  bust: 'Dealer Bust\nPays only if the dealer busts\n3 cards: 1:1\n4 cards: 2:1\n5 cards: 9:1\n6 cards: 50:1\n7+ cards: 100:1',
 };
 
 const profile = loadProfile();
@@ -24,6 +25,10 @@ const shoe = new Shoe();
 const round = new BlackjackRound({ shoe, seats: 3 });
 
 let scene = null;
+let scene3d = null;
+let scene2d = null;
+let viewMode = profile.viewMode === '2d' ? '2d' : '3d';
+let charactersLoadedFor = null;
 let bets = { main: 0, triple: 0, bust: 0, lucky7: 0 };
 let lastBets = null;
 let selectedChip = 100;
@@ -32,6 +37,75 @@ let aiBets = [];
 let pendingBorrowFor = null;
 const log = [];
 
+
+// ---------------- 2D / 3D view ----------------
+function syncViewButtons() {
+  for (const m of ['2d', '3d']) {
+    const b = $('view-' + m);
+    const on = viewMode === m;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  document.body.dataset.view = viewMode;
+}
+
+async function ensureCharacters() {
+  if (!scene3d || charactersLoadedFor === profile.character) return;
+  charactersLoadedFor = profile.character;
+  await scene3d.loadCharacters(profile.character);
+}
+
+async function ensureView(mode) {
+  viewMode = mode === '2d' ? '2d' : '3d';
+  if (viewMode === '2d') {
+    if (!scene2d) {
+      scene2d = new LoungeScene2D($('stage'));
+      scene2d.onSpotClick = (spot) => onSpot(spot);
+      scene2d.onSpotHover = (spot, e) => onSpotHover(spot, e);
+    }
+    scene = scene2d;
+  } else {
+    if (!scene3d) {
+      scene3d = new LoungeScene($('stage'));
+      scene3d.onSpotClick = (spot) => onSpot(spot);
+      scene3d.onSpotHover = (spot, e) => onSpotHover(spot, e);
+    }
+    scene = scene3d;
+  }
+  if (scene3d) scene3d.setVisible(viewMode === '3d');
+  if (scene2d) scene2d.setVisible(viewMode === '2d');
+  window.__scene = scene;
+  syncViewButtons();
+}
+
+function redrawTable() {
+  if (!scene || uiPhase === 'lobby') return;
+  scene.setFeltTheme(FELTS.find(f => f.id === profile.felt));
+  scene.setCardBack(CARD_BACKS.find(b => b.id === profile.cardBack));
+  if (uiPhase === 'betting') {
+    scene.clearCards();
+    scene.setGlow(bets.main > 0 ? 'main-done' : 'betting');
+  } else {
+    scene.setGlow('off');
+    renderCards();
+  }
+  renderBetChips();
+  renderBadges();
+}
+
+async function setViewMode(mode) {
+  const next = mode === '2d' ? '2d' : '3d';
+  if (next === viewMode && scene) { syncViewButtons(); return; }
+  profile.viewMode = next;
+  saveProfile(profile);
+  await ensureView(next);
+  if (next === '3d') await ensureCharacters();
+  redrawTable();
+}
+$('view-2d').addEventListener('click', () => setViewMode('2d'));
+$('view-3d').addEventListener('click', () => setViewMode('3d'));
+syncViewButtons();
+
 // ---------------- Lobby ----------------
 $('play-bj-classic').addEventListener('click', () => joinTable());
 $('btn-lobby').addEventListener('click', () => leaveTable());
@@ -39,14 +113,10 @@ $('btn-lobby').addEventListener('click', () => leaveTable());
 async function joinTable() {
   $('lobby').classList.add('hidden');
   $('hud').classList.remove('hidden');
-  if (!scene) {
-    scene = new LoungeScene($('stage'));
-    scene.onSpotClick = (spot) => onSpot(spot);
-    window.__scene = scene;
-  }
+  await ensureView(viewMode);
   scene.setFeltTheme(FELTS.find(f => f.id === profile.felt));
   scene.setCardBack(CARD_BACKS.find(b => b.id === profile.cardBack));
-  await scene.loadCharacters(profile.character);
+  if (viewMode === '3d') await ensureCharacters();
   // Fresh buy-in every time you join a Classic table.
   session.career = loadStats('blackjack');
   session.join();
@@ -164,8 +234,10 @@ function renderBetChips() {
 document.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => { selectedChip = Number(c.dataset.chip); updateBetUI(); }));
 document.querySelectorAll('.spot-btn').forEach(b => {
   b.addEventListener('click', () => { hideTip(); onSpot(b.dataset.spot); });
-  b.addEventListener('mouseenter', (e) => showTip(SPOT_TIPS[b.dataset.spot], e));
-  b.addEventListener('mouseleave', hideTip);
+  b.addEventListener('mouseenter', (e) => onSpotHover(b.dataset.spot, e));
+  b.addEventListener('mouseleave', () => onSpotHover(null));
+  b.addEventListener('focus', (e) => onSpotHover(b.dataset.spot, { clientX: b.getBoundingClientRect().left, clientY: b.getBoundingClientRect().top }));
+  b.addEventListener('blur', () => onSpotHover(null));
 });
 $('btn-clear').addEventListener('click', clearBets);
 $('btn-rebet').addEventListener('click', rebet);
@@ -218,6 +290,7 @@ async function animateDeal() {
   }
   renderCards();
   renderBadges();
+  announceHandMoments();
 }
 
 async function continueAfterDeal(res) {
@@ -312,8 +385,9 @@ function handHint(hand, la) {
 
 async function afterPlayerAction(r) {
   renderCards(); renderBetChips(); renderBadges(); updateStats();
+  announceHandMoments();
   const hand = round.seats[0].hands.find(h => handValue(h.cards).total > 21 && !h.bustShown);
-  if (hand) { hand.bustShown = true; callout('BUST!', 'lose', 1300); await sleep(700); }
+  if (hand) { hand.bustShown = true; callout('BUST!', 'lose', 1600, true); await sleep(700); }
   if (round.phase === 'player') return beginTurn();
   hide('actionbar');
   return dealerFinish();
@@ -354,7 +428,7 @@ async function dealerFinish() {
 function applySettlement() {
   const s = round.seats[0];
   for (const r of s.settlements) session.recordSettlement(r);
-  session.recordRound(s.roundNet);
+  session.recordRound(s.roundNet, s.settlements);
   saveStats(session.career, 'blackjack');
   log.push({ settlements: s.settlements.map(x => ({ type: x.type, label: x.label, stake: x.stake, profit: x.profit })), roundNet: s.roundNet, stack: session.stack, sessionNet: session.session.netProfitLoss, careerNet: session.career.netProfitLoss });
 }
@@ -366,18 +440,13 @@ function settleAndShow() {
   show('nextbar');
   setStep('Step 3 of 3 — Hand settled');
   const s = round.seats[0];
-  const main = s.settlements.filter(x => x.type === 'main');
-  let text, cls;
   const dv = handValue(round.dealer).total;
-  if (main.length === 1 && main[0].label === 'Blackjack') { text = 'BLACKJACK! ' + fmt(main[0].profit); cls = 'win'; }
-  else if (main.every(m => m.label === 'Bust')) { text = 'BUST! ' + fmt(s.roundNet); cls = 'lose'; }
-  else if (s.roundNet > 0) { text = (dv > 21 ? 'DEALER BUSTS! ' : 'YOU WIN! ') + fmt(s.roundNet); cls = 'win'; }
-  else if (s.roundNet < 0) { text = (round.dealerHasBlackjack() ? 'DEALER BLACKJACK ' : 'DEALER WINS ') + fmt(s.roundNet); cls = 'lose'; }
-  else { text = 'PUSH'; cls = 'push'; }
-  callout(text, cls, 6000);
-  const sides = s.settlements.filter(x => x.type !== 'main');
-  const handBits = main.length > 1 ? main.map((m, i) => 'Hand ' + (i + 1) + ': ' + m.label + ' ' + fmt(m.profit)).join('  ·  ') + '   ·   ' : '';
-  setPrompt(handBits + (sides.length ? sides.map(x => x.label + ' ' + fmt(x.profit)).join('  ·  ') + '   ·   ' : '') + 'Round net ' + fmt(s.roundNet));
+  // Headline follows the main hand vs the dealer, not the combined net (side bets can flip the net).
+  const head = settlementHeadline(s.settlements, s.roundNet, { dealerBust: dv > 21, dealerBlackjack: round.dealerHasBlackjack() });
+  const hit21 = s.hands.some(h => !isNatural(h) && handValue(h.cards).total === 21);
+  if (hit21 && !/^BLACKJACK/.test(head.text) && !/^BUST/.test(head.text)) callout('21!', 'win', 2200, true);
+  else callout(head.text, head.cls, 6000, /^BLACKJACK/.test(head.text) || /^BUST!/.test(head.text));
+  setPrompt(settlementBreakdown(s.settlements, s.roundNet));
   renderCards(); renderBadges(); renderBetChips();
   updateStats();
 }
@@ -433,11 +502,31 @@ function placeDealerCard(di, reveal) {
 
 function badgeText(hand) {
   const v = handValue(hand.cards);
-  if (v.total > 21) return ['Bust', 'bust'];
-  if (isNatural(hand)) return ['Blackjack! 21', 'bj'];
-  if (hand.cards.length === 2 && hand.cards[0].rank === hand.cards[1].rank && !hand.fromSplit) return ['Pair of ' + hand.cards[0].rank + 's — Split Ready!', ''];
-  if (v.soft && v.total < 21) return ['Soft ' + v.total + ' (' + (v.total - 10) + ' / ' + v.total + ')', ''];
-  return ['Hard ' + v.total, ''];
+  if (v.total > 21) return ['Bust ' + v.total, 'bust'];
+  if (isNatural(hand)) return ['Blackjack 21', 'bj'];
+  if (v.total === 21) return ['21', 'bj'];
+  if (v.soft && v.total < 21) return [(v.total - 10) + ' / ' + v.total, ''];
+  return [String(v.total), ''];
+}
+
+// Screen box of one hand's cards, so the total badge can sit just to their right.
+function handScreenBox(seatIdx, handIdx, handCount, cards) {
+  const a = handCardAnchor(seatIdx, handIdx, handCount);
+  const rot = a.rot || 0;
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  cards.forEach((c, ci) => {
+    const off = (ci - (cards.length - 1) / 2) * 0.2;
+    const cx = a.x + off, cz = a.z - ci * 0.05;
+    for (const lx of [-0.31, 0.31]) for (const lz of [-0.435, 0.435]) {
+      const wx = cx + lx * cs + lz * sn;
+      const wz = cz - lx * sn + lz * cs;
+      const p = scene.project(wx, 0.03, wz);
+      x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x);
+      y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
+    }
+  });
+  return { x0, x1, y0, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 };
 }
 
 function renderBadges() {
@@ -447,49 +536,80 @@ function renderBadges() {
   round.seats.forEach((s, i) => {
     if (!s.active) return;
     s.hands.forEach((h, hi) => {
-      const a = handCardAnchor(i, hi, s.hands.length);
-      const p = scene.project(a.x, 0.05, a.z + 0.66); // badge sits on the player side of the cards, clear of the center rules text
       const [txt, cls] = badgeText(h);
       const el = document.createElement('div');
-      el.className = 'badge ' + cls + (round.phase === 'player' && round.activeSeat === i && round.activeHand === hi ? ' active' : '');
+      el.className = 'badge right ' + cls + (round.phase === 'player' && round.activeSeat === i && round.activeHand === hi ? ' active' : '');
       const res = h.result && uiPhase === 'settled' ? h.result.label : '';
-      el.textContent = (s.hands.length > 1 ? 'H' + (hi + 1) + ': ' : '') + txt + (res && res !== txt ? ' · ' + res : '');
-      let bx = p.x, by = p.y - 6;
-      if (i === 0 && s.hands.length > 1) {
-        // split hands: badge below its own hand, toward the player, clear of the cards
-        const outward = (hi - (s.hands.length - 1) / 2) * 1.3;
-        const above = scene.project(a.x + outward, 0.05, a.z - 0.58);
-        bx = above.x; by = above.y - 4;
-      } else if (i === 0 && s.hands.length === 1) {
-        // local player's single hand: badge sits to the left of the cards, clear of cards and center rules text
-        const side = scene.project(a.x - 2.05, 0.05, a.z);
-        bx = side.x; by = side.y + 12;
-      }
-      el.style.left = bx + 'px'; el.style.top = by + 'px';
+      const pair = h.cards.length === 2 && h.cards[0].rank === h.cards[1].rank && !h.fromSplit && uiPhase === 'player' && i === 0;
+      el.textContent = (s.hands.length > 1 ? 'H' + (hi + 1) + ' ' : '') + txt + (pair ? ' · Pair' : '') + (res && !txt.includes(res) && res !== 'Win' && res !== 'Lose' ? ' · ' + res : '');
+      const b = handScreenBox(i, hi, s.hands.length, h.cards);
+      el.style.left = (b.x1 + 8) + 'px';
+      el.style.top = b.cy + 'px';
       el.dataset.testid = 'badge-' + i + '-' + hi;
       box.appendChild(el);
     });
   });
   if (round.dealer.length) {
     const p0 = texToWorld(1500, 470);
-    const p = scene.project(p0.x, 0.05, p0.z - 0.62);
+    const n = round.dealerHoleRevealed ? round.dealer.length : 2;
+    const rightX = p0.x + ((n - 1) / 2) * 0.42 + 0.34;
+    const p = scene.project(rightX, 0.05, p0.z);
     const el = document.createElement('div');
-    el.className = 'badge dealer';
-    if (round.dealerHoleRevealed) { const v = handValue(round.dealer); el.textContent = 'Dealer ' + v.total + (v.total > 21 ? ' · Bust' : ''); }
-    else el.textContent = 'Dealer shows ' + (round.dealer[0].rank === 'A' ? 'Ace' : round.dealer[0].rank);
-    el.style.left = p.x + 'px'; el.style.top = (p.y - 6) + 'px';
+    el.className = 'badge dealer right';
+    if (round.dealerHoleRevealed) { const v = handValue(round.dealer); el.textContent = 'Dealer ' + (v.total > 21 ? 'Bust ' + v.total : v.total); }
+    else el.textContent = 'Dealer ' + (round.dealer[0].rank === 'A' ? '11' : ['K','Q','J','10'].includes(round.dealer[0].rank) ? '10' : round.dealer[0].rank);
+    el.style.left = (p.x + 8) + 'px';
+    el.style.top = p.y + 'px';
     el.dataset.testid = 'badge-dealer';
     box.appendChild(el);
   }
+  // Keep badges on screen and off each other.
+  requestAnimationFrame(() => {
+    const els = [...box.children];
+    for (const el of els) {
+      const r = el.getBoundingClientRect();
+      if (r.right > window.innerWidth - 4) el.style.left = (window.innerWidth - 4 - r.width) + 'px';
+    }
+    for (let pass = 0; pass < 4; pass++) {
+      for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+        const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
+        const hit = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        if (!hit) continue;
+        const move = els[j];
+        const top = parseFloat(move.style.top) || 0;
+        move.style.top = (top + (a.bottom - b.top) + 4) + 'px';
+      }
+    }
+  });
 }
 window.addEventListener('resize', () => setTimeout(renderBadges, 50));
 
+
+// Big center-screen moments: BUST!, 21!, BLACKJACK!. Auto-fades and never blocks buttons.
+function announceHandMoments() {
+  const s = round.seats[0];
+  if (!s || !s.active || uiPhase === 'betting' || uiPhase === 'lobby') return;
+  for (const h of s.hands) {
+    const v = handValue(h.cards);
+    if (isNatural(h) && !h.bjShown) {
+      h.bjShown = true;
+      callout('BLACKJACK!', 'win', 1800, true);
+      return;
+    }
+    if (!isNatural(h) && v.total === 21 && !h.twentyOneShown && h.cards.length > 2) {
+      h.twentyOneShown = true;
+      callout('21!', 'win', 1600, true);
+      return;
+    }
+  }
+}
+
 // ---------------- HUD helpers ----------------
 let calloutTimer = null;
-function callout(text, cls = '', ms = 1800) {
+function callout(text, cls = '', ms = 1800, center = false) {
   const el = $('callout');
   el.textContent = text;
-  el.className = 'callout show ' + cls;
+  el.className = 'callout show ' + cls + (center ? ' center' : '');
   clearTimeout(calloutTimer);
   calloutTimer = setTimeout(() => el.classList.remove('show'), window.__clFast ? Math.max(ms, 1500) : ms);
 }
@@ -556,10 +676,28 @@ function buildCosmetics() {
   };
   fill('opt-felt', FELTS, 'felt', (f) => scene && scene.setFeltTheme(f));
   fill('opt-back', CARD_BACKS, 'cardBack', (b) => { if (scene) { scene.setCardBack(b); renderCards(); } });
-  fill('opt-char', CHARACTERS, 'character', (c) => scene && scene.loadCharacters(c.id));
+  fill('opt-char', CHARACTERS, 'character', (c) => { charactersLoadedFor = null; if (scene3d) ensureCharacters(); });
 }
 
-function showTip(text, e) { const t = $('tooltip'); t.textContent = text; t.classList.remove('hidden'); t.style.left = Math.min(e.clientX + 12, window.innerWidth - 280) + 'px'; t.style.top = Math.max(8, e.clientY - 70) + 'px'; }
+function showTip(text, e) {
+  const t = $('tooltip');
+  t.textContent = text;
+  t.classList.remove('hidden');
+  const w = t.offsetWidth || 260, h = t.offsetHeight || 120;
+  let left = e.clientX + 14, top = e.clientY - h - 12;
+  if (left + w > window.innerWidth - 8) left = e.clientX - w - 14;
+  if (top < 8) top = e.clientY + 16;
+  t.style.left = Math.max(8, left) + 'px';
+  t.style.top = Math.max(8, top) + 'px';
+}
+function highlightSpot(spot) {
+  for (const sc of [scene3d, scene2d]) if (sc && sc.setHoverSpot) sc.setHoverSpot(spot);
+}
+function onSpotHover(spot, e) {
+  if (!spot || uiPhase !== 'betting') { highlightSpot(null); hideTip(); return; }
+  highlightSpot(spot);
+  showTip(SPOT_TIPS[spot], e);
+}
 function hideTip() { $('tooltip').classList.add('hidden'); }
 
 // ---------------- Test / debug API ----------------
@@ -567,6 +705,8 @@ window.__cl = {
   session, round, shoe,
   get bets() { return { ...bets }; },
   get phase() { return uiPhase; },
+  get viewMode() { return viewMode; },
+  setView: setViewMode,
   get log() { return log; },
   forceNext(cards) { shoe.forced.push(...cards.map(([rank, suit]) => ({ rank, suit }))); },
   join: joinTable,

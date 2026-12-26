@@ -6,7 +6,7 @@
 <title>3D Card Lounge — Blackjack (Classic) | Paige Games</title>
 <meta name="description" content="Paige Games 3D Card Lounge. Play Blackjack Classic with play-money chips, side bets and beginner guidance.">
 <link rel="icon" href="/favicon.ico">
-<link rel="stylesheet" href="lounge.css?v=1">
+<link rel="stylesheet" href="lounge.css?v=2">
 <script type="importmap">
 { "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
@@ -65,6 +65,10 @@
     <button class="btn small" id="btn-lobby" data-testid="leave-table">← Leave Table</button>
     <div class="step-banner" id="step-banner" data-testid="step-banner">Step 1 of 3 — Place your bet</div>
     <div class="top-actions">
+      <div class="view-toggle" role="group" aria-label="Table view">
+        <button class="btn small" id="view-2d" data-testid="view-2d" aria-pressed="false">2D</button>
+        <button class="btn small" id="view-3d" data-testid="view-3d" aria-pressed="true">3D</button>
+      </div>
       <button class="btn small" id="btn-guide" data-testid="quick-guide">Quick Guide</button>
       <button class="btn small" id="btn-cosmetics" data-testid="cosmetics">Cosmetics (All Free)</button>
     </div>
@@ -173,6 +177,6 @@
 
 <div class="tooltip hidden" id="tooltip"></div>
 
-<script type="module" src="main.js?v=1"></script>
+<script type="module" src="main.js?v=2"></script>
 </body>
 </html>

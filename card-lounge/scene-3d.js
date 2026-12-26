@@ -9,6 +9,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { FELT_W, FELT_H, TABLE_W, TABLE_D, SEATS, seatSpots, texToWorld, drawBlackjackFelt, drawCardFace, drawCardBack, drawChip } from './felt-textures.js';
 
+// Character + chair scale. 2.0x the original 1.55 height so torsos, shoulders and heads read clearly.
+export const CHAR_H = 3.1;
+export const SEAT_SCALE = 2.0;
+
 export const LAYERS = { felt: 0, glow: 0.004, card: 0.012, cardStep: 0.003, chip: 0.02, chipStep: 0.035 };
 const CARD_W = 0.62, CARD_H = 0.87;
 const CHIP_R = 0.17, CHIP_T = 0.035;
@@ -24,6 +28,7 @@ export class LoungeScene {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     container.appendChild(this.renderer.domElement);
     this.renderer.domElement.id = 'lounge-canvas';
+    this.visible = true;
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color('#120a0c');
@@ -55,6 +60,10 @@ export class LoungeScene {
     this.resize();
     window.addEventListener('resize', () => this.resize());
     this.renderer.domElement.addEventListener('pointerup', (e) => this.handlePointer(e));
+    this.renderer.domElement.addEventListener('pointermove', (e) => this.handleHover(e));
+    this.renderer.domElement.addEventListener('pointerleave', () => { if (this.onSpotHover) this.onSpotHover(null); });
+    this.hoverSpot = null;
+    this.onSpotHover = null;
     this.animate = this.animate.bind(this);
     requestAnimationFrame(this.animate);
   }
@@ -183,6 +192,22 @@ export class LoungeScene {
     this.glowMode = mode;
   }
 
+  spotAt(e) {
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const ndc = new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
+    this.raycaster.setFromCamera(ndc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.spotTargets, false);
+    return hits.length ? hits[0].object.userData.spot : null;
+  }
+
+  handleHover(e) {
+    if (!this.onSpotHover) return;
+    this.hoverSpot = this.spotAt(e);
+    this.onSpotHover(this.hoverSpot, e);
+  }
+
+  setHoverSpot(spot) { this.hoverSpot = spot || null; }
+
   handlePointer(e) {
     if (!this.onSpotClick) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
@@ -272,10 +297,11 @@ export class LoungeScene {
     this.characters = []; this.mixers = [];
     const loaded = await Promise.all(ids.map(id => loader.loadAsync('models/' + id + '.glb').catch(() => null)));
     // Seats: local player at bottom (near camera), AI left and right. Dealer stands behind the far side.
+    // Pulled outward past the padded rail (outer rail ~8.05 x 5.05) so chairs and bodies never clip it.
     const placements = [
-      { seat: 0, x: 0, z: 5.75, face: Math.PI },
-      { seat: 1, x: -7.3, z: 1.6, face: Math.PI * 0.62 },
-      { seat: 2, x: 7.3, z: 1.6, face: -Math.PI * 0.62 },
+      { seat: 0, x: 0, z: 7.15, face: Math.PI },
+      { seat: 1, x: -9.35, z: 2.15, face: Math.PI * 0.62 },
+      { seat: 2, x: 9.35, z: 2.15, face: -Math.PI * 0.62 },
     ];
     placements.forEach((p, i) => {
       const root = new THREE.Group();
@@ -286,9 +312,9 @@ export class LoungeScene {
         // Uniform character scale at every seat: normalize each model to the same height.
         const box = new THREE.Box3().setFromObject(model);
         const h = box.max.y - box.min.y || 1;
-        const scale = 1.55 / h;
+        const scale = CHAR_H / h;
         model.scale.setScalar(scale);
-        model.position.y = -box.min.y * scale + 0.42; // sit on the chair seat
+        model.position.y = -box.min.y * scale + 0.49 * SEAT_SCALE; // sit on the scaled chair seat
         model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
         root.add(model);
         const idle = gltf.animations.find(a => a.name === 'Idle') || gltf.animations[0];
@@ -310,11 +336,11 @@ export class LoungeScene {
       const model = SkeletonUtils.clone(dealerGltf.scene);
       const box = new THREE.Box3().setFromObject(model);
       const h = box.max.y - box.min.y || 1;
-      model.scale.setScalar(1.55 / h);
-      model.position.y = -box.min.y * (1.55 / h);
+      model.scale.setScalar(CHAR_H / h);
+      model.position.y = -box.min.y * (CHAR_H / h);
       model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
       root.add(model);
-      root.position.set(0, -0.75, -5.0); // dealer stands, raised so head and shoulders clear the rail
+      root.position.set(0, -1.15, -6.85); // dealer stands behind the rail with clear space, same character height as the seats
       this.scene.add(root);
       const idle = dealerGltf.animations.find(a => a.name === 'Idle');
       if (idle) { const mixer = new THREE.AnimationMixer(model); mixer.clipAction(idle).play(); this.mixers.push(mixer); }
@@ -323,6 +349,10 @@ export class LoungeScene {
   }
 
   addChair(root) {
+    const chair = new THREE.Group();
+    chair.scale.setScalar(SEAT_SCALE);
+    root.add(chair);
+    root = chair;
     const mat = new THREE.MeshStandardMaterial({ color: '#3b1d14', roughness: 0.6 });
     const seat = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.14, 1.0), mat);
     seat.position.y = 0.42; seat.castShadow = true;
@@ -337,21 +367,28 @@ export class LoungeScene {
     }
   }
 
+  setVisible(v) {
+    this.visible = v;
+    this.renderer.domElement.style.display = v ? 'block' : 'none';
+    if (v) this.resize();
+  }
+
   resize() {
     const w = this.container.clientWidth, h = this.container.clientHeight;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // Seated player view across the felt. Wider lens on narrow screens so the whole felt fits.
     const portrait = w / h < 0.9;
-    this.camera.fov = portrait ? 64 : 46;
-    if (portrait) this.camera.position.set(0, 10.5, 11.2);
-    else this.camera.position.set(0, 8.6, 10.4);
-    this.camera.lookAt(0, -0.3, portrait ? -0.6 : -0.7);
+    this.camera.fov = portrait ? 74 : 58;
+    if (portrait) this.camera.position.set(0, 16.5, 15.5); // pull back so larger side seats stay fully on a phone screen
+    else this.camera.position.set(0, 12.5, 13.2); // pulled back and up so the larger side seats fit fully beside the rail
+    this.camera.lookAt(0, -0.2, portrait ? -0.4 : -0.2);
     this.camera.updateProjectionMatrix();
   }
 
   animate() {
     requestAnimationFrame(this.animate);
+    if (!this.visible) return;
     const dt = this.clock.getDelta();
     this.time += dt;
     for (const m of this.mixers) m.update(dt);
@@ -360,7 +397,9 @@ export class LoungeScene {
       let op = 0;
       if (this.glowMode === 'betting') op = key === 'main' ? 0.45 + 0.5 * pulse : 0.15 + 0.2 * pulse;
       else if (this.glowMode === 'main-done') op = key === 'main' ? 0.25 : 0.12 + 0.15 * pulse;
+      if (this.hoverSpot === key) op = 0.95;
       glow.material.opacity = op;
+      glow.scale.setScalar(this.hoverSpot === key ? 1.12 : 1);
     }
     this.renderer.render(this.scene, this.camera);
   }
