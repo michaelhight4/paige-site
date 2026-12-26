@@ -45,7 +45,7 @@ async function worker() {
       await page.waitForFunction((m) => kilumen.scene.map?.name === m && !kilumen.scene.fade, map, { timeout: 15000 }).catch(() => errors.add('warp timeout ' + map));
     }
     await sleep(700);
-    await page.evaluate(([grid, rtx]) => { const s = kilumen.scene; if (s.rtx) s.rtx.mode = rtx; if (grid && s.gridfx) s.gridfx.on = true; const t = document.getElementById('toast'); if (t) t.hidden = true; document.querySelectorAll('.area-sign,#areasign,#area-sign').forEach((e) => e.remove()); }, [!!opt.grid, opt.rtx || 'full']);
+    await page.evaluate(([grid, rtx]) => { const s = kilumen.scene; if (s.rtx) s.rtx.mode = rtx; if (grid && s.gridfx) s.gridfx.on = true; const t = document.getElementById('toast'); if (t) t.hidden = true; document.querySelectorAll('.area-sign,#areasign,#area-sign,#dialog,.dialog').forEach((e) => e.remove()); }, [!!opt.grid, opt.rtx || 'full']);
     if (opt.battle) { // --battle=<biome>[,phase]: open a battle on that backdrop
       const [biome, ph] = String(opt.battle).split(',');
       await page.waitForFunction(() => window.kilumen?.ui?.sdReady, null, { timeout: 8000 }).catch(() => {});

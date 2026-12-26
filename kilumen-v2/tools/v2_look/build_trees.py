@@ -144,6 +144,8 @@ add('palm_s', 'palm_s3', broadleaf(64, 114, 'leaf_b', 155, 15))
 for i, (h_, l_) in enumerate(((152, 9), (146, -10), (158, 5))): add('palm_l', f'palm_l{i}', palm(96, h_, 161 + i, l_, 13))
 add('palm_l', 'palm_l3', broadleaf(96, 138, 'leaf_b', 165, 15))
 for i in range(2): add('palm_low', f'palm_low{i}', broadleaf(62, 48 + i * 4, ('leaf_b', 'leaf_c')[i], 171 + i, 2))
+for i in range(2): add('pine_l', f'pine_l{i}', pine(96, (156, 150)[i], 'pine', 91 + i, 16))  # the same pines below the snow line
+add('pine_low', 'pine_low0', pine(60, 56, 'pine', 111, 6))
 W = 1024; x = y = rowh = 0; pos = {}
 for kind, name, im in SPECS:
     h, w = im.shape[:2]

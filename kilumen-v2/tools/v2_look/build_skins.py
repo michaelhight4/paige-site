@@ -266,10 +266,30 @@ def weed():  # duckweed rafts for the bog, each inside its own square
                 q[y + 2:y + 4, x:x + 4] = [*hx('24393a'), 255]; q[y:y + 2, x:x + 4] = [*c, 255]
         P[f'weed_{i}'] = q
     return P
+def log():  # fallen log across a trail, pointing away from the viewer: bark lit from the left, moss, a sawn end with rings towards the viewer
+    w = [hx(c) for c in ('2c1a12', '472a1e', '64402c', '85593c', 'a87850', 'c99c6c')]; r = np.random.default_rng(77); im = np.zeros((192, 64, 4)); n = np.zeros((192, 64))
+    for x in range(64): n[:, x] = np.repeat(r.normal(0, .5, 24), 8) if x % 3 else np.repeat(r.normal(-.7, .4, 12), 16)
+    for y in range(18, 172):
+        hw = 19 + round(np.sin(y * .05) * 1.2); c0 = 32
+        for x in range(c0 - hw, c0 + hw):
+            u = (x + .5 - c0) / hw; v = 3.9 - 1.6 * (u + .35) ** 2 - 1.1 * u + n[y, x]; im[y, x] = [*w[0 if abs(u) > .95 else int(np.clip(round(v), 1, 5))], 255]
+        im[y, c0 + hw:c0 + hw + 7] = [18, 24, 52, 70]
+    for cx, cy, a, b in ((24, 40, 9, 6), (30, 96, 12, 7), (22, 140, 7, 5)):  # moss
+        for y in range(-b, b + 1):
+            for x in range(-a, a + 1):
+                if x * x / a / a + y * y / b / b < 1 + r.normal(0, .12) and im[cy + y, cx + x, 3] == 255: im[cy + y, cx + x, :3] = hx('8fb552' if y < -b * .3 and x < a * .3 else '5c8a3e' if y < b * .4 else '35603a')
+    yy, xx = np.mgrid[0:192, 0:64]
+    for cy, b, end in ((18, 9, 0), (170, 13, 1)):
+        d = ((xx + .5 - 32) / 20) ** 2 + ((yy + .5 - cy) / b) ** 2; m = d < 1
+        if end: im[m] = [*w[4], 255]; q = np.sqrt(d); [im.__setitem__(m & (np.abs(q - k) < .045), [*w[2], 255]) for k in (.3, .55, .78)]; im[m & (q < .1)] = [*w[1], 255]; im[m & (yy < cy - 4) & (xx < 36) & (q < .72) & ((xx + yy) % 5 < 2)] = [*w[5], 255]
+        else: im[m] = [*w[3], 255]; im[m & (yy < cy - 3)] = [*w[4], 255]
+        im[m & (d > .86)] = [*w[0], 255]
+    sh = (((xx - 36) / 24) ** 2 + ((yy - 181) / 6) ** 2 < 1) & (im[..., 3] == 0); im[sh] = [18, 24, 52, 80]
+    return {f'log_{k}': im[i * 64:i * 64 + 64] for i, k in enumerate('tmb')}
 def main():
     P = {}
     with ProcessPoolExecutor(5) as ex:
-        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice, pier, weed, roofs)] + [ex.submit(hall, k) for k in HALLS]
+        jobs = [ex.submit(patch, k) for k in KINDS] + [ex.submit(f) for f in (cave, cloud, lava, snowice, pier, weed, roofs, log)] + [ex.submit(hall, k) for k in HALLS]
         for f in jobs: P.update(f.result())
     js, uniq, W = {}, {}, 1024; items = []
     for n, im in P.items():

@@ -46,3 +46,9 @@ test('open squares of the terrace and of both plain shops hang together', () => 
 test('double street lamps light their two lanterns and one pool on the ground', () => {
   const l = JSON.parse(fs.readFileSync('src/overworld/nightfx_anchors.json', 'utf8')).tiles.x_city_lamp; assert.equal(l.filter((q) => q.kind === 'lamp_head' && q.y < 0).length, 2); assert.equal(l.filter((q) => q.kind === 'street_lamp').length, 1);
 });
+test('one wood per region: Mirefen is all dark, pines carry snow only above the snow line, snow bridges are decks', async () => {
+  const V = '?v=v0.2.115-alpha', { regionKind, pineKind } = await import('../src/look/stage.js' + V), { iceBank, PIER } = await import('../src/look/sea.js' + V);
+  assert.equal(regionKind('mirefen', 'leaf'), 'dark'); assert.equal(regionKind('fernwick', 'leaf'), 'leaf'); assert.equal(regionKind('cindervale', 'leaf'), 'ember');
+  assert.equal(pineKind('grass_1'), 'pine'); assert.equal(pineKind('x_thaw_grass_0'), 'pine'); assert.equal(pineKind('xs_snow_2'), 'snow');
+  assert.ok(PIER.test('x_ropebridge_l_top')); assert.deepEqual([...iceBank(new Uint8ClampedArray([200, 170, 120, 255, 40, 90, 160, 255]))], [0x9f, 0xb6, 0xd2, 255, 40, 90, 160, 255]);
+});

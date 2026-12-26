@@ -8,7 +8,7 @@ import { rampTile, tileClass } from './tiles.js?v=v0.2.115-alpha';
 import { variantTile, familyOf, DEEP } from '../overworld/water_depth.js?v=v0.2.115-alpha';
 
 const FRAMES = 8, FRAME_MS = 260, SEA = /^(x_)?(water|sea)(_\d+)?$/, SHORE = /^(x_|xs_)?water>/, mod = (n, k) => ((n % k) + k) % k;
-export const PIER = /^(bridge_dock|bridge_h|x_boardwalk_[hv])$/;
+export const PIER = /^(bridge_dock|bridge_h|x_boardwalk_[hv]|x_ropebridge_[lr](_top|_bottom)?)$/;
 /** 'open' (all water), 'shore' (land with a water edge) or '' (pure). */
 export const seaKind = (name = '') => (SEA.test(name) ? 'open' : SHORE.test(name) ? 'shore' : '');
 /** Ponds that are not the sea (pure): [kind, colour class] of cave pools, the bog and the plaza pool; null for everything else. */
@@ -33,11 +33,13 @@ export function cutWater(a, S, lip = 4, water = BLUE) {
   for (let p = 0; p < S * S; p++) if (!near[p]) a[p * 4 + 3] = 0;
   return a;
 }
-const cuts = new WeakMap(); // sheet -> Map(cell -> canvas)
-function cutTile(img, sx, sy, fam) {
+const ICY = [[0x5f, 0x7c, 0xa8], [0x9f, 0xb6, 0xd2], [0xd3, 0xe0, 0xee]], cuts = new WeakMap(); // sheet -> Map(cell -> canvas)
+/** Banks in the snow are ice, not sand (pure, RGBA in place): warm earth colours become three cold steps. */
+export function iceBank(a) { for (let i = 0; i < a.length; i += 4) if (a[i + 3] && a[i] > a[i + 2] + 16) { const l = a[i] * 0.3 + a[i + 1] * 0.59 + a[i + 2] * 0.11, c = ICY[l < 110 ? 0 : l < 175 ? 1 : 2]; a[i] = c[0]; a[i + 1] = c[1]; a[i + 2] = c[2]; } return a; }
+function cutTile(img, sx, sy, fam, icy) {
   let m = cuts.get(img); if (!m) cuts.set(img, m = new Map()); const k = sx + ',' + sy; let c = m.get(k); if (c) return c;
   const s = variantTile(img, sx, sy, TILE, fam, DEEP, 0); if (!s) return null;
-  c = document.createElement('canvas'); c.width = c.height = TILE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const d = g.getImageData(0, 0, TILE, TILE); cutWater(d.data, TILE, fam === 'sea' ? 4 : 3, fam === 'bog' ? MURK : fam === 'cave' ? DIM : BLUE); g.putImageData(d, 0, 0); m.set(k, c); return c;
+  c = document.createElement('canvas'); c.width = c.height = TILE; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(s, 0, 0); const d = g.getImageData(0, 0, TILE, TILE); cutWater(d.data, TILE, fam === 'sea' ? 4 : 3, fam === 'bog' ? MURK : fam === 'cave' ? DIM : BLUE); if (icy) iceBank(d.data); g.putImageData(d, 0, 0); m.set(k, c); return c;
 }
 const nameAt = (m, byId, l, x, y) => (m.inBounds(x, y) ? byId.get(m.tile(l, x, y))?.name || '' : '');
 /** Sides of an open water square that meet land without a shore tile (pure): 1 north, 2 east, 4 south, 8 west. */
@@ -51,7 +53,7 @@ export function drawSea(ctx, v, t, idx, x, y) {
   const z = v.zoom, X = (x * TILE - v.cam.x) * z, Y = (y * TILE - v.cam.y) * z, D = TILE * z, f = Math.floor((v.ms || 0) / FRAME_MS) % FRAMES;
   const put = (c) => ctx.drawImage(c, 0, 0, TILE, TILE, X, Y, D, D);
   put(rampTile(img, f * 256 + mod(x, 4) * TILE, mod(y, 4) * TILE, cls, v.grade));
-  if (kind === 'shore') { const ts = v.tileset1x || v.tileset, c = cutTile(ts.images.get(t.sheet), (idx % ts.columns) * TILE, Math.floor(idx / ts.columns) * TILE, familyOf(t.name)); if (c) put(rampTile(c, 0, 0, tileClass(t), v.grade)); }
+  if (kind === 'shore') { const ts = v.tileset1x || v.tileset, c = cutTile(ts.images.get(t.sheet), (idx % ts.columns) * TILE, Math.floor(idx / ts.columns) * TILE, familyOf(t.name), t.name.includes('>snow')); if (c) put(rampTile(c, 0, 0, tileClass(t), v.grade)); }
   const bog = cls === 'bogsea', h = bog && kind === 'open' ? ((x * 73856093) ^ (y * 19349663)) >>> 3 : 4, wd = h % 5 < 2 && v.stage.skins?.[`weed_${h % 7 % 4}`]; // still rafts of duckweed
   if (wd) ctx.drawImage(v.grade && !v.grade.identity && v.gradeImage ? v.gradeImage(v.stage.simg, v.grade, 'map') : v.stage.simg, wd[0], wd[1], TILE, TILE, X, Y, D, D);
   const m = v.map, byId = v.tileset.byId; // a pier to the north keeps the sun off the water at its feet
