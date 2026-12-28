@@ -97,3 +97,151 @@ svg.card.hsb-card-red { filter: drop-shadow(0 0 4px rgba(255, 60, 40, .9)); }
 
 /* In blast mode the draw pile reads as the launcher feed */
 html.hsb-blast .app.game button.pile { }
+
+
+/* Decision prompts must sit above the Blast Mode launcher and table HUD.
+   .app.game is position:fixed, so it creates its own stacking context: raising a
+   child alone cannot put that child above the launcher, which is attached to body.
+   Lift the existing game container only while a decision is open; React keeps ownership
+   of every node. These :has() rules apply immediately, before the next overlay render. */
+html.hsb-blast .app.game:has(.modal:not([hidden]), .roulette-pop:not(.roulette-duel-pop):not([hidden]), .swap-pick-prompt:not([hidden]), .ho-choose:not([hidden]), .endpanel:not([hidden]), .emote-panel:not([hidden]), [role="dialog"]:not([hidden]), [role="alertdialog"]:not([hidden])) {
+  z-index: 2147482990 !important;
+}
+html.hsb-blast:has(.app.game .modal:not([hidden]), .app.game .roulette-pop:not(.roulette-duel-pop):not([hidden]), .app.game .swap-pick-prompt:not([hidden]), .app.game .ho-choose:not([hidden]), .app.game .endpanel:not([hidden]), .app.game .emote-panel:not([hidden]), .app.game [role="dialog"]:not([hidden]), .app.game [role="alertdialog"]:not([hidden]), .hsb-duel, .inspector) :is(.hsb-launcher, .hsb-callout, .hsb-note, .hsb-pop, .hsb-spray) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html.hsb-blast .app.game .arena:has(.swap-pick-prompt, .endpanel) {
+  z-index: 80 !important;
+}
+html.hsb-blast .app.game .bottomseat:has(.ho-choose, .emote-panel) {
+  z-index: 80 !important;
+}
+html.hsb-blast .app.game .swap-pick-prompt,
+html.hsb-blast .app.game .endpanel {
+  z-index: 85 !important;
+}
+html.hsb-blast .app.game .roulette-pop {
+  z-index: 90 !important;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
+}
+html.hsb-blast .app.game > .modal:has(.wheelwrap) {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 120 !important;
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px));
+  overflow: auto;
+}
+html.hsb-blast .app.game > .modal > .panel:has(.wheelwrap) {
+  width: min(360px, 100%);
+  max-height: 100%;
+  box-sizing: border-box;
+  align-items: center;
+  overflow: auto;
+}
+html.hsb-blast .app.game > .modal .wheelwrap {
+  width: 100%;
+}
+html.hsb-blast .app.game > .modal .wheel {
+  width: min(260px, 68vw, 48dvh);
+  height: min(260px, 68vw, 48dvh);
+  max-width: 100%;
+  flex: none;
+}
+html.hsb-blast .app.game > .modal > .panel:has(.wheelwrap) > button {
+  min-width: 120px;
+  min-height: 44px;
+}
+html.hsb-blast .app.game > .toast {
+  z-index: 130 !important;
+}
+
+/* Duel response: both Hell Nah and the Red Overdrive launcher remain usable. */
+html.hsb-blast .app.game > .roulette-pop.roulette-duel-pop {
+  top: auto;
+  bottom: calc(28% + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translate(-50%, 0);
+  width: min(400px, calc(100vw - 24px));
+}
+
+html.hsb-blast .inspector {
+  z-index: 2147482995 !important;
+}
+html.hsb-blast .hsb-duel {
+  z-index: 2147482992 !important;
+  box-sizing: border-box;
+  width: min(360px, calc(100vw - 24px));
+  min-width: 0;
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+html.hsb-blast .app.game .swap-pick-prompt {
+  box-sizing: border-box;
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+}
+
+html.hsb-blast .app.game > .modal { z-index: 120 !important; }
+
+/* The duel response already explains the choice; avoid a second banner over the launcher. */
+html.hsb-blast:has(.app.game .roulette-duel-pop) .hsb-callout,
+html.hsb-blast.hs3d-on:has(.hs3d-callout:not([hidden])) .hsb-callout {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Keep the translated Blast Mode draw-stack callout inside narrow screens. */
+html.hsb-blast .hs3d-callout .hs3d-callout-badge {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+@media (max-width: 700px) {
+  html.hsb-blast .hs3d-callout {
+    width: calc(100vw - 24px);
+    box-sizing: border-box;
+  }
+  html.hsb-blast .hs3d-callout .hs3d-callout-card {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    gap: 5px;
+  }
+  html.hsb-blast .hs3d-callout .hs3d-callout-kicker { font-size: 11px; letter-spacing: .08em; }
+  html.hsb-blast .hs3d-callout .hs3d-callout-badge { font-size: 26px; line-height: 1.1; }
+  html.hsb-blast .hs3d-callout .hs3d-callout-sub { font-size: 13px; line-height: 1.25; }
+  html.hsb-blast .hs3d-callout .hs3d-callout-btn {
+    margin-top: 2px;
+    padding: 8px 12px;
+    font-size: 16px;
+    min-height: 44px;
+    box-sizing: border-box;
+  }
+}
+
+/* Secondary companion controls should not cover a required decision. */
+html.hsb-blast:has(.app.game :is(.modal, .roulette-pop, .swap-pick-prompt, .ho-choose, .endpanel), .hsb-duel) :is(.hs-comp-pill, .hs-comp-menu) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+/* Give mobile draw-stack choices and the launcher separate vertical space. */
+@media (max-width: 700px) and (orientation: portrait) {
+  html.hsb-blast.hs3d-on .hs3d-callout {
+    top: calc(104px + env(safe-area-inset-top, 0px)) !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    animation: none !important;
+  }
+}

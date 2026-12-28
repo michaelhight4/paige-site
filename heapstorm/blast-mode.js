@@ -393,7 +393,15 @@
   function nudgeApp() {
     try { document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); } catch (e) {}
   }
+  var BLOCKING_PROMPTS = '.app.game .modal:not([hidden]), .app.game .roulette-pop:not(.roulette-duel-pop):not([hidden]), .app.game .swap-pick-prompt:not([hidden]), .app.game .ho-choose:not([hidden]), .app.game .endpanel:not([hidden]), .app.game .emote-panel:not([hidden]), .app.game [role="dialog"]:not([hidden]), .app.game [role="alertdialog"]:not([hidden]), #hsb-duel, .inspector';
+  function blockingPromptOpen() {
+    return Array.prototype.some.call(document.querySelectorAll(BLOCKING_PROMPTS), function (e) {
+      return e.getClientRects().length > 0 && getComputedStyle(e).display !== 'none';
+    });
+  }
+
   function press(button, chargeMs) {
+    if (blockingPromptOpen()) return;
     var info = myTurnInfo();
     if (!info || busy) return;
     if (!info.mine) { toast('Wait for your turn'); return; }
@@ -526,7 +534,7 @@
     var phone = vw <= 700;
     root.classList.toggle('compact', phone || vh < 560);
     var obstacles = [];
-    var sels = ['.app.game .roulette-pop', '.app.game .hand', '.hand', 'button.pile', '.pile', '.discard', '.seat', '.seat.opp', '.quickacts', '.emote-open',
+    var sels = ['.roulette-pop', '.modal .panel', '.swap-pick-prompt', '.ho-choose', '.take-btn', '.endpanel', '.emote-panel', '#hsb-duel', '#hs-catch-pill', '.app.game .hand', '.hand', 'button.pile', '.pile', '.discard', '.seat', '.seat.opp', '.quickacts', '.emote-open',
       'header', '.hud', 'nav', '.hs3d-callout', '.hs3d-emote', '.hs3d-badge', '.status', '.tv-banner', '.hs3d-leader', '.emote-bar', '.emotes',
       '.hs3d-mycount', '#hsb-callout:not([hidden])', '.inspector', '.hs3d-callout:not([hidden]) .hs3d-callout-card', '.hs3d-callout:not([hidden])'];
     sels.forEach(function (sel) {
@@ -560,6 +568,54 @@
         if (!best || score < best.score) best = { score: score, cx: cx, cy: cy, pen: pen };
         if (pen === 0 && dx === 0 && dy <= 0 && Math.abs(dy) < step) break;
       }
+    }
+    // Draw stacks and duel responses need both the decision prompt and the launcher.
+    // Search the full viewport and keep the launcher clear of every required control.
+    function visibleRects(selector) {
+      return Array.prototype.filter.call(document.querySelectorAll(selector), function (e) {
+        var cs = getComputedStyle(e), r = e.getBoundingClientRect();
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && r.width > 2 && r.height > 2;
+      }).map(function (e) {
+        var r = e.getBoundingClientRect();
+        if (e.classList.contains('hs3d-callout-card') && e.parentElement) {
+          var outer = e.parentElement;
+          var cx = parseFloat(outer.style.left), cy = parseFloat(outer.style.top);
+          var ow = outer.offsetWidth, oh = outer.offsetHeight;
+          if (isFinite(cx) && isFinite(cy) && ow && oh) {
+            var pinned = window.innerWidth <= 700 && window.innerHeight > window.innerWidth;
+            var left = pinned ? (window.innerWidth - ow) / 2 : cx - ow / 2;
+            var top = pinned ? parseFloat(getComputedStyle(outer).top) : cy - oh / 2;
+            return { left: left, right: left + ow, top: top, bottom: top + oh };
+          }
+        }
+        return r;
+      });
+    }
+    var shared = visibleRects('.app.game .roulette-duel-pop, .app.game .take-btn, .hs3d-callout:not([hidden]) .hs3d-callout-card, .app.game .ho-draw.take');
+    if (shared.length) {
+      var duelPrompt = document.querySelector('.app.game .roulette-duel-pop');
+      var hud = rectOf('.app.game .hud');
+      var coverSpace = root.classList.contains('cover-open') ? 28 : 0;
+      var top = (hud ? Math.max(8, hud.bottom + 8) : 8) + coverSpace;
+      shared = shared.concat(visibleRects('#hsb-callout:not([hidden]), .app.game .hand .hcard'));
+      if (document.documentElement.classList.contains('hs3d-on')) {
+        var hand3d = rectOf('.app.game .bottomseat .hand');
+        if (hand3d) shared.push({ left: hand3d.left, right: hand3d.right, top: hand3d.top - 92, bottom: vh });
+      }
+      var chosen = null;
+      var grid = phone ? 12 : 20;
+      for (var yy = top + h / 2; yy <= vh - h / 2 - 8; yy += grid) {
+        for (var xx = w / 2 + 8; xx <= vw - w / 2 - 8; xx += grid) {
+          var bb = { left: xx - w / 2, right: xx + w / 2, top: yy - h / 2 - coverSpace, bottom: yy + h / 2 };
+          var hard = 0, soft = 0;
+          for (var si = 0; si < shared.length; si++) hard += overlapArea(bb, shared[si], 10);
+          for (var oi = 0; oi < obstacles.length; oi++) soft += overlapArea(bb, obstacles[oi], 4);
+          var preferredY = duelPrompt ? vh * 0.4 : baseY;
+          var sc = hard * 100000 + soft * 50 + Math.abs(xx - vw / 2) + Math.abs(yy - preferredY) * 0.8;
+          if (!chosen || sc < chosen.score) chosen = { score: sc, cx: xx, cy: yy, pen: soft };
+        }
+      }
+      if (chosen) best = chosen;
     }
     if (!best) best = { cx: baseX, cy: Math.max(h / 2 + 50, baseY - h) };
     root.style.left = Math.round(best.cx) + 'px';
