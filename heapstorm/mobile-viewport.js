@@ -47,3 +47,85 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
   else start();
 })();
+
+/* Menu, join and lobby scrolling, including when the mobile keyboard is open. */
+(function () {
+  var root = document.documentElement;
+  var previous = '';
+  var queued = false;
+  var timer = null;
+
+  function menu() {
+    return !document.querySelector('#root .app.game') && !!document.querySelector('#root .app:not(.game)');
+  }
+  function editable(e) {
+    return e && e.matches && e.matches('#root .app:not(.game) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), #root .app:not(.game) textarea') && !e.closest('.modal');
+  }
+  function keepFocusedVisible() {
+    if (!menu()) {
+      root.style.removeProperty('--hs-keyboard-space');
+      return;
+    }
+    var e = document.activeElement;
+    var vv = window.visualViewport;
+    if (!editable(e)) {
+      root.style.removeProperty('--hs-keyboard-space');
+      return;
+    }
+    var top = vv ? vv.offsetTop : 0;
+    var height = vv ? vv.height : window.innerHeight;
+    var bottom = top + height;
+    var keyboard = Math.max(0, Math.max(window.innerHeight, root.clientHeight) - height);
+    if (vv && vv.scale > 1.05) keyboard = 0;
+    if (keyboard > 100) root.style.setProperty('--hs-keyboard-space', Math.round(keyboard) + 'px');
+    else root.style.removeProperty('--hs-keyboard-space');
+
+    var target = e;
+    var row = e.closest('.row');
+    if (e.classList.contains('code') && row) target = row;
+    var r = target.getBoundingClientRect();
+    if (r.bottom > bottom - 12 || r.top < top + 8) {
+      var delta = r.bottom > bottom - 12 ? r.bottom - (bottom - 16) : r.top - (top + 12);
+      if (r.top - delta < top + 8) delta = r.top - (top + 12);
+      window.scrollBy(0, delta);
+    }
+  }
+  function later() {
+    clearTimeout(timer);
+    timer = setTimeout(keepFocusedVisible, 120);
+  }
+  function screenChanged() {
+    queued = false;
+    var app = document.querySelector('#root .app');
+    if (!app) return;
+    var section = app.querySelector(':scope > section, :scope > .panel');
+    var heading = section && section.querySelector(':scope > h2');
+    var room = app.querySelector('.lobby .roomcode');
+    var key = app.classList.contains('game') ? 'game' :
+      app.className + '|' + (section ? section.className : '') + '|' +
+      (heading ? heading.textContent : '') + '|' + (room ? room.textContent : '') + '|' +
+      (section && section.querySelector(':scope > .join-as') ? 'online' : '');
+    if (previous && key !== previous && !app.classList.contains('game')) {
+      window.scrollTo(0, 0);
+    }
+    if (!menu()) root.style.removeProperty('--hs-keyboard-space');
+    previous = key;
+  }
+  function start() {
+    document.addEventListener('focusin', function (e) { if (editable(e.target)) later(); });
+    document.addEventListener('focusout', later);
+    window.addEventListener('resize', later);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
+    var mount = document.getElementById('root');
+    if (mount) {
+      new MutationObserver(function () {
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(screenChanged);
+      }).observe(mount, { childList: true, subtree: true });
+      screenChanged();
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();

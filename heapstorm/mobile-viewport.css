@@ -19,3 +19,124 @@
 @media (max-width: 900px) and (orientation: portrait) {
   .app.game { padding-top: max(12px, env(safe-area-inset-top, 0px)) !important; }
 }
+
+/* Outside a match, let the whole page scroll so mobile players can reach the room code. */
+html:has(#root .app:not(.game)):not(:has(#root .app.game)) {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y pinch-zoom;
+  scroll-padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  scroll-padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+}
+html:has(#root .app:not(.game)):not(:has(#root .app.game)) body,
+html:has(#root .app:not(.game)):not(:has(#root .app.game)) #root {
+  height: auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  position: static;
+}
+html:has(#root .app:not(.game)):not(:has(#root .app.game)) body {
+  padding-bottom: var(--hs-keyboard-space, 0px);
+}
+html:has(#root .app:not(.game)) #root .app:not(.game) {
+  height: auto;
+  max-height: none;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+  justify-content: flex-start;
+  touch-action: pan-y pinch-zoom;
+  padding-top: calc(10px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
+}
+html:has(#root .app:not(.game)) #root .app:not(.game) > * {
+  flex-shrink: 0;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  #root .app:not(.game) input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]) {
+    font-size: 16px;
+    scroll-margin-top: calc(12px + env(safe-area-inset-top, 0px));
+    scroll-margin-bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+  }
+}
+.hs-invite-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid #ff8a80;
+  border-radius: 12px;
+  background: #4a2028;
+  color: #fff;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.hs-invite-error button { flex-shrink: 0; }
+.hs-lobby-name { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.hs-lobby-name .row input { flex: 1 1 140px; min-width: 0; width: auto; }
+
+/* Keep pre-game navigation and leaderboard within narrow screens. */
+html:has(#root .app:not(.game)):not(:has(#root .app.game)) body {
+  overflow-x: clip;
+  overflow-y: visible;
+}
+@media (max-width: 900px) {
+  #root .app:not(.game) {
+    width: 100%;
+    min-width: 0;
+  }
+  #root .app:not(.game) > * {
+    max-width: 100%;
+    min-width: 0;
+  }
+  #root .app:not(.game) > header.top,
+  #root .app:not(.game) > header.top nav {
+    flex-wrap: wrap;
+    max-width: 100%;
+    min-width: 0;
+  }
+  #root .app:not(.game) > header.top nav {
+    gap: 4px;
+  }
+  #root .app:not(.game) .lb {
+    overflow-x: auto;
+    touch-action: pan-x pan-y pinch-zoom;
+  }
+  #root .app:not(.game) .lb table {
+    table-layout: fixed;
+    width: 100%;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  #root .app:not(.game) .lb th:nth-child(2),
+  #root .app:not(.game) .lb td:nth-child(2) {
+    width: 30%;
+  }
+  #root .app:not(.game) .lb th:first-child,
+  #root .app:not(.game) .lb td:first-child {
+    width: 10%;
+  }
+}
+
+/* Make the Join action readable and label the mobile join section naturally. */
+#root .app:not(.game) .panel.home > .row:has(> input.code) > button {
+  background: #5fd3c6;
+  color: #10201f;
+}
+@media (max-width: 720px) {
+  #root .app:not(.game) .panel.home:has(> .row > input.code) > .or {
+    font-size: 0;
+  }
+  #root .app:not(.game) .panel.home:has(> .row > input.code) > .or::before {
+    content: "Join by code";
+    font-size: 14px;
+  }
+}

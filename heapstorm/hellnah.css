@@ -134,3 +134,69 @@ section.panel.lobby:not(.tv-lobby) > .adv {
   border-radius: 4px 4px 12px 12px;
   background: rgba(13, 16, 32, .35);
 }
+
+/* Compact mobile Hell Nah control; desktop keeps the larger presentation. */
+@media (max-width: 720px) {
+  .hs-hellnah {
+    flex-wrap: nowrap;
+    flex-basis: auto;
+    gap: 7px;
+    min-height: 36px;
+    height: 38px;
+    margin: 0;
+    padding: 4px 8px;
+    border-width: 1px;
+    border-radius: 10px;
+    box-shadow: none;
+  }
+  .hs-hellnah-icon {
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    border-width: 1px;
+    font-size: 13px;
+  }
+  .hs-hellnah-copy {
+    flex-direction: row;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  .hs-hellnah-copy strong {
+    font-size: 14px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .hs-hellnah-copy small { display: none; }
+  .hs-hellnah-state { min-width: 26px; font-size: 12px; }
+  .hs-hellnah input[type="checkbox"] {
+    flex: 0 0 38px;
+    width: 38px;
+    min-width: 38px;
+    height: 22px;
+  }
+  .hs-hellnah input[type="checkbox"]::after {
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+  }
+  .hs-hellnah input[type="checkbox"]:checked::after { transform: translateX(16px); }
+
+  /* On phones, put joining by code directly below the player name. */
+  .panel.home:has(> .row > input.code) { gap: 8px; padding: 12px; }
+  .panel.home:has(> .row > input.code) > h1 {
+    order: -8;
+    font-size: 22px;
+    line-height: 1.2;
+    margin: 0;
+  }
+  .panel.home:has(> .row > input.code) > label:not(.hs-hellnah) { order: -7; }
+  .panel.home:has(> .row > input.code) > .or { order: -6; margin: 0; }
+  .panel.home:has(> .row > input.code) > .join-as { order: -5; margin: 0; }
+  .panel.home:has(> .row > input.code) > .join-as + p { order: -4; margin: 0; }
+  .panel.home:has(> .row > input.code) > .row:has(> input.code) { order: -3; }
+  .panel.home:has(> .row > input.code) > .row:has(> input.code) { flex-wrap: nowrap; }
+  .panel.home:has(> .row > input.code) > .row > input.code { flex: 1 1 0; min-width: 0; }
+  .panel.home:has(> .row > input.code) > .row:has(> input.code) > button { flex: 0 0 auto; }
+}
