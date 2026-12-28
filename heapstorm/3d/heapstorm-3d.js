@@ -159,6 +159,7 @@ function faceInfo(c) {
     case 'skip': return { icon: 'skip', sub: 'SKIP' };
     case 'reverse': return { icon: 'reverse', sub: 'REVERSE' };
     case 'draw2': return { big: '+2' };
+    case 'targetDraw2': return { big: '+2', icon: 'targetDraw2' };
     case 'draw4': return { big: '+4' };
     case 'discardAll': return { icon: 'discardAll', sub: 'DISCARD ALL' };
     case 'universalDump': return { icon: 'discardAll', sub: 'DISCARD ALL', banner: 'MATCH WIDE' };
@@ -169,10 +170,11 @@ function faceInfo(c) {
     case 'wildRoulette': return { icon: 'roulette', sub: 'ROULETTE' };
     case 'colorSwap': return { swap: true };
     case 'handReset': return { icon: 'handReset', sub: 'STORM RESET' };
+    case 'hellNah': return { icon: 'hellNah', sub: 'HELL NAH' };
     default: return { big: '?' };
   }
 }
-const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7' };
+const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', targetDraw2: '+2\u2191', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7', hellNah: '!' };
 const cornerOf = c => c.kind === 'number' ? String(c.value ?? '') : (CORNER[c.kind] ?? '');
 
 function drawIcon(ctx, kind, color) {
@@ -190,6 +192,26 @@ function drawIcon(ctx, kind, color) {
   } else if (kind === 'roulette') {
     COLOR_ORDER.forEach((k, i) => { const a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180; ctx.beginPath(); ctx.moveTo(50, 72); ctx.arc(50, 72, 24, a0, a1); ctx.closePath(); ctx.fillStyle = PALETTE[k].fill; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); });
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(50, 72, 7, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'hellNah') {
+    ctx.fillStyle = '#ff2a3c'; ctx.strokeStyle = '#4a0510'; ctx.lineWidth = 2.4;
+    rr(ctx, 42.5, 42, 15, 35, 7.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,138,149,0.65)'; rr(ctx, 45.5, 45.5, 4, 24, 2); ctx.fill();
+    ctx.fillStyle = '#ff2a3c'; ctx.beginPath(); ctx.arc(50, 90, 8.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,138,149,0.7)'; ctx.beginPath(); ctx.arc(47.5, 87.5, 2.6, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'targetDraw2') {
+    const g = ctx.createLinearGradient(0, 35, 0, 76);
+    g.addColorStop(0, color); g.addColorStop(0.56, color);
+    ctx.save(); ctx.globalAlpha = 1;
+    // convert hex color to rgba for smooth fade-out at bottom of stem
+    const hex = String(color).replace('#', '');
+    const r = parseInt(hex.slice(0, 2), 16) || 255, gr = parseInt(hex.slice(2, 4), 16) || 255, bl = parseInt(hex.slice(4, 6), 16) || 255;
+    g.addColorStop(0.82, 'rgba(' + r + ',' + gr + ',' + bl + ',0.32)');
+    g.addColorStop(1, 'rgba(' + r + ',' + gr + ',' + bl + ',0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(50, 35); ctx.lineTo(66, 53); ctx.lineTo(56, 53); ctx.lineTo(56, 76); ctx.lineTo(44, 76); ctx.lineTo(44, 53); ctx.lineTo(34, 53); ctx.closePath();
+    ctx.fill();
+    ctx.restore();
   } else if (kind === 'handReset') {
     ctx.strokeStyle = '#7fe9ff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(50, 72, 26, -Math.PI / 2, Math.atan2(-7, -25), false); ctx.stroke();
     ctx.fillStyle = '#7fe9ff'; ctx.beginPath(); ctx.moveTo(22, 52); ctx.lineTo(34, 63); ctx.lineTo(18, 68); ctx.closePath(); ctx.fill();
@@ -236,12 +258,13 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   if (f.icon) {
     ctx.save();
     if (card.kind === 'universalDump') { ctx.translate(0, 9); ctx.translate(50, 70); ctx.scale(0.62, 0.62); ctx.translate(-50, -72); }
+    else if (card.kind === 'targetDraw2') { /* positioned directly above +2 */ }
     else if (f.big) ctx.translate(0, -14);
     else { ctx.translate(50, 70); ctx.scale(0.8, 0.8); ctx.translate(-50, -72); }
     drawIcon(ctx, f.icon, pal ? pal.fill : '#ffffff'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
-  if (f.big) { const L = f.big.length; const size = f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, f.icon ? 108 : 90 - size * 0.0 + size * 0.0); }
+  if (f.big) { const L = f.big.length; const size = card.kind === 'targetDraw2' ? 30 : f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, card.kind === 'targetDraw2' ? 105 : f.icon ? 108 : 90); }
   if (f.sub && !(f.big && f.icon)) { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
   if (f.swap) {
     // COD-409: same logo as the 2D Color Swap card: storm emblem at translate(50 68) scale(0.31) + stroked COLOR SWAP label
