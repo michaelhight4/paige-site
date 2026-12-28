@@ -526,7 +526,7 @@
     var phone = vw <= 700;
     root.classList.toggle('compact', phone || vh < 560);
     var obstacles = [];
-    var sels = ['.app.game .hand', '.hand', 'button.pile', '.pile', '.discard', '.seat', '.seat.opp', '.quickacts', '.emote-open',
+    var sels = ['.app.game .roulette-pop', '.app.game .hand', '.hand', 'button.pile', '.pile', '.discard', '.seat', '.seat.opp', '.quickacts', '.emote-open',
       'header', '.hud', 'nav', '.hs3d-callout', '.hs3d-emote', '.hs3d-badge', '.status', '.tv-banner', '.hs3d-leader', '.emote-bar', '.emotes',
       '.hs3d-mycount', '#hsb-callout:not([hidden])', '.inspector', '.hs3d-callout:not([hidden]) .hs3d-callout-card', '.hs3d-callout:not([hidden])'];
     sels.forEach(function (sel) {

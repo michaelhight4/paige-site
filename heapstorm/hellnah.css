@@ -200,3 +200,37 @@ section.panel.lobby:not(.tv-lobby) > .adv {
   .panel.home:has(> .row > input.code) > .row > input.code { flex: 1 1 0; min-width: 0; }
   .panel.home:has(> .row > input.code) > .row:has(> input.code) > button { flex: 0 0 auto; }
 }
+
+/* Blast Mode: the Roulette card becomes a Wild Duel. Keep the launcher usable. */
+.app.game > .roulette-pop.roulette-duel-pop {
+  top: 64%;
+  width: min(400px, calc(100vw - 24px));
+  box-sizing: border-box;
+  padding: 12px;
+  border: 2px solid #ff5968;
+  z-index: 76;
+  text-align: center;
+}
+.app.game > .roulette-pop.roulette-duel-pop .wheeltitle {
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.3;
+}
+@media (max-width: 720px) {
+  .app.game > .roulette-pop {
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+  }
+}
+
+.app.game > .roulette-pop.roulette-duel-pop > button {
+  font-size: 15px;
+  padding: 10px 8px;
+  line-height: 1.2;
+}
+@media (max-width: 720px) {
+  .app.game > .roulette-pop.roulette-duel-pop {
+    top: 61%;
+    padding: 8px;
+  }
+}
