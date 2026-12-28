@@ -1,0 +1,136 @@
+/* Prominent Hell Nah pre-game rule */
+.hs-hellnah {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 8px 0;
+  padding: 14px;
+  border: 2px solid #ff3b4e;
+  border-radius: 14px;
+  background: linear-gradient(100deg, #421522, #291521 70%);
+  box-shadow: 0 0 0 1px rgba(255, 59, 78, .15), 0 4px 16px rgba(255, 42, 60, .16);
+  color: #fff;
+  text-align: left;
+  cursor: pointer;
+  flex-basis: 100%;
+}
+.hs-hellnah:has(input:checked) {
+  border-color: #ff5968;
+  background: linear-gradient(100deg, #681b2c, #3d1725 75%);
+  box-shadow: 0 0 18px rgba(255, 42, 60, .32);
+}
+.hs-hellnah-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #fff5f5;
+  border: 2px solid #ff3b4e;
+  box-sizing: border-box;
+  color: #ed102b;
+  font: 900 27px/1 system-ui, sans-serif;
+}
+.hs-hellnah-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.hs-hellnah-copy strong {
+  color: #fff;
+  font-size: 18px;
+  font-weight: 850;
+  line-height: 1.2;
+}
+.hs-hellnah-copy small {
+  color: #f2dce1;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+.hs-hellnah-state::before { content: "OFF"; }
+.hs-hellnah:has(input:checked) .hs-hellnah-state::before { content: "ON"; }
+.hs-hellnah-state {
+  flex: 0 0 auto;
+  min-width: 32px;
+  text-align: center;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: .04em;
+}
+.hs-hellnah input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  flex: 0 0 50px;
+  box-sizing: border-box;
+  width: 50px;
+  height: 28px;
+  min-width: 50px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #c9b5bb;
+  border-radius: 999px;
+  background: #211c27;
+  cursor: pointer;
+  transition: background .15s, border-color .15s;
+}
+.hs-hellnah input[type="checkbox"]::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .15s;
+}
+.hs-hellnah input[type="checkbox"]:checked {
+  background: #f0203a;
+  border-color: #ff8b96;
+}
+.hs-hellnah input[type="checkbox"]:checked::after { transform: translateX(22px); }
+.hs-hellnah input[type="checkbox"]:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 420px) {
+  .hs-hellnah { gap: 8px; padding: 11px 10px; }
+  .hs-hellnah-icon { flex-basis: 32px; width: 32px; height: 32px; font-size: 23px; }
+  .hs-hellnah-copy strong { font-size: 16px; }
+}
+
+/* Keep Advanced Settings directly below the Game Mode selector. */
+section.panel.lobby:not(.tv-lobby) > .roomcode,
+section.panel.lobby:not(.tv-lobby) > .muted:has(+ .roomcode),
+section.panel.lobby:not(.tv-lobby) > .roomcode + .share,
+section.panel.lobby:not(.tv-lobby) > .roomcode + .share + p,
+section.panel.lobby:not(.tv-lobby) > h2 {
+  order: -4;
+}
+section.panel.lobby:not(.tv-lobby) > #hsb-lobby-mode {
+  order: -3;
+  align-self: stretch;
+  max-width: none;
+  margin: 2px 0 -4px;
+  padding: 10px;
+  border: 1px solid #39405c;
+  border-radius: 12px 12px 4px 4px;
+  background: rgba(13, 16, 32, .35);
+}
+section.panel.lobby:not(.tv-lobby) > .adv {
+  order: -2;
+  padding: 8px 10px;
+  border: 1px solid #39405c;
+  border-radius: 4px 4px 12px 12px;
+  background: rgba(13, 16, 32, .35);
+}
