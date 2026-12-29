@@ -11,8 +11,8 @@ import { blastBotAction } from './blast.ts';
 import { awardGameWin, buyItem, defaultProfile, equipItem, normalizeProfile, ONLINE_WIN_REWARD, randomBotCosmetics, StoreError, type PlayerProfile } from './store.ts';
 
 export type WinMode = 'single' | 'points';
-export interface Settings { winMode: WinMode; stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; botDifficulty: Difficulty }
-export const DEFAULT_SETTINGS: Settings = { winMode: 'single', stacking: true, sevenZero: true, mercy: true, hellNah: false, botDifficulty: 'normal' };
+export interface Settings { winMode: WinMode; stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean; botDifficulty: Difficulty }
+export const DEFAULT_SETTINGS: Settings = { winMode: 'single', stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, botDifficulty: 'normal' };
 export const MAX_SEATS = 10;
 export const MAX_TABLETOPS = 4;
 const TABLETOP_STALE_MS = 90_000; // a tabletop that stopped polling for 90 s frees its slot
@@ -128,7 +128,7 @@ export function normalize(room: Room): Room {
 
 export const modeOf = (room: Room): GameMode => (room.mode === 'blast' ? 'blast' : 'classic');
 const cleanMode = (v: unknown): GameMode | null => (v === 'blast' ? 'blast' : v === 'classic' ? 'classic' : null);
-const rulesOfSettings = (st: Settings): Rules => ({ stacking: st.stacking, sevenZero: st.sevenZero, mercy: st.mercy, hellNah: !!st.hellNah });
+const rulesOfSettings = (st: Settings): Rules => ({ stacking: st.stacking, sevenZero: st.sevenZero, mercy: st.mercy, hellNah: !!st.hellNah, aaronCard: !!st.aaronCard });
 const isBotId = (room: Room) => (id: string) => !!room.seats.find(s => s.id === id)?.bot;
 
 async function newSeat(name: string, clientId: string, seatNo: number, bot = false, cosmetics?: { sleeveId: string; wedgeId: string }) {
@@ -469,7 +469,7 @@ function sanitizeSettings(input: unknown, prev: Settings): Settings {
   const b = (k: keyof Settings) => (typeof o[k] === 'boolean' ? (o[k] as boolean) : (prev[k] as boolean));
   return {
     winMode: o.winMode === 'points' || o.winMode === 'single' ? o.winMode : prev.winMode,
-    stacking: b('stacking'), sevenZero: b('sevenZero'), mercy: b('mercy'), hellNah: b('hellNah'),
+    stacking: b('stacking'), sevenZero: b('sevenZero'), mercy: b('mercy'), hellNah: b('hellNah'), aaronCard: typeof o.aaronCard === 'boolean' ? o.aaronCard : !!prev.aaronCard,
     botDifficulty: o.botDifficulty === 'easy' || o.botDifficulty === 'normal' || o.botDifficulty === 'hard' ? o.botDifficulty : prev.botDifficulty,
   };
 }

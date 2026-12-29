@@ -4,7 +4,7 @@ export const COLORS = ['teal', 'coral', 'violet', 'amber'] as const;
 export type Color = (typeof COLORS)[number];
 export type Kind =
   | 'number' | 'skip' | 'reverse' | 'draw2' | 'targetDraw2' | 'draw4' | 'discardAll' | 'universalDump' | 'skipAll'
-  | 'wildRevDraw4' | 'wildDraw6' | 'wildDraw10' | 'wildRoulette' | 'colorSwap' | 'handReset' | 'hellNah';
+  | 'wildRevDraw4' | 'wildDraw6' | 'wildDraw10' | 'wildRoulette' | 'colorSwap' | 'handReset' | 'hellNah' | 'aaronCard';
 export interface Card { id: string; kind: Kind; color: Color | null; value?: number }
 export interface PlayerState { id: string; name: string; hand: Card[]; out: boolean; calledLast: boolean }
 export type Phase = 'playing' | 'chooseSwap' | 'chooseTargetDraw2' | 'rouletteColor' | 'finished' | 'chooseDuel' | 'duelPress';
@@ -50,8 +50,8 @@ export type Action =
 export const MERCY_LIMIT = 25;
 export const ROULETTE_DRAW_LIMIT = 20;
 /** House rules. stacking: draw cards may be stacked on draw cards. sevenZero: 7 swaps hands, 0 rotates hands. mercy: 25+ cards knocks you out. */
-export interface Rules { stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean }
-export const DEFAULT_RULES: Rules = { stacking: true, sevenZero: true, mercy: true, hellNah: false };
+export interface Rules { stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean }
+export const DEFAULT_RULES: Rules = { stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false };
 export const rulesOf = (s: GameState): Rules => ({ ...DEFAULT_RULES, ...(s.rules ?? {}) });
 export const DRAW_VALUE: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, wildDraw6: 6, wildDraw10: 10 };
 export const isWild = (c: Card) => c.color === null;
@@ -79,6 +79,7 @@ export function buildDeck(gen = 0, rules?: Partial<Rules>): Card[] {
   for (let i = 0; i < 8; i++) { add('wildRevDraw4', null); add('wildRoulette', null); }
   for (let i = 0; i < 4; i++) { add('wildDraw6', null); add('wildDraw10', null); add('colorSwap', null); add('handReset', null); }
   if (rules?.hellNah) for (let i = 0; i < 4; i++) add('hellNah', null);
+  if (rules?.aaronCard) for (let i = 0; i < 3; i++) add('aaronCard', null);
   return deck;
 }
 
@@ -136,7 +137,7 @@ export function newGame(players: { id: string; name: string }[], seed?: number, 
 }
 
 export function describe(c: Card): string {
-  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card' };
+  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card" };
   if (c.kind === 'number') return c.color + ' ' + c.value;
   return (c.color ? c.color + ' ' : '') + names[c.kind];
 }
@@ -160,6 +161,7 @@ export function nextIndex(s: GameState, from: number, steps = 1): number {
 }
 
 export function canPlay(s: GameState, c: Card): boolean {
+  if (c.kind === 'aaronCard') return !!rulesOf(s).aaronCard && s.phase === 'playing' && s.pendingDraw > 0;
   if (c.kind === 'hellNah') return s.pendingDraw > 0 || (rulesOf(s).hellNah && (s.phase === 'rouletteColor' || (isBlast(s) && s.phase === 'duelPress')));
   if (s.pendingDraw > 0 && isBlast(s)) return blastCanPlayPending(s, c);
   if (s.pendingDraw > 0) {
@@ -363,8 +365,8 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
   if (s.mustPlay && s.mustPlay !== a.cardId) throw new RuleError('You must play the card you drew');
   const card = me.hand[ci];
   if (!canPlay(s, card)) throw new RuleError('That card cannot be played now');
-  if (isWild(card) && card.kind !== 'wildRoulette' && card.kind !== 'hellNah' && !a.color) throw new RuleError('Pick a colour');
-  if (card.kind === 'targetDraw2' && a.targetId) {
+  if (isWild(card) && card.kind !== 'wildRoulette' && card.kind !== 'hellNah' && card.kind !== 'aaronCard' && !a.color) throw new RuleError('Pick a colour');
+  if ((card.kind === 'targetDraw2' || card.kind === 'aaronCard') && a.targetId) {
     const tt = s.players.find(p => p.id === a.targetId);
     if (!tt || tt.out || tt.id === me.id) throw new RuleError('Bad target');
   }
@@ -377,7 +379,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
   s.discard.push(card);
   s.mustPlay = null;
   s.log.push(me.name + ' played ' + describeFor(s, card));
-  if (card.color) s.activeColor = card.color; else if (a.color) s.activeColor = a.color;
+  if (card.color) s.activeColor = card.color; else if (a.color && card.kind !== 'aaronCard') s.activeColor = a.color;
 
   if (card.kind === 'discardAll') {
     const same = me.hand.filter(c => c.color === card.color);
@@ -475,6 +477,23 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
       if (isBlast(s) && s.blast) { s.blast.pendingButton = null; s.blast.redLeft = 0; s.blast.duel = null; }
       s.log.push(me.name + ' played Tristen\'s Card! Negated +' + negated + ' and loses their turn!');
       s.current = nextIndex(s, s.current);
+      break;
+    }
+    case 'aaronCard': {
+      const before = s.pendingDraw;
+      s.pendingDraw *= 2;
+      s.stackBy = me.id;
+      if (isBlast(s) && s.blast && s.blast.pendingButton === 'red') s.blast.redLeft *= 2;
+      s.log.push(me.name + " played Aaron's Card! Doubled +" + before + " to +" + s.pendingDraw + "!");
+      const opps = s.players.filter(p => !p.out && p.id !== me.id);
+      const t = opps.length === 1 ? opps[0] : a.targetId ? opps.find(p => p.id === a.targetId) : undefined;
+      if (t) {
+        s.current = s.players.indexOf(t);
+        s.log.push(me.name + ' targeted ' + t.name + ' with +' + s.pendingDraw + '!');
+      } else {
+        s.phase = 'chooseTargetDraw2';
+        s.version++; return s;
+      }
       break;
     }
     case 'targetDraw2': {

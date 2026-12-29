@@ -31,7 +31,7 @@ function pickTarget(s: GameState, meId: string, diff: Difficulty): string | unde
 
 function playAction(s: GameState, card: Card, hand: Card[], meId: string, diff: Difficulty): Action {
   if (card.kind === 'hellNah') return { type: 'play', cardId: card.id };
-  if (card.kind === 'targetDraw2') {
+  if (card.kind === 'targetDraw2' || card.kind === 'aaronCard') {
     const tid = pickTarget(s, meId, diff);
     return tid ? { type: 'play', cardId: card.id, targetId: tid } : { type: 'play', cardId: card.id };
   }
@@ -127,7 +127,7 @@ export function botDecide(s: GameState, botId: string, diff: Difficulty = 'norma
   }
   if (s.pendingDraw > 0) {
     // Bounce back with Reverse, or negate big stacks with Hell Nah, else smallest qualifying draw card
-    const rank = (c: Card) => (c.kind === 'reverse' ? 0 : c.kind === 'hellNah' ? (s.pendingDraw >= 4 ? 1 : 25) : 10 + drawValue(c) * 2 + (isWild(c) ? 1 : 0));
+    const rank = (c: Card) => (c.kind === 'reverse' ? 0 : c.kind === 'hellNah' ? (s.pendingDraw >= 4 ? 1 : 25) : c.kind === 'aaronCard' ? 2 : 10 + drawValue(c) * 2 + (isWild(c) ? 1 : 0));
     playable = [...playable].sort((a, b) => rank(a) - rank(b));
   }
   else playable = [...playable].sort((a, b) => score(s, me, b, diff) - score(s, me, a, diff));

@@ -183,7 +183,7 @@
   const LABEL_KIND = [
     [/Match-Wide Dump/, 'universalDump'], [/Discard All/, 'discardAll'], [/Skip Everyone/, 'skipAll'], [/Wild Reverse Draw 4/, 'wildRevDraw4'],
     [/Wild Draw 6/, 'wildDraw6'], [/Wild Draw 10/, 'wildDraw10'], [/Roulette/, 'wildRoulette'], [/Color Swap/, 'colorSwap'], [/Storm Reset/, 'handReset'],
-    [/Tristen's Card|Hell Nah/, 'hellNah'], [/Target Draw 2/, 'targetDraw2'], [/Draw 2/, 'draw2'], [/Draw 4/, 'draw4'], [/Reverse/, 'reverse'], [/Skip/, 'skip'],
+    [/Aaron's Card/, 'aaronCard'], [/Tristen's Card|Hell Nah/, 'hellNah'], [/Target Draw 2/, 'targetDraw2'], [/Draw 2/, 'draw2'], [/Draw 4/, 'draw4'], [/Reverse/, 'reverse'], [/Skip/, 'skip'],
   ];
   function parseLabel(label, id) {
     label = label || '';
@@ -191,7 +191,7 @@
     let kind = 'number', value;
     for (const [re, k] of LABEL_KIND) if (re.test(label)) { kind = k; break; }
     if (kind === 'number') { const vm = label.match(/(\d+)\s*$/); value = vm ? +vm[1] : 0; }
-    if (/^(Wild|Color Swap|Storm Reset|Tristen's Card|Hell Nah)/.test(label)) color = null;
+    if (/^(Wild|Color Swap|Storm Reset|Aaron's Card|Tristen's Card|Hell Nah)/.test(label)) color = null;
     return { id, kind, color, value };
   }
   function tapElement(el) {
@@ -409,7 +409,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261228h504');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261228a651');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({
