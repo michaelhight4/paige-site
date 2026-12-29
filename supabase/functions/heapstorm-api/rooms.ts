@@ -93,7 +93,7 @@ export function randomCode(): string {
   const b = crypto.getRandomValues(new Uint8Array(5));
   return Array.from(b, x => CODE_ALPHABET[x % CODE_ALPHABET.length]).join('');
 }
-export const cleanName = (n: unknown) => String(n ?? '').replace(/[^@-^_]/g, '').trim().slice(0, 24) || 'Player';
+export const cleanName = (n: unknown) => String(n ?? '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 24) || 'Player';
 const cleanCode = (c: unknown) => String(c ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5);
 
 export interface Store {
