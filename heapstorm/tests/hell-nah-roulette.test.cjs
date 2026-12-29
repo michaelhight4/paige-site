@@ -162,7 +162,7 @@ test('UI: shows and dispatches Hell Nah for Roulette and Blast Mode Wild Duel', 
     const { tree, actions } = renderPrompt({ phase });
     const button = tree.props.children[0];
     assert.equal(button.type, 'button');
-    assert.match(button.props.children, /PLAY HELL NAH/);
+    assert.match(button.props.children, /PLAY Tristen's Card/);
     button.props.onClick();
     assert.deepEqual(plain(actions), [{ type: 'play', cardId: 'hn' }]);
   }

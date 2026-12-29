@@ -78,7 +78,7 @@ export function buildDeck(gen = 0, rules?: Partial<Rules>): Card[] {
   }
   for (let i = 0; i < 8; i++) { add('wildRevDraw4', null); add('wildRoulette', null); }
   for (let i = 0; i < 4; i++) { add('wildDraw6', null); add('wildDraw10', null); add('colorSwap', null); add('handReset', null); }
-  if (rules?.hellNah) for (let i = 0; i < 6; i++) add('hellNah', null);
+  if (rules?.hellNah) for (let i = 0; i < 4; i++) add('hellNah', null);
   return deck;
 }
 
@@ -136,7 +136,7 @@ export function newGame(players: { id: string; name: string }[], seed?: number, 
 }
 
 export function describe(c: Card): string {
-  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Hell Nah' };
+  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card' };
   if (c.kind === 'number') return c.color + ' ' + c.value;
   return (c.color ? c.color + ' ' : '') + names[c.kind];
 }
@@ -253,11 +253,11 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     if (a.type === 'play') {
       const hi = me.hand.findIndex(c => c.id === a.cardId);
       if (hi >= 0 && me.hand[hi].kind === 'hellNah') {
-        if (!rulesOf(s).hellNah) throw new RuleError('Hell Nah is disabled for this match');
+        if (!rulesOf(s).hellNah) throw new RuleError('Tristen\'s Card is disabled for this match');
         const hn = me.hand.splice(hi, 1)[0];
         s.discard.push(hn); s.mustPlay = null;
         s.phase = 'playing'; if (s.blast) s.blast.duel = null;
-        s.log.push(me.name + ' played HELL NAH! Negated the Wild Duel and loses their turn!');
+        s.log.push(me.name + ' played Tristen\'s Card! Negated the Wild Duel and loses their turn!');
         if (me.hand.length === 1) s.lastCallWindow = me.calledLast ? null : me.id;
         if (me.hand.length === 0) { finish(s, me.id, 'emptied their hand'); s.version++; return s; }
         s.current = nextIndex(s, s.current);
@@ -301,11 +301,11 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     if (a.type === 'play') {
       const hi = me.hand.findIndex(c => c.id === a.cardId);
       if (hi >= 0 && me.hand[hi].kind === 'hellNah') {
-        if (!rulesOf(s).hellNah) throw new RuleError('Hell Nah is disabled for this match');
+        if (!rulesOf(s).hellNah) throw new RuleError('Tristen\'s Card is disabled for this match');
         const hn = me.hand.splice(hi, 1)[0];
         s.discard.push(hn); s.mustPlay = null;
         s.phase = 'playing'; s.rouletteBy = null; s.rouletteReveal = null;
-        s.log.push(me.name + ' played HELL NAH! Negated the Colour Roulette and loses their turn!');
+        s.log.push(me.name + ' played Tristen\'s Card! Negated the Colour Roulette and loses their turn!');
         if (me.hand.length === 1) s.lastCallWindow = me.calledLast ? null : me.id;
         if (me.hand.length === 0) { finish(s, me.id, 'emptied their hand'); s.version++; return s; }
         s.current = nextIndex(s, s.current);
@@ -473,7 +473,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
       const negated = s.pendingDraw;
       s.pendingDraw = 0; s.pendingMin = 0; s.stackBy = null;
       if (isBlast(s) && s.blast) { s.blast.pendingButton = null; s.blast.redLeft = 0; s.blast.duel = null; }
-      s.log.push(me.name + ' played HELL NAH! Negated +' + negated + ' and loses their turn!');
+      s.log.push(me.name + ' played Tristen\'s Card! Negated +' + negated + ' and loses their turn!');
       s.current = nextIndex(s, s.current);
       break;
     }

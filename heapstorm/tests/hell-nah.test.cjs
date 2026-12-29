@@ -15,8 +15,8 @@ const buildDeck = vm.runInNewContext(bundle.slice(deckStart, deckEnd) + ';qv');
 for (const gen of [0, 1]) {
   for (const enabled of [false, true]) {
     const deck = buildDeck(gen, { hellNah: enabled });
-    assert.equal(deck.filter(c => c.kind === 'hellNah').length, enabled ? 6 : 0);
-    assert.equal(deck.length, enabled ? 198 : 192);
+    assert.equal(deck.filter(c => c.kind === 'hellNah').length, enabled ? 4 : 0);
+    assert.equal(deck.length, enabled ? 196 : 192);
     assert.equal(new Set(deck.map(c => c.id)).size, deck.length);
   }
 }

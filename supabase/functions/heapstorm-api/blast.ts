@@ -25,7 +25,7 @@ export interface LastBlast {
 }
 
 export const BLAST_NAMES: Partial<Record<Kind, string>> = {
-  draw2: 'Blast 2', targetDraw2: 'Target Blast 2', draw4: 'Blast 4', wildRevDraw4: 'Reverse Blast 4', wildDraw6: 'Wild Blast 6', wildDraw10: 'Wild Overdrive', wildRoulette: 'Wild Duel', hellNah: 'Hell Nah',
+  draw2: 'Blast 2', targetDraw2: 'Target Blast 2', draw4: 'Blast 4', wildRevDraw4: 'Reverse Blast 4', wildDraw6: 'Wild Blast 6', wildDraw10: 'Wild Overdrive', wildRoulette: 'Wild Duel', hellNah: 'Tristen\'s Card',
 };
 export const YELLOW_PRESSES: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, wildDraw6: 6 };
 export const isRedCard = (c: Card) => c.kind === 'wildDraw10';

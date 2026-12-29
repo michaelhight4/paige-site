@@ -170,13 +170,36 @@ function faceInfo(c) {
     case 'wildRoulette': return { icon: 'roulette', sub: 'ROULETTE' };
     case 'colorSwap': return { swap: true };
     case 'handReset': return { icon: 'handReset', sub: 'STORM RESET' };
-    case 'hellNah': return { icon: 'hellNah', sub: 'HELL NAH' };
+    case 'hellNah': return { icon: 'hellNah', sub: "Tristen's Card" };
     default: return { big: '?' };
   }
 }
 const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', targetDraw2: '+2\u2191', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7', hellNah: '!' };
 const cornerOf = c => c.kind === 'number' ? String(c.value ?? '') : (CORNER[c.kind] ?? '');
 
+let tristenPhoto = null;
+let tristenPhotoReady = false;
+const tristenPhotoListeners = new Set();
+function loadTristenPhoto() {
+  if (tristenPhoto || typeof Image === 'undefined') return;
+  try {
+    const img = new Image();
+    tristenPhoto = img;
+    img.decoding = 'async';
+    let attempts = 0;
+    const start = () => {
+      attempts++;
+      img.src = '/heapstorm/assets/tristen-face-364086f74d.webp' + (attempts > 1 ? '?retry=' + attempts : '');
+    };
+    img.onload = () => {
+      tristenPhotoReady = true;
+      for (const fn of [...tristenPhotoListeners]) { try { fn(); } catch (_) {} }
+      tristenPhotoListeners.clear();
+    };
+    img.onerror = () => { if (attempts < 3) setTimeout(start, 1000 * attempts); };
+    start();
+  } catch (_) { /* Keep the card frame if the image cannot load. */ }
+}
 function drawIcon(ctx, kind, color) {
   ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (kind === 'skip' || kind === 'skipAll') {
@@ -193,11 +216,14 @@ function drawIcon(ctx, kind, color) {
     COLOR_ORDER.forEach((k, i) => { const a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180; ctx.beginPath(); ctx.moveTo(50, 72); ctx.arc(50, 72, 24, a0, a1); ctx.closePath(); ctx.fillStyle = PALETTE[k].fill; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); });
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(50, 72, 7, 0, Math.PI * 2); ctx.fill();
   } else if (kind === 'hellNah') {
-    ctx.fillStyle = '#ff2a3c'; ctx.strokeStyle = '#4a0510'; ctx.lineWidth = 2.4;
-    rr(ctx, 42.5, 42, 15, 35, 7.5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,138,149,0.65)'; rr(ctx, 45.5, 45.5, 4, 24, 2); ctx.fill();
-    ctx.fillStyle = '#ff2a3c'; ctx.beginPath(); ctx.arc(50, 90, 8.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,138,149,0.7)'; ctx.beginPath(); ctx.arc(47.5, 87.5, 2.6, 0, Math.PI * 2); ctx.fill();
+    loadTristenPhoto();
+    rr(ctx, 17, 28, 66, 69, 10); ctx.fillStyle = '#4a0510'; ctx.fill();
+    ctx.strokeStyle = '#f5d28a'; ctx.lineWidth = 1.4; ctx.stroke();
+    rr(ctx, 18.8, 29.3, 62.4, 66.4, 8.5); ctx.fillStyle = '#b91c32'; ctx.fill();
+    ctx.strokeStyle = '#ff5968'; ctx.lineWidth = .8; ctx.stroke();
+    if (tristenPhotoReady) {
+      try { ctx.drawImage(tristenPhoto, 20, 30, 60, 65); } catch (_) {}
+    }
   } else if (kind === 'targetDraw2') {
     const g = ctx.createLinearGradient(0, 35, 0, 76);
     g.addColorStop(0, color); g.addColorStop(0.56, color);
@@ -258,14 +284,19 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   if (f.icon) {
     ctx.save();
     if (card.kind === 'universalDump') { ctx.translate(0, 9); ctx.translate(50, 70); ctx.scale(0.62, 0.62); ctx.translate(-50, -72); }
-    else if (card.kind === 'targetDraw2') { /* positioned directly above +2 */ }
+    else if (card.kind === 'targetDraw2') { /* positioned directly above +2 */ }else if (card.kind === 'hellNah') { /* portrait uses card coordinates */ }
     else if (f.big) ctx.translate(0, -14);
     else { ctx.translate(50, 70); ctx.scale(0.8, 0.8); ctx.translate(-50, -72); }
     drawIcon(ctx, f.icon, pal ? pal.fill : '#ffffff'); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   if (f.big) { const L = f.big.length; const size = card.kind === 'targetDraw2' ? 30 : f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, card.kind === 'targetDraw2' ? 105 : f.icon ? 108 : 90); }
-  if (f.sub && !(f.big && f.icon)) { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
+  if (f.sub && !(f.big && f.icon)) {
+    if (card.kind === 'hellNah') {
+      rr(ctx, 10, 98, 80, 15, 4); ctx.fillStyle = '#35101e'; ctx.fill(); ctx.strokeStyle = '#f5d28a'; ctx.lineWidth = .8; ctx.stroke();
+      ctx.font = '800 9.5px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(f.sub, 50, 108.8, 74);
+    } else { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
+  }
   if (f.swap) {
     // COD-409: same logo as the 2D Color Swap card: storm emblem at translate(50 68) scale(0.31) + stroked COLOR SWAP label
     ctx.save(); ctx.translate(50, 68); ctx.scale(0.31, 0.31); drawStormEmblem(ctx); ctx.restore();
@@ -282,7 +313,13 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   ctx.fillStyle = '#fff'; ctx.textAlign = 'left';
   for (const flip of [false, true]) {
     ctx.save(); if (flip) { ctx.translate(50, 75); ctx.rotate(Math.PI); ctx.translate(-50, -75); }
-    ctx.font = '900 16px system-ui, sans-serif'; ctx.fillText(cornerOf(card), 12, 24);
+    ctx.font = '900 16px system-ui, sans-serif';
+    if (card.kind === 'hellNah') {
+      ctx.save(); rr(ctx, 11.5, 11, 13, 14, 3); ctx.fillStyle = '#35101e'; ctx.fill();
+      ctx.strokeStyle = '#f5d28a'; ctx.lineWidth = .8; ctx.stroke();
+      if (tristenPhotoReady) { try { ctx.drawImage(tristenPhoto, 12.5, 12, 11, 11.92); } catch (_) {} }
+      ctx.restore();
+    } else ctx.fillText(cornerOf(card), 12, 24);
     ctx.font = '900 12px system-ui, sans-serif'; ctx.fillText(suit, 13, 38);
     ctx.restore();
   }
@@ -584,7 +621,19 @@ export function createHeapstorm3D(opts) {
   const faceTexCache = new Map();
   function faceTexture(card) {
     const k = card.kind + ':' + card.color + ':' + (card.value ?? '');
-    if (!faceTexCache.has(k)) faceTexCache.set(k, cardTexture(ctx => drawCardFace(ctx, card)));
+    if (!faceTexCache.has(k)) {
+      const tex = cardTexture(ctx => drawCardFace(ctx, card));
+      faceTexCache.set(k, tex);
+      if (card.kind === 'hellNah' && !tristenPhotoReady) {
+        tristenPhotoListeners.add(() => {
+          if (disposed) return;
+          const ctx = tex.image.getContext('2d');
+          ctx.clearRect(0, 0, tex.image.width, tex.image.height);
+          drawCardFace(ctx, card);
+          tex.needsUpdate = true;
+        });
+      }
+    }
     return faceTexCache.get(k);
   }
   let backTex = null; let haloTex = null;
