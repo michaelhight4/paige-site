@@ -75,6 +75,8 @@ body.wash-page .lead,body.wash-page p,body.wash-page li{color:var(--ww-mut)}
 #slabs{--neon:#22d3ee;--neon2:#00e5ff}
 #business{--neon:#fb923c;--neon2:#ff6b35}
 #trash-cans{--neon:#c4b5fd;--neon2:#a78bfa}
+#gutters{--neon:#fde68a;--neon2:#fbbf24}
+.selector button[data-service="gutters"]{border-color:#fbbf24;color:#fde68a}
 .selector button[data-service="trash-cans"]{border-color:#a78bfa;color:#c4b5fd}
 .svc-card .lead-in,.svc-card .cat-pill{
   color:var(--neon);
