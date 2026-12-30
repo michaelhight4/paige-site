@@ -4,7 +4,7 @@ const previews = {
   roofs: { title: 'Roof Soft Wash', copy: 'Algae, insurance risk, and heat-soaking shingles. Soft wash chemistry, never 2900 PSI on the roof.', jump: '#roofs' },
   slabs: { title: 'Slabs & Driveways', copy: 'Slick wet concrete, rust, oil, and weeds in the joints. Cleaning is built for greasy, slippery pads.', jump: '#slabs' },
   buildings: { title: 'Homes & Buildings', copy: 'Services Starting At: $125 – $250. Starting range per service. Each service covers a different part of your home — we offer Slab Service, Roof Service, and Home Service for your exterior walls, and each one gets its own quote.', jump: '#buildings' },
-  'trash-cans': { title: 'Trash Can Cleanouts', copy: 'We wash out the residue behind nasty odors, summer flies, and visits from raccoons. Ask for a quote: call or text 228-383-7645.', jump: '#trash-cans' },
+  'trash-cans': { title: 'Trash Can Cleanouts', copy: 'We wash out the residue behind nasty odors, summer flies, and visits from raccoons. Starting at $30 plus travel. Call or text 228-383-7645 to book.', jump: '#trash-cans' },
   business: { title: 'Commercial Storefronts', copy: 'A clean slab and storefront helps people notice the building again. Call or text 228-383-7645.', jump: '#business' },
 };
 
