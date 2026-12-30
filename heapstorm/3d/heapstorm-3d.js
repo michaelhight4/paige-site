@@ -172,10 +172,11 @@ function faceInfo(c) {
     case 'handReset': return { icon: 'handReset', sub: 'STORM RESET' };
     case 'hellNah': return { icon: 'hellNah', sub: "Tristen's Card" };
     case 'aaronCard': return { icon: 'aaronCard', sub: "Aaron's Card" };
+    case 'rosaCard': return { icon: 'rosaCard', sub: "Rosa Yerk's Card" };
     default: return { big: '?' };
   }
 }
-const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', targetDraw2: '+2\u2191', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7', hellNah: '!', aaronCard: '×2' };
+const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', targetDraw2: '+2\u2191', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7', hellNah: '!', aaronCard: '×2', rosaCard: '+10' };
 const cornerOf = c => c.kind === 'number' ? String(c.value ?? '') : (CORNER[c.kind] ?? '');
 
 let tristenPhoto = null;
@@ -224,6 +225,29 @@ function loadAaronPhoto() {
     start();
   } catch (_) { /* Keep the card frame if the image cannot load. */ }
 }
+let rosaPhoto = null;
+let rosaPhotoReady = false;
+const rosaPhotoListeners = new Set();
+function loadRosaPhoto() {
+  if (rosaPhoto || typeof Image === 'undefined') return;
+  try {
+    const img = new Image();
+    rosaPhoto = img;
+    img.decoding = 'async';
+    let attempts = 0;
+    const start = () => {
+      attempts++;
+      img.src = '/heapstorm/assets/rosa-card-b4598e6615.webp' + (attempts > 1 ? '?retry=' + attempts : '');
+    };
+    img.onload = () => {
+      rosaPhotoReady = true;
+      for (const fn of [...rosaPhotoListeners]) { try { fn(); } catch (_) {} }
+      rosaPhotoListeners.clear();
+    };
+    img.onerror = () => { if (attempts < 3) setTimeout(start, 1000 * attempts); };
+    start();
+  } catch (_) { /* Keep the card frame if the image cannot load. */ }
+}
 function drawIcon(ctx, kind, color) {
   ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (kind === 'skip' || kind === 'skipAll') {
@@ -239,6 +263,17 @@ function drawIcon(ctx, kind, color) {
   } else if (kind === 'roulette') {
     COLOR_ORDER.forEach((k, i) => { const a0 = (i * 90 - 90) * Math.PI / 180, a1 = ((i + 1) * 90 - 90) * Math.PI / 180; ctx.beginPath(); ctx.moveTo(50, 72); ctx.arc(50, 72, 24, a0, a1); ctx.closePath(); ctx.fillStyle = PALETTE[k].fill; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); });
     ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(50, 72, 7, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'rosaCard') {
+    loadRosaPhoto();
+    ctx.beginPath(); ctx.arc(50, 60, 32, 0, Math.PI * 2); ctx.fillStyle = '#3b2360'; ctx.fill();
+    ctx.strokeStyle = '#f5d28a'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.beginPath(); ctx.arc(50, 60, 30.3, 0, Math.PI * 2); ctx.fillStyle = '#6c459b'; ctx.fill();
+    ctx.strokeStyle = '#ff9bdf'; ctx.lineWidth = .8; ctx.stroke();
+    if (rosaPhotoReady) { try { ctx.drawImage(rosaPhoto, 21, 31, 58, 58); } catch (_) {} }
+    rr(ctx, 30, 85, 40, 11.5, 5.5); ctx.fillStyle = '#f5d28a'; ctx.fill();
+    ctx.strokeStyle = '#3b2360'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.font = '900 8.5px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#2b1846'; ctx.fillText('⟲ +10', 50, 93.5);
   } else if (kind === 'aaronCard') {
     loadAaronPhoto();
     rr(ctx, 8, 28, 84, 68, 8); ctx.fillStyle = '#24301d'; ctx.fill();
@@ -317,7 +352,7 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   if (f.icon) {
     ctx.save();
     if (card.kind === 'universalDump') { ctx.translate(0, 9); ctx.translate(50, 70); ctx.scale(0.62, 0.62); ctx.translate(-50, -72); }
-    else if (card.kind === 'targetDraw2') { /* positioned directly above +2 */ }else if (card.kind === 'hellNah' || card.kind === 'aaronCard') { /* portrait uses card coordinates */ }
+    else if (card.kind === 'targetDraw2') { /* positioned directly above +2 */ }else if (card.kind === 'hellNah' || card.kind === 'aaronCard' || card.kind === 'rosaCard') { /* portrait uses card coordinates */ }
     else if (f.big) ctx.translate(0, -14);
     else { ctx.translate(50, 70); ctx.scale(0.8, 0.8); ctx.translate(-50, -72); }
     drawIcon(ctx, f.icon, pal ? pal.fill : '#ffffff'); ctx.restore();
@@ -325,7 +360,7 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   if (f.big) { const L = f.big.length; const size = card.kind === 'targetDraw2' ? 30 : f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, card.kind === 'targetDraw2' ? 105 : f.icon ? 108 : 90); }
   if (f.sub && !(f.big && f.icon)) {
-    if (card.kind === 'hellNah' || card.kind === 'aaronCard') {
+    if (card.kind === 'hellNah' || card.kind === 'aaronCard' || card.kind === 'rosaCard') {
       rr(ctx, 10, 98, 80, 15, 4); ctx.fillStyle = '#35101e'; ctx.fill(); ctx.strokeStyle = '#f5d28a'; ctx.lineWidth = .8; ctx.stroke();
       ctx.font = '800 9.5px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(f.sub, 50, 108.8, 74);
     } else { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
@@ -347,7 +382,9 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   for (const flip of [false, true]) {
     ctx.save(); if (flip) { ctx.translate(50, 75); ctx.rotate(Math.PI); ctx.translate(-50, -75); }
     ctx.font = '900 16px system-ui, sans-serif';
-    if (card.kind === 'aaronCard') {
+    if (card.kind === 'rosaCard') {
+      ctx.font = '900 10px system-ui, sans-serif'; ctx.fillText('⟲+10', 12, 22);
+    } else if (card.kind === 'aaronCard') {
       ctx.font = '900 12px system-ui, sans-serif'; ctx.fillText('×2', 12, 24);
     } else if (card.kind === 'hellNah') {
       ctx.save(); rr(ctx, 11.5, 11, 13, 14, 3); ctx.fillStyle = '#35101e'; ctx.fill();
@@ -670,6 +707,15 @@ export function createHeapstorm3D(opts) {
       }
       if (card.kind === 'aaronCard' && !aaronPhotoReady) {
         aaronPhotoListeners.add(() => {
+          if (disposed) return;
+          const ctx = tex.image.getContext('2d');
+          ctx.clearRect(0, 0, tex.image.width, tex.image.height);
+          drawCardFace(ctx, card);
+          tex.needsUpdate = true;
+        });
+      }
+      if (card.kind === 'rosaCard' && !rosaPhotoReady) {
+        rosaPhotoListeners.add(() => {
           if (disposed) return;
           const ctx = tex.image.getContext('2d');
           ctx.clearRect(0, 0, tex.image.width, tex.image.height);

@@ -249,3 +249,12 @@ section.panel.lobby:not(.tv-lobby) > .adv {
   .hs-photo-card-toggles { margin: 0; gap: 4px; }
   .hs-photo-card-toggles > .hs-hellnah { flex-basis: 220px; }
 }
+
+.hs-hellnah.hs-rosa { border-color: #c58be8; background: linear-gradient(100deg, #45266b, #281b40 70%); }
+.hs-hellnah.hs-rosa:has(input:checked) { border-color: #ff9bdf; background: linear-gradient(100deg, #603787, #39234f 75%); box-shadow: 0 0 18px rgba(197, 139, 232, .32); }
+.hs-hellnah.hs-rosa .hs-hellnah-icon { border-color: #c58be8; background: radial-gradient(circle at 50% 30%, #6c459b, #3b2360); }
+.hs-hellnah.hs-rosa input[type="checkbox"]:checked { background: #9856ba; border-color: #ff9bdf; }
+@media (min-width: 721px) {
+  .hs-photo-card-toggles > .hs-hellnah { flex-basis: 150px; flex-wrap: wrap; gap: 6px; padding: 10px; }
+  .hs-photo-card-toggles > .hs-hellnah .hs-hellnah-copy { flex: 1 1 80px; }
+}

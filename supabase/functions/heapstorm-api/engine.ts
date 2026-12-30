@@ -4,7 +4,7 @@ export const COLORS = ['teal', 'coral', 'violet', 'amber'] as const;
 export type Color = (typeof COLORS)[number];
 export type Kind =
   | 'number' | 'skip' | 'reverse' | 'draw2' | 'targetDraw2' | 'draw4' | 'discardAll' | 'universalDump' | 'skipAll'
-  | 'wildRevDraw4' | 'wildDraw6' | 'wildDraw10' | 'wildRoulette' | 'colorSwap' | 'handReset' | 'hellNah' | 'aaronCard';
+  | 'wildRevDraw4' | 'wildDraw6' | 'wildDraw10' | 'wildRoulette' | 'colorSwap' | 'handReset' | 'hellNah' | 'aaronCard' | 'rosaCard';
 export interface Card { id: string; kind: Kind; color: Color | null; value?: number }
 export interface PlayerState { id: string; name: string; hand: Card[]; out: boolean; calledLast: boolean }
 export type Phase = 'playing' | 'chooseSwap' | 'chooseTargetDraw2' | 'rouletteColor' | 'finished' | 'chooseDuel' | 'duelPress';
@@ -50,10 +50,10 @@ export type Action =
 export const MERCY_LIMIT = 25;
 export const ROULETTE_DRAW_LIMIT = 20;
 /** House rules. stacking: draw cards may be stacked on draw cards. sevenZero: 7 swaps hands, 0 rotates hands. mercy: 25+ cards knocks you out. */
-export interface Rules { stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean }
-export const DEFAULT_RULES: Rules = { stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false };
+export interface Rules { stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean; rosaCard?: boolean }
+export const DEFAULT_RULES: Rules = { stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, rosaCard: false };
 export const rulesOf = (s: GameState): Rules => ({ ...DEFAULT_RULES, ...(s.rules ?? {}) });
-export const DRAW_VALUE: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, wildDraw6: 6, wildDraw10: 10 };
+export const DRAW_VALUE: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, rosaCard: 10, wildDraw6: 6, wildDraw10: 10 };
 export const isWild = (c: Card) => c.color === null;
 export const isAction = (c: Card) => c.kind !== 'number';
 export const drawValue = (c: Card) => DRAW_VALUE[c.kind] ?? 0;
@@ -80,6 +80,7 @@ export function buildDeck(gen = 0, rules?: Partial<Rules>): Card[] {
   for (let i = 0; i < 4; i++) { add('wildDraw6', null); add('wildDraw10', null); add('colorSwap', null); add('handReset', null); }
   if (rules?.hellNah) for (let i = 0; i < 4; i++) add('hellNah', null);
   if (rules?.aaronCard) for (let i = 0; i < 3; i++) add('aaronCard', null);
+  if (rules?.rosaCard) add('rosaCard', null);
   return deck;
 }
 
@@ -137,7 +138,7 @@ export function newGame(players: { id: string; name: string }[], seed?: number, 
 }
 
 export function describe(c: Card): string {
-  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card" };
+  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card", rosaCard: "Rosa Yerk's Card" };
   if (c.kind === 'number') return c.color + ' ' + c.value;
   return (c.color ? c.color + ' ' : '') + names[c.kind];
 }
@@ -161,6 +162,7 @@ export function nextIndex(s: GameState, from: number, steps = 1): number {
 }
 
 export function canPlay(s: GameState, c: Card): boolean {
+  if (c.kind === 'rosaCard' && !rulesOf(s).rosaCard) return false;
   if (c.kind === 'aaronCard') return !!rulesOf(s).aaronCard && s.phase === 'playing' && s.pendingDraw > 0;
   if (c.kind === 'hellNah') return s.pendingDraw > 0 || (rulesOf(s).hellNah && (s.phase === 'rouletteColor' || (isBlast(s) && s.phase === 'duelPress')));
   if (s.pendingDraw > 0 && isBlast(s)) return blastCanPlayPending(s, c);
@@ -518,10 +520,10 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     }
     default: // draw cards: add to the stack and pass it on
       if (isBlast(s) && afterBlastCardPlayed(s, me, card)) break;
-      if (card.kind === 'wildRevDraw4') s.direction = (s.direction * -1) as 1 | -1;
+      if (card.kind === 'wildRevDraw4' || card.kind === 'rosaCard') s.direction = (s.direction * -1) as 1 | -1;
       s.pendingDraw += dv; s.pendingMin = dv; s.stackBy = me.id;
       // with 2 players, Wild Reverse Draw 4 bounces back: the player who played it faces the stack
-      if (!(card.kind === 'wildRevDraw4' && nActive === 2)) s.current = nextIndex(s, s.current);
+      if (!((card.kind === 'wildRevDraw4' || card.kind === 'rosaCard') && nActive === 2)) s.current = nextIndex(s, s.current);
   }
   s.version++;
   return s;
