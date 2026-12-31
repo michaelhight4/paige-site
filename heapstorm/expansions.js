@@ -154,6 +154,41 @@
     if (!editable) host.appendChild(el('p', 'hsx-note', 'Only the host can change packs.'));
   }
 
+
+  var FRIEND_NATIVE = [
+    ["Tristen's Card", 'hellNah', '__hsCreateHellNah', '__hsSoloHellNah'],
+    ["Aaron's Card", 'aaronCard', '__hsCreateAaronCard', '__hsSoloAaronCard'],
+    ["Rosa Yerk's Card", 'rosaCard', '__hsCreateRosaCard', '__hsSoloRosaCard']
+  ];
+  function applyNativeFriends(group, sel, screen) {
+    if (!group) return;
+    FRIEND_NATIVE.forEach(function (row) {
+      var input = group.querySelector('input[aria-label="' + row[0] + '"]');
+      if (!input) return;
+      var on = val(sel, row[1]);
+      if (input.checked !== on) input.checked = on;
+      window[screen === 'solo' ? row[3] : row[2]] = on;
+    });
+  }
+  document.addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input || !input.getAttribute || input.getAttribute('role') !== 'switch') return;
+    var label = input.getAttribute('aria-label') || '';
+    var row = FRIEND_NATIVE.find(function (r) { return r[0] === label; });
+    if (!row) return;
+    var group = input.closest('.hs-photo-card-toggles');
+    if (!group) return;
+    var screen = screenOf(group);
+    if (screen === 'skip' || screen === 'between') return;
+    var sel = screen === 'solo' ? soloSel : createSel;
+    sel[row[1]] = !!input.checked;
+    saveSel(screen === 'solo' ? 'hs_pack_solo' : 'hs_pack_create', sel);
+    window[screen === 'solo' ? row[3] : row[2]] = !!input.checked;
+    var panel = group.nextElementSibling;
+    if (panel && panel.classList && panel.classList.contains('hsx-packs')) panel.__sig = '';
+    schedule();
+  }, true);
+
   function screenOf(g) {
     if (g.closest('.lobby') || g.closest('.advbody')) return 'skip';
     if (g.closest('.endbtns')) return 'between';
@@ -197,9 +232,11 @@
       renderPacks(panel, sel, true, function (patch) {
         Object.assign(sel, patch);
         saveSel(screen === 'solo' ? 'hs_pack_solo' : 'hs_pack_create', sel);
+        applyNativeFriends(g, sel, screen);
         panel.__sig = '';
         schedule();
       }, screen);
+      applyNativeFriends(g, sel, screen);
     });
   }
   function isSoloScreen(g) {
