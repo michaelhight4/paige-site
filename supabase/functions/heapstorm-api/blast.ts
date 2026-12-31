@@ -25,11 +25,11 @@ export interface LastBlast {
 }
 
 export const BLAST_NAMES: Partial<Record<Kind, string>> = {
-  draw2: 'Blast 2', targetDraw2: 'Target Blast 2', draw4: 'Blast 4', wildRevDraw4: 'Reverse Blast 4', wildDraw6: 'Wild Blast 6', wildDraw10: 'Wild Overdrive', wildRoulette: 'Wild Duel', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card", rosaCard: "Rosa Yerk's Card",
+  draw2: 'Blast 2', targetDraw2: 'Target Blast 2', draw4: 'Blast 4', wildRevDraw4: 'Reverse Blast 4', wildDraw6: 'Wild Blast 6', wildDraw10: 'Wild Overdrive', wildRoulette: 'Wild Duel', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card", rosaCard: "Rosa Yerk's Card", reverseDraw8: 'Reverse Blast 8',
 };
-export const YELLOW_PRESSES: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, rosaCard: 10, wildDraw6: 6 };
+export const YELLOW_PRESSES: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, rosaCard: 10, wildDraw6: 6, reverseDraw8: 8 };
 export const isRedCard = (c: Card) => c.kind === 'wildDraw10';
-export const isDuelCard = (c: Card) => c.kind === 'wildRoulette';
+export const isDuelCard = (c: Card) => c.kind === 'wildRoulette' || c.kind === 'garyCard';
 export const isBlast = (s: GameState) => s.mode === 'blast';
 
 export function blastOf(s: GameState): BlastState {
@@ -180,11 +180,11 @@ export function afterBlastCardPlayed(s: GameState, me: PlayerState, card: Card, 
   }
   const presses = YELLOW_PRESSES[card.kind] ?? 0;
   if (presses > 0) {
-    if (card.kind === 'wildRevDraw4' || card.kind === 'rosaCard') s.direction = (s.direction * -1) as 1 | -1;
+    if (card.kind === 'wildRevDraw4' || card.kind === 'rosaCard' || card.kind === 'reverseDraw8') s.direction = (s.direction * -1) as 1 | -1;
     // stacking a yellow card onto a red stack is illegal (canStackBlast), so pending stays yellow here
     b.pendingButton = 'yellow'; b.redLeft = 0;
     s.pendingDraw += presses; s.pendingMin = presses; s.stackBy = me.id;
-    if (!((card.kind === 'wildRevDraw4' || card.kind === 'rosaCard') && nActive === 2)) s.current = nextIndex(s, s.current);
+    if (!((card.kind === 'wildRevDraw4' || card.kind === 'rosaCard' || card.kind === 'reverseDraw8') && nActive === 2)) s.current = nextIndex(s, s.current);
     return true;
   }
   return false;

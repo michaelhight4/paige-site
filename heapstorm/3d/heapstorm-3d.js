@@ -173,10 +173,18 @@ function faceInfo(c) {
     case 'hellNah': return { icon: 'hellNah', sub: "Tristen's Card" };
     case 'aaronCard': return { icon: 'aaronCard', sub: "Aaron's Card" };
     case 'rosaCard': return { icon: 'rosaCard', sub: "Rosa Yerk's Card" };
+    case 'reverseDraw8': return { big: '+8', icon: 'reverse' };
+    case 'tenAgain': return { big: '10', sub: 'AGAIN' };
+    case 'wildDiscardAll': return { icon: 'discardAll', sub: 'PICK & DUMP' };
+    case 'finalBlow': return { icon: 'finalBlow', sub: 'FINAL BLOW' };
+    case 'brink': return { big: '24', sub: 'BRINK' };
+    case 'garyCard': return { icon: 'packPhoto', sub: 'Gary Card' };
+    case 'carlieCard': return { icon: 'packPhoto', sub: 'Carlie Card' };
+    case 'neilsCard': return { icon: 'packPhoto', sub: "Neil's Card" };
     default: return { big: '?' };
   }
 }
-const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', targetDraw2: '+2\u2191', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7', hellNah: '!', aaronCard: '×2', rosaCard: '+10' };
+const CORNER = { skip: '\u2298', reverse: '\u21C4', draw2: '+2', targetDraw2: '+2\u2191', draw4: '+4', discardAll: 'ALL', universalDump: 'MW', skipAll: '\u2298\u2298', wildRevDraw4: '+4', wildDraw6: '+6', wildDraw10: '+10', wildRoulette: '\u25CE', colorSwap: '\u21C4', handReset: '\u21BB7', tenAgain: '10', reverseDraw8: '+8', wildDiscardAll: 'ALL', finalBlow: 'FB', brink: '24', garyCard: 'G', carlieCard: '1', neilsCard: 'N', hellNah: '!', aaronCard: '×2', rosaCard: '+10' };
 const cornerOf = c => c.kind === 'number' ? String(c.value ?? '') : (CORNER[c.kind] ?? '');
 
 let tristenPhoto = null;
@@ -205,6 +213,24 @@ function loadTristenPhoto() {
 let aaronPhoto = null;
 let aaronPhotoReady = false;
 const aaronPhotoListeners = new Set();
+
+// Expansion photo cards (Gary, Carlie, Neil). Neil's art is swappable via window.HS_NEILS_CARD_ART.
+const packPhotos = {};
+const packPhotoListeners = new Set();
+function packPhotoSrc(kind) {
+  if (kind === 'garyCard') return '/heapstorm/assets/gary-card.webp';
+  if (kind === 'carlieCard') return '/heapstorm/assets/carlie-card.webp';
+  if (kind === 'neilsCard') return (typeof window !== 'undefined' && window.HS_NEILS_CARD_ART) || '/heapstorm/assets/neil-card.webp';
+  return '';
+}
+function loadPackPhoto(kind) {
+  if (packPhotos[kind] || typeof Image === 'undefined') return;
+  const img = new Image();
+  packPhotos[kind] = { img, ready: false };
+  img.onload = () => { packPhotos[kind].ready = true; for (const fn of [...packPhotoListeners]) { try { fn(); } catch (_) {} } packPhotoListeners.clear(); };
+  img.src = packPhotoSrc(kind);
+}
+function packPhotoReady(kind) { return !!(packPhotos[kind] && packPhotos[kind].ready); }
 function loadAaronPhoto() {
   if (aaronPhoto || typeof Image === 'undefined') return;
   try {
@@ -248,7 +274,7 @@ function loadRosaPhoto() {
     start();
   } catch (_) { /* Keep the card frame if the image cannot load. */ }
 }
-function drawIcon(ctx, kind, color) {
+function drawIcon(ctx, kind, color, card) {
   ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   if (kind === 'skip' || kind === 'skipAll') {
     ctx.beginPath(); ctx.arc(50, 72, kind === 'skipAll' ? 17 : 20, 0, Math.PI * 2); ctx.stroke();
@@ -292,6 +318,25 @@ function drawIcon(ctx, kind, color) {
     if (tristenPhotoReady) {
       try { ctx.drawImage(tristenPhoto, 20, 30, 60, 65); } catch (_) {}
     }
+  } else if (kind === 'packPhoto') {
+    const pk = (card ? card.kind : '');
+    loadPackPhoto(pk);
+    rr(ctx, 8, 28, 84, 68, 8); ctx.fillStyle = '#1b1430'; ctx.fill();
+    ctx.strokeStyle = '#f5d28a'; ctx.lineWidth = 1.4; ctx.stroke();
+    rr(ctx, 9.3, 29.3, 81.4, 65.4, 7); ctx.fillStyle = '#2c2150'; ctx.fill();
+    ctx.strokeStyle = '#ff5968'; ctx.lineWidth = .8; ctx.stroke();
+    if (packPhotoReady(pk)) {
+      ctx.save(); rr(ctx, 10.5, 30, 79, 64.19, 6); ctx.clip();
+      try { ctx.drawImage(packPhotos[pk].img, 10.5, 30, 79, 64.19); } catch (_) {}
+      ctx.restore();
+    }
+  } else if (kind === 'finalBlow') {
+    ctx.save();
+    ctx.translate(50, 70); ctx.rotate(Math.PI); ctx.translate(-50, -70);
+    ctx.beginPath(); ctx.moveTo(50, 44); ctx.lineTo(74, 62); ctx.lineTo(64, 62); ctx.lineTo(64, 92); ctx.lineTo(36, 92); ctx.lineTo(36, 62); ctx.lineTo(26, 62); ctx.closePath();
+    ctx.fillStyle = '#ffb830'; ctx.fill(); ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(30, 100); ctx.lineTo(70, 100); ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
   } else if (kind === 'targetDraw2') {
     const g = ctx.createLinearGradient(0, 35, 0, 76);
     g.addColorStop(0, color); g.addColorStop(0.56, color);
@@ -352,15 +397,15 @@ export function drawCardFace(ctx, card, W = 256, H = 384) {
   if (f.icon) {
     ctx.save();
     if (card.kind === 'universalDump') { ctx.translate(0, 9); ctx.translate(50, 70); ctx.scale(0.62, 0.62); ctx.translate(-50, -72); }
-    else if (card.kind === 'targetDraw2') { /* positioned directly above +2 */ }else if (card.kind === 'hellNah' || card.kind === 'aaronCard' || card.kind === 'rosaCard') { /* portrait uses card coordinates */ }
+    else if (card.kind === 'targetDraw2') { /* positioned directly above +2 */ }else if (card.kind === 'hellNah' || card.kind === 'aaronCard' || card.kind === 'rosaCard' || card.kind === 'garyCard' || card.kind === 'carlieCard' || card.kind === 'neilsCard') { /* portrait uses card coordinates */ }
     else if (f.big) ctx.translate(0, -14);
     else { ctx.translate(50, 70); ctx.scale(0.8, 0.8); ctx.translate(-50, -72); }
-    drawIcon(ctx, f.icon, pal ? pal.fill : '#ffffff'); ctx.restore();
+    drawIcon(ctx, f.icon, pal ? pal.fill : '#ffffff', card); ctx.restore();
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   if (f.big) { const L = f.big.length; const size = card.kind === 'targetDraw2' ? 30 : f.icon ? 26 : L >= 3 ? 30 : L === 2 ? 36 : 48; ctx.font = '900 ' + size + 'px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.big, 50, card.kind === 'targetDraw2' ? 105 : f.icon ? 108 : 90); }
   if (f.sub && !(f.big && f.icon)) {
-    if (card.kind === 'hellNah' || card.kind === 'aaronCard' || card.kind === 'rosaCard') {
+    if (card.kind === 'hellNah' || card.kind === 'aaronCard' || card.kind === 'rosaCard' || card.kind === 'garyCard' || card.kind === 'carlieCard' || card.kind === 'neilsCard') {
       rr(ctx, 10, 98, 80, 15, 4); ctx.fillStyle = '#35101e'; ctx.fill(); ctx.strokeStyle = '#f5d28a'; ctx.lineWidth = .8; ctx.stroke();
       ctx.font = '800 9.5px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(f.sub, 50, 108.8, 74);
     } else { ctx.font = '800 9px system-ui, sans-serif'; ctx.fillStyle = pal ? pal.ink : '#fff'; ctx.fillText(f.sub, 50, card.kind === 'universalDump' ? 114 : f.big ? 60 : 107); }
@@ -707,6 +752,15 @@ export function createHeapstorm3D(opts) {
       }
       if (card.kind === 'aaronCard' && !aaronPhotoReady) {
         aaronPhotoListeners.add(() => {
+          if (disposed) return;
+          const ctx = tex.image.getContext('2d');
+          ctx.clearRect(0, 0, tex.image.width, tex.image.height);
+          drawCardFace(ctx, card);
+          tex.needsUpdate = true;
+        });
+      }
+      if ((card.kind === 'garyCard' || card.kind === 'carlieCard' || card.kind === 'neilsCard') && !packPhotoReady(card.kind)) {
+        packPhotoListeners.add(() => {
           if (disposed) return;
           const ctx = tex.image.getContext('2d');
           ctx.clearRect(0, 0, tex.image.width, tex.image.height);

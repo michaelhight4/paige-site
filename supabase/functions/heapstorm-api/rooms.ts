@@ -11,8 +11,18 @@ import { blastBotAction } from './blast.ts';
 import { awardGameWin, buyItem, defaultProfile, equipItem, normalizeProfile, ONLINE_WIN_REWARD, randomBotCosmetics, StoreError, type PlayerProfile } from './store.ts';
 
 export type WinMode = 'single' | 'points';
-export interface Settings { winMode: WinMode; stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean; rosaCard?: boolean; botDifficulty: Difficulty }
-export const DEFAULT_SETTINGS: Settings = { winMode: 'single', stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, rosaCard: false, botDifficulty: 'normal' };
+export interface Settings {
+  winMode: WinMode; stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean; rosaCard?: boolean; botDifficulty: Difficulty;
+  // Expansion packs (per-card switches; pack switches in the lobby set these together)
+  targetDraw2?: boolean; garyCard?: boolean; carlieCard?: boolean; neilsCard?: boolean;
+  stormToken?: boolean; reverseDraw8?: boolean; tenAgain?: boolean; wildDiscardAll?: boolean; finalBlow?: boolean; brink?: boolean;
+}
+export const DEFAULT_SETTINGS: Settings = {
+  winMode: 'single', stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, rosaCard: false, botDifficulty: 'normal',
+  targetDraw2: true, garyCard: false, carlieCard: false, neilsCard: false,
+  stormToken: false, reverseDraw8: false, tenAgain: false, wildDiscardAll: false, finalBlow: false, brink: false,
+};
+const PACK_KEYS = ['targetDraw2', 'garyCard', 'carlieCard', 'neilsCard', 'stormToken', 'reverseDraw8', 'tenAgain', 'wildDiscardAll', 'finalBlow', 'brink'] as const;
 export const MAX_SEATS = 10;
 export const MAX_TABLETOPS = 4;
 const TABLETOP_STALE_MS = 90_000; // a tabletop that stopped polling for 90 s frees its slot
@@ -128,7 +138,11 @@ export function normalize(room: Room): Room {
 
 export const modeOf = (room: Room): GameMode => (room.mode === 'blast' ? 'blast' : 'classic');
 const cleanMode = (v: unknown): GameMode | null => (v === 'blast' ? 'blast' : v === 'classic' ? 'classic' : null);
-const rulesOfSettings = (st: Settings): Rules => ({ stacking: st.stacking, sevenZero: st.sevenZero, mercy: st.mercy, hellNah: !!st.hellNah, aaronCard: !!st.aaronCard, rosaCard: !!st.rosaCard });
+const rulesOfSettings = (st: Settings): Rules => ({
+  stacking: st.stacking, sevenZero: st.sevenZero, mercy: st.mercy, hellNah: !!st.hellNah, aaronCard: !!st.aaronCard, rosaCard: !!st.rosaCard,
+  targetDraw2: st.targetDraw2 !== false, garyCard: !!st.garyCard, carlieCard: !!st.carlieCard, neilsCard: !!st.neilsCard,
+  stormToken: !!st.stormToken, reverseDraw8: !!st.reverseDraw8, tenAgain: !!st.tenAgain, wildDiscardAll: !!st.wildDiscardAll, finalBlow: !!st.finalBlow, brink: !!st.brink,
+});
 const isBotId = (room: Room) => (id: string) => !!room.seats.find(s => s.id === id)?.bot;
 
 async function newSeat(name: string, clientId: string, seatNo: number, bot = false, cosmetics?: { sleeveId: string; wedgeId: string }) {
@@ -347,6 +361,15 @@ export async function runBots(store: Store, room: Room, maxActions = 12): Promis
     // STORM! calls by bots holding 1-2 cards
     const caller = g.players.find(p => isBot(p.id) && botShouldCall(g, p.id, diff));
     if (caller) { apply(g, caller.id, { type: 'callLast' }); n++; continue; }
+    // a bot that just played a draw card may Overcharge before the next player acts
+    const offerId = g.overchargeOffer?.playerId;
+    if (offerId && isBot(offerId) && g.players[g.current]?.id !== offerId) {
+      let oa = botDecide(g, offerId, diff);
+      if (oa.type !== 'overcharge' && oa.type !== 'passOvercharge') oa = { type: 'passOvercharge' };
+      try { apply(g, offerId, oa); } catch { apply(g, offerId, { type: 'passOvercharge' }); }
+      n++;
+      break;
+    }
     const cur = g.players[s_current(g)];
     if (!cur || !isBot(cur.id)) {
       // a bot may still catch someone out of turn
@@ -372,6 +395,10 @@ export async function runBots(store: Store, room: Room, maxActions = 12): Promis
       else if (g.phase === 'chooseSwap') { const t = g.players.find(p => !p.out && p.id !== cur.id); if (t) fallback = { type: 'swap', targetId: t.id }; }
       else if (g.phase === 'chooseTargetDraw2') { const t = g.players.find(p => !p.out && p.id !== cur.id); if (t) fallback = { type: 'targetDraw2', targetId: t.id }; }
       else if (g.phase === 'rouletteColor') fallback = { type: 'rouletteColor', color: COLORS[0] };
+      else if (g.phase === 'garyFlip') fallback = { type: 'garyFlip' };
+      else if (g.phase === 'chooseDumpColor') fallback = { type: 'dumpColor', color: COLORS[0] };
+      else if (g.phase === 'chooseNextColor') fallback = { type: 'nextColor', color: COLORS[0] };
+      else if (g.phase === 'chooseNeilTarget') fallback = { type: 'neilTarget', targetId: cur.id };
       else if (g.mustPlay) fallback = { type: 'play', cardId: g.mustPlay, color: COLORS[0] };
       else if (!g.mustPlay) fallback = g.mode === 'blast' ? { type: 'launcher' } : { type: 'draw' };
       if (!fallback) throw e;
@@ -436,7 +463,8 @@ export function kickFromRoom(room: Room, targetId: string): Seat {
         g.rouletteBy = null;
       } else if (wasCurrent) {
         // prompts that belonged to the removed player (7-swap pick, roulette colour, drawn card to play)
-        if (g.phase === 'chooseSwap' || g.phase === 'chooseTargetDraw2' || g.phase === 'rouletteColor') g.phase = 'playing';
+        if (g.phase === 'chooseSwap' || g.phase === 'chooseTargetDraw2' || g.phase === 'rouletteColor' || g.phase === 'garyFlip') g.phase = 'playing';
+        if (g.phase === 'chooseDumpColor' || g.phase === 'chooseNextColor' || g.phase === 'chooseNeilTarget') { g.phase = 'playing'; g.current = (g.current + g.direction + g.players.length) % g.players.length; }
       if (g.mode === 'blast' && g.blast && (g.phase === 'chooseDuel' || g.phase === 'duelPress')) { g.phase = 'playing'; g.blast.duel = null; }
         g.mustPlay = null;
         g.rouletteBy = null;
@@ -471,7 +499,16 @@ function sanitizeSettings(input: unknown, prev: Settings): Settings {
     winMode: o.winMode === 'points' || o.winMode === 'single' ? o.winMode : prev.winMode,
     stacking: b('stacking'), sevenZero: b('sevenZero'), mercy: b('mercy'), hellNah: b('hellNah'), aaronCard: typeof o.aaronCard === 'boolean' ? o.aaronCard : !!prev.aaronCard, rosaCard: typeof o.rosaCard === 'boolean' ? o.rosaCard : !!prev.rosaCard,
     botDifficulty: o.botDifficulty === 'easy' || o.botDifficulty === 'normal' || o.botDifficulty === 'hard' ? o.botDifficulty : prev.botDifficulty,
+    ...packSettings(o, prev),
   };
+}
+function packSettings(o: Record<string, unknown>, prev: Settings): Partial<Settings> {
+  const out: Record<string, boolean> = {};
+  for (const k of PACK_KEYS) {
+    const fallback = k === 'targetDraw2' ? prev.targetDraw2 !== false : !!(prev as unknown as Record<string, unknown>)[k];
+    out[k] = typeof o[k] === 'boolean' ? (o[k] as boolean) : fallback;
+  }
+  return out as Partial<Settings>;
 }
 
 const BOT_NAMES = ['Bot Bolt', 'Bot Drizzle', 'Bot Gale', 'Bot Misty', 'Bot Thunder'];

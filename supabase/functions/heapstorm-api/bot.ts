@@ -1,8 +1,9 @@
 // Heapstorm AI: picks a legal action for a bot from the full game state (server/local only; never shipped secrets to clients).
 import {
   COLORS, canPlay, drawValue, isWild, nextIndex, rng, rulesOf,
-  type Action, type Card, type Color, type GameState,
+  type Action, type Card, type Color, type GameState, isAction,
 } from './engine.ts';
+import { canOvercharge, canSecondWind, tokenOf } from './engine.ts';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
@@ -31,6 +32,15 @@ function pickTarget(s: GameState, meId: string, diff: Difficulty): string | unde
 
 function playAction(s: GameState, card: Card, hand: Card[], meId: string, diff: Difficulty): Action {
   if (card.kind === 'hellNah') return { type: 'play', cardId: card.id };
+  if (card.kind === 'neilsCard') {
+    // pick the colour the target holds most of? No: pick OUR best colour so the recoloured hand can't easily follow,
+    // unless we target ourselves, where our best colour is exactly right too.
+    const rest = hand.filter(c => c.id !== card.id);
+    const color = bestColor(rest);
+    const tid = neilTarget(s, meId, color);
+    return { type: 'play', cardId: card.id, color, targetId: tid };
+  }
+  if (card.kind === 'wildDiscardAll') return { type: 'play', cardId: card.id };
   if (card.kind === 'targetDraw2' || card.kind === 'aaronCard') {
     const tid = pickTarget(s, meId, diff);
     return tid ? { type: 'play', cardId: card.id, targetId: tid } : { type: 'play', cardId: card.id };
@@ -38,6 +48,18 @@ function playAction(s: GameState, card: Card, hand: Card[], meId: string, diff: 
   if (card.kind === 'handReset') return { type: 'play', cardId: card.id, color: COLORS[Math.floor(rng(s) * COLORS.length)] };
   if (isWild(card) && card.kind !== 'wildRoulette') return { type: 'play', cardId: card.id, color: bestColor(hand.filter(c => c.id !== card.id)) };
   return { type: 'play', cardId: card.id };
+}
+
+function neilTarget(s: GameState, meId: string, color: Color): string {
+  // recolour the opponent closest to winning, unless our own hand gains more by matching our colour
+  const me = s.players.find(p => p.id === meId)!;
+  const opps = s.players.filter(p => !p.out && p.id !== meId);
+  if (!opps.length) return meId;
+  const t = opps.reduce((a, b) => (b.hand.length < a.hand.length ? b : a));
+  const myOff = me.hand.filter(c => c.color !== null && c.color !== color).length;
+  const myOn = me.hand.filter(c => c.color === color).length;
+  if (myOff >= 3 && myOn <= 1 && t.hand.length > 3) return meId;
+  return t.id;
 }
 
 /** Score a candidate card: higher = play sooner. */
@@ -82,7 +104,28 @@ function score(s: GameState, me: { id: string; hand: Card[] }, c: Card, diff: Di
     else if (restLen <= 7) v = 10;
     else v = 75 + (restLen - 8) * 6 + (restLen >= 16 ? 40 : 0);
   }
-  else if (c.kind === 'wildRoulette') v = 35 + threat * 25;
+  else if (c.kind === 'wildRoulette' || c.kind === 'garyCard') v = 35 + threat * 25;
+  else if (c.kind === 'reverseDraw8') v = 48 + threat * 30 - 10;
+  else if (c.kind === 'tenAgain') v = 34;
+  else if (c.kind === 'wildDiscardAll') {
+    const rest = me.hand.filter(x => x.id !== c.id);
+    const best = Math.max(0, ...(['teal', 'coral', 'violet', 'amber'] as Color[]).map(col => rest.filter(x => x.color === col).length));
+    v = rest.length - best === 0 && rest.length > 0 ? 500 : 20 + best * 9;
+  }
+  else if (c.kind === 'finalBlow') {
+    const acts = me.hand.filter(x => x.id !== c.id && isAction(x)).length;
+    v = 25 + acts * 6 + (acts >= 7 ? 60 : 0);
+  }
+  else if (c.kind === 'brink') {
+    const opps = s.players.filter(p => !p.out && p.id !== me.id);
+    const lowOpp = opps.some(p => p.hand.length <= 3);
+    v = lowOpp ? 70 : me.hand.length >= 16 ? 5 : 15;
+  }
+  else if (c.kind === 'carlieCard') {
+    const rest = me.hand.length - 1;
+    v = rest >= 6 ? 80 : rest >= 4 ? 50 : rest >= 2 ? 15 : -20;
+  }
+  else if (c.kind === 'neilsCard') v = 24 + threat * 10;
   else if (c.kind === 'number' && c.value === 7 && rulesOf(s).sevenZero) {
     const min = Math.min(...s.players.filter(p => !p.out && p.id !== me.id).map(p => p.hand.length));
     v = me.hand.length >= min + 3 ? 55 : 8;
@@ -99,6 +142,33 @@ function score(s: GameState, me: { id: string; hand: Card[] }, c: Card, diff: Di
 export function botDecide(s: GameState, botId: string, diff: Difficulty = 'normal'): Action {
   const me = s.players.find(p => p.id === botId)!;
   const r = () => rng(s);
+  // Overcharge right after we played a draw card, if it makes the stack hurt
+  if (canOvercharge(s, botId) && s.overchargeOffer && s.players[s.current]?.id !== botId) {
+    const added = s.overchargeOffer.added;
+    if (diff === 'easy' ? r() < 0.5 : added >= 2) return { type: 'overcharge' };
+    return { type: 'passOvercharge' };
+  }
+  if (s.phase === 'garyFlip') {
+    const hn = rulesOf(s).hellNah ? me.hand.find(c => c.kind === 'hellNah') : undefined;
+    if (hn) return { type: 'play', cardId: hn.id };
+    return { type: 'garyFlip' };
+  }
+  if (s.phase === 'chooseDumpColor') {
+    const cols: Color[] = ['teal', 'coral', 'violet', 'amber'];
+    const best = cols.reduce((a, b) => (me.hand.filter(c => c.color === b).length > me.hand.filter(c => c.color === a).length ? b : a));
+    return { type: 'dumpColor', color: best };
+  }
+  if (s.phase === 'chooseNextColor') return { type: 'nextColor', color: bestColor(me.hand) };
+  if (s.phase === 'chooseNeilTarget') {
+    const col = s.neilColor ?? s.activeColor;
+    return { type: 'neilTarget', targetId: neilTarget(s, botId, col) };
+  }
+  // Second Wind: rescue a big hand or cancel a heavy stack
+  if (canSecondWind(s, botId)) {
+    const danger = me.hand.length >= 18 || (s.pendingDraw >= 6 && me.hand.length + s.pendingDraw >= 22) || (s.pendingDraw >= 10);
+    const bigHand = me.hand.length >= 14 && s.pendingDraw === 0 && diff !== 'easy';
+    if (danger || bigHand) return { type: 'useToken' };
+  }
   if (s.phase === 'chooseSwap') {
     const opts = s.players.filter(p => !p.out && p.id !== me.id);
     if (diff === 'easy') return { type: 'swap', targetId: opts[Math.floor(r() * opts.length)].id };

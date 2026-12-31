@@ -4,10 +4,29 @@ export const COLORS = ['teal', 'coral', 'violet', 'amber'] as const;
 export type Color = (typeof COLORS)[number];
 export type Kind =
   | 'number' | 'skip' | 'reverse' | 'draw2' | 'targetDraw2' | 'draw4' | 'discardAll' | 'universalDump' | 'skipAll'
-  | 'wildRevDraw4' | 'wildDraw6' | 'wildDraw10' | 'wildRoulette' | 'colorSwap' | 'handReset' | 'hellNah' | 'aaronCard' | 'rosaCard';
+  | 'wildRevDraw4' | 'wildDraw6' | 'wildDraw10' | 'wildRoulette' | 'colorSwap' | 'handReset' | 'hellNah' | 'aaronCard' | 'rosaCard'
+  // Double Down Pack
+  | 'reverseDraw8' | 'tenAgain' | 'wildDiscardAll' | 'finalBlow' | 'brink'
+  // Friends Pack additions
+  | 'garyCard' | 'carlieCard' | 'neilsCard';
 export interface Card { id: string; kind: Kind; color: Color | null; value?: number }
 export interface PlayerState { id: string; name: string; hand: Card[]; out: boolean; calledLast: boolean }
-export type Phase = 'playing' | 'chooseSwap' | 'chooseTargetDraw2' | 'rouletteColor' | 'finished' | 'chooseDuel' | 'duelPress';
+export type Phase = 'playing' | 'chooseSwap' | 'chooseTargetDraw2' | 'rouletteColor' | 'finished' | 'chooseDuel' | 'duelPress'
+  | 'garyFlip'        // Gary Card: the target flips until an action/wild card
+  | 'chooseDumpColor' // Wild Pick-a-Colour Dump: pick the colour to dump from your hand
+  | 'chooseNextColor' // ...then pick the colour that continues play
+  | 'chooseNeilTarget'; // Neil's Card: pick whose hand gets recoloured
+export type TokenSide = 'secondWind' | 'overcharge';
+export interface TokenState { side: TokenSide | null; used: boolean }
+export interface PackEvent {
+  id: number;
+  kind: 'overcharge' | 'secondWind' | 'finalBlow' | 'brink' | 'reverseDraw8' | 'tenAgain' | 'wildDiscardAll' | 'garyCard' | 'carlieCard' | 'neilsCard';
+  playerId: string; playerName: string;
+  targetName?: string;
+  amount?: number; before?: number; after?: number;
+  detail?: string;
+}
+export interface HandReveal { id: number; playerId: string; playerName: string; cards: Card[]; actionCount: number; big: boolean }
 export interface RouletteReveal { id: number; playerId: string; playerName: string; color: Color; cards: Card[]; hit: boolean; ko: boolean }
 export interface GameState {
   players: PlayerState[];
@@ -35,6 +54,17 @@ export interface GameState {
   deterministic?: boolean; // true when an explicit seed was passed (tests); false uses unbiased crypto Fisher-Yates
   mode?: GameMode;          // COD-460: 'blast' = two-button card launcher mode (absent/'classic' = classic)
   blast?: BlastState;       // COD-460: launcher state (blast mode only)
+  // ---- Expansion packs ----
+  tokens?: Record<string, TokenState>;          // Storm Tokens by player id (Double Down Pack)
+  overchargeOffer?: { playerId: string; added: number; presses?: number } | null; // last draw card that may still be doubled
+  packEvent?: PackEvent | null;                 // latest pack moment, for centre callouts
+  packSeq?: number;
+  garyBy?: string | null;                       // who played the Gary Card being resolved
+  garyReveal?: RouletteReveal | null;           // flipped cards for the Gary Card callout
+  handReveal?: HandReveal | null;               // Wild Final Blow hand reveal
+  dumpBy?: string | null;
+  neilColor?: Color | null;
+  recolorEvent?: { id: number; byId: string; byName: string; targetId: string; targetName: string; color: Color; count: number; cardIds: string[] } | null;
 }
 export type Action =
   | { type: 'play'; cardId: string; color?: Color; targetId?: string }
@@ -45,15 +75,39 @@ export type Action =
   | { type: 'callLast' }
   | { type: 'catch'; targetId: string }
   | { type: 'launcher'; button?: 'yellow' | 'red' }   // COD-460 blast mode: press the card launcher
-  | { type: 'duelTarget'; targetId: string };          // COD-460 blast mode: pick the Wild Duel opponent
+  | { type: 'duelTarget'; targetId: string }           // COD-460 blast mode: pick the Wild Duel opponent
+  | { type: 'pickTokenSide'; side: TokenSide }         // Storm Token: choose a side (locks for the hand)
+  | { type: 'useToken' }                               // Storm Token, Second Wind side
+  | { type: 'overcharge' }                             // Storm Token, Overcharge side
+  | { type: 'passOvercharge' }                         // decline the Overcharge offer
+  | { type: 'garyFlip' }                               // Gary Card target flips
+  | { type: 'dumpColor'; color: Color }                // Wild Pick-a-Colour Dump
+  | { type: 'nextColor'; color: Color }                // colour that continues play
+  | { type: 'neilTarget'; targetId: string };          // Neil's Card target (may be yourself)
 
 export const MERCY_LIMIT = 25;
 export const ROULETTE_DRAW_LIMIT = 20;
 /** House rules. stacking: draw cards may be stacked on draw cards. sevenZero: 7 swaps hands, 0 rotates hands. mercy: 25+ cards knocks you out. */
-export interface Rules { stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean; rosaCard?: boolean }
-export const DEFAULT_RULES: Rules = { stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, rosaCard: false };
+export interface Rules {
+  stacking: boolean; sevenZero: boolean; mercy: boolean; hellNah: boolean; aaronCard?: boolean; rosaCard?: boolean;
+  // Friends Pack: Targeted +2 is ON unless the host turns it off (missing = on, so old rooms keep the 192-card deck)
+  targetDraw2?: boolean; garyCard?: boolean; carlieCard?: boolean; neilsCard?: boolean;
+  // Double Down Pack (all off by default)
+  stormToken?: boolean; reverseDraw8?: boolean; tenAgain?: boolean; wildDiscardAll?: boolean; finalBlow?: boolean; brink?: boolean;
+}
+export const DEFAULT_RULES: Rules = {
+  stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, rosaCard: false,
+  targetDraw2: true, garyCard: false, carlieCard: false, neilsCard: false,
+  stormToken: false, reverseDraw8: false, tenAgain: false, wildDiscardAll: false, finalBlow: false, brink: false,
+};
+export const PACK_CARDS = {
+  doubleDown: ['stormToken', 'reverseDraw8', 'tenAgain', 'wildDiscardAll', 'finalBlow', 'brink'],
+  friends: ['hellNah', 'aaronCard', 'rosaCard', 'targetDraw2', 'garyCard', 'carlieCard', 'neilsCard'],
+} as const;
 export const rulesOf = (s: GameState): Rules => ({ ...DEFAULT_RULES, ...(s.rules ?? {}) });
-export const DRAW_VALUE: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, rosaCard: 10, wildDraw6: 6, wildDraw10: 10 };
+export const DRAW_VALUE: Partial<Record<Kind, number>> = { draw2: 2, targetDraw2: 2, draw4: 4, wildRevDraw4: 4, rosaCard: 10, wildDraw6: 6, wildDraw10: 10, reverseDraw8: 8 };
+export const BRINK_HAND = 24;
+export const FINAL_BLOW_BIG = 7;
 export const isWild = (c: Card) => c.color === null;
 export const isAction = (c: Card) => c.kind !== 'number';
 export const drawValue = (c: Card) => DRAW_VALUE[c.kind] ?? 0;
@@ -74,13 +128,22 @@ export function buildDeck(gen = 0, rules?: Partial<Rules>): Card[] {
   for (const color of COLORS) {
     for (let v = 0; v <= 9; v++) { add('number', color, v); add('number', color, v); }
     for (const k of ['skip', 'reverse', 'draw2', 'discardAll'] as Kind[]) for (let i = 0; i < 3; i++) add(k, color);
-    for (const k of ['targetDraw2', 'draw4', 'skipAll', 'universalDump'] as Kind[]) for (let i = 0; i < 2; i++) add(k, color);
+    for (const k of ['draw4', 'skipAll', 'universalDump'] as Kind[]) for (let i = 0; i < 2; i++) add(k, color);
+    if (rules?.targetDraw2 !== false) for (let i = 0; i < 2; i++) add('targetDraw2', color);
+    if (rules?.tenAgain) for (let i = 0; i < 2; i++) add('tenAgain', color, 10);
   }
   for (let i = 0; i < 8; i++) { add('wildRevDraw4', null); add('wildRoulette', null); }
   for (let i = 0; i < 4; i++) { add('wildDraw6', null); add('wildDraw10', null); add('colorSwap', null); add('handReset', null); }
   if (rules?.hellNah) for (let i = 0; i < 4; i++) add('hellNah', null);
   if (rules?.aaronCard) for (let i = 0; i < 3; i++) add('aaronCard', null);
   if (rules?.rosaCard) add('rosaCard', null);
+  if (rules?.garyCard) for (let i = 0; i < 4; i++) add('garyCard', null);
+  if (rules?.carlieCard) for (let i = 0; i < 2; i++) add('carlieCard', null);
+  if (rules?.neilsCard) for (let i = 0; i < 3; i++) add('neilsCard', null);
+  if (rules?.reverseDraw8) for (let i = 0; i < 4; i++) add('reverseDraw8', null);
+  if (rules?.wildDiscardAll) for (let i = 0; i < 8; i++) add('wildDiscardAll', null);
+  if (rules?.finalBlow) for (let i = 0; i < 2; i++) add('finalBlow', null);
+  if (rules?.brink) for (let i = 0; i < 2; i++) add('brink', null);
   return deck;
 }
 
@@ -134,11 +197,37 @@ export function newGame(players: { id: string; name: string }[], seed?: number, 
   s.discard.push(top);
   s.activeColor = top.color!;
   s.log.push('First card: ' + describe(top));
+  if (s.rules?.stormToken) {
+    s.tokens = {};
+    for (const p of s.players) s.tokens[p.id] = { side: null, used: false };
+    s.log.push('Storm Tokens are in play: each player has one token for this hand');
+  }
   return s;
 }
 
+export function packEvent(s: GameState, e: Omit<PackEvent, 'id'>) {
+  s.packSeq = (s.packSeq ?? 0) + 1;
+  s.packEvent = { id: s.packSeq, ...e };
+}
+export const tokenOf = (s: GameState, id: string): TokenState | null => (s.rules?.stormToken && s.tokens ? s.tokens[id] ?? null : null);
+/** Can this player still Overcharge the draw card they just played? */
+export function canOvercharge(s: GameState, id: string): boolean {
+  const t = tokenOf(s, id);
+  if (!t || t.used || t.side === 'secondWind') return false;
+  return !!s.overchargeOffer && s.overchargeOffer.playerId === id && s.phase !== 'finished';
+}
+/** Can this player use Second Wind right now? */
+export function canSecondWind(s: GameState, id: string): boolean {
+  const t = tokenOf(s, id);
+  if (!t || t.used || t.side === 'overcharge') return false;
+  const me = s.players.find(p => p.id === id);
+  if (!me || me.out || s.players[s.current]?.id !== id) return false;
+  if (s.mustPlay) return false;
+  return s.phase === 'playing' || s.phase === 'rouletteColor' || s.phase === 'garyFlip' || (s.phase === 'duelPress' && isBlast(s));
+}
+
 export function describe(c: Card): string {
-  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card", rosaCard: "Rosa Yerk's Card" };
+  const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card", rosaCard: "Rosa Yerk's Card", reverseDraw8: 'Wild Reverse +8', tenAgain: '10 Again', wildDiscardAll: 'Wild Pick-a-Colour Dump', finalBlow: 'Wild Final Blow', brink: 'Wild Brink', garyCard: "Gary Card", carlieCard: 'Carlie Card', neilsCard: "Neil's Card" };
   if (c.kind === 'number') return c.color + ' ' + c.value;
   return (c.color ? c.color + ' ' : '') + names[c.kind];
 }
@@ -164,7 +253,9 @@ export function nextIndex(s: GameState, from: number, steps = 1): number {
 export function canPlay(s: GameState, c: Card): boolean {
   if (c.kind === 'rosaCard' && !rulesOf(s).rosaCard) return false;
   if (c.kind === 'aaronCard') return !!rulesOf(s).aaronCard && s.phase === 'playing' && s.pendingDraw > 0;
-  if (c.kind === 'hellNah') return s.pendingDraw > 0 || (rulesOf(s).hellNah && (s.phase === 'rouletteColor' || (isBlast(s) && s.phase === 'duelPress')));
+  if (c.kind === 'hellNah') return s.pendingDraw > 0 || (rulesOf(s).hellNah && (s.phase === 'rouletteColor' || s.phase === 'garyFlip' || (isBlast(s) && s.phase === 'duelPress')));
+  if (c.kind === 'targetDraw2' && rulesOf(s).targetDraw2 === false) return false;
+  if (s.phase === 'garyFlip' || s.phase === 'chooseDumpColor' || s.phase === 'chooseNextColor') return false;
   if (s.pendingDraw > 0 && isBlast(s)) return blastCanPlayPending(s, c);
   if (s.pendingDraw > 0) {
     if (!rulesOf(s).stacking) return false;
@@ -174,7 +265,7 @@ export function canPlay(s: GameState, c: Card): boolean {
   if (isWild(c)) return true;
   const t = top(s);
   if (c.color === s.activeColor) return true;
-  if (c.kind === 'number') return t.kind === 'number' && t.value === c.value;
+  if (c.kind === 'number' || c.kind === 'tenAgain') return (t.kind === 'number' || t.kind === 'tenAgain') && t.value === c.value;
   return c.kind === t.kind;
 }
 
@@ -243,8 +334,36 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     if (!isOver(s) && s.players[s.current]?.out) s.current = nextIndex(s, s.current);
     s.version++; return s;
   }
+  // ---- Storm Token: side choice and Overcharge can happen outside the normal turn ----
+  if (a.type === 'pickTokenSide') {
+    const t = tokenOf(s, me.id);
+    if (!t) throw new RuleError('Storm Tokens are not in play');
+    if (t.used) throw new RuleError('Your Storm Token is already used');
+    if (a.side !== 'secondWind' && a.side !== 'overcharge') throw new RuleError('Pick a token side');
+    if (t.side && t.side !== a.side) throw new RuleError('Your token side is locked for this hand');
+    t.side = a.side;
+    s.version++; return s;
+  }
+  if (a.type === 'overcharge') {
+    if (!canOvercharge(s, me.id)) throw new RuleError('Overcharge is not available now');
+    doOvercharge(s, me);
+    s.version++; return s;
+  }
+  if (a.type === 'passOvercharge') {
+    if (!s.overchargeOffer || s.overchargeOffer.playerId !== me.id) throw new RuleError('Nothing to pass');
+    s.overchargeOffer = null;
+    s.version++; return s;
+  }
+  if (a.type === 'useToken') {
+    if (s.players[s.current]?.id !== me.id) throw new RuleError('Not your turn');
+    if (!canSecondWind(s, me.id)) throw new RuleError('Second Wind is not available now');
+    doSecondWind(s, me);
+    s.version++; return s;
+  }
   const cur = s.players[s.current];
   if (cur.id !== playerId) throw new RuleError('Not your turn');
+  // the next player acting closes any Overcharge offer
+  if (s.overchargeOffer && s.overchargeOffer.playerId !== me.id) s.overchargeOffer = null;
   // any turn action by the next player closes the catch window
   if (s.lastCallWindow && s.lastCallWindow !== me.id) s.lastCallWindow = null;
 
@@ -280,6 +399,55 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
   }
   if (a.type === 'launcher' || a.type === 'duelTarget') throw new RuleError('The card launcher is only used in Blast Mode');
 
+  if (s.phase === 'garyFlip') {
+    if (a.type === 'play') {
+      const hi = me.hand.findIndex(c => c.id === a.cardId);
+      if (hi >= 0 && me.hand[hi].kind === 'hellNah') {
+        if (!rulesOf(s).hellNah) throw new RuleError('Tristen\'s Card is disabled for this match');
+        const hn = me.hand.splice(hi, 1)[0];
+        s.discard.push(hn); s.mustPlay = null;
+        s.phase = 'playing'; s.garyBy = null;
+        s.log.push(me.name + ' played Tristen\'s Card! Rejected the Gary Card and loses their turn!');
+        loseTurnAfter(s, me);
+        s.version++; return s;
+      }
+    }
+    if (a.type !== 'garyFlip' && a.type !== 'draw') throw new RuleError('Flip cards for the Gary Card');
+    resolveGaryFlip(s, me);
+    s.version++; return s;
+  }
+  if (s.phase === 'chooseDumpColor') {
+    if (a.type !== 'dumpColor' || !COLORS.includes(a.color)) throw new RuleError('Pick a colour to dump');
+    const col = a.color;
+    const same = me.hand.filter(c => c.color === col);
+    me.hand = me.hand.filter(c => c.color !== col);
+    s.discard.splice(Math.max(0, s.discard.length - 1), 0, ...same);
+    s.log.push(me.name + ' dumped ' + same.length + ' ' + col + ' card(s)');
+    packEvent(s, { kind: 'wildDiscardAll', playerId: me.id, playerName: me.name, amount: same.length, detail: col });
+    if (me.hand.length === 0) { finish(s, me.id, 'emptied their hand'); s.version++; return s; }
+    if (me.hand.length === 1) s.lastCallWindow = me.calledLast ? null : me.id;
+    else s.lastCallWindow = null;
+    s.phase = 'chooseNextColor';
+    s.version++; return s;
+  }
+  if (s.phase === 'chooseNextColor') {
+    if (a.type !== 'nextColor' || !COLORS.includes(a.color)) throw new RuleError('Pick the colour that continues play');
+    s.activeColor = a.color;
+    s.phase = 'playing';
+    s.current = nextIndex(s, s.current);
+    s.version++; return s;
+  }
+
+  if (s.phase === 'chooseNeilTarget') {
+    if (a.type !== 'neilTarget') throw new RuleError("Pick a player for Neil's Card");
+    const t = s.players.find(p => p.id === a.targetId);
+    if (!t || t.out) throw new RuleError('Bad target');
+    s.phase = 'playing';
+    applyNeil(s, me, t);
+    s.current = nextIndex(s, s.current);
+    s.version++; return s;
+  }
+
   if (s.phase === 'chooseSwap') {
     if (a.type !== 'swap') throw new RuleError('Choose a player to swap hands with');
     const t = s.players.find(p => p.id === a.targetId);
@@ -298,6 +466,10 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     if (!t || t.out || t.id === me.id) throw new RuleError('Bad target');
     s.phase = 'playing';
     s.current = s.players.indexOf(t);
+    if (s.overchargeOffer && s.overchargeOffer.playerId === me.id && s.discard.length) {
+      const last = s.discard[s.discard.length - 1];
+      if (last.kind === 'targetDraw2') offerOvercharge(s, me, last, 2);
+    }
     s.log.push(me.name + ' targeted ' + t.name + ' with +' + s.pendingDraw + '!');
     s.version++; return s;
   }
@@ -367,7 +539,11 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
   if (s.mustPlay && s.mustPlay !== a.cardId) throw new RuleError('You must play the card you drew');
   const card = me.hand[ci];
   if (!canPlay(s, card)) throw new RuleError('That card cannot be played now');
-  if (isWild(card) && card.kind !== 'wildRoulette' && card.kind !== 'hellNah' && card.kind !== 'aaronCard' && !a.color) throw new RuleError('Pick a colour');
+  if (isWild(card) && card.kind !== 'wildRoulette' && card.kind !== 'hellNah' && card.kind !== 'aaronCard' && card.kind !== 'wildDiscardAll' && !a.color) throw new RuleError('Pick a colour');
+  if (card.kind === 'neilsCard' && a.targetId) {
+    const nt = s.players.find(p => p.id === a.targetId);
+    if (!nt || nt.out) throw new RuleError('Bad target');
+  }
   if ((card.kind === 'targetDraw2' || card.kind === 'aaronCard') && a.targetId) {
     const tt = s.players.find(p => p.id === a.targetId);
     if (!tt || tt.out || tt.id === me.id) throw new RuleError('Bad target');
@@ -440,6 +616,20 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
   if (me.hand.length === 1) s.lastCallWindow = me.calledLast ? null : me.id;
   if (me.hand.length === 0) { finish(s, me.id, 'emptied their hand'); s.version++; return s; }
 
+  if (card.kind === 'carlieCard') {
+    // Carlie Card: drop the rest of your hand, draw exactly 1, and STORM! is called for you.
+    const dropped = me.hand.splice(0);
+    if (dropped.length) s.discard.splice(s.discard.length - 1, 0, ...dropped);
+    const got = drawOne(s, me);
+    me.calledLast = true;
+    if (s.lastCallWindow === me.id) s.lastCallWindow = null;
+    s.log.push(me.name + ' played Carlie Card! Dropped ' + dropped.length + ' card(s), drew ' + (got ? 1 : 0) + ' and called STORM!');
+    packEvent(s, { kind: 'carlieCard', playerId: me.id, playerName: me.name, amount: dropped.length });
+    mercyCheck(s, me, null);
+    if (!isOver(s)) s.current = nextIndex(s, s.current);
+    s.version++; return s;
+  }
+
   const nActive = activePlayers(s).length;
   const dv = drawValue(card);
   switch (card.kind) {
@@ -467,6 +657,61 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
       if (isBlast(s)) { afterBlastCardPlayed(s, me, card, a.targetId); break; }
       s.current = nextIndex(s, s.current); s.phase = 'rouletteColor'; s.rouletteBy = me.id;
       break;
+    case 'neilsCard': {
+      const col = a.color ?? s.activeColor;
+      s.activeColor = col;
+      s.neilColor = col;
+      const t = a.targetId ? s.players.find(p => p.id === a.targetId && !p.out) : undefined;
+      if (t) { applyNeil(s, me, t); s.current = nextIndex(s, s.current); break; }
+      s.phase = 'chooseNeilTarget';
+      s.version++; return s;
+    }
+    case 'garyCard':
+      if (isBlast(s)) { afterBlastCardPlayed(s, me, card, a.targetId); break; }
+      s.current = nextIndex(s, s.current); s.phase = 'garyFlip'; s.garyBy = me.id;
+      s.log.push(pname(s, s.players[s.current].id) + ' must flip until an action or wild card!');
+      break;
+    case 'tenAgain':
+      packEvent(s, { kind: 'tenAgain', playerId: me.id, playerName: me.name });
+      s.log.push(me.name + ' plays again!');
+      break; // same player goes again
+    case 'wildDiscardAll':
+      s.phase = 'chooseDumpColor'; s.dumpBy = me.id;
+      s.version++; return s;
+    case 'finalBlow': {
+      const acts = me.hand.filter(c => isAction(c));
+      const big = acts.length >= FINAL_BLOW_BIG;
+      s.handReveal = { id: s.version + 1, playerId: me.id, playerName: me.name, cards: me.hand.map(c => ({ ...c })), actionCount: acts.length, big };
+      const nxt = s.players[nextIndex(s, s.current)];
+      if (big) {
+        for (let i = 0; i < MERCY_LIMIT; i++) if (!drawOne(s, nxt)) break;
+        for (const p of s.players) if (!p.out && p.id !== me.id && p.id !== nxt.id) for (let i = 0; i < 5; i++) if (!drawOne(s, p)) break;
+        s.log.push('FINAL BLOW! ' + me.name + ' revealed ' + acts.length + ' action/wild cards: ' + nxt.name + ' draws ' + MERCY_LIMIT + ', everyone else draws 5');
+      } else {
+        for (let i = 0; i < acts.length; i++) if (!drawOne(s, nxt)) break;
+        s.log.push('FINAL BLOW! ' + me.name + ' revealed ' + acts.length + ' action/wild cards: ' + nxt.name + ' draws ' + acts.length);
+      }
+      packEvent(s, { kind: 'finalBlow', playerId: me.id, playerName: me.name, targetName: nxt.name, amount: big ? MERCY_LIMIT : acts.length, detail: big ? 'big' : undefined });
+      mercyCheck(s, nxt, me.id);
+      for (const p of s.players) if (p.id !== nxt.id && p.id !== me.id) mercyCheck(s, p, me.id);
+      if (!isOver(s)) s.current = nextIndex(s, s.current);
+      if (!isOver(s) && s.players[s.current]?.out) s.current = nextIndex(s, s.current);
+      break;
+    }
+    case 'brink': {
+      let drawn = 0;
+      let i = s.current;
+      for (let k = 0; k < s.players.length; k++) {
+        const p = s.players[i];
+        if (!p.out) while (p.hand.length < BRINK_HAND) { if (!drawOne(s, p)) break; drawn++; }
+        i = (i + s.direction + s.players.length) % s.players.length;
+      }
+      s.log.push('WILD BRINK! Everyone draws up to ' + BRINK_HAND + ' cards (' + drawn + ' drawn)');
+      packEvent(s, { kind: 'brink', playerId: me.id, playerName: me.name, amount: drawn });
+      for (const p of s.players) if (p.hand.length === 1) p.calledLast = false;
+      s.current = nextIndex(s, s.current);
+      break;
+    }
     case 'discardAll':
     case 'universalDump':
     case 'colorSwap':
@@ -505,6 +750,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
       }
       s.pendingDraw += 2; s.pendingMin = 2; s.stackBy = me.id;
       const opps = s.players.filter(p => !p.out && p.id !== me.id);
+      offerOvercharge(s, me, card, 2);
       if (opps.length === 1) {
         s.current = s.players.indexOf(opps[0]);
         s.log.push(me.name + ' targeted ' + opps[0].name + ' with +' + s.pendingDraw + '!');
@@ -519,14 +765,104 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
       break;
     }
     default: // draw cards: add to the stack and pass it on
-      if (isBlast(s) && afterBlastCardPlayed(s, me, card)) break;
-      if (card.kind === 'wildRevDraw4' || card.kind === 'rosaCard') s.direction = (s.direction * -1) as 1 | -1;
+      if (isBlast(s) && afterBlastCardPlayed(s, me, card)) { offerOvercharge(s, me, card, dv); break; }
+      if (card.kind === 'wildRevDraw4' || card.kind === 'rosaCard' || card.kind === 'reverseDraw8') s.direction = (s.direction * -1) as 1 | -1;
       s.pendingDraw += dv; s.pendingMin = dv; s.stackBy = me.id;
-      // with 2 players, Wild Reverse Draw 4 bounces back: the player who played it faces the stack
-      if (!((card.kind === 'wildRevDraw4' || card.kind === 'rosaCard') && nActive === 2)) s.current = nextIndex(s, s.current);
+      // with 2 players, reverse draw cards bounce back: the player who played it faces the stack
+      if (!((card.kind === 'wildRevDraw4' || card.kind === 'rosaCard' || card.kind === 'reverseDraw8') && nActive === 2)) s.current = nextIndex(s, s.current);
+      if (card.kind === 'reverseDraw8') packEvent(s, { kind: 'reverseDraw8', playerId: me.id, playerName: me.name, targetName: s.players[s.current]?.name, amount: s.pendingDraw });
+      offerOvercharge(s, me, card, dv);
   }
   s.version++;
   return s;
+}
+
+const OVERCHARGE_KINDS: Kind[] = ['draw2', 'targetDraw2', 'draw4', 'wildRevDraw4', 'rosaCard', 'wildDraw6', 'wildDraw10', 'reverseDraw8'];
+function offerOvercharge(s: GameState, me: PlayerState, card: Card, dv: number) {
+  s.overchargeOffer = null;
+  const t = tokenOf(s, me.id);
+  if (!t || t.used || t.side === 'secondWind') return;
+  if (!OVERCHARGE_KINDS.includes(card.kind) || dv <= 0) return;
+  if (isBlast(s) && (card.kind === 'wildDraw10')) return; // [BOT-DECIDED] no Overcharge on Red Overdrive
+  if (s.pendingDraw <= 0) return;
+  const presses = isBlast(s) ? (s.blast?.pendingButton === 'yellow' ? dv : undefined) : undefined;
+  s.overchargeOffer = { playerId: me.id, added: dv, ...(presses ? { presses } : {}) };
+}
+function applyNeil(s: GameState, me: PlayerState, t: PlayerState) {
+  const col = s.neilColor ?? s.activeColor;
+  s.neilColor = null;
+  s.activeColor = col;
+  const ids: string[] = [];
+  for (const c of t.hand) if (c.color !== null && c.color !== col) { c.color = col; ids.push(c.id); }
+  // cards already that colour still count as recoloured-to for the animation
+  const total = t.hand.filter(c => c.color !== null).length;
+  s.log.push(me.name + " played Neil's Card! " + (t.id === me.id ? 'Their own' : t.name + "'s") + ' coloured cards are now ' + col + ' (' + total + ')');
+  s.packSeq = (s.packSeq ?? 0) + 1;
+  s.recolorEvent = { id: s.packSeq, byId: me.id, byName: me.name, targetId: t.id, targetName: t.name, color: col, count: total, cardIds: t.hand.filter(c => c.color !== null).map(c => c.id) };
+  packEvent(s, { kind: 'neilsCard', playerId: me.id, playerName: me.name, targetName: t.name, amount: total, detail: col });
+}
+function loseTurnAfter(s: GameState, me: PlayerState) {
+  if (me.hand.length === 1) s.lastCallWindow = me.calledLast ? null : me.id;
+  if (me.hand.length === 0) { finish(s, me.id, 'emptied their hand'); return; }
+  s.current = nextIndex(s, s.current);
+}
+
+function doSecondWind(s: GameState, me: PlayerState) {
+  const t = s.tokens![me.id];
+  t.used = true; t.side = 'secondWind';
+  const dropped = me.hand.splice(0);
+  // whole hand goes to the bottom of the discard pile (under everything)
+  s.discard.splice(0, 0, ...dropped);
+  me.calledLast = false;
+  const hadStack = s.pendingDraw;
+  s.pendingDraw = 0; s.pendingMin = 0; s.stackBy = null;
+  if (s.blast) { s.blast.pendingButton = null; s.blast.redLeft = 0; s.blast.duel = null; }
+  if (s.phase === 'rouletteColor') { s.rouletteBy = null; }
+  if (s.phase === 'garyFlip') { s.garyBy = null; }
+  s.phase = 'playing';
+  s.rouletteReveal = null;
+  let drew = 0;
+  for (let i = 0; i < 7; i++) if (drawOne(s, me)) drew++;
+  s.overchargeOffer = null;
+  s.log.push(me.name + ' used SECOND WIND! Dropped ' + dropped.length + ' card(s), drew ' + drew + ' fresh' + (hadStack > 0 ? ' and cancelled the +' + hadStack : '') + '!');
+  packEvent(s, { kind: 'secondWind', playerId: me.id, playerName: me.name, amount: drew, before: dropped.length, detail: hadStack > 0 ? 'cancelled +' + hadStack : undefined });
+  if (s.lastCallWindow === me.id) s.lastCallWindow = null;
+  if (!isOver(s)) s.current = nextIndex(s, s.current);
+}
+
+function doOvercharge(s: GameState, me: PlayerState) {
+  const t = s.tokens![me.id];
+  const offer = s.overchargeOffer!;
+  t.used = true; t.side = 'overcharge';
+  const before = s.pendingDraw;
+  s.pendingDraw += offer.added;
+  s.pendingMin = offer.added * 2;
+  if (isBlast(s) && s.blast && offer.presses) {
+    if (s.blast.pendingButton === 'red') s.blast.redLeft += offer.presses;
+  }
+  s.overchargeOffer = null;
+  const victim = s.players[s.current];
+  s.log.push(me.name + ' OVERCHARGED! +' + offer.added + ' becomes +' + (offer.added * 2) + ' (stack +' + before + ' -> +' + s.pendingDraw + ')');
+  packEvent(s, { kind: 'overcharge', playerId: me.id, playerName: me.name, targetName: victim && victim.id !== me.id ? victim.name : undefined, before, after: s.pendingDraw, amount: offer.added * 2 });
+}
+
+function resolveGaryFlip(s: GameState, me: PlayerState) {
+  const flipped: Card[] = [];
+  let hit = false;
+  for (;;) {
+    const c = drawOne(s, me);
+    if (!c) break;
+    flipped.push(c);
+    if (isAction(c)) { hit = true; break; }
+    if (flipped.length >= ROULETTE_DRAW_LIMIT || me.hand.length >= MERCY_LIMIT) break;
+  }
+  s.log.push(me.name + ' flipped ' + flipped.length + ' card(s) for the Gary Card' + (hit ? ' until an action card came up' : ''));
+  s.phase = 'playing';
+  const by = s.garyBy ?? null; s.garyBy = null;
+  const out = mercyCheck(s, me, by);
+  s.garyReveal = { id: s.version + 1, playerId: me.id, playerName: me.name, color: s.activeColor, cards: flipped, hit, ko: out };
+  packEvent(s, { kind: 'garyCard', playerId: by ?? me.id, playerName: pname(s, by ?? me.id), targetName: me.name, amount: flipped.length });
+  if (!isOver(s)) s.current = nextIndex(s, s.current);
 }
 function rouletteBy(s: GameState): string | null { const b = s.rouletteBy ?? null; s.rouletteBy = null; return b; }
 
@@ -556,6 +892,12 @@ export function publicView(s: GameState) {
     pendingDraw: s.pendingDraw, pendingMin: s.pendingMin, phase: s.phase, mustPlay: s.mustPlay,
     lastCallWindow: s.lastCallWindow, winner: s.winner, drawCount: s.drawPile.length, discardCount: s.discard.length,
     knockouts: s.knockouts, log: s.log.slice(-12), version: s.version, rouletteReveal: s.rouletteReveal ?? null,
+    tokens: s.tokens ?? null,
+    overchargeOffer: s.overchargeOffer ? { playerId: s.overchargeOffer.playerId, added: s.overchargeOffer.added } : null,
+    packEvent: s.packEvent ?? null,
+    garyReveal: s.garyReveal ?? null,
+    recolorEvent: s.recolorEvent ?? null,
+    handReveal: s.handReveal ?? null,
     ...(isBlast(s) ? { mode: 'blast' as const, blast: blastView(s) } : {}),
   };
 }
