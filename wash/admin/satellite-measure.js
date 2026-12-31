@@ -2,7 +2,7 @@
 // Pure geodesic math is exported at the top (Node-testable); the browser UI lives below and is only
 // touched when mountQuickQuote() is called, so this module can be imported by Node tests unchanged.
 import { esc, moneyFmt, SURFACES, quoteLines, techJobBreakdown } from '../quote-math.js?v=18';
-import { guessGeo } from '../store.js?v=18';
+import { guessGeo } from '../store.js?v=19';
 import { checkServiceArea, checkPoint, homeBaseFrom, adminWarningHtml, ensureServiceAreaStyle } from '../service-area.js?v=20261224sa1';
 
 // ======================= PURE MATH =======================
@@ -69,7 +69,7 @@ export function applyRoofPitchMultiplier(sqFt, pitchKey) {
 }
 
 export const MEASURE_SURFACES = {
-  pad: { label: 'Driveway / Pad', color: '#38bdf8' },
+  pad: { label: 'Driveway / Slabs', color: '#38bdf8' },
   home: { label: 'Home Footprint', color: '#fde047' },
   roof: { label: 'Roof', color: '#fb7185' },
 };
@@ -137,7 +137,7 @@ export const QQ_GRIME = [
   { value: 'dirty', label: 'Heavy' },
 ];
 
-const QQ_SURFACE_LABEL = { pad: 'Driveway / Pad', home: 'Home Exterior', roof: 'Roof' };
+const QQ_SURFACE_LABEL = { pad: 'Driveway / Slabs', home: 'Home Footprint', roof: 'Roof' };
 
 function injectStyles() {
   if (document.getElementById('sat-measure-css')) return;
@@ -149,7 +149,11 @@ function injectStyles() {
 .qq2-grid{display:grid;gap:12px}
 @media(min-width:900px){.qq2-grid.map-costs{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}}
 .qq2-modes,.qq2-tools,.qq2-src{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.qq2-pill{border:2px solid rgba(148,163,184,.5);background:rgba(8,20,48,.7);color:#e2e8f0;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:40px}
+.qq2-pill{border:2px solid rgba(148,163,184,.5);background:rgba(8,20,48,.7);color:#e2e8f0;border-radius:999px;padding:8px 14px;font-weight:700;cursor:pointer;min-height:44px}
+.qq2-apply-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;border:1.5px solid rgba(56,189,248,.45);background:rgba(8,20,48,.82);margin-top:8px}
+.qq2-apply-totals{font-size:14px;line-height:1.45;color:#e2e8f0}
+.qq2-apply-totals b{color:#fde047}
+@media(max-width:600px){#qq2-map{height:clamp(280px,48vh,400px)}.qq2-tools .btn,.qq2-apply-bar .btn{flex:1 1 auto;min-height:44px}.qq2-surf input[type=number],.qq2-surf select{max-width:none}}
 .qq2-pill[aria-pressed=true]{border-color:var(--pill,#38bdf8);box-shadow:0 0 0 2px var(--pill,#38bdf8) inset;color:#fff}
 .qq2-pill .dot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--pill);margin-right:6px;vertical-align:-1px}
 #qq2-map{width:100%;height:clamp(320px,55vh,560px);border-radius:14px;border:2px solid rgba(56,189,248,.6);background:#0b1220;cursor:crosshair;touch-action:none}
@@ -201,8 +205,8 @@ export function mountQuickQuote(root, ctx) {
   try { if (storage?.getItem(IMAGERY_SOURCE_STORAGE) === 'google' && readGoogleMapsKey(storage)) state.source = 'google'; } catch { /* ignore */ }
 
   box.querySelector('.hint').textContent = 'Type square footage directly, look up a caller\u2019s address for public-record intel, or trace slabs on the satellite map. Pick services and grime per surface for a live customer estimate and your personal drive, fuel, and profit breakdown.';
-  box.querySelector('.eyebrow').textContent = 'Quote · measure · estimate';
-  box.querySelector('#qq-h').textContent = 'Quick Quote';
+  box.querySelector('.eyebrow').textContent = 'Satellite Sq-Ft Estimator · Quick Quote';
+  box.querySelector('#qq-h').textContent = 'Satellite Slab, Home & Roof Estimator';
   const form = box.querySelector('#quick-quote-form');
   form.querySelector('label[for="qq-address"]').textContent = 'Street address (optional)';
   form.querySelector('#qq-go').textContent = 'Look Up Address';
@@ -222,13 +226,17 @@ export function mountQuickQuote(root, ctx) {
         </div>
         <div class="qq2-src" id="qq2-src"></div>
         <div class="qq2-mapwrap"><div id="qq2-map" aria-label="Satellite measuring map"></div><div class="qq2-live" id="qq2-live" hidden></div></div>
-        <p class="hint" id="qq2-maphint">Pick a surface, then tap each corner on the satellite image. Press <b>Finish Shape</b> after 3+ corners. Draw several shapes per surface (driveway + sidewalk + patio all add into Pad).</p>
+        <p class="hint" id="qq2-maphint">Pick <b>Driveway / Slabs</b>, <b>Home Footprint</b>, or <b>Roof</b>, then tap each corner on the satellite image. Press <b>Finish Shape</b> after 3+ corners, then hit <b>Apply to Quote</b> (or override any sq ft by hand).</p>
         <div class="qq2-tools">
           <button class="btn ghost sm" type="button" id="qq2-undo">Undo Point</button>
           <button class="btn sm" type="button" id="qq2-finish">Finish Shape</button>
           <button class="btn ghost sm" type="button" id="qq2-del">Delete Selected / Last Shape</button>
           <button class="btn ghost sm" type="button" id="qq2-clear">Clear All</button>
           <button class="btn ghost sm" type="button" id="qq2-home">Center on Home Base</button>
+        </div>
+        <div class="qq2-apply-bar" id="qq2-apply-bar">
+          <div class="qq2-apply-totals" id="qq2-apply-totals">Measured: <b>0</b> sq ft — draw polygons on the satellite map, then apply to quote.</div>
+          <button class="btn sm" type="button" id="qq2-apply">Apply to Quote</button>
         </div>
         <div class="qq-row">
           <div class="f"><label for="qq2-search">Find another address on the map</label><input id="qq2-search" type="text" maxlength="160" placeholder="Any street address"></div>
@@ -460,7 +468,13 @@ export function mountQuickQuote(root, ctx) {
     $('#qq2-shapes').innerHTML = summary.shapes.map((x) => `<li data-qq2-shape="${x.id}" class="${x.id === state.selected ? 'sel' : ''}" style="--pill:${MEASURE_SURFACES[x.surface].color}">
       <span>${esc(MEASURE_SURFACES[x.surface].label)} #${x.index} — ${Math.round(x.sqft).toLocaleString('en-US')} sq ft${x.surface === 'roof' ? ` <small>(flat ${Math.round(x.plan_sqft).toLocaleString('en-US')} × ${roofPitchMultiplier(x.pitch).toFixed(3)} ${esc(ROOF_PITCHES[x.pitch]?.ratio || '')})</small>` : ''}</span>
       <button type="button" data-qq2-rm="${x.id}" aria-label="Delete ${esc(MEASURE_SURFACES[x.surface].label)} #${x.index}">×</button></li>`).join('') +
-      (summary.shapes.length ? `<li class="qq2-sum" style="cursor:default"><span>Measured totals: Pad ${summary.pad.sqft.toLocaleString('en-US')} · Home ${summary.home.sqft.toLocaleString('en-US')} · Roof ${summary.roof.sqft.toLocaleString('en-US')} sq ft</span></li>` : '');
+      (summary.shapes.length ? `<li class="qq2-sum" style="cursor:default"><span>Measured totals: Driveway/Slabs ${summary.pad.sqft.toLocaleString('en-US')} · Home Footprint ${summary.home.sqft.toLocaleString('en-US')} · Roof ${summary.roof.sqft.toLocaleString('en-US')} sq ft</span></li>` : '');
+    const applyTotals = $('#qq2-apply-totals');
+    if (applyTotals) {
+      applyTotals.innerHTML = summary.shapes.length
+        ? `Measured: Driveway/Slabs <b>${summary.pad.sqft.toLocaleString('en-US')}</b> · Home <b>${summary.home.sqft.toLocaleString('en-US')}</b> · Roof <b>${summary.roof.sqft.toLocaleString('en-US')}</b> sq ft`
+        : 'Measured: <b>0</b> sq ft — draw polygons on the satellite map, then apply to quote.';
+    }
     ui.querySelectorAll('[data-qq2-shape]').forEach((li) => {
       li.onclick = (e) => {
         if (e.target.closest('[data-qq2-rm]')) return;
@@ -523,7 +537,23 @@ export function mountQuickQuote(root, ctx) {
     state.shapes = []; state.draft = []; state.selected = null;
     drawShapes(); renderShapeList(); applyMeasured(touched);
   };
-  $('#qq2-home').onclick = () => { ensureMap(); const s = db().settings; map?.setView([Number(s.home_lat), Number(s.home_lng)], 18); };
+  $('#qq2-apply').onclick = () => {
+    const summary = summarizeMeasuredShapes(state.shapes, state.pitch);
+    const measuredSurfaces = SURFACES.filter((k) => summary[k].count > 0);
+    if (!measuredSurfaces.length) {
+      toast('Draw and finish at least one polygon on the map first.', true);
+      return;
+    }
+    for (const k of measuredSurfaces) state.sqft[k] = summary[k].sqft;
+    syncSqftInputs();
+    renderOutput();
+    toast(`Applied measured sq ft to quote (Driveway/Slabs: ${summary.pad.sqft.toLocaleString('en-US')} · Home: ${summary.home.sqft.toLocaleString('en-US')} · Roof: ${summary.roof.sqft.toLocaleString('en-US')}).`);
+  };
+  $('#qq2-home').onclick = () => {
+    ensureMap();
+    const hb = homeBaseFrom(db().settings);
+    centerOn({ lat: hb.lat, lng: hb.lng }, 18);
+  };
   $('#qq2-search-go').onclick = async () => {
     const addr = $('#qq2-search').value.trim();
     if (addr.length < 5) { toast('Type a street address to find it on the map.', true); return; }
@@ -531,7 +561,10 @@ export function mountQuickQuote(root, ctx) {
       const g = await api.geocodeAddress(addr);
       if (g?.lat == null || g?.lng == null) throw new Error('Could not find that address.');
       ensureMap();
-      centerOn({ lat: Number(g.lat), lng: Number(g.lng) }, 19);
+      state.point = { lat: Number(g.lat), lng: Number(g.lng), approx: g.geocode_status === 'approx' || g.geocode_status === 'city' };
+      centerOn(state.point, 19);
+      renderOutput();
+      flagServiceArea(addr, state.point);
     } catch (e) { toast(e.message || 'Could not find that address.', true); }
   };
 
@@ -651,6 +684,7 @@ export function mountQuickQuote(root, ctx) {
   // Refresh whenever the panel opens (hero button or the panel's own Hide button), regardless of listener order.
   new MutationObserver(() => { if (!box.hidden) refresh(); }).observe(box, { attributes: true, attributeFilter: ['hidden'] });
   window.addEventListener('pw-google-key-changed', () => { googleSession = null; renderSourceToggle(); if (map) setTileSource(readGoogleMapsKey(storage) ? state.source : 'esri'); });
+  window.addEventListener('pw-home-base-changed', () => { renderOutput(); });
   // Re-render the personal breakdown when the signed-in tech changes.
   root.querySelector('#team-bar')?.addEventListener('change', () => setTimeout(() => { renderAssign(); renderOutput(); }, 0));
   root.querySelector('#team-bar')?.addEventListener('click', () => setTimeout(() => { renderAssign(); renderOutput(); }, 0));

@@ -9,15 +9,15 @@ import {
   nec1099Threshold, is1099Contractor, contractorSplitPct, w9OnFile, contractorJobPayoutCents, jobPayoutOverrideCents,
   contractor1099Summary, contractor1099Csv,
 } from '../quote-math.js?v=17';
-import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=17';
+import { demoApi, guessGeo, jobCost, createLiveApi } from '../store.js?v=19';
 import { buildManifest, regionOf } from '../route-math.js';
 import {
   lookupProperty, propertyIntelHtml, phoneQuoteHtml, jobIntelBlock, MIN_LOOKUP_CHARS,
 } from '../property-lookup.js?v=13';
 import {
   FIELD_TAB_ID, loadFieldState, saveFieldState, fieldReferenceHtml, bindFieldReference,
-} from './field-reference.js?v=14';
-import { mountQuickQuote, googleKeySettingsHtml, bindGoogleKeySettings } from './satellite-measure.js?v=19';
+} from './field-reference.js?v=20';
+import { mountQuickQuote, googleKeySettingsHtml, bindGoogleKeySettings } from './satellite-measure.js?v=20';
 import {
   checkServiceArea, checkPoint, homeBaseFrom, adminBadgeHtml, adminWarningHtml, ensureServiceAreaStyle,
 } from '../service-area.js?v=20261224sa1';
@@ -157,16 +157,19 @@ export async function mountAdmin(root, opts) {
   const goTeamBtn = document.getElementById('go-team');
   if (toggleQqBtn && qqBox) {
     toggleQqBtn.onclick = () => {
-      const next = qqBox.hidden;
-      qqBox.hidden = !next;
-      toggleQqBtn.setAttribute('aria-expanded', String(next));
-      if (next) root.querySelector('#qq-address')?.focus();
+      if (tab === 'estimator') {
+        show('overview');
+      } else {
+        show('estimator');
+        root.querySelector('#qq-address')?.focus();
+      }
     };
   }
   if (closeQqBtn && qqBox) {
     closeQqBtn.onclick = () => {
       qqBox.hidden = true;
       toggleQqBtn?.setAttribute('aria-expanded', 'false');
+      if (tab === 'estimator') show('overview');
     };
   }
   if (goTeamBtn) {
@@ -174,11 +177,24 @@ export async function mountAdmin(root, opts) {
   }
 
   tabs.forEach((t) => t.addEventListener('click', () => show(t.dataset.tab)));
+  function estimatorView() {
+    panel.innerHTML = '';
+    if (qqBox) {
+      qqBox.hidden = false;
+      toggleQqBtn?.setAttribute('aria-expanded', 'true');
+    }
+  }
+
   function show(id) {
     if (!RENDER[id]) id = 'overview';
     tab = id;
     tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === id)));
     root.querySelector(`[data-tab="${id}"]`)?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+    if (qqBox) {
+      const open = id === 'estimator';
+      qqBox.hidden = !open;
+      toggleQqBtn?.setAttribute('aria-expanded', String(open));
+    }
     renderTeamBar();
     updateTabCounts();
     RENDER[id]();
@@ -187,6 +203,7 @@ export async function mountAdmin(root, opts) {
 
   const RENDER = {
     overview,
+    estimator: estimatorView,
     inbox,
     jobs,
     clients,
@@ -486,6 +503,10 @@ export async function mountAdmin(root, opts) {
       </div>
 
       <div class="action-strip" aria-label="Quick field actions">
+        <button class="action-tile" type="button" id="ov-jump-estimator">
+          <div><b>Sq-Ft</b><span>Satellite Slab, Home &amp; Roof Estimator</span></div>
+          <span>Measure →</span>
+        </button>
         <button class="action-tile" type="button" id="ov-jump-today">
           <div><b>${c.todayCount}</b><span>Today’s Jobs (${esc(ctDate(todayCT()))})</span></div>
           <span>View →</span>
@@ -541,6 +562,7 @@ export async function mountAdmin(root, opts) {
     bind1099Card();
     panel.querySelector('#ov-my-queue').onclick = () => { queueFilter = 'mine'; show('jobs'); };
     panel.querySelector('#ov-manage-team').onclick = () => show('team');
+    panel.querySelector('#ov-jump-estimator').onclick = () => show('estimator');
     panel.querySelector('#ov-jump-today').onclick = () => { jobsStatusFilter = 'today'; show('jobs'); };
     panel.querySelector('#ov-jump-deposits').onclick = () => show('inbox');
     panel.querySelector('#ov-jump-unpaid').onclick = () => { jobsStatusFilter = 'unpaid'; show('jobs'); };
@@ -1700,16 +1722,46 @@ export async function mountAdmin(root, opts) {
   }
 
   // ==================== 7. MAP TAB ====================
+  function isGenericHomeBase(s) {
+    const addr = String(s?.home_base_address || '').trim().toLowerCase();
+    return !addr || addr === 'gulfport, ms';
+  }
+
   function mapView() {
-    panel.innerHTML = `<div class="sec-head"><div><h2>Client Map</h2><p class="sec-sub">Pins show every client plus Home Base. Pick a date to highlight that day’s stops.</p></div></div>
+    const s = db().settings;
+    const hb = homeBaseFrom(s);
+    const generic = isGenericHomeBase(s);
+    panel.innerHTML = `<div class="sec-head"><div><h2>Client Map &amp; 35-Mile Service Area</h2>
+      <p class="sec-sub">Home Base: <b>${esc(s.home_base_address || 'Not set (using Gulfport, MS fallback)')}</b> · Dashed circle shows the 35-mile service radius.</p></div>
+      <div class="actions"><button class="btn ghost sm" type="button" id="map-edit-hb">Edit Home Base in Settings</button></div></div>
+      ${generic ? '<div class="notice" style="margin:8px 0 12px">Home Base is currently on the generic Gulfport, MS fallback. Open <b>Settings</b> and enter your current Home Base address to pin your exact location for mileage and the 35-mile radius.</div>' : ''}
       <div class="f"><label for="md">Highlight date</label><input id="md" type="date" value="${esc(calDay)}"></div><div id="map"></div>`;
+    panel.querySelector('#map-edit-hb').onclick = () => show('settings');
     const day = panel.querySelector('#md');
     const draw = () => {
       if (typeof L === 'undefined') return;
       if (map) { map.remove(); map = null; }
-      map = L.map('map').setView([db().settings.home_lat, db().settings.home_lng], 11);
+      map = L.map('map').setView([hb.lat, hb.lng], 9);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(map);
-      L.marker([db().settings.home_lat, db().settings.home_lng]).addTo(map).bindPopup('Home base');
+      // 35-mile service radius circle around Home Base
+      L.circle([hb.lat, hb.lng], {
+        radius: 35 * 1609.344,
+        color: '#38bdf8',
+        weight: 2,
+        dashArray: '8 6',
+        fillColor: '#38bdf8',
+        fillOpacity: 0.06,
+      }).addTo(map);
+      const hbIcon = L.divIcon({
+        className: 'ww-hb-pin',
+        html: '<div style="width:20px;height:20px;border-radius:50%;background:#fde047;border:3px solid #050b1c;box-shadow:0 0 0 3px #38bdf8,0 0 12px rgba(253,224,71,.9);"></div>',
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+      });
+      L.marker([hb.lat, hb.lng], { icon: hbIcon, zIndexOffset: 1000 })
+        .addTo(map)
+        .bindPopup(`<b>Home Base</b><br>${esc(hb.label)}<br><small>${hb.lat.toFixed(5)}, ${hb.lng.toFixed(5)} · 35 mi radius origin</small>`)
+        .openPopup();
       const dayIds = new Set(filterByQueue(api.jobs()).filter((j) => (j.scheduled_date || j.preferred_date) === day.value).map((j) => j.client_id));
       for (const c of api.clients()) {
         if (c.lat == null) continue;
@@ -1790,7 +1842,7 @@ export async function mountAdmin(root, opts) {
 
       <form id="team-form" class="box">
         <h2>${editing ? `Edit ${esc(editing.display_name)}` : 'Add New Team Account'}</h2>
-        <p class="hint">Pre-seeded with Gary and Kevin. Add any helper, partner, or office admin below.</p>
+        <p class="hint">Manage team member accounts below. Add any helper, partner, or office admin.</p>
         <input type="hidden" id="ta-id" value="${esc(editing?.id || '')}">
         <div class="surf-grid-admin">
           <div class="f"><label for="ta-name">Display Name</label><input id="ta-name" required maxlength="60" value="${esc(editing?.display_name || '')}" placeholder="e.g., Marcus"></div>
@@ -1812,7 +1864,7 @@ export async function mountAdmin(root, opts) {
             <div class="f"><label for="ta-mpg">Vehicle MPG (optional)</label><input id="ta-mpg" type="number" inputmode="decimal" min="1" max="200" step="0.1" value="${esc(editing?.truck_mpg != null ? String(editing.truck_mpg) : '')}" placeholder="Default ${esc(String(db().settings.truck_mpg || 8))}"></div>
           </div>
           <p class="step-title" style="margin-top:10px">Pre-Service Stops (in order, before the job)</p>
-          <p class="hint">Example: "Gary's House (Equipment Pickup)". Check "Also stop here on return?" if equipment has to be dropped back off on the way home.</p>
+          <p class="hint">Example: "Home Base (Equipment Pickup)". Check "Also stop here on return?" if equipment has to be dropped back off on the way home.</p>
           <div id="ta-stops" class="team-stops"></div>
           <div class="actions"><button class="btn ghost sm" type="button" id="ta-add-stop">+ Add Stop</button></div>
         </fieldset>
@@ -1863,7 +1915,7 @@ export async function mountAdmin(root, opts) {
     const renderStops = () => {
       stopsBox.innerHTML = teamStopsDraft.length ? teamStopsDraft.map((st, i) => `<div class="team-stop-row" data-stop-row="${i}">
           <div class="team-stop-num">Stop ${i + 1}</div>
-          <div class="f"><label>Label</label><input data-stop-label maxlength="80" value="${esc(st.label || '')}" placeholder="e.g., Gary's House (Equipment Pickup)"></div>
+          <div class="f"><label>Label</label><input data-stop-label maxlength="80" value="${esc(st.label || '')}" placeholder="e.g., Home Base (Equipment Pickup)"></div>
           <div class="f"><label>Address</label><input data-stop-address maxlength="200" value="${esc(st.address || '')}" placeholder="Street, City, MS"><span class="hint">${st.address ? (st.lat != null ? 'Mapped' : 'Will be mapped on save') : ''}</span></div>
           <label class="check"><input type="checkbox" data-stop-return ${st.return_stop ? 'checked' : ''}> Also stop here on return?</label>
           <div class="actions">
@@ -2151,9 +2203,12 @@ export async function mountAdmin(root, opts) {
     const lng = homeGeo?.lng ?? s.home_lng;
     panel.innerHTML = `<div class="sec-head"><div><h2>Settings</h2><p class="sec-sub">Core pricing ($75 min), fuel (8 MPG default), home base pin, and per-sq-ft rates.</p></div></div>
       <div class="f"><label for="bn">Business name</label><input id="bn" value="${esc(s.business_name || 'Water Works Wash and Cleaning Service')}"></div>
-      <div class="f"><label for="hb">Home Base Address</label><input id="hb" value="${esc(s.home_base_address)}" placeholder="Street address, city, MS"></div>
-      <div class="actions"><button class="btn sm" id="geo-home" type="button">Geocode</button></div>
-      <p class="hint" id="home-geo">Home base coordinates: ${esc(String(lat ?? '—'))}, ${esc(String(lng ?? '—'))}. Round-trip job miles start and end here.</p>
+      <div class="f"><label for="hb">Home Base Address</label><input id="hb" value="${esc(s.home_base_address || '')}" placeholder="Enter your current street address, city, state, ZIP"></div>
+      <div class="actions">
+        <button class="btn sm" id="geo-home" type="button">Geocode Address</button>
+        <button class="btn ghost sm" id="clear-home" type="button">Clear Home Base</button>
+      </div>
+      <p class="hint" id="home-geo">Home Base coordinates: ${lat != null && lng != null ? `${Number(lat).toFixed(5)}, ${Number(lng).toFixed(5)}` : 'Not set (using Gulfport, MS fallback)'}. Mileage and the 35-mile service radius are measured from this pin. Saving a new address automatically geocodes it via OpenStreetMap / Nominatim.</p>
       <p class="err" id="home-geo-err" role="alert"></p>
       <div class="surf-grid-admin">
         <div class="f"><label for="fp">Fuel $/gal</label><input id="fp" type="number" step="0.01" value="${esc(String(s.fuel_price_per_gal))}"></div>
@@ -2179,38 +2234,88 @@ export async function mountAdmin(root, opts) {
       <p class="hint">SMS stays on tap-to-text until a provider is registered. Webhook hooks live in the pw-sms and pw-portal Edge Functions.</p>`;
     panel.insertAdjacentHTML('beforeend', googleKeySettingsHtml(typeof localStorage === 'undefined' ? null : localStorage));
     bindGoogleKeySettings(panel, typeof localStorage === 'undefined' ? null : localStorage, toast);
+    panel.querySelector('#hb').addEventListener('input', () => { homeGeo = null; });
     panel.querySelector('#geo-home').onclick = async () => {
       const err = panel.querySelector('#home-geo-err');
       err.textContent = '';
       const address = panel.querySelector('#hb').value.trim();
-      if (address.length < 5) { err.textContent = 'Enter the full home base street address.'; return; }
+      if (address.length < 5) { err.textContent = 'Enter the full Home Base street address.'; return; }
+      const btn = panel.querySelector('#geo-home');
+      btn.disabled = true;
       try {
         const geo = await api.geocodeAddress(address);
-        if (geo?.lat == null || geo?.lng == null) throw new Error('Could not geocode that home base address.');
-        homeGeo = { lat: Number(geo.lat), lng: Number(geo.lng) };
-        panel.querySelector('#home-geo').textContent = `Home base coordinates: ${homeGeo.lat}, ${homeGeo.lng}. Save settings to use this pin for round-trip miles.`;
+        if (geo?.lat == null || geo?.lng == null) throw new Error('Could not geocode that Home Base address.');
+        homeGeo = { lat: Number(geo.lat), lng: Number(geo.lng), address };
+        panel.querySelector('#home-geo').textContent = `Pinned: ${homeGeo.lat.toFixed(5)}, ${homeGeo.lng.toFixed(5)} (${geo.geocode_status || 'geocoded'}). Click Save settings to apply to the map, mileage, and 35-mile radius.`;
       } catch (e) {
         err.textContent = e.message;
+      } finally {
+        btn.disabled = false;
       }
     };
-    panel.querySelector('#save-s').onclick = async () => {
-      await api.saveSettings({
-        business_name: panel.querySelector('#bn').value,
-        home_base_address: panel.querySelector('#hb').value,
-        home_lat: homeGeo?.lat ?? db().settings.home_lat,
-        home_lng: homeGeo?.lng ?? db().settings.home_lng,
-        fuel_price_per_gal: Number(panel.querySelector('#fp').value),
-        truck_mpg: Number(panel.querySelector('#mpg').value),
-        minimum_charge: Number(panel.querySelector('#mn').value),
-        due_repeat_months: Number(panel.querySelector('#due').value),
-      });
+    panel.querySelector('#clear-home').onclick = async () => {
+      const err = panel.querySelector('#home-geo-err');
+      err.textContent = '';
       homeGeo = null;
-      const rates = db().rates.map((r, i) => ({ ...r, rate_per_sqft: Number(panel.querySelector(`[data-rate="${i}"]`).value), enabled: panel.querySelector(`[data-en="${i}"]`).checked }));
-      await api.saveRates(rates);
-      const chemicals = db().chemicals.map((c, i) => ({ ...c, cost_per_unit: Number(panel.querySelector(`[data-chem="${i}"]`).value) }));
-      await api.saveChemicals(chemicals);
-      toast('Saved settings, rates, and chemical costs.');
+      panel.querySelector('#hb').value = '';
+      await api.saveSettings({
+        home_base_address: 'Gulfport, MS',
+        home_lat: 30.3674,
+        home_lng: -89.0928,
+      });
+      try { window.dispatchEvent(new Event('pw-home-base-changed')); } catch { /* ignore */ }
+      toast('Cleared custom Home Base address (reverted to Gulfport, MS fallback).');
       settings();
+    };
+    panel.querySelector('#save-s').onclick = async () => {
+      const err = panel.querySelector('#home-geo-err');
+      err.textContent = '';
+      const saveBtn = panel.querySelector('#save-s');
+      saveBtn.disabled = true;
+      try {
+        const rawAddr = panel.querySelector('#hb').value.trim();
+        let nextAddr = rawAddr || 'Gulfport, MS';
+        let nextLat = db().settings.home_lat;
+        let nextLng = db().settings.home_lng;
+        if (!rawAddr) {
+          nextLat = 30.3674;
+          nextLng = -89.0928;
+        } else if (homeGeo && homeGeo.address === rawAddr) {
+          nextLat = homeGeo.lat;
+          nextLng = homeGeo.lng;
+        } else if (rawAddr !== (db().settings.home_base_address || '').trim()) {
+          // Auto-geocode whenever the Home Base address text changed so coordinates never stay stale.
+          const geo = await api.geocodeAddress(rawAddr);
+          if (geo?.lat == null || geo?.lng == null) {
+            err.textContent = 'Could not geocode that Home Base address. Check the street, city, and state and try again.';
+            return;
+          }
+          nextLat = Number(geo.lat);
+          nextLng = Number(geo.lng);
+        }
+        await api.saveSettings({
+          business_name: panel.querySelector('#bn').value,
+          home_base_address: nextAddr,
+          home_lat: nextLat,
+          home_lng: nextLng,
+          fuel_price_per_gal: Number(panel.querySelector('#fp').value),
+          truck_mpg: Number(panel.querySelector('#mpg').value),
+          minimum_charge: Number(panel.querySelector('#mn').value),
+          due_repeat_months: Number(panel.querySelector('#due').value),
+        });
+        homeGeo = null;
+        const rates = db().rates.map((r, i) => ({ ...r, rate_per_sqft: Number(panel.querySelector(`[data-rate="${i}"]`).value), enabled: panel.querySelector(`[data-en="${i}"]`).checked }));
+        await api.saveRates(rates);
+        const chemicals = db().chemicals.map((c, i) => ({ ...c, cost_per_unit: Number(panel.querySelector(`[data-chem="${i}"]`).value) }));
+        await api.saveChemicals(chemicals);
+        try { window.dispatchEvent(new Event('pw-home-base-changed')); } catch { /* ignore */ }
+        toast('Saved settings, Home Base pin, rates, and chemical costs.');
+        settings();
+      } catch (e) {
+        err.textContent = e.message || 'Could not save settings.';
+      } finally {
+        saveBtn.disabled = false;
+      }
     };
     panel.querySelector('#reset-d')?.addEventListener('click', () => { api.reset(); toast('Reset demo data.'); settings(); });
   }

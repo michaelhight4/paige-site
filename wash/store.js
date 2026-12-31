@@ -25,6 +25,30 @@ export function uid() {
   return globalThis.crypto?.randomUUID ? crypto.randomUUID() : `id-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+
+export async function nominatimGeocode(address) {
+  const q = String(address || '').trim();
+  if (q.length < 4 || typeof fetch !== 'function') return null;
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 8000) : null;
+  try {
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=${encodeURIComponent(q)}`, {
+      headers: { Accept: 'application/json' },
+      signal: ctrl?.signal,
+    });
+    if (!r.ok) return null;
+    const hits = await r.json();
+    const lat = Number(hits?.[0]?.lat);
+    const lng = Number(hits?.[0]?.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    return { lat, lng, display_name: hits[0].display_name || q, geocode_status: 'nominatim', mileage_source: 'nominatim' };
+  } catch {
+    return null;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export function guessGeo(address) {
   const a = normalizeAddress(address);
   for (const [city, g] of Object.entries(CITY)) {
@@ -555,7 +579,18 @@ export function demoApi() {
     reset: () => resetDemo(),
     settings: () => loadDemo().settings,
     saveSettings(patch) {
-      const d = loadDemo(); d.settings = { ...d.settings, ...patch }; saveDemo(d); return d.settings;
+      const d = loadDemo();
+      d.settings = { ...d.settings, ...patch };
+      const home = { lat: Number(d.settings.home_lat), lng: Number(d.settings.home_lng) };
+      if (Number.isFinite(home.lat) && Number.isFinite(home.lng)) {
+        for (const c of d.clients || []) {
+          if (c.lat != null && c.lng != null) {
+            c.round_trip_miles = roundTripMiles(home, { lat: c.lat, lng: c.lng });
+          }
+        }
+      }
+      saveDemo(d);
+      return d.settings;
     },
     saveRates(rates) { const d = loadDemo(); d.rates = rates; saveDemo(d); },
     saveChemicals(chemicals) { const d = loadDemo(); d.chemicals = chemicals; saveDemo(d); },
@@ -703,7 +738,9 @@ export function demoApi() {
       if (acct) { acct.active = !!active; saveDemo(d); }
       return acct;
     },
-    geocodeAddress(address) {
+    async geocodeAddress(address) {
+      const nom = await nominatimGeocode(address);
+      if (nom) return nom;
       return { ...guessGeo(address), mileage_source: 'demo' };
     },
   };
@@ -958,7 +995,13 @@ export async function createLiveApi(opts) {
       return this.saveAdminAccount({ ...existing, active: !!active });
     },
     async geocodeAddress(address) {
-      return fn('pw-geo', { address }, await getToken());
+      try {
+        const res = await fn('pw-geo', { address }, await getToken());
+        if (res?.lat != null && res?.lng != null) return res;
+      } catch { /* fall back to direct Nominatim */ }
+      const nom = await nominatimGeocode(address);
+      if (nom) return nom;
+      throw new Error('Could not geocode that address.');
     },
   };
 }

@@ -11,10 +11,21 @@ export const SH_STRENGTHS = [
 ];
 
 export const TANK_SIZES = [
-  { gal: 4.2, label: '4.2 gal', hint: 'Gisam backpack' },
-  { gal: 2, label: '2 gal', hint: 'HDX hand pump' },
+  { gal: 4, label: '4 gal', hint: 'Field King backpack (15 L)' },
+  { gal: 2, label: '2 gal', hint: 'Hand pump' },
   { gal: 1, label: '1 gal', hint: 'Test batch' },
 ];
+
+export const SOFT_WASH_SPRAYER = {
+  name: 'D.B. Smith Field King Professional Backpack Sprayer',
+  model: '190328',
+  capacity: '4 gallon (15 L)',
+  pump: 'No Leak internal piston pump (up to 150 PSI)',
+  seals: 'Viton seals and gaskets',
+  nozzlesCount: 4,
+  priceRange: '~$89–$99',
+  careNote: 'Flush tank, internal pump, hose, and wand with clean water after every bleach/SH job and never let mix sit in the tank.',
+};
 
 export const JOBS = [
   {
@@ -73,9 +84,9 @@ export const SAFETY_CALLOUT = 'Never mix sodium hypochlorite (bleach) with ammon
 
 export const CHECKLIST_ITEMS = [
   'Pre-wet all grass, bushes, and flower beds with plain water before spraying SH, and soak again after rinsing.',
-  'Run the Gisam auto-mixer briefly when mixing so SH and surfactant blend evenly before spraying.',
-  'Flush the Gisam tank, pump, hose, and wand with 1–2 gallons of clean water immediately after every bleach job so SH doesn\'t eat the seals.',
-  'Wipe the 2000mAh battery contacts dry if splashed, and charge the spare pack between jobs.',
+  'Fill the 4-gal Field King tank with water first, then SH, then surfactant last so it blends cleanly without foaming over.',
+  'Flush the Field King tank, No Leak internal pump, hose, and wand with 1–2 gallons of clean water immediately after every bleach/SH job.',
+  'Never let bleach/SH mix sit in the tank between jobs or overnight — drain, rinse clean, and relieve pressure to protect the Viton seals and gaskets.',
   'Use the 40° White tip or garden hose for siding rinses; save the 15" surface cleaner and 25° Green tip for concrete.',
 ];
 
@@ -96,12 +107,11 @@ export const RYOBI_NOZZLES = [
   { id: 'surface', badge: 'Surface Cleaner', color: 'surface', title: '15" Surface cleaner (Flatwork)', body: 'Dual spinning jets under a shroud for driveways, walkways, and patios without zebra stripes; overlap slightly and rinse slurry with 25° Green.' },
 ];
 
-export const GISAM_TIPS = [
-  { title: 'Fan nozzle (Main soft-wash tip)', body: 'Primary tip for siding, roofs, and driveways — wide, even sheet with minimal atomization.' },
-  { title: 'Stream / jet nozzle (High reach)', body: 'Uses 120 PSI to shoot mix up to gable peaks, high soffits, and roof eaves from ground/ladder.' },
-  { title: 'Single / cone nozzle (Spot work)', body: 'Focused pattern for stubborn moss, gutters, porch corners, and trim.' },
-  { title: 'F-type dual nozzle (Wide coverage)', body: 'Double fan for fast flatwork pre/post-treating or broad walls when there\'s no wind.' },
-  { title: 'Windproof nozzle (Breezy / near plants)', body: 'Shielded anti-drift tip to keep bleach off bushes, windows, and neighboring cars.' },
+export const FIELD_KING_NOZZLES = [
+  { title: 'Low-volume fan tip', body: 'Controlled, even soft-wash fan for vinyl siding, soffits, trim, and light passes with minimal drift near plants and windows.' },
+  { title: 'Adjustable brass nozzle', body: 'Twists smoothly from fine mist to long-range stream for high eaves, gable peaks, and spot-treating stubborn moss or lichen.' },
+  { title: 'High-volume fan tip', body: 'Wide, heavy-output fan for fast driveway and slab pre/post-treating or broad roof and wall coverage.' },
+  { title: 'Foaming nozzle', body: 'Lays down a thicker, clinging foam layer so mix stays put longer on vertical siding, gutters, and heavy organic buildup.' },
 ];
 
 export function mixSh({ tankGal, targetPct, shStrengthPct, surfactantOzPerGal }) {
@@ -119,19 +129,15 @@ export function mixSh({ tankGal, targetPct, shStrengthPct, surfactantOzPerGal })
   };
 }
 
-export function formatGal(n) {
-  const rounded = Math.round(Number(n) * 1000) / 1000;
-  return String(rounded);
-}
-
-export function jobById(id) {
-  return JOBS.find((j) => j.id === id) || JOBS[0];
+export function formatGal(gal) {
+  const rounded = Math.round(gal * 1000) / 1000;
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(3).replace(/0+$/, '').replace(/\.$/, '');
 }
 
 export function defaultFieldState() {
   return {
     shStrengthPct: 10,
-    tankGal: 4.2,
+    tankGal: 4,
     jobId: 'house',
     checks: CHECKLIST_ITEMS.map(() => false),
   };
@@ -143,7 +149,7 @@ export function normalizeFieldState(raw) {
   const strength = SH_STRENGTHS.some((s) => s.pct === Number(raw.shStrengthPct)) ? Number(raw.shStrengthPct) : base.shStrengthPct;
   const tank = TANK_SIZES.some((t) => t.gal === Number(raw.tankGal)) ? Number(raw.tankGal) : base.tankGal;
   const jobId = JOBS.some((j) => j.id === raw.jobId) ? raw.jobId : base.jobId;
-  const checks = CHECKLIST_ITEMS.map((_, i) => !!(raw.checks && raw.checks[i]));
+  const checks = CHECKLIST_ITEMS.map((_, i) => !!(Array.isArray(raw.checks) && raw.checks[i]));
   return { shStrengthPct: strength, tankGal: tank, jobId, checks };
 }
 
@@ -159,10 +165,11 @@ export function loadFieldState(storage) {
 export function saveFieldState(storage, state) {
   try {
     storage?.setItem?.(FIELD_STORAGE_KEY, JSON.stringify(normalizeFieldState(state)));
-  } catch { /* private mode / quota */ }
+  } catch { /* ignore storage quota errors */ }
 }
 
-function mixFor(job, state) {
+export function activeMix(state) {
+  const job = JOBS.find((j) => j.id === state.jobId) || JOBS[0];
   return mixSh({
     tankGal: state.tankGal,
     targetPct: job.targetPct,
@@ -171,15 +178,15 @@ function mixFor(job, state) {
   });
 }
 
-function toggleGroup(legend, name, options, selected, valueKey) {
+function toggleGroup(legend, name, items, activeValue, valueKey) {
   return `<fieldset class="field-toggles">
     <legend>${esc(legend)}</legend>
     <div class="field-toggle-row" role="group" aria-label="${esc(legend)}">
-      ${options.map((opt) => {
-        const value = opt[valueKey];
-        const on = value === selected;
+      ${items.map((item) => {
+        const value = item[valueKey];
+        const on = String(value) === String(activeValue);
         return `<button type="button" data-field-${name}="${esc(String(value))}" aria-pressed="${on}">
-          <b>${esc(opt.label)}</b><span>${esc(opt.hint || opt.name || '')}</span>
+          <b>${esc(item.label)}</b><span>${esc(item.hint)}</span>
         </button>`;
       }).join('')}
     </div>
@@ -188,10 +195,10 @@ function toggleGroup(legend, name, options, selected, valueKey) {
 
 export function fieldReferenceHtml(state) {
   const s = normalizeFieldState(state);
-  const job = jobById(s.jobId);
-  const mix = mixFor(job, s);
-  const strength = SH_STRENGTHS.find((x) => x.pct === s.shStrengthPct) || SH_STRENGTHS[0];
+  const job = JOBS.find((j) => j.id === s.jobId) || JOBS[0];
   const tank = TANK_SIZES.find((x) => x.gal === s.tankGal) || TANK_SIZES[0];
+  const strength = SH_STRENGTHS.find((x) => x.pct === s.shStrengthPct) || SH_STRENGTHS[0];
+  const mix = activeMix(s);
 
   return `<div class="field-ref" id="field-ref">
     <p class="eyebrow">Jobsite field reference</p>
@@ -206,41 +213,42 @@ export function fieldReferenceHtml(state) {
         <legend>Job / Surface</legend>
         <div class="field-toggle-row field-jobs" role="group" aria-label="Job / Surface">
           ${JOBS.map((j) => `<button type="button" data-field-job="${esc(j.id)}" aria-pressed="${j.id === job.id}">
-            <b>${esc(j.name)}</b><span>Surfactant ${esc(j.surfactantLabel)}</span>
+            <b>${esc(j.name)}</b><span>${esc(j.dwell)} dwell</span>
           </button>`).join('')}
         </div>
       </fieldset>
 
       <div class="cards field-readouts" id="mix-readouts">
         <div class="sc"><b id="mix-sh">${esc(formatGal(mix.shGal))} gal</b><span>Bleach (SH) · ${esc(String(mix.shFlOz))} fl oz</span></div>
-        <div class="sc"><b id="mix-water">${esc(formatGal(mix.waterGal))} gal</b><span>Water · ${esc(String(mix.waterFlOz))} fl oz</span></div>
-        <div class="sc"><b id="mix-surf">${esc(String(mix.surfactantOz))} fl oz</b><span>Surfactant</span></div>
+        <div class="sc"><b id="mix-water">${esc(formatGal(mix.waterGal))} gal</b><span>Clean Water · ${esc(String(mix.waterFlOz))} fl oz</span></div>
+        <div class="sc"><b id="mix-surf">${esc(String(mix.surfactantOz))} fl oz</b><span>Surfactant (add last)</span></div>
       </div>
       <div class="cost field-meta">
-        <div class="rowline"><span>Dwell Time</span><b id="mix-dwell">${esc(job.dwell)}</b></div>
-        <div class="rowline"><span>Rinse Method</span><b id="mix-rinse">${esc(job.rinse)}</b></div>
-        <div class="rowline"><span>Best For</span><b id="mix-best">${esc(job.bestFor)}</b></div>
+        <div class="rowline"><span>Dwell time</span><b>${esc(job.dwell)}</b></div>
+        <div class="rowline"><span>Rinse</span><b>${esc(job.rinse)}</b></div>
+        <div class="rowline"><span>Best for</span><b>${esc(job.bestFor)}</b></div>
         <div class="rowline"><span>Current mix</span><b>${esc(job.name)} · ${esc(strength.label)} SH · ${esc(tank.label)} ${esc(tank.hint)}</b></div>
       </div>
       <p class="hint">Surfactant: ${esc(job.surfactantLabel)} · Target ${esc(String(job.targetPct))}% SH in the tank.</p>
 
       <div class="field-warn" role="note">
-        <b>Safety</b>
-        <p>${esc(SAFETY_CALLOUT)}</p>
+        <b>Safety:</b> ${esc(SAFETY_CALLOUT)}
       </div>
+    </section>
 
-      <h3>Quick Mix Chart</h3>
+    <section class="field-block" aria-labelledby="chart-h">
+      <h3 id="chart-h">Quick Mix Chart</h3>
       <p class="hint">All 5 jobs for ${esc(strength.label)} SH in a ${esc(tank.label)} tank. Changes when strength or tank size changes.</p>
-      <div class="mix-chart-wrap">
-        <table class="rates mix-chart" id="mix-chart">
+      <div class="table-wrap">
+        <table class="rates">
           <thead><tr>
             <th>Job</th><th>Target</th><th>Bleach (SH)</th><th>Water</th><th>Surfactant</th><th>Dwell</th>
           </tr></thead>
           <tbody>
             ${JOBS.map((j) => {
-              const row = mixFor(j, s);
-              return `<tr data-chart-job="${esc(j.id)}"${j.id === job.id ? ' class="is-selected"' : ''}>
-                <td data-label="Job">${esc(j.name)}</td>
+              const row = mixSh({ tankGal: s.tankGal, targetPct: j.targetPct, shStrengthPct: s.shStrengthPct, surfactantOzPerGal: j.surfactantOzPerGal });
+              return `<tr class="${j.id === job.id ? 'is-active' : ''}">
+                <td data-label="Job"><b>${esc(j.name)}</b></td>
                 <td data-label="Target">${esc(String(j.targetPct))}%</td>
                 <td data-label="Bleach (SH)">${esc(formatGal(row.shGal))} gal · ${esc(String(row.shFlOz))} fl oz</td>
                 <td data-label="Water">${esc(formatGal(row.waterGal))} gal · ${esc(String(row.waterFlOz))} fl oz</td>
@@ -255,41 +263,39 @@ export function fieldReferenceHtml(state) {
 
     <section class="field-block" aria-labelledby="chem-h">
       <h3 id="chem-h">Chemicals &amp; Gulfport Suppliers</h3>
-      <article class="jobcard">
-        <h3>Base cleaner</h3>
-        <p>Sodium hypochlorite (SH — 10% or 12.5% liquid chlorine). Kills algae, mildew, mold, and black roof streaks at the root. Buy locally rather than shipped online to avoid hazmat freight markups. (Use in Gisam corrosion-resistant wand.)</p>
-      </article>
-      <article class="jobcard">
-        <h3>Cling &amp; soap</h3>
-        <p>Bleach-stable surfactant (Elemonator, Cling On, or plain blue Dawn at startup). Breaks surface tension so SH clings to vertical siding and sloped roofs (~0.5–1.25 fl oz per gal of mix).</p>
-      </article>
-      <article class="jobcard">
-        <h3>Specialty add-ons (optional, buy online)</h3>
-        <p>Sodium hydroxide degreaser for driveway oil stains; oxalic or dedicated rust remover for orange fertilizer/irrigation stains. Never mix with bleach.</p>
-      </article>
-      <h3>Gulfport Suppliers</h3>
-      <div class="mix-chart-wrap">
-        <table class="rates supplier-table">
-          <thead><tr><th>Supplier</th><th>Product</th><th>Price</th><th>Address / phone</th></tr></thead>
-          <tbody>
-            ${SUPPLIERS.map((row) => `<tr>
-              <td data-label="Supplier">${esc(row.name)}</td>
-              <td data-label="Product">${esc(row.product)}</td>
-              <td data-label="Price">${esc(row.price)}</td>
-              <td data-label="Address / phone"><span class="supplier-address">${esc(row.address)}</span>
-                <a class="supplier-tel" href="tel:${esc(row.tel)}">${esc(row.phone)}</a>
-                <a class="btn sm supplier-call" href="tel:${esc(row.tel)}">Call ${esc(row.phone)}</a></td>
-            </tr>`).join('')}
-          </tbody>
-        </table>
+      <div class="field-cards">
+        <article class="jobcard">
+          <h3>Bleach / SH (Active killer)</h3>
+          <p>Sodium hypochlorite (SH — 10% or 12.5% liquid chlorine). Kills algae, mildew, mold, and black roof streaks at the root. Buy locally rather than shipped online to avoid hazmat freight markups. (Apply with the D.B. Smith Field King 4-gal backpack sprayer with Viton seals.)</p>
+        </article>
+        <article class="jobcard">
+          <h3>Surfactant (Cling &amp; soap)</h3>
+          <p>Bleach-stable surfactant (Elemonator, Cling On, or plain blue Dawn at startup). Breaks surface tension so SH clings to vertical siding and sloped roofs (~0.5–1.25 fl oz per gal of mix).</p>
+        </article>
+        <article class="jobcard">
+          <h3>Degreaser &amp; Rust Remover (Spot work only)</h3>
+          <p>Sodium hydroxide degreaser for driveway oil stains; oxalic or dedicated rust remover for orange fertilizer/irrigation stains. Never mix with bleach.</p>
+        </article>
+      </div>
+
+      <div class="field-suppliers">
+        ${SUPPLIERS.map((sup) => `<article class="jobcard supplier-card">
+          <div class="job-head">
+            <div>
+              <h3>${esc(sup.name)}</h3>
+              <p class="meta">${esc(sup.product)} · ${esc(sup.price)}</p>
+              <p class="meta">${esc(sup.address)}</p>
+            </div>
+            <a class="btn sm ghost" href="tel:${esc(sup.tel)}">Call ${esc(sup.phone)}</a>
+          </div>
+        </article>`).join('')}
       </div>
     </section>
 
     <section class="field-block" aria-labelledby="ryobi-h">
       <h3 id="ryobi-h">Ryobi 2900 PSI Pressure Washer Nozzles</h3>
       <div class="field-warn" role="note">
-        <b>Warning</b>
-        <p>Never use high pressure on shingles or vinyl siding.</p>
+        <b>Never use high pressure on shingles or vinyl siding.</b> Soft wash with bleach mix and rinse gently with the 40° White tip or a garden hose.
       </div>
       <div class="nozzle-grid">
         ${RYOBI_NOZZLES.map((n) => `<article class="jobcard nozzle-card">
@@ -300,17 +306,24 @@ export function fieldReferenceHtml(state) {
       </div>
     </section>
 
-    <section class="field-block" aria-labelledby="gisam-h">
-      <h3 id="gisam-h">Gisam 4.2-Gal Electric Soft-Wash Sprayer</h3>
-      <p class="hint">120 PSI, auto-mixer, two 2000mAh batteries, dual wands, 5 nozzles.</p>
-      <div class="field-warn" role="note">
-        <b>Wand warning</b>
-        <p>Always install the 19.7-inch corrosion-resistant wand for bleach and house-wash mixes. Save the 32.3-inch stainless telescopic wand for plain water, sealers, or neutral sprays.</p>
+    <section class="field-block" aria-labelledby="field-king-h">
+      <h3 id="field-king-h">${esc(SOFT_WASH_SPRAYER.name)}</h3>
+      <p class="hint">${esc(SOFT_WASH_SPRAYER.capacity)} · ${esc(SOFT_WASH_SPRAYER.pump)} · ${esc(SOFT_WASH_SPRAYER.seals)} · ${esc(String(SOFT_WASH_SPRAYER.nozzlesCount))} nozzles · Typical retail ${esc(SOFT_WASH_SPRAYER.priceRange)} (Model ${esc(SOFT_WASH_SPRAYER.model)}).</p>
+      <div class="cost field-meta">
+        <div class="rowline"><span>Capacity</span><b>${esc(SOFT_WASH_SPRAYER.capacity)}</b></div>
+        <div class="rowline"><span>Pump</span><b>${esc(SOFT_WASH_SPRAYER.pump)}</b></div>
+        <div class="rowline"><span>Seals &amp; Gaskets</span><b>${esc(SOFT_WASH_SPRAYER.seals)}</b></div>
+        <div class="rowline"><span>Replacement Cost</span><b>${esc(SOFT_WASH_SPRAYER.priceRange)}</b></div>
       </div>
-      ${GISAM_TIPS.map((tip) => `<article class="jobcard">
-        <h3>${esc(tip.title)}</h3>
-        <p>${esc(tip.body)}</p>
-      </article>`).join('')}
+      <div class="field-warn" role="note">
+        <b>Sprayer Care:</b> ${esc(SOFT_WASH_SPRAYER.careNote)}
+      </div>
+      <div class="nozzle-grid">
+        ${FIELD_KING_NOZZLES.map((tip) => `<article class="jobcard">
+          <h3>${esc(tip.title)}</h3>
+          <p>${esc(tip.body)}</p>
+        </article>`).join('')}
+      </div>
     </section>
 
     <section class="field-block" aria-labelledby="check-h">
