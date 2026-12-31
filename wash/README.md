@@ -6,7 +6,7 @@ Public portal: `/wash/`
 Booking: `/wash/book.html`  
 Account: `/wash/account.html`  
 Admin: `/wash/admin/`  
-Field reference (admin tab): **Pressure washing for dummies** — SH mix calculator, Gulfport suppliers, nozzles, Gisam care.
+Field reference (admin tab): **Pressure washing for dummies** — SH mix calculator, Gulfport suppliers, nozzles, D.B. Smith Field King 4-gal backpack sprayer care.
 Terms & waiver: `/wash/terms.html`
 
 Until Supabase and Stripe are connected, both pages run in **local demo mode** (`?demo=1` or the admin “Open demo mode” button). Demo data stays in the browser.
@@ -17,7 +17,7 @@ Customers stay on `/wash/`. There is no Stripe Checkout redirect.
 
 1. The portal creates a Stripe **SetupIntent** (`pw-setup-intent`) and collects the card with Stripe Elements.
 2. Only `stripe_customer_id`, `stripe_payment_method_id`, `card_brand`, `card_last4`, `card_exp_month`, and `card_exp_year` are stored. PAN/CVC never go to Supabase.
-3. Gary charges on-site from `/wash/admin/` through `pw-charge-onsite`: $25 deposit / no-show, 50% upfront, remaining balance, full amount, or refund.
+3. We charge on-site from `/wash/admin/` through `pw-charge-onsite`: $25 deposit / no-show, 50% upfront, remaining balance, full amount, or refund.
 4. Cash jobs still require 50% cash upfront on arrival. First-time customers still pay the $25 First-Visit Deposit online with Card, Apple Pay, or Google Pay, even when the remaining balance is paid in cash.
 
 ## Booking waiver

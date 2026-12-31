@@ -29,7 +29,7 @@
     <p class="slogan admin-slogan">Because your home is the center of your universe.</p>
   </div>
   <div class="admin-hero-actions" id="hero-actions" hidden>
-    <button class="btn sm" type="button" id="toggle-qq" aria-expanded="false">Quick Quote</button>
+    <button class="btn sm" type="button" id="toggle-qq" aria-expanded="false">Satellite Estimator</button>
     <button class="btn ghost sm" type="button" id="go-team">Team Accounts</button>
   </div>
 </div>
@@ -62,6 +62,7 @@
 
   <div class="admin-tabs" role="tablist" aria-label="Wash admin">
     <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="estimator">Satellite Estimator</button>
     <button role="tab" data-tab="inbox">Inbox <span class="tab-count" id="tc-inbox"></span></button>
     <button role="tab" data-tab="jobs">Jobs &amp; Ledger <span class="tab-count" id="tc-jobs"></span></button>
     <button role="tab" data-tab="clients">Clients</button>
@@ -81,8 +82,8 @@
 <footer class="foot"><div class="wrap"><p class="foot-brand"><img src="/assets/wash/water-works-mascot.jpg" alt="" width="36" height="36"> <b>Water Works</b> · <span class="slogan">Because your home is the center of your universe.</span></p><p class="fine">© 2026 Water Works Wash and Cleaning Service admin · times shown in CT · 228-383-7645 · Waterworksgulfcoast@gmail.com</p></div></footer>
 <script src="../vendor/leaflet/leaflet.js"></script>
 <script type="module">
-import { mountAdmin } from './admin-wash.js?v=19';
-import { isDemoForced } from '../store.js?v=17';
+import { mountAdmin } from './admin-wash.js?v=20';
+import { isDemoForced } from '../store.js?v=19';
 import { mountSpaceBackground } from '../space-bg.js';
 import { SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY } from '../config.js';
 mountSpaceBackground(document.getElementById('space-bg'));
