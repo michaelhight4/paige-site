@@ -1,0 +1,110 @@
+{
+  "_comment": "Authorized retailers of Paige Industries games and apps. To add a retailer, copy an entry. scope is \"all\" (licensed for every Paige Industries project) or \"specific\" (only the games listed). Only list store pages that are live and checked.",
+  "updated": "2026-12-31",
+  "reportEmail": "michael.hight4@gmail.com",
+  "retailers": [
+    {
+      "name": "paigegames.net",
+      "scope": "all",
+      "url": "https://paigegames.net/",
+      "note": "The official Paige Industries website, where the browser versions are played.",
+      "games": []
+    },
+    {
+      "name": "Google Play",
+      "scope": "specific",
+      "url": "https://play.google.com/store/apps/developer?id=Paige+Industries",
+      "note": "Paige Industries developer page.",
+      "games": [
+        {
+          "title": "Kilumen: Creature Quest",
+          "aliases": [
+            "Kilumen"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=net.paigegames.kilumen",
+          "key": "kilumen"
+        },
+        {
+          "title": "Life Line",
+          "aliases": [
+            "Lifeline"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.pagegames.lifeline",
+          "key": "lifeline",
+          "display": "Lifeline (Life Line on Google Play)"
+        },
+        {
+          "title": "Boundwake",
+          "aliases": [],
+          "url": "https://play.google.com/store/apps/details?id=com.pagegames.boundwake",
+          "key": "boundwake"
+        },
+        {
+          "title": "Heldpath: Walk & Run Tracker",
+          "aliases": [
+            "Heldpath"
+          ],
+          "url": "https://play.google.com/store/apps/details?id=com.pagegames.heldpath",
+          "key": "heldpath"
+        }
+      ]
+    },
+    {
+      "name": "Apple App Store",
+      "scope": "specific",
+      "url": "https://apps.apple.com/us/app/heldpath-walk-run-tracker/id6837840357",
+      "note": "",
+      "games": [
+        {
+          "title": "Heldpath: Walk & Run Tracker",
+          "aliases": [
+            "Heldpath"
+          ],
+          "url": "https://apps.apple.com/us/app/heldpath-walk-run-tracker/id6837840357",
+          "key": "heldpath"
+        }
+      ]
+    },
+    {
+      "name": "itch.io",
+      "scope": "specific",
+      "url": "https://michaelhight4.itch.io/",
+      "note": "Pages published by michaelhight4 and PaigeGames.",
+      "games": [
+        {
+          "title": "Kilumen",
+          "aliases": [],
+          "url": "https://michaelhight4.itch.io/kilumen",
+          "key": "kilumen"
+        },
+        {
+          "title": "Lifeline",
+          "aliases": [
+            "Life Line"
+          ],
+          "url": "https://michaelhight4.itch.io/lifeline",
+          "key": "lifeline",
+          "display": "Lifeline (Life Line on Google Play)"
+        },
+        {
+          "title": "Boundwake",
+          "aliases": [],
+          "url": "https://michaelhight4.itch.io/boundwake",
+          "key": "boundwake"
+        },
+        {
+          "title": "Dynasty Trader",
+          "aliases": [],
+          "url": "https://michaelhight4.itch.io/dynasty-trader",
+          "key": "dynasty trader"
+        },
+        {
+          "title": "shepherd",
+          "aliases": [],
+          "url": "https://paigegames.itch.io/shepherd",
+          "key": "shepherd"
+        }
+      ]
+    }
+  ]
+}
