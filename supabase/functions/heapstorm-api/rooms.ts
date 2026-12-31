@@ -16,6 +16,7 @@ export interface Settings {
   // Expansion packs (per-card switches; pack switches in the lobby set these together)
   targetDraw2?: boolean; garyCard?: boolean; carlieCard?: boolean; neilsCard?: boolean;
   stormToken?: boolean; reverseDraw8?: boolean; tenAgain?: boolean; wildDiscardAll?: boolean; finalBlow?: boolean; brink?: boolean;
+  doubleWilds?: boolean; doubleColourCards?: boolean;
 }
 export const DEFAULT_SETTINGS: Settings = {
   winMode: 'single', stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, rosaCard: false, botDifficulty: 'normal',
@@ -141,6 +142,7 @@ const cleanMode = (v: unknown): GameMode | null => (v === 'blast' ? 'blast' : v 
 const rulesOfSettings = (st: Settings): Rules => ({
   stacking: st.stacking, sevenZero: st.sevenZero, mercy: st.mercy, hellNah: !!st.hellNah, aaronCard: !!st.aaronCard, rosaCard: !!st.rosaCard,
   targetDraw2: st.targetDraw2 !== false, garyCard: !!st.garyCard, carlieCard: !!st.carlieCard, neilsCard: !!st.neilsCard,
+  ...(st.doubleWilds === true ? { doubleWilds: true } : {}), ...(st.doubleColourCards === true ? { doubleColourCards: true } : {}),
   stormToken: !!st.stormToken, reverseDraw8: !!st.reverseDraw8, tenAgain: !!st.tenAgain, wildDiscardAll: !!st.wildDiscardAll, finalBlow: !!st.finalBlow, brink: !!st.brink,
 });
 const isBotId = (room: Room) => (id: string) => !!room.seats.find(s => s.id === id)?.bot;
@@ -507,6 +509,11 @@ function packSettings(o: Record<string, unknown>, prev: Settings): Partial<Setti
   for (const k of PACK_KEYS) {
     const fallback = k === 'targetDraw2' ? prev.targetDraw2 !== false : !!(prev as unknown as Record<string, unknown>)[k];
     out[k] = typeof o[k] === 'boolean' ? (o[k] as boolean) : fallback;
+  }
+  // Keep old lobbies unchanged unless a Deck Size option is explicitly set.
+  for (const k of ['doubleWilds', 'doubleColourCards'] as const) {
+    if (typeof o[k] === 'boolean') out[k] = o[k] as boolean;
+    else if (typeof prev[k] === 'boolean') out[k] = prev[k] as boolean;
   }
   return out as Partial<Settings>;
 }

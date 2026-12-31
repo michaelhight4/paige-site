@@ -15,12 +15,18 @@ const buildDeck = vm.runInNewContext(bundle.slice(deckStart, deckEnd) + ';qv');
 for (const gen of [0, 1]) {
   for (const enabled of [false, true]) {
     const deck = buildDeck(gen, { hellNah: enabled });
-    assert.equal(deck.filter(c => c.kind === 'hellNah').length, enabled ? 4 : 0);
-    assert.equal(deck.length, enabled ? 196 : 192);
+    assert.equal(deck.filter(c => c.kind === 'hellNah').length, enabled ? 3 : 0);
+    assert.equal(deck.length, enabled ? 195 : 192);
     assert.equal(new Set(deck.map(c => c.id)).size, deck.length);
   }
 }
 assert.equal(buildDeck().filter(c => c.kind === 'hellNah').length, 0);
+for (const doubleWilds of [false, true]) for (const doubleColourCards of [false, true]) {
+  const deck = buildDeck(0, { hellNah: true, doubleWilds, doubleColourCards });
+  assert.equal(deck.filter(c => c.kind === 'hellNah').length, doubleWilds ? 6 : 3);
+  assert.equal(deck.length, 160 * (doubleColourCards ? 2 : 1) + 35 * (doubleWilds ? 2 : 1));
+  assert.equal(new Set(deck.map(c => c.id)).size, deck.length);
+}
 
 (async () => {
   const start = bundle.indexOf('const gt=async');

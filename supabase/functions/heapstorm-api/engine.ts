@@ -94,6 +94,8 @@ export interface Rules {
   targetDraw2?: boolean; garyCard?: boolean; carlieCard?: boolean; neilsCard?: boolean;
   // Double Down Pack (all off by default)
   stormToken?: boolean; reverseDraw8?: boolean; tenAgain?: boolean; wildDiscardAll?: boolean; finalBlow?: boolean; brink?: boolean;
+  // Deck Size (both off by default), applied after the active deck is built
+  doubleWilds?: boolean; doubleColourCards?: boolean;
 }
 export const DEFAULT_RULES: Rules = {
   stacking: true, sevenZero: true, mercy: true, hellNah: false, aaronCard: false, rosaCard: false,
@@ -134,7 +136,7 @@ export function buildDeck(gen = 0, rules?: Partial<Rules>): Card[] {
   }
   for (let i = 0; i < 8; i++) { add('wildRevDraw4', null); add('wildRoulette', null); }
   for (let i = 0; i < 4; i++) { add('wildDraw6', null); add('wildDraw10', null); add('colorSwap', null); add('handReset', null); }
-  if (rules?.hellNah) for (let i = 0; i < 4; i++) add('hellNah', null);
+  if (rules?.hellNah) for (let i = 0; i < 3; i++) add('hellNah', null);
   if (rules?.aaronCard) for (let i = 0; i < 3; i++) add('aaronCard', null);
   if (rules?.rosaCard) add('rosaCard', null);
   if (rules?.garyCard) for (let i = 0; i < 4; i++) add('garyCard', null);
@@ -144,6 +146,12 @@ export function buildDeck(gen = 0, rules?: Partial<Rules>): Card[] {
   if (rules?.wildDiscardAll) for (let i = 0; i < 8; i++) add('wildDiscardAll', null);
   if (rules?.finalBlow) for (let i = 0; i < 2; i++) add('finalBlow', null);
   if (rules?.brink) for (let i = 0; i < 2; i++) add('brink', null);
+  if (rules?.doubleWilds === true || rules?.doubleColourCards === true) {
+    const original = deck.slice();
+    for (const c of original) {
+      if (c.color === null ? rules?.doubleWilds === true : rules?.doubleColourCards === true) add(c.kind, c.color, c.value);
+    }
+  }
   return deck;
 }
 

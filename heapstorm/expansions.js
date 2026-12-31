@@ -34,7 +34,7 @@
       name: 'Friends Pack', badge: '★', count: 'Custom cards',
       desc: "Tristen's, Aaron's, Rosa Yerk's, Targeted +2, Gary Card, Carlie Card and Neil's Card.",
       cards: [
-        ['hellNah', "Tristen's Card", '4 copies · Rejects a draw stack, roulette or Gary Card, but you lose your turn'],
+        ['hellNah', "Tristen's Card", '3 copies · Rejects a draw stack, roulette or Gary Card, but you lose your turn'],
         ['aaronCard', "Aaron's Card", '3 copies · Doubles a draw stack and sends it to a player you choose'],
         ['rosaCard', "Rosa Yerk's Card", '1 copy · Reverse +10'],
         ['targetDraw2', 'Targeted +2', '8 copies · +2 aimed at any player (on unless turned off)'],
@@ -44,7 +44,7 @@
       ]
     }
   };
-  var DEFAULTS = { hellNah: false, aaronCard: false, rosaCard: false, targetDraw2: true, garyCard: false, carlieCard: false, neilsCard: false, stormToken: false, reverseDraw8: false, tenAgain: false, wildDiscardAll: false, finalBlow: false, brink: false };
+  var DEFAULTS = { hellNah: false, aaronCard: false, rosaCard: false, targetDraw2: true, garyCard: false, carlieCard: false, neilsCard: false, doubleWilds: false, doubleColourCards: false, stormToken: false, reverseDraw8: false, tenAgain: false, wildDiscardAll: false, finalBlow: false, brink: false };
   var COLORS = [['teal', 'Green'], ['coral', 'Red'], ['violet', 'Blue'], ['amber', 'Yellow']];
   var COLOR_FILL = { teal: '#14b8a6', coral: '#f4654a', violet: '#8b5cf6', amber: '#f5a623' };
 
@@ -151,7 +151,8 @@
       }
       host.appendChild(card);
     });
-    if (!editable) host.appendChild(el('p', 'hsx-note', 'Only the host can change packs.'));
+    renderDeckSize(host, st, editable, onChange);
+    if (!editable) host.appendChild(el('p', 'hsx-note', 'Only the host can change packs or deck size.'));
   }
 
 
@@ -188,6 +189,73 @@
     if (panel && panel.classList && panel.classList.contains('hsx-packs')) panel.__sig = '';
     schedule();
   }, true);
+
+  // Mirrors buildDeck in heapstorm-api/engine.ts. Prefer that engine when the local module has loaded.
+  function deckStats(st) {
+    st = st || {};
+    if (typeof window.__hsDeckStats === 'function') return window.__hsDeckStats(st);
+    var coloured = 152 + (val(st, 'targetDraw2') ? 8 : 0) + (val(st, 'tenAgain') ? 8 : 0);
+    var wild = 32;
+    var extra = { hellNah: 3, aaronCard: 3, rosaCard: 1, garyCard: 4, carlieCard: 2, neilsCard: 3, reverseDraw8: 4, wildDiscardAll: 8, finalBlow: 2, brink: 2 };
+    Object.keys(extra).forEach(function (k) { if (val(st, k)) wild += extra[k]; });
+    if (st.doubleWilds === true) wild *= 2;
+    if (st.doubleColourCards === true) coloured *= 2;
+    return { total: coloured + wild, wild: wild, coloured: coloured, wildPercent: wild * 100 / (coloured + wild) };
+  }
+
+  function renderDeckSize(host, st, editable, onChange) {
+    var section = el('div', 'hsx-deck-size');
+    section.appendChild(el('h4', '', 'Deck Size'));
+    var grid = el('div', 'hsx-deck-grid');
+    [
+      ['doubleWilds', 'Double Wilds', '✦', 'Twice as many wild cards, including wilds from your packs.'],
+      ['doubleColourCards', 'Double Colour Cards', '×2', 'Twice as many number cards and coloured action cards.']
+    ].forEach(function (d) {
+      var on = !!st && st[d[0]] === true;
+      var card = el('div', 'hsx-pack hsx-deck-option ' + d[0] + (on ? ' on' : ''));
+      var head = el('div', 'hsx-pack-head');
+      head.appendChild(el('div', 'hsx-badge', d[2]));
+      var copy = el('div', 'hsx-pack-copy');
+      copy.appendChild(el('strong', '', d[1]));
+      copy.appendChild(el('small', '', d[3]));
+      head.appendChild(copy);
+      head.appendChild(el('span', 'hsx-state', on ? 'ON' : 'OFF'));
+      var sw = el('span', 'hsx-switch');
+      sw.setAttribute('role', 'switch');
+      sw.setAttribute('aria-checked', on ? 'true' : 'false');
+      sw.setAttribute('aria-disabled', editable ? 'false' : 'true');
+      sw.setAttribute('aria-label', d[1]);
+      head.appendChild(sw);
+      if (editable) {
+        var toggle = function () { var patch = {}; patch[d[0]] = !on; onChange(patch); };
+        head.addEventListener('click', toggle);
+        sw.tabIndex = 0;
+        sw.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        });
+      }
+      card.appendChild(head);
+      grid.appendChild(card);
+    });
+    section.appendChild(grid);
+    var stats = deckStats(st);
+    var summary = el('div', 'hsx-deck-summary');
+    summary.setAttribute('aria-live', 'polite');
+    var line = el('div', 'hsx-deck-totals');
+    var total = el('strong', 'hsx-deck-total', stats.total + ' cards');
+    var pct = el('strong', 'hsx-deck-wild', Number(stats.wildPercent.toFixed(1)) + '% wild');
+    line.appendChild(total); line.appendChild(pct);
+    summary.appendChild(line);
+    var bar = el('div', 'hsx-deck-bar');
+    bar.setAttribute('aria-hidden', 'true');
+    var col = el('span', 'hsx-deck-colour-part'); col.style.width = (100 - stats.wildPercent) + '%';
+    var wild = el('span', 'hsx-deck-wild-part'); wild.style.width = stats.wildPercent + '%';
+    bar.appendChild(col); bar.appendChild(wild);
+    summary.appendChild(bar);
+    summary.appendChild(el('small', '', stats.coloured + ' coloured · ' + stats.wild + ' wild'));
+    section.appendChild(summary);
+    host.appendChild(section);
+  }
 
   function screenOf(g) {
     if (g.closest('.lobby') || g.closest('.advbody')) return 'skip';

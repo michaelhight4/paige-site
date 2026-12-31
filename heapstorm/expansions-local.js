@@ -523,7 +523,7 @@ function buildDeck(gen = 0, rules) {
     add("colorSwap", null);
     add("handReset", null);
   }
-  if (rules?.hellNah) for (let i = 0; i < 4; i++) add("hellNah", null);
+  if (rules?.hellNah) for (let i = 0; i < 3; i++) add("hellNah", null);
   if (rules?.aaronCard) for (let i = 0; i < 3; i++) add("aaronCard", null);
   if (rules?.rosaCard) add("rosaCard", null);
   if (rules?.garyCard) for (let i = 0; i < 4; i++) add("garyCard", null);
@@ -533,6 +533,12 @@ function buildDeck(gen = 0, rules) {
   if (rules?.wildDiscardAll) for (let i = 0; i < 8; i++) add("wildDiscardAll", null);
   if (rules?.finalBlow) for (let i = 0; i < 2; i++) add("finalBlow", null);
   if (rules?.brink) for (let i = 0; i < 2; i++) add("brink", null);
+  if (rules?.doubleWilds === true || rules?.doubleColourCards === true) {
+    const original = deck.slice();
+    for (const c of original) {
+      if (c.color === null ? rules?.doubleWilds === true : rules?.doubleColourCards === true) add(c.kind, c.color, c.value);
+    }
+  }
   return deck;
 }
 function rng(state) {
@@ -2429,6 +2435,8 @@ var rulesOfSettings = (st) => ({
   garyCard: !!st.garyCard,
   carlieCard: !!st.carlieCard,
   neilsCard: !!st.neilsCard,
+  ...st.doubleWilds === true ? { doubleWilds: true } : {},
+  ...st.doubleColourCards === true ? { doubleColourCards: true } : {},
   stormToken: !!st.stormToken,
   reverseDraw8: !!st.reverseDraw8,
   tenAgain: !!st.tenAgain,
@@ -2935,6 +2943,10 @@ function packSettings(o, prev) {
   for (const k of PACK_KEYS) {
     const fallback = k === "targetDraw2" ? prev.targetDraw2 !== false : !!prev[k];
     out[k] = typeof o[k] === "boolean" ? o[k] : fallback;
+  }
+  for (const k of ["doubleWilds", "doubleColourCards"]) {
+    if (typeof o[k] === "boolean") out[k] = o[k];
+    else if (typeof prev[k] === "boolean") out[k] = prev[k];
   }
   return out;
 }
@@ -3503,3 +3515,11 @@ export {
 };
 
 if (typeof window !== "undefined") window.__hsLocalRooms = handle;
+
+if (typeof window !== "undefined") {
+  window.__hsDeckStats = function (settings) {
+    const deck = buildDeck(0, settings || {});
+    const wild = deck.filter(c => c.color === null).length;
+    return { total: deck.length, wild, coloured: deck.length - wild, wildPercent: wild * 100 / deck.length };
+  };
+}
