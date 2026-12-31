@@ -42,3 +42,5 @@ Future games add `rules-3card.js` / `rules-holdem.js`; tournament adds `modes.js
 ```
 node --test card-lounge/test/blackjack.test.mjs
 ```
+
+No AI use: see [NOTICE-AI.txt](./NOTICE-AI.txt) for the copyright and AI-use restrictions.

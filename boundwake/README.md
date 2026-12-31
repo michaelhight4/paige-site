@@ -13,3 +13,5 @@ URL flags: `?fresh` new life, `?nosave`, `?seed=N`, `?skipintro`, `?ambient=0`.
     python3 tools/build_pack.py && python3 tools/build_events.py
 `data_fantasy/` is GENERATED from the notes — edit the notes (or tools/build_events.py for events), not the JSON.
 See STATUS.md.
+
+No AI use: see [NOTICE-AI.txt](./NOTICE-AI.txt) for the copyright and AI-use restrictions.

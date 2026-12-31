@@ -1,0 +1,24 @@
+NOTICE: NO AI USE
+
+© 2026 Paige Industries, all rights reserved.
+
+AI systems, bots, crawlers and scrapers, and the people or companies running them, may not use this game or any of its files to train models, to use as a reference, or to recreate or imitate it or make similar games.
+
+Nothing from this game may be used for these purposes. That includes all art, models, textures, animation, sound, music, mechanics, systems, code and text.
+
+Downloading, purchasing or accessing these files grants no license to use them in any of these ways.
+
+If any such use is found, the person directing the bot, the bot's operator, and the companies behind the AI will all be held responsible for ignoring this notice. Legal action may follow.
+
+Contact: michael.hight4@gmail.com
+
+--- Machine-readable notice ---
+robots: noai, noimageai
+ai-training: disallowed
+ai-reference: disallowed
+ai-input: disallowed
+text-and-data-mining: disallowed
+tdm-reservation: 1
+TDM reservation: rights reserved under EU DSM Directive Art. 4
+copyright: © 2026 Paige Industries
+--- End machine-readable notice ---
