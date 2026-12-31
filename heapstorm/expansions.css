@@ -56,7 +56,7 @@
 .hsx-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0008; }
 
 /* centre callouts */
-.hsx-callout { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.6); z-index: 65; pointer-events: none; text-align: center; opacity: 0; transition: transform .25s cubic-bezier(.2,1.4,.4,1), opacity .2s; font-family: system-ui, sans-serif; }
+.hsx-callout { position: fixed; left: 50%; top: 24%; transform: translate(-50%, -50%) scale(.6); z-index: 65; pointer-events: none; text-align: center; opacity: 0; transition: transform .25s cubic-bezier(.2,1.4,.4,1), opacity .2s; font-family: system-ui, sans-serif; }
 .hsx-callout.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
 .hsx-callout .hsx-co-main { display: inline-block; padding: 10px 22px; border-radius: 18px; font-weight: 900; font-size: clamp(24px, 5.5vw, 46px); letter-spacing: 1px; color: #fff; text-shadow: 0 3px 0 #0007, 0 0 18px #fff6; border: 3px solid #fff1bf; background: linear-gradient(180deg, #ff5a3c, #b3162c); box-shadow: 0 6px 0 #5a0814, 0 0 30px #ff4d5eaa; white-space: nowrap; }
 .hsx-callout .hsx-co-sub { margin-top: 6px; font-weight: 800; font-size: clamp(13px, 2.6vw, 18px); color: #fff; text-shadow: 0 2px 4px #000; }

@@ -45,7 +45,7 @@
     }
   };
   var DEFAULTS = { hellNah: false, aaronCard: false, rosaCard: false, targetDraw2: true, garyCard: false, carlieCard: false, neilsCard: false, stormToken: false, reverseDraw8: false, tenAgain: false, wildDiscardAll: false, finalBlow: false, brink: false };
-  var COLORS = [['teal', 'Teal'], ['coral', 'Coral'], ['violet', 'Violet'], ['amber', 'Amber']];
+  var COLORS = [['teal', 'Green'], ['coral', 'Red'], ['violet', 'Blue'], ['amber', 'Yellow']];
   var COLOR_FILL = { teal: '#14b8a6', coral: '#f4654a', violet: '#8b5cf6', amber: '#f5a623' };
 
   function loadSel(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
@@ -231,20 +231,49 @@
   function view() { return snap && snap.view; }
   function me() { return snap && snap.you; }
   function myTurn() { var v = view(); return v && v.current === me(); }
+  function localMode() {
+    return /vs bots/i.test((document.body && document.body.innerText) || '');
+  }
+  function localStore() {
+    return {
+      load: async function () { try { var d = JSON.parse(localStorage.getItem('hs_local_game') || 'null'); return d ? d.room : null; } catch (e) { return null; } },
+      exists: async function () { return !!localStorage.getItem('hs_local_game'); },
+      save: async function (room) { var d = JSON.parse(localStorage.getItem('hs_local_game') || 'null') || {}; d.room = room; localStorage.setItem('hs_local_game', JSON.stringify(d)); return true; },
+      leaderboard: async function () { return null; },
+      saveLeaderboard: async function () {}
+    };
+  }
+  function localToken() {
+    try { var d = JSON.parse(localStorage.getItem('hs_local_game') || 'null'); return d && d.token; } catch (e) { return ''; }
+  }
   function send(action) {
+    if (localMode() && window.__hsLocalRooms) {
+      var code = (snap && snap.room && snap.room.code) || 'LOCAL';
+      return Promise.resolve(window.__hsLocalRooms(window.__hsLocalStore || localStore(), { method: 'POST', path: '/rooms/' + code + '/action', query: {}, body: { token: localToken(), action: action } })).then(function () {
+        var local = readLocalSnap();
+        if (local) snap = local;
+        refreshApp();
+        schedule();
+      }).catch(function (e) { toast(e.message || String(e)); });
+    }
     var code = snap.room.code;
     return api('/rooms/' + code + '/action', { token: token(code), action: action }).then(function (j) { takeSnap(j); refreshApp(); }).catch(function (e) { toast(e.message); });
   }
-  function refreshApp() { /* the app polls /me; nudge it by dispatching focus */ try { window.dispatchEvent(new Event('focus')); } catch (e) {} }
+  function refreshApp() { try { window.dispatchEvent(new Event('hsx-refresh')); window.dispatchEvent(new Event('focus')); } catch (e) {} }
   function toast(msg) {
     var t = el('div', 'hsx-prompt', msg); t.style.bottom = '20%'; document.body.appendChild(t); setTimeout(function () { t.remove(); }, 2200);
   }
   function nameOf(id) { var s = (snap.seats || []).find(function (x) { return x.id === id; }); return s ? s.name : ''; }
 
   function placeAboveHand(node) {
-    var hand = document.querySelector('.hand');
-    var bottom = 150;
-    if (hand) { var r = hand.getBoundingClientRect(); if (r.height > 0) bottom = Math.max(90, window.innerHeight - r.top + 10); }
+    var cards = document.querySelectorAll('.hcard');
+    var top = window.innerHeight;
+    cards.forEach(function (c) { var r = c.getBoundingClientRect(); if (r.height > 0 && r.top < top) top = r.top; });
+    if (!cards.length) {
+      var hand = document.querySelector('.hand');
+      if (hand) { var hr = hand.getBoundingClientRect(); if (hr.height > 0) top = hr.top; }
+    }
+    var bottom = Math.max(120, window.innerHeight - top + 14);
     node.style.bottom = bottom + 'px';
   }
 
@@ -370,7 +399,7 @@
 
   // ---------- callouts ----------
   function obstacles() {
-    var sel = '.hand, .seat, .opp, .player, .nametag, .emote, .hs3d-emote, .hs3d-badge, [data-seat], .quickacts, .hud';
+    var sel = '.hand, .hcard, .seat, .opp, .player, .nametag, .emote, .hs3d-emote, .hs3d-badge, [data-seat], .quickacts, .hud, .pile, .discard, .deck3d';
     return Array.prototype.slice.call(document.querySelectorAll(sel)).map(function (e) { return e.getBoundingClientRect(); }).filter(function (r) { return r.width > 4 && r.height > 4; });
   }
   function overlapArea(a, b) {
@@ -398,7 +427,7 @@
     // choose the vertical spot with the least overlap against hands, seats, nametags and emotes
     var obs = obstacles();
     var best = null;
-    [0.36, 0.30, 0.42, 0.25, 0.47, 0.20].forEach(function (frac) {
+    [0.58, 0.62, 0.54, 0.66, 0.22, 0.18, 0.36, 0.30].forEach(function (frac) {
       c.style.top = (frac * 100) + '%';
       var r = c.getBoundingClientRect();
       var score = obs.reduce(function (s, o) { return s + overlapArea(r, o); }, 0);
@@ -431,7 +460,8 @@
     var rc = v.recolorEvent;
     if (rc && rc.id !== seenRecolor) {
       seenRecolor = rc.id;
-      showCallout('neilsCard', "NEIL'S CARD!", (rc.targetId === rc.byId ? rc.byName + "'s own" : rc.targetName + "'s") + ' coloured cards are now ' + rc.color + ' (' + rc.count + ')');
+      var colourName = ({ teal: 'Green', coral: 'Red', violet: 'Blue', amber: 'Yellow' })[rc.color] || rc.color;
+      showCallout('neilsCard', "NEIL'S CARD!", (rc.targetId === rc.byId ? rc.byName + "'s own" : rc.targetName + "'s") + ' coloured cards are now ' + colourName + ' (' + rc.count + ')');
       recolorBurst(rc);
     }
   }
@@ -451,8 +481,39 @@
     setTimeout(function () { layer.remove(); }, 2200);
   }
 
+  function readLocalSnap() {
+    try {
+      var raw = localStorage.getItem('hs_local_game');
+      if (!raw) return null;
+      var data = JSON.parse(raw);
+      var room = data && data.room;
+      if (!room || !room.game) return null;
+      if (!document.querySelector('.hand')) return null;
+      var g = room.game;
+      var you = room.hostId;
+      var meP = (g.players || []).find(function (p) { return p.id === you; });
+      return {
+        room: { code: room.code, status: room.status, hostId: room.hostId, handNumber: room.handNumber, settings: room.settings || {}, mode: room.mode },
+        seats: (room.seats || []).map(function (s) { return { id: s.id, name: s.name, bot: !!s.bot }; }),
+        you: you,
+        hand: meP ? meP.hand : [],
+        view: {
+          players: (g.players || []).map(function (p) { return { id: p.id, name: p.name, handCount: p.hand.length, out: p.out, calledLast: p.calledLast }; }),
+          current: g.players[g.current] ? g.players[g.current].id : null,
+          phase: g.phase,
+          version: g.version,
+          tokens: g.tokens || null,
+          overchargeOffer: g.overchargeOffer ? { playerId: g.overchargeOffer.playerId, added: g.overchargeOffer.added } : null,
+          packEvent: g.packEvent || null,
+          garyReveal: g.garyReveal || null,
+          recolorEvent: g.recolorEvent || null,
+          handReveal: g.handReveal || null
+        }
+      };
+    } catch (e) { return null; }
+  }
   var queued = false;
-  function schedule() { if (queued) return; queued = true; setTimeout(function () { queued = false; try { syncPreGame(); syncLobby(); syncGame(); } catch (e) { console.warn('expansions', e); } }, 60); }
+  function schedule() { if (queued) return; queued = true; setTimeout(function () { queued = false; try { var local = readLocalSnap(); if (local && document.body && /vs bots/i.test(document.body.innerText || '')) { snap = local; } syncPreGame(); syncLobby(); syncGame(); } catch (e) { console.warn('expansions', e); } }, 60); }
   var mo = new MutationObserver(function () { schedule(); });
   function start() { mo.observe(document.body, { childList: true, subtree: true }); schedule(); setInterval(schedule, 1500); }
   if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);

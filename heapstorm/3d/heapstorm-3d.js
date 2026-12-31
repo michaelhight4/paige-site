@@ -227,7 +227,7 @@ function loadPackPhoto(kind) {
   if (packPhotos[kind] || typeof Image === 'undefined') return;
   const img = new Image();
   packPhotos[kind] = { img, ready: false };
-  img.onload = () => { packPhotos[kind].ready = true; for (const fn of [...packPhotoListeners]) { try { fn(); } catch (_) {} } packPhotoListeners.clear(); };
+  img.onload = () => { packPhotos[kind].ready = true; for (const fn of [...packPhotoListeners]) { try { fn(); } catch (_) {} } /* keep listeners so later photo cards still redraw */ };
   img.src = packPhotoSrc(kind);
 }
 function packPhotoReady(kind) { return !!(packPhotos[kind] && packPhotos[kind].ready); }
