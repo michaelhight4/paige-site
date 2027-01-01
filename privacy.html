@@ -22,6 +22,27 @@
 <h2>Purchases</h2>
 <p>In-app purchases on Android are handled by Google Play Billing. Google processes your payment details. We only receive confirmation of what was bought so we can unlock it.</p>
 
+<h2 id="heapstorm">Heapstorm: No Quarter (Android app)</h2>
+<p>This section covers the Heapstorm: No Quarter app for Android phones and Google Play Games on PC. You can play without an account or sign-in. Your settings, progress, cosmetics, chat safety choices (muted and blocked players) and purchase unlocks are saved on your device.</p>
+
+<h3>Online tables</h3>
+<p>Online tables use Epic Online Services. When you open online play, the app signs in to Epic with a device ID created for this app. There is no Epic account and no login screen. Epic uses that device ID to give your device a player ID, and it processes your IP address to connect you. When you host a table, Epic stores the table's short join code, the host's display name, the number of seats and players, the table rules and whether the match has started, so other players can find and join it. That lobby record is removed when the host closes the table. Display names and game moves are sent between the players at the table through Epic's relay. The host's device runs the match. See <a href="https://www.epicgames.com/site/en-US/privacypolicy">Epic Games' privacy policy</a>.</p>
+
+<h3>Chat</h3>
+<p>Player chat uses Discord, not Epic. Lobby, world and team messages are meant to go through Discord's Social SDK, under <a href="https://discord.com/privacy">Discord's privacy policy</a>. Players who do not link a Discord account can use a provisional Discord account tied to their game identity, so they do not need a Discord login. Until Discord chat is connected in the app, the chat panel says chat is unavailable, and messages are not sent through Epic or anywhere else. A word filter on your device masks common profanity before a message is shown or sent. You can mute, block or report another player. Mute and block choices stay on your device. A report is saved on your device for review through Discord. It is not sent to Epic. Blocked players' messages are hidden from you.</p>
+
+<h3>Leaderboard</h3>
+<p>The leaderboard screen reads the public web leaderboard from our Supabase service. The app only downloads the list of display names and wins. It does not upload your name or scores. Like any web request, Supabase receives your IP address as part of delivering it.</p>
+
+<h3>Ads</h3>
+<p>The app shows a Google AdMob interstitial ad after every other completed match. No ads are shown if you bought No Ads or have a playtester key. Before ads are requested, Google's User Messaging Platform asks for consent where the law requires it, including in the EEA, the UK and US states with privacy laws. You can change your choice later from the privacy options. AdMob may use the Android Advertising ID and device information to show, limit and measure ads. You can reset or delete the Advertising ID in your Android settings. See <a href="https://policies.google.com/technologies/ads">how Google uses information from ads</a>.</p>
+
+<h3>Purchases</h3>
+<p>No Ads and the Expansion Pass are one-time purchases handled by Google Play Billing. Google processes your payment details. The app only receives confirmation of what was bought so it can unlock it. Restore purchases asks Google Play for your past purchases.</p>
+
+<h3>Deleting your data</h3>
+<p>Uninstalling the app deletes the data saved on your device. To ask us to delete data tied to your online player ID, including reports you sent, contact us below. Epic, Discord and Google handle deletion requests for data they hold under their own policies.</p>
+
 <h2>Children</h2>
 <p>[Gary: state the intended audience and how ads are configured for children, if that applies.]</p>
 
