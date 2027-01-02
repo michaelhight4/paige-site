@@ -651,7 +651,7 @@ var tokenOf = (s, id) => s.rules?.stormToken && s.tokens ? s.tokens[id] ?? null 
 function canOvercharge(s, id) {
   const t = tokenOf(s, id);
   if (!t || t.used || t.side === "secondWind") return false;
-  return !!s.overchargeOffer && s.overchargeOffer.playerId === id && s.phase !== "finished";
+  return !!s.overchargeOffer && s.overchargeOffer.playerId === id && s.phase !== "finished" && s.pendingDraw > 0;
 }
 function canSecondWind(s, id) {
   const t = tokenOf(s, id);
@@ -804,6 +804,7 @@ function apply(s, playerId, a) {
     if (a.side !== "secondWind" && a.side !== "overcharge") throw new RuleError("Pick a token side");
     if (t.side && t.side !== a.side) throw new RuleError("Your token side is locked for this hand");
     t.side = a.side;
+    if (a.side === "secondWind" && s.overchargeOffer?.playerId === me.id) s.overchargeOffer = null;
     s.version++;
     return s;
   }
@@ -828,7 +829,7 @@ function apply(s, playerId, a) {
   }
   const cur = s.players[s.current];
   if (cur.id !== playerId) throw new RuleError("Not your turn");
-  if (s.overchargeOffer && s.overchargeOffer.playerId !== me.id) s.overchargeOffer = null;
+  if (s.overchargeOffer && (s.overchargeOffer.playerId !== me.id || s.phase !== "chooseTargetDraw2")) s.overchargeOffer = null;
   if (s.lastCallWindow && s.lastCallWindow !== me.id) s.lastCallWindow = null;
   if (isBlast(s) && s.phase === "chooseDuel") {
     if (a.type !== "duelTarget") throw new RuleError("Pick an opponent to duel");
