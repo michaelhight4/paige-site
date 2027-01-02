@@ -179,7 +179,7 @@
   }
   const portraitOf = seatEl => { const img = seatEl.querySelector('.avatar img.hs-portrait-img, img.hs-portrait-img'); return img && img.dataset.charId ? img.dataset.charId : null; };
   const hashStr = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
-  const LABEL_COLOR = { Red: 'coral', Blue: 'teal', Green: 'violet', Yellow: 'amber' };
+  const LABEL_COLOR = Object.fromEntries(Object.values(window.HS_COLORS.table).map(c => [c.name, c.id]));
   const LABEL_KIND = [
     [/Gary Card/, 'garyCard'], [/Carlie Card/, 'carlieCard'], [/Neil's Card/, 'neilsCard'],
     [/Wild Reverse \+8|Reverse \+8/, 'reverseDraw8'], [/10 Again/, 'tenAgain'], [/Pick-a-Colour Dump|Pick-a-Color Dump/, 'wildDiscardAll'],
@@ -412,7 +412,7 @@
     if (view || failed) return view;
     if (!viewLoading) { const gen = viewGen; viewLoading = (async () => {
       try {
-        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20261231x2');
+        const mod = await import(BASE + '3d/heapstorm-3d.js?v=20270102p1');
         if (gen !== viewGen || mode !== '3d') return null; // switched back to 2D while loading: never build 3D
         const h = ensureHost(); if (!h) return null;
         const created = mod.createHeapstorm3D({

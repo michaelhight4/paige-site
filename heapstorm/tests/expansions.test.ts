@@ -57,7 +57,7 @@ Deno.test('Storm Token is once per hand', () => {
   apply(s, me.id, { type: 'pickTokenSide', side: 'secondWind' });
   assertEquals(s.tokens![me.id].side, 'secondWind');
   assertThrows(() => apply(s, me.id, { type: 'pickTokenSide', side: 'overcharge' }));
-  me.hand = [card('number', 'teal', 1), card('number', 'coral', 2), card('skip', 'amber'), card('wildRoulette', null)];
+  me.hand = [card('number', 'blue', 1), card('number', 'red', 2), card('skip', 'yellow'), card('wildRoulette', null)];
   apply(s, me.id, { type: 'useToken' });
   assertEquals(s.tokens![me.id].used, true);
   assertEquals(me.hand.length, 7);
@@ -70,10 +70,10 @@ Deno.test('Overcharge doubles the played draw card and raises the stacking minim
   const s = game({ stormToken: true, stacking: true }, 3);
   const me = s.players[0];
   setTurn(s, me.id);
-  s.activeColor = 'teal';
-  s.discard = [card('number', 'teal', 5)];
-  const d2 = card('draw2', 'teal', undefined, 'd2');
-  me.hand = [d2, card('number', 'coral', 3), card('number', 'amber', 4)];
+  s.activeColor = 'blue';
+  s.discard = [card('number', 'blue', 5)];
+  const d2 = card('draw2', 'blue', undefined, 'd2');
+  me.hand = [d2, card('number', 'red', 3), card('number', 'yellow', 4)];
   apply(s, me.id, { type: 'pickTokenSide', side: 'overcharge' });
   apply(s, me.id, { type: 'play', cardId: d2.id });
   assertEquals(s.pendingDraw, 2);
@@ -88,12 +88,12 @@ Deno.test('Overcharge doubles the played draw card and raises the stacking minim
   const s2 = game({ stormToken: true, stacking: true }, 3);
   const a = s2.players[0];
   setTurn(s2, a.id);
-  s2.activeColor = 'teal';
-  s2.discard = [card('number', 'teal', 5)];
+  s2.activeColor = 'blue';
+  s2.discard = [card('number', 'blue', 5)];
   s2.pendingDraw = 2;
   s2.pendingMin = 2;
-  const d4 = card('draw4', 'teal', undefined, 'd4');
-  a.hand = [d4, card('number', 'coral', 1)];
+  const d4 = card('draw4', 'blue', undefined, 'd4');
+  a.hand = [d4, card('number', 'red', 1)];
   apply(s2, a.id, { type: 'play', cardId: d4.id });
   assertEquals(s2.pendingDraw, 6);
   apply(s2, a.id, { type: 'overcharge' });
@@ -108,8 +108,8 @@ Deno.test('2-player Wild Reverse +8 bounces back to the player who played it', (
   setTurn(s, me.id);
   s.direction = 1;
   const r8 = card('reverseDraw8', null, undefined, 'r8');
-  me.hand = [r8, card('number', 'teal', 2)];
-  apply(s, me.id, { type: 'play', cardId: r8.id, color: 'coral' });
+  me.hand = [r8, card('number', 'blue', 2)];
+  apply(s, me.id, { type: 'play', cardId: r8.id, color: 'red' });
   assertEquals(s.pendingDraw, 8);
   assertEquals(s.pendingMin, 8);
   assertEquals(s.players[s.current].id, me.id);
@@ -122,11 +122,11 @@ Deno.test('Wild Brink fills every hand up to 24', () => {
   const me = s.players[0];
   setTurn(s, me.id);
   const brink = card('brink', null, undefined, 'brink');
-  me.hand = [brink, card('number', 'teal', 1)];
-  s.players[1].hand = Array.from({ length: 20 }, (_, i) => card('number', 'coral', i % 10));
-  s.players[2].hand = Array.from({ length: 24 }, (_, i) => card('number', 'amber', i % 10));
-  s.drawPile = Array.from({ length: 80 }, (_, i) => card('number', 'violet', i % 10, 'draw' + i));
-  apply(s, me.id, { type: 'play', cardId: brink.id, color: 'teal' });
+  me.hand = [brink, card('number', 'blue', 1)];
+  s.players[1].hand = Array.from({ length: 20 }, (_, i) => card('number', 'red', i % 10));
+  s.players[2].hand = Array.from({ length: 24 }, (_, i) => card('number', 'yellow', i % 10));
+  s.drawPile = Array.from({ length: 80 }, (_, i) => card('number', 'green', i % 10, 'draw' + i));
+  apply(s, me.id, { type: 'play', cardId: brink.id, color: 'blue' });
   assertEquals(s.players[0].hand.length, 24);
   assertEquals(s.players[1].hand.length, 24);
   assertEquals(s.players[2].hand.length, 24);
@@ -138,14 +138,14 @@ Deno.test('Gary Card flips past coloured action cards until a wild, keeps them, 
   const me = s.players[0];
   setTurn(s, me.id);
   const gary = card('garyCard', null, undefined, 'gary');
-  me.hand = [gary, card('number', 'teal', 3)];
-  apply(s, me.id, { type: 'play', cardId: gary.id, color: 'teal' });
+  me.hand = [gary, card('number', 'blue', 3)];
+  apply(s, me.id, { type: 'play', cardId: gary.id, color: 'blue' });
   assertEquals(s.phase, 'garyFlip');
   const target = s.players[s.current];
   assert(target.id !== me.id);
   const before = target.hand.length;
   // draw pile pops from the end: numbers, a coloured +2 and skip (no stop), then a wild
-  s.drawPile = [card('wildDraw6', null, undefined, 'w6'), card('skip', 'coral', undefined, 'skip1'), card('draw2', 'teal', undefined, 'd2'), card('number', 'amber', 4, 'n2'), card('number', 'teal', 8, 'n1')];
+  s.drawPile = [card('wildDraw6', null, undefined, 'w6'), card('skip', 'red', undefined, 'skip1'), card('draw2', 'blue', undefined, 'd2'), card('number', 'yellow', 4, 'n2'), card('number', 'blue', 8, 'n1')];
   apply(s, target.id, { type: 'garyFlip' });
   assertEquals(target.hand.length, before + 5);
   assertEquals(s.garyReveal?.cards.length, 5);
@@ -159,8 +159,8 @@ Deno.test('Gary Card refills an empty draw pile with a fresh deck, like roulette
   const me = s.players[0];
   setTurn(s, me.id);
   const gary = card('garyCard', null, undefined, 'gary');
-  me.hand = [gary, card('number', 'teal', 3)];
-  apply(s, me.id, { type: 'play', cardId: gary.id, color: 'violet' });
+  me.hand = [gary, card('number', 'blue', 3)];
+  apply(s, me.id, { type: 'play', cardId: gary.id, color: 'green' });
   const target = s.players[s.current];
   const before = target.hand.length;
   s.drawPile = [];
@@ -179,11 +179,11 @@ Deno.test("Tristen's Card can reject a Gary Card", () => {
   const me = s.players[0];
   setTurn(s, me.id);
   const gary = card('garyCard', null, undefined, 'gary');
-  me.hand = [gary, card('number', 'teal', 3)];
-  apply(s, me.id, { type: 'play', cardId: gary.id, color: 'teal' });
+  me.hand = [gary, card('number', 'blue', 3)];
+  apply(s, me.id, { type: 'play', cardId: gary.id, color: 'blue' });
   const target = s.players[s.current];
   const hn = card('hellNah', null, undefined, 'hn');
-  target.hand = [hn, card('number', 'coral', 2), card('number', 'amber', 5)];
+  target.hand = [hn, card('number', 'red', 2), card('number', 'yellow', 5)];
   const before = target.hand.length;
   apply(s, target.id, { type: 'play', cardId: hn.id });
   assertEquals(target.hand.length, before - 1);
@@ -196,9 +196,9 @@ Deno.test('Carlie Card discards the rest of the hand, draws 1, and calls STORM',
   const me = s.players[0];
   setTurn(s, me.id);
   const carlie = card('carlieCard', null, undefined, 'carlie');
-  me.hand = [carlie, card('number', 'teal', 1), card('skip', 'coral'), card('wildDraw6', null), card('number', 'amber', 9)];
-  s.drawPile = [card('number', 'violet', 6, 'drawn')];
-  apply(s, me.id, { type: 'play', cardId: carlie.id, color: 'coral' });
+  me.hand = [carlie, card('number', 'blue', 1), card('skip', 'red'), card('wildDraw6', null), card('number', 'yellow', 9)];
+  s.drawPile = [card('number', 'green', 6, 'drawn')];
+  apply(s, me.id, { type: 'play', cardId: carlie.id, color: 'red' });
   assertEquals(me.hand.length, 1);
   assertEquals(me.hand[0].id, 'drawn');
   assertEquals(me.calledLast, true);
@@ -211,7 +211,7 @@ Deno.test('Carlie Card discards the rest of the hand, draws 1, and calls STORM',
   setTurn(win, w.id);
   const last = card('carlieCard', null, undefined, 'last');
   w.hand = [last];
-  apply(win, w.id, { type: 'play', cardId: last.id, color: 'teal' });
+  apply(win, w.id, { type: 'play', cardId: last.id, color: 'blue' });
   assertEquals(win.winner, w.id);
   assertEquals(w.hand.length, 0);
 });
@@ -222,28 +222,28 @@ Deno.test("Neil's Card recolours coloured cards and keeps normal turn order", ()
   setTurn(s, me.id);
   s.direction = 1;
   const neil = card('neilsCard', null, undefined, 'neil');
-  me.hand = [neil, card('number', 'teal', 2)];
+  me.hand = [neil, card('number', 'blue', 2)];
   const target = s.players[2];
   target.hand = [
-    card('number', 'coral', 7, 'c7'),
-    card('skip', 'amber', undefined, 'sk'),
-    card('draw2', 'teal', undefined, 'd2'),
+    card('number', 'red', 7, 'c7'),
+    card('skip', 'yellow', undefined, 'sk'),
+    card('draw2', 'blue', undefined, 'd2'),
     card('wildDraw6', null, undefined, 'w'),
   ];
   const nextId = s.players[1].id;
-  apply(s, me.id, { type: 'play', cardId: neil.id, color: 'violet' });
+  apply(s, me.id, { type: 'play', cardId: neil.id, color: 'green' });
   assertEquals(s.phase, 'chooseNeilTarget');
   apply(s, me.id, { type: 'neilTarget', targetId: target.id });
-  assertEquals(s.activeColor, 'violet');
-  assertEquals(target.hand.find(c => c.id === 'c7')?.color, 'violet');
+  assertEquals(s.activeColor, 'green');
+  assertEquals(target.hand.find(c => c.id === 'c7')?.color, 'green');
   assertEquals(target.hand.find(c => c.id === 'c7')?.value, 7);
-  assertEquals(target.hand.find(c => c.id === 'sk')?.color, 'violet');
+  assertEquals(target.hand.find(c => c.id === 'sk')?.color, 'green');
   assertEquals(target.hand.find(c => c.id === 'sk')?.kind, 'skip');
-  assertEquals(target.hand.find(c => c.id === 'd2')?.color, 'violet');
+  assertEquals(target.hand.find(c => c.id === 'd2')?.color, 'green');
   assertEquals(target.hand.find(c => c.id === 'w')?.color, null);
   assertEquals(s.players[s.current].id, nextId); // continues normally, does not jump to the target
   assertEquals(s.recolorEvent?.targetId, target.id);
-  assertEquals(s.recolorEvent?.color, 'violet');
+  assertEquals(s.recolorEvent?.color, 'green');
 });
 
 function memoryStore(): Store {

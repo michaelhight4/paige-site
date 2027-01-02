@@ -29,14 +29,15 @@
 .hsb-launcher.compact .hsb-btn { width: 48px; height: 48px; }
 .hsb-btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.45), inset 0 3px 8px rgba(0,0,0,.3); }
 .hsb-btn:disabled { cursor: default; filter: saturate(.55) brightness(.75); }
-.hsb-yellow { background: radial-gradient(circle at 35% 30%, #fff6b0, #ffd21f 45%, #e09b00); }
-.hsb-red { background: radial-gradient(circle at 35% 30%, #ffb3a6, #f0322a 45%, #9c0f0c); }
+/* Launcher Red and Yellow are the card Red and Yellow (--hs-* from colors.js); shades are mixed from that base only. */
+.hsb-yellow { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--hs-yellow) 35%, #fff), var(--hs-yellow) 45%, color-mix(in srgb, var(--hs-yellow) 75%, #000)); }
+.hsb-red { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--hs-red) 35%, #fff), var(--hs-red) 45%, color-mix(in srgb, var(--hs-red) 60%, #000)); }
 .hsb-btn-cap { font-weight: 900; font-size: 15px; color: rgba(40, 20, 0, .8); text-shadow: 0 1px 0 rgba(255,255,255,.4); }
 .hsb-red .hsb-btn-cap { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
 .hsb-slot-label { font-size: 9px; font-weight: 900; letter-spacing: 1px; color: #c5d1f5; }
 .hsb-btn.armed { animation: hsb-pulse 1s ease-in-out infinite; filter: none; }
-.hsb-yellow.armed { box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 0 0 4px rgba(255, 220, 60, .55), 0 0 26px 8px rgba(255, 210, 40, .75); }
-.hsb-red.armed { box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 0 0 4px rgba(255, 80, 60, .55), 0 0 26px 8px rgba(255, 60, 40, .75); }
+.hsb-yellow.armed { box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 0 0 4px color-mix(in srgb, var(--hs-yellow) 55%, transparent), 0 0 26px 8px color-mix(in srgb, var(--hs-yellow) 75%, transparent); }
+.hsb-red.armed { box-shadow: 0 6px 0 rgba(0,0,0,.45), 0 0 0 4px color-mix(in srgb, var(--hs-red) 55%, transparent), 0 0 26px 8px color-mix(in srgb, var(--hs-red) 75%, transparent); }
 @keyframes hsb-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.07); } }
 .hsb-btn.fired { animation: hsb-fired .45s ease-out; }
 @keyframes hsb-fired { 0% { transform: translateY(5px) scale(.92); } 40% { transform: translateY(-3px) scale(1.12); } 100% { transform: none; } }
@@ -61,7 +62,7 @@
   font-family: system-ui, sans-serif; font-weight: 900; font-size: clamp(18px, 3.2vw, 30px); letter-spacing: 1px; color: #2a1200; text-align: center;
   background: linear-gradient(180deg, #fff1a6, #ffc42e); border: 3px solid #fff; box-shadow: 0 6px 24px rgba(0,0,0,.55), 0 0 30px rgba(255, 200, 40, .7);
   pointer-events: none; animation: hsb-callin .25s ease-out; max-width: 90vw; }
-.hsb-callout.red { color: #fff; background: linear-gradient(180deg, #ff6a55, #c4160f); box-shadow: 0 6px 24px rgba(0,0,0,.55), 0 0 30px rgba(255, 60, 40, .75); }
+.hsb-callout.red { color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--hs-red) 75%, #fff), color-mix(in srgb, var(--hs-red) 80%, #000)); box-shadow: 0 6px 24px rgba(0,0,0,.55), 0 0 30px color-mix(in srgb, var(--hs-red) 75%, transparent); }
 .hsb-callout:not(.mine) { opacity: .92; font-size: clamp(15px, 2.4vw, 22px); }
 @keyframes hsb-callin { from { transform: translateX(-50%) scale(.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
 
@@ -74,7 +75,7 @@
 .hsb-spray { position: fixed; z-index: 44; width: 26px; height: 38px; margin: -19px 0 0 -13px; border-radius: 4px; pointer-events: none;
   background: linear-gradient(135deg, #ffffff, #dfe7ff); border: 2px solid #2b4fa8; box-shadow: 0 2px 6px rgba(0,0,0,.4);
   animation: hsb-spray .9s cubic-bezier(.2,.7,.4,1) forwards; }
-.hsb-spray.red { border-color: #b3160f; background: linear-gradient(135deg, #fff, #ffd9d4); }
+.hsb-spray.red { border-color: color-mix(in srgb, var(--hs-red) 75%, #000); background: linear-gradient(135deg, #fff, color-mix(in srgb, var(--hs-red) 18%, #fff)); }
 @keyframes hsb-spray { 0% { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); } 10% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(1); } }
 
 .hsb-note { position: fixed; left: 50%; bottom: 24%; transform: translateX(-50%); z-index: 45; padding: 6px 14px; border-radius: 999px; background: rgba(8, 14, 36, .88);
@@ -93,7 +94,7 @@
 
 /* Blast cards: small glow so launcher cards read differently */
 svg.card.hsb-card { filter: drop-shadow(0 0 3px rgba(255, 200, 40, .8)); }
-svg.card.hsb-card-red { filter: drop-shadow(0 0 4px rgba(255, 60, 40, .9)); }
+svg.card.hsb-card-red { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--hs-red) 90%, transparent)); }
 
 /* In blast mode the draw pile reads as the launcher feed */
 html.hsb-blast .app.game button.pile { }

@@ -135,13 +135,9 @@ export const TABLE_THEMES = {
   'chasing-rgb':      { felt: '#262933', felt2: '#090a0e', rail: '#15161b', railHi: '#2a2c34', rgb: true },
 };
 
-export const PALETTE = {
-  coral:  { fill: '#e53935', ink: '#4a0d0b', label: 'Red',    suit: '\u25CF' },
-  teal:   { fill: '#1e88e5', ink: '#06294a', label: 'Blue',   suit: '\u25B2' },
-  violet: { fill: '#2e9e4f', ink: '#0b3318', label: 'Green',  suit: '\u25C6' },
-  amber:  { fill: '#f4b400', ink: '#3f2c00', label: 'Yellow', suit: '\u2605' },
-};
-const COLOR_ORDER = ['teal', 'coral', 'violet', 'amber'];
+// Card colours come from heapstorm/colors.js (window.HS_COLORS), the one colour table.
+export const PALETTE = Object.fromEntries(Object.values(window.HS_COLORS.table).map(c => [c.id, { fill: c.hex, ink: c.ink, label: c.name, suit: c.suit }]));
+const COLOR_ORDER = window.HS_COLORS.order;
 
 const VIEW_KEY = 'hs_view_mode';
 export function getSavedViewMode() { try { return localStorage.getItem(VIEW_KEY) === '3d' ? '3d' : '2d'; } catch { return '2d'; } }
@@ -1862,19 +1858,19 @@ export function createHeapstorm3D(opts) {
   }
 
   // ---------- COD-398: card-colour reactive glowing table rim (unless Chasing RGB is active) ----------
-  const RIM_COLORS = { coral: '#ef4444', amber: '#facc15', violet: '#22c55e', teal: '#38bdf8' };
+  const RIM_COLORS = Object.fromEntries(Object.entries(PALETTE).map(([id, c]) => [id, c.fill]));
   const rimFx = {};
   function buildRimFx() {
     const mk = (extra, y, opacity) => {
       const s = ellipseShape(TABLE.rx + TABLE.railW + extra, TABLE.rz + TABLE.railW + extra);
       const h = new THREE.Path(); h.absellipse(0, 0, TABLE.rx + TABLE.railW + 0.005, TABLE.rz + TABLE.railW + 0.005, 0, Math.PI * 2, true, 0); s.holes.push(h);
-      const m = new THREE.Mesh(new THREE.ShapeGeometry(s, 128), new THREE.MeshBasicMaterial({ color: '#38bdf8', transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+      const m = new THREE.Mesh(new THREE.ShapeGeometry(s, 128), new THREE.MeshBasicMaterial({ color: RIM_COLORS.blue, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
       m.rotation.x = -Math.PI / 2; m.position.y = y; scene.add(m); return m;
     };
     rimFx.band = mk(0.034, TABLE.top - 0.079 + 0.0, 0.95);
     rimFx.band.position.y = TABLE.top + TABLE.railH - 0.03 + 0.012;
     rimFx.glow = mk(0.2, TABLE.top - 0.07, 0.32);
-    rimFx.cur = new THREE.Color('#38bdf8'); rimFx.target = new THREE.Color('#38bdf8');
+    rimFx.cur = new THREE.Color(RIM_COLORS.blue); rimFx.target = new THREE.Color(RIM_COLORS.blue);
   }
   function rgbRimActive() {
     const th = TABLE_THEMES[state.cur.theme];

@@ -45,8 +45,7 @@
     }
   };
   var DEFAULTS = { hellNah: false, aaronCard: false, rosaCard: false, targetDraw2: true, garyCard: false, carlieCard: false, neilsCard: false, doubleWilds: false, doubleColourCards: false, stormToken: false, reverseDraw8: false, tenAgain: false, wildDiscardAll: false, finalBlow: false, brink: false };
-  var COLORS = [['coral', 'Red'], ['teal', 'Blue'], ['violet', 'Green'], ['amber', 'Yellow']]; // ids match the card art: teal is drawn blue, violet is drawn green
-  var COLOR_FILL = { teal: '#14b8a6', coral: '#f4654a', violet: '#8b5cf6', amber: '#f5a623' };
+  var HSC = window.HS_COLORS; // the one colour table (colors.js)
 
   function loadSel(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
   function saveSel(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -68,7 +67,7 @@
   function token(code) { try { return localStorage.getItem('hs_token_' + code) || ''; } catch (e) { return ''; } }
 
   function isSnapshot(j) { return j && j.room && typeof j.room === 'object' && 'settings' in j.room; }
-  function takeSnap(j) { if (isSnapshot(j)) { snap = j; snapAt = Date.now(); schedule(); } }
+  function takeSnap(j) { if (isSnapshot(j)) { snap = HSC.normalizeDeep(j); snapAt = Date.now(); schedule(); } }
 
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
@@ -444,7 +443,8 @@
   function clearPrompt() { var p = document.getElementById('hsx-prompt'); if (p) p.remove(); }
   function btn(label, cls, fn) { var b = el('button', 'hsx-btn ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function colorButtons(type) {
-    return COLORS.map(function (c) { return btn(c[1], c[0], function () { send({ type: type, color: c[0] }); }); });
+    // Button label, CSS class and the colour sent all come from the same table entry
+    return Object.keys(HSC.table).map(function (id) { return btn(HSC.table[id].name, id, function () { send({ type: type, color: id }); }); });
   }
 
   function syncPrompt(v) {
@@ -469,14 +469,14 @@
     if (kind === 'side') {
       p.appendChild(el('div', 'hsx-title', 'Pick your Storm Token side'));
       btns.appendChild(btn('7 · Second Wind', '', function () { send({ type: 'pickTokenSide', side: 'secondWind' }); }));
-      btns.appendChild(btn('×2 · Overcharge', 'red', function () { send({ type: 'pickTokenSide', side: 'overcharge' }); }));
+      btns.appendChild(btn('×2 · Overcharge', 'danger', function () { send({ type: 'pickTokenSide', side: 'overcharge' }); }));
       btns.appendChild(btn('Later', 'ghost', function () { sidePromptDismissed = handKey(); clearPrompt(); }));
       p.appendChild(btns);
       p.appendChild(el('div', 'hsx-note', 'Locked for this hand. Each token works once.'));
     } else if (kind === 'overcharge') {
       var added = v.overchargeOffer.added;
       p.appendChild(el('div', 'hsx-title', 'Overcharge your +' + added + '?'));
-      btns.appendChild(btn('×2 Overcharge → +' + (added * 2), 'red', function () { send({ type: 'overcharge' }); }));
+      btns.appendChild(btn('×2 Overcharge → +' + (added * 2), 'danger', function () { send({ type: 'overcharge' }); }));
       btns.appendChild(btn('No', 'ghost', function () { send({ type: 'passOvercharge' }); }));
       p.appendChild(btns);
     } else if (kind === 'gary') {
@@ -522,7 +522,7 @@
       var f = el('div', 'hsx-flips');
       flips.forEach(function (card, i) {
         var d = el('div', 'hsx-flip', card.kind === 'number' ? String(card.value) : card.kind === 'tenAgain' ? '10' : '★');
-        d.style.background = card.color ? COLOR_FILL[card.color] : '#1c2030';
+        d.style.background = card.color ? HSC.hex(card.color) : '#1c2030';
         d.style.animationDelay = (i * 0.12) + 's';
         if (i === flips.length - 1 && card.kind !== 'number' && card.kind !== 'tenAgain') d.classList.add('hit');
         f.appendChild(d);
@@ -566,7 +566,7 @@
     var rc = v.recolorEvent;
     if (rc && rc.id !== seenRecolor) {
       seenRecolor = rc.id;
-      var colourName = ({ teal: 'Blue', coral: 'Red', violet: 'Green', amber: 'Yellow' })[rc.color] || rc.color;
+      var colourName = HSC.name(rc.color) || rc.color;
       showCallout('neilsCard', "NEIL'S CARD!", (rc.targetId === rc.byId ? rc.byName + "'s own" : rc.targetName + "'s") + ' coloured cards are now ' + colourName + ' (' + rc.count + ')');
       recolorBurst(rc);
     }
@@ -579,7 +579,7 @@
       var d = document.createElement('i');
       d.style.left = (r.left + Math.random() * r.width) + 'px';
       d.style.top = (r.top + Math.random() * r.height) + 'px';
-      d.style.background = COLOR_FILL[rc.color];
+      d.style.background = HSC.hex(rc.color);
       d.style.animationDelay = (i * 0.06) + 's';
       layer.appendChild(d);
     }
@@ -591,7 +591,7 @@
     try {
       var raw = localStorage.getItem('hs_local_game');
       if (!raw) return null;
-      var data = JSON.parse(raw);
+      var data = HSC.normalizeDeep(JSON.parse(raw));
       var room = data && data.room;
       if (!room || !room.game) return null;
       if (!document.querySelector('.hand')) return null;

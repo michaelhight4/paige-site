@@ -8,10 +8,13 @@ const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const src = html.match(/src="\/heapstorm\/(assets\/index-[^"?]+)/)[1];
 const bundle = fs.readFileSync(path.join(__dirname, '..', src), 'utf8');
 
-const deckStart = bundle.indexOf('const Ea=["teal","coral","violet","amber"]');
+const colorCtx = {};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../colors.js'), 'utf8'), { window: colorCtx });
+const win = { HS_COLORS: colorCtx.HS_COLORS };
+const deckStart = bundle.indexOf('const Ea=window.HS_COLORS.order');
 const deckEnd = bundle.indexOf('function Co(a)', deckStart);
 assert(deckStart >= 0 && deckEnd > deckStart);
-const buildDeck = vm.runInNewContext(bundle.slice(deckStart, deckEnd) + ';qv');
+const buildDeck = vm.runInNewContext(bundle.slice(deckStart, deckEnd) + ';qv', { window: win });
 for (const gen of [0, 1]) {
   for (const enabled of [false, true]) {
     const deck = buildDeck(gen, { hellNah: enabled });

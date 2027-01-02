@@ -10,12 +10,15 @@ const { test } = require('node:test');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const src = html.match(/src="\/heapstorm\/(assets\/index-[^"?]+)/)[1];
 const bundle = fs.readFileSync(path.join(__dirname, '..', src), 'utf8');
-const start = bundle.indexOf('const Ea=["teal","coral","violet","amber"]');
+const colorCtx = {};
+vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../colors.js'), 'utf8'), { window: colorCtx });
+const win = { HS_COLORS: colorCtx.HS_COLORS };
+const start = bundle.indexOf('const Ea=window.HS_COLORS.order');
 const end = bundle.indexOf('const Kv=a=>', start);
 assert(start >= 0 && end > start);
-const local = vm.runInNewContext(bundle.slice(start, end) + ';({apply:Hi,canPlay:Lf})', { crypto: globalThis.crypto });
+const local = vm.runInNewContext(bundle.slice(start, end) + ';({apply:Hi,canPlay:Lf})', { crypto: globalThis.crypto, window: win });
 
-const card = (id, color = 'coral') => ({ id, kind: 'number', color, value: 3 });
+const card = (id, color = 'red') => ({ id, kind: 'number', color, value: 3 });
 const plain = x => JSON.parse(JSON.stringify(x));
 
 function fixture({ enabled = true, hasHellNah = true, capped = false, direction = 1, mode = 'classic' } = {}) {
@@ -25,11 +28,11 @@ function fixture({ enabled = true, hasHellNah = true, capped = false, direction 
   players[0].hand.push({ id: 'roulette', kind: 'wildRoulette', color: null });
   if (hasHellNah) players[1].hand.push({ id: 'hn', kind: 'hellNah', color: null });
   const draws = capped
-    ? Array.from({ length: 30 }, (_, i) => card('d' + i, 'coral'))
-    : [card('d0', 'coral'), card('d1', 'amber'), card('d2', 'teal'), card('d3', 'coral')];
+    ? Array.from({ length: 30 }, (_, i) => card('d' + i, 'red'))
+    : [card('d0', 'red'), card('d1', 'yellow'), card('d2', 'blue'), card('d3', 'red')];
   const s = {
-    players, drawPile: draws.reverse(), discard: [card('top', 'violet')], setAside: [],
-    current: 0, direction, activeColor: 'violet', pendingDraw: 0, pendingMin: 0,
+    players, drawPile: draws.reverse(), discard: [card('top', 'green')], setAside: [],
+    current: 0, direction, activeColor: 'green', pendingDraw: 0, pendingMin: 0,
     phase: 'playing', mustPlay: null, lastCallWindow: null, knockouts: [], winner: null,
     log: [], version: 0, seed: 42, deterministic: true,
     rules: { stacking: true, sevenZero: true, mercy: true, hellNah: enabled }
@@ -72,7 +75,7 @@ function suite(name, engine, server = false) {
     test(name + ': Roulette resolves normally when target ' + label, () => {
       const s = fixture({ hasHellNah });
       engine.apply(s, 'A', { type: 'play', cardId: 'roulette' });
-      engine.apply(s, 'B', { type: 'rouletteColor', color: 'teal' });
+      engine.apply(s, 'B', { type: 'rouletteColor', color: 'blue' });
       assert.deepEqual(plain(s.rouletteReveal.cards.map(c => c.id)), ['d0', 'd1', 'd2']);
       assert.equal(s.rouletteReveal.hit, true);
       assert.equal(s.players[1].hand.length, hasHellNah ? 6 : 5);
@@ -85,7 +88,7 @@ function suite(name, engine, server = false) {
     for (const hasHellNah of [true, false]) {
       const s = fixture({ hasHellNah, capped: true });
       engine.apply(s, 'A', { type: 'play', cardId: 'roulette' });
-      engine.apply(s, 'B', { type: 'rouletteColor', color: 'teal' });
+      engine.apply(s, 'B', { type: 'rouletteColor', color: 'blue' });
       assert.equal(s.rouletteReveal.cards.length, 20);
       assert.equal(s.rouletteReveal.hit, false);
       assert.equal(s.drawPile.length, 10);
@@ -100,7 +103,7 @@ function suite(name, engine, server = false) {
     assert.equal(engine.canPlay(s, s.players[1].hand.find(c => c.id === 'hn')), false);
     assert.throws(() => engine.apply(s, 'B', { type: 'play', cardId: 'hn' }), /disabled/);
     assert.equal(s.phase, 'rouletteColor');
-    engine.apply(s, 'B', { type: 'rouletteColor', color: 'teal' });
+    engine.apply(s, 'B', { type: 'rouletteColor', color: 'blue' });
     assert.equal(s.rouletteReveal.cards.length, 3);
   });
 

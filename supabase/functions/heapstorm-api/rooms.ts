@@ -6,6 +6,7 @@ import {
   type GameState, type Action, type Rules,
 } from './engine.ts';
 import { botDecide, botShouldCall, type Difficulty } from './bot.ts';
+import { isColor, normalizeColorsDeep, relabelLegacyText } from './colors.ts';
 import { type GameMode } from './blast.ts';
 import { blastBotAction } from './blast.ts';
 import { awardGameWin, buyItem, defaultProfile, equipItem, normalizeProfile, ONLINE_WIN_REWARD, randomBotCosmetics, StoreError, type PlayerProfile } from './store.ts';
@@ -134,6 +135,8 @@ export function normalize(room: Room): Room {
   delete room.tableTokenHash;
   for (const s of [...room.seats, ...room.spectators]) { s.bot ??= false; s.botSub ??= false; s.roundWins ??= 0; s.gameWins ??= s.wins ?? 0; s.sleeveId ??= 'classic'; s.wedgeId ??= 'slate'; s.seenAt ??= s.joinedAt ?? Date.now(); }
   for (const s of room.seats) s.spectator = false;
+  // Rooms stored before the palette change hold legacy colour ids.
+  if (room.game) { normalizeColorsDeep(room.game); if (Array.isArray(room.game.log)) room.game.log = room.game.log.map(relabelLegacyText); }
   return room;
 }
 
@@ -897,7 +900,8 @@ export async function handle(store: Store, req: Req): Promise<unknown> {
         if (seat.spectator || !room.game.players.some(p => p.id === seat!.id)) throw new HttpError(403, 'You are spectating. You will be dealt in next hand.');
         const a = body.action as Action;
         if (!a || typeof a.type !== 'string') throw new HttpError(400, 'Missing action');
-        if ('color' in a && a.color !== undefined && !COLORS.includes(a.color)) throw new HttpError(400, 'Bad colour');
+        normalizeColorsDeep(a); // older clients send legacy colour ids
+        if ('color' in a && a.color !== undefined && !isColor(a.color)) throw new HttpError(400, 'Bad colour');
         const backup = structuredClone(room.game);
         try {
           apply(room.game, seat.id, a);

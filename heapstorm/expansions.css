@@ -47,12 +47,15 @@
 .hsx-prompt .hsx-title { font-weight: 900; font-size: 15px; letter-spacing: .8px; margin-bottom: 8px; color: #ffe08a; text-transform: uppercase; }
 .hsx-prompt .hsx-btns { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .hsx-btn { border: 2px solid #fff1bf; border-radius: 12px; padding: 9px 14px; font-weight: 900; font-size: 14px; cursor: pointer; color: #2b1846; background: linear-gradient(180deg, #fff3c4, #ffc53d 60%, #e39a14); box-shadow: 0 3px 0 #7a4a00; }
-.hsx-btn.red { color: #fff; background: linear-gradient(180deg, #ff8a96, #ff3d52 60%, #b3162c); border-color: #ffd1d6; box-shadow: 0 3px 0 #5a0814; }
+.hsx-btn.danger { color: #fff; background: linear-gradient(180deg, #ff8a96, #ff3d52 60%, #b3162c); border-color: #ffd1d6; box-shadow: 0 3px 0 #5a0814; }
 .hsx-btn.ghost { color: #fff; background: #1a1f3d; border-color: #8d7bd6; box-shadow: 0 3px 0 #0008; }
-.hsx-btn.teal { color: #fff; background: linear-gradient(180deg, #9fd0ff, #1e88e5 60%, #0d4f91); }
-.hsx-btn.coral { color: #fff; background: linear-gradient(180deg, #ff9d9a, #e53935 60%, #8e1512); }
-.hsx-btn.violet { color: #fff; background: linear-gradient(180deg, #9be3b0, #2e9e4f 60%, #165c2b); }
-.hsx-btn.amber { color: #3f2c00; background: linear-gradient(180deg, #ffe590, #f4b400 60%, #a87900); }
+/* Card colour buttons. --hs-<id> and --hs-<id>-text are set by colors.js from the one colour table;
+   the gradient is mixed from that base colour only. */
+.hsx-btn.red { --hsc: var(--hs-red); --hsc-text: var(--hs-red-text); }
+.hsx-btn.blue { --hsc: var(--hs-blue); --hsc-text: var(--hs-blue-text); }
+.hsx-btn.green { --hsc: var(--hs-green); --hsc-text: var(--hs-green-text); }
+.hsx-btn.yellow { --hsc: var(--hs-yellow); --hsc-text: var(--hs-yellow-text); }
+.hsx-btn.red, .hsx-btn.blue, .hsx-btn.green, .hsx-btn.yellow { color: var(--hsc-text); background: linear-gradient(180deg, color-mix(in srgb, var(--hsc) 50%, #fff), var(--hsc) 60%, color-mix(in srgb, var(--hsc) 60%, #000)); }
 .hsx-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #0008; }
 
 /* centre callouts */

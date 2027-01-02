@@ -7,7 +7,7 @@ import { canOvercharge, canSecondWind, tokenOf } from './engine.ts';
 
 export type Difficulty = 'easy' | 'normal' | 'hard';
 
-const counts = (hand: Card[]) => { const m: Record<Color, number> = { teal: 0, coral: 0, violet: 0, amber: 0 }; for (const c of hand) if (c.color) m[c.color]++; return m; };
+const counts = (hand: Card[]) => { const m = Object.fromEntries(COLORS.map(col => [col, 0])) as Record<Color, number>; for (const c of hand) if (c.color) m[c.color]++; return m; };
 export function bestColor(hand: Card[], r?: () => number): Color {
   const m = counts(hand); let best: Color = COLORS[0];
   for (const c of COLORS) if (m[c] > m[best]) best = c;
@@ -109,7 +109,7 @@ function score(s: GameState, me: { id: string; hand: Card[] }, c: Card, diff: Di
   else if (c.kind === 'tenAgain') v = 34;
   else if (c.kind === 'wildDiscardAll') {
     const rest = me.hand.filter(x => x.id !== c.id);
-    const best = Math.max(0, ...(['teal', 'coral', 'violet', 'amber'] as Color[]).map(col => rest.filter(x => x.color === col).length));
+    const best = Math.max(0, ...COLORS.map(col => rest.filter(x => x.color === col).length));
     v = rest.length - best === 0 && rest.length > 0 ? 500 : 20 + best * 9;
   }
   else if (c.kind === 'finalBlow') {
@@ -154,7 +154,7 @@ export function botDecide(s: GameState, botId: string, diff: Difficulty = 'norma
     return { type: 'garyFlip' };
   }
   if (s.phase === 'chooseDumpColor') {
-    const cols: Color[] = ['teal', 'coral', 'violet', 'amber'];
+    const cols: Color[] = [...COLORS];
     const best = cols.reduce((a, b) => (me.hand.filter(c => c.color === b).length > me.hand.filter(c => c.color === a).length ? b : a));
     return { type: 'dumpColor', color: best };
   }

@@ -1,7 +1,7 @@
 import { isBlast, blastCanPlayPending, afterBlastCardPlayed, chooseDuelTarget, pressLauncher, blastView, BLAST_NAMES, isDuelCard, type GameMode, type BlastState } from './blast.ts';
 // Heapstorm rules engine (pure, deterministic given an RNG). Server-authoritative.
-export const COLORS = ['teal', 'coral', 'violet', 'amber'] as const;
-export type Color = (typeof COLORS)[number];
+import { COLORS, colorName, type Color } from './colors.ts';
+export { COLORS, type Color };
 export type Kind =
   | 'number' | 'skip' | 'reverse' | 'draw2' | 'targetDraw2' | 'draw4' | 'discardAll' | 'universalDump' | 'skipAll'
   | 'wildRevDraw4' | 'wildDraw6' | 'wildDraw10' | 'wildRoulette' | 'colorSwap' | 'handReset' | 'hellNah' | 'aaronCard' | 'rosaCard'
@@ -190,7 +190,7 @@ export function newGame(players: { id: string; name: string }[], seed?: number, 
   if (players.length < 2 || players.length > 10) throw new RuleError('Need 2-10 players');
   const s: GameState = {
     players: players.map(p => ({ id: p.id, name: p.name, hand: [], out: false, calledLast: false })),
-    drawPile: [], discard: [], setAside: [], current: 0, direction: 1, activeColor: 'teal',
+    drawPile: [], discard: [], setAside: [], current: 0, direction: 1, activeColor: COLORS[0],
     pendingDraw: 0, pendingMin: 0, phase: 'playing', mustPlay: null, lastCallWindow: null,
     knockouts: [], winner: null, log: [], version: 0, seed: seed !== undefined ? seed : cryptoSeed(),
     deterministic: seed !== undefined,
@@ -236,12 +236,12 @@ export function canSecondWind(s: GameState, id: string): boolean {
 
 export function describe(c: Card): string {
   const names: Record<Kind, string> = { number: '', skip: 'Skip', reverse: 'Reverse', draw2: 'Draw 2', targetDraw2: 'Target Draw 2', draw4: 'Draw 4', discardAll: 'Discard All', universalDump: 'Match-Wide Dump', skipAll: 'Skip Everyone', wildRevDraw4: 'Wild Reverse Draw 4', wildDraw6: 'Wild Draw 6', wildDraw10: 'Wild Draw 10', wildRoulette: 'Wild Colour Roulette', colorSwap: 'Color Swap', handReset: 'Storm Reset', hellNah: 'Tristen\'s Card', aaronCard: "Aaron's Card", rosaCard: "Rosa Yerk's Card", reverseDraw8: 'Wild Reverse +8', tenAgain: '10 Again', wildDiscardAll: 'Wild Pick-a-Colour Dump', finalBlow: 'Wild Final Blow', brink: 'Wild Brink', garyCard: "Gary Card", carlieCard: 'Carlie Card', neilsCard: "Neil's Card" };
-  if (c.kind === 'number') return c.color + ' ' + c.value;
-  return (c.color ? c.color + ' ' : '') + names[c.kind];
+  if (c.kind === 'number') return colorName(c.color) + ' ' + c.value;
+  return (c.color ? colorName(c.color) + ' ' : '') + names[c.kind];
 }
 
 export function describeFor(s: GameState, c: Card): string {
-  if (isBlast(s) && BLAST_NAMES[c.kind]) return (c.color ? c.color + ' ' : '') + BLAST_NAMES[c.kind];
+  if (isBlast(s) && BLAST_NAMES[c.kind]) return (c.color ? colorName(c.color) + ' ' : '') + BLAST_NAMES[c.kind];
   return describe(c);
 }
 
@@ -430,7 +430,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     const same = me.hand.filter(c => c.color === col);
     me.hand = me.hand.filter(c => c.color !== col);
     s.discard.splice(Math.max(0, s.discard.length - 1), 0, ...same);
-    s.log.push(me.name + ' dumped ' + same.length + ' ' + ({ coral: 'red', teal: 'blue', violet: 'green', amber: 'yellow' } as Record<string, string>)[col] + ' card(s)');
+    s.log.push(me.name + ' dumped ' + same.length + ' ' + colorName(col) + ' card(s)');
     packEvent(s, { kind: 'wildDiscardAll', playerId: me.id, playerName: me.name, amount: same.length, detail: col });
     if (me.hand.length === 0) { finish(s, me.id, 'emptied their hand'); s.version++; return s; }
     if (me.hand.length === 1) s.lastCallWindow = me.calledLast ? null : me.id;
@@ -507,7 +507,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
       if (c.color === a.color) { hit = true; break; }
       if (flippedCards.length >= ROULETTE_DRAW_LIMIT || me.hand.length >= MERCY_LIMIT) break;
     }
-    s.log.push(me.name + ' named ' + a.color + ' and flipped ' + flippedCards.length + ' card(s)');
+    s.log.push(me.name + ' named ' + colorName(a.color) + ' and flipped ' + flippedCards.length + ' card(s)');
     s.phase = 'playing';
     const out = mercyCheck(s, me, rouletteBy(s));
     s.rouletteReveal = { id: s.version + 1, playerId: me.id, playerName: me.name, color: a.color, cards: flippedCards, hit, ko: out };
@@ -571,7 +571,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     const same = me.hand.filter(c => c.color === card.color);
     me.hand = me.hand.filter(c => c.color !== card.color);
     s.discard.splice(s.discard.length - 1, 0, ...same); // extra cards go under the Discard All
-    if (same.length) s.log.push(me.name + ' discarded ' + same.length + ' more ' + card.color + ' card(s)');
+    if (same.length) s.log.push(me.name + ' discarded ' + same.length + ' more ' + colorName(card.color) + ' card(s)');
   }
   if (card.kind === 'universalDump' && card.color) {
     // Universal Dump: EVERY player (including the one who played it) drops every card of this colour.
@@ -588,7 +588,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
       else if (p.hand.length > 1) p.calledLast = false;
     }
     s.discard.splice(s.discard.length - 1, 0, ...dumped); // dumped cards go under the Universal Dump
-    s.log.push('MATCH-WIDE DUMP! Everyone drops ' + col + '! (' + dumped.length + ' card' + (dumped.length === 1 ? '' : 's') + ')');
+    s.log.push('MATCH-WIDE DUMP! Everyone drops ' + colorName(col) + '! (' + dumped.length + ' card' + (dumped.length === 1 ? '' : 's') + ')');
     if (emptied.length) {
       let win: string | null = emptied.includes(me.id) ? me.id : null;
       if (!win) {
@@ -804,7 +804,7 @@ function applyNeil(s: GameState, me: PlayerState, t: PlayerState) {
   for (const c of t.hand) if (c.color !== null && c.color !== col) { c.color = col; ids.push(c.id); }
   // cards already that colour still count as recoloured-to for the animation
   const total = t.hand.filter(c => c.color !== null).length;
-  s.log.push(me.name + " played Neil's Card! " + (t.id === me.id ? 'Their own' : t.name + "'s") + ' coloured cards are now ' + col + ' (' + total + ')');
+  s.log.push(me.name + " played Neil's Card! " + (t.id === me.id ? 'Their own' : t.name + "'s") + ' coloured cards are now ' + colorName(col) + ' (' + total + ')');
   s.packSeq = (s.packSeq ?? 0) + 1;
   s.recolorEvent = { id: s.packSeq, byId: me.id, byName: me.name, targetId: t.id, targetName: t.name, color: col, count: total, cardIds: t.hand.filter(c => c.color !== null).map(c => c.id) };
   packEvent(s, { kind: 'neilsCard', playerId: me.id, playerName: me.name, targetName: t.name, amount: total, detail: col });

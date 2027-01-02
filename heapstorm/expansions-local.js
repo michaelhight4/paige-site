@@ -432,13 +432,15 @@ function blastBotAction(s, botId, a) {
   return a;
 }
 
+// colors.ts (the browser reads the same table from colors.js)
+var HSC = globalThis.HS_COLORS;
+var COLORS = HSC.order;
+var isColor = HSC.isColor;
+var colorName = (c) => c ? HSC.name(c) : "";
+var normalizeColorsDeep = HSC.normalizeDeep;
+var relabelLegacyText = HSC.relabelLegacyText;
+
 // engine.ts
-var COLORS = [
-  "teal",
-  "coral",
-  "violet",
-  "amber"
-];
 var MERCY_LIMIT = 25;
 var ROULETTE_DRAW_LIMIT = 20;
 var DEFAULT_RULES = {
@@ -589,7 +591,7 @@ function newGame(players, seed, deck, rules, mode) {
     setAside: [],
     current: 0,
     direction: 1,
-    activeColor: "teal",
+    activeColor: COLORS[0],
     pendingDraw: 0,
     pendingMin: 0,
     phase: "playing",
@@ -688,11 +690,11 @@ function describe(c) {
     carlieCard: "Carlie Card",
     neilsCard: "Neil's Card"
   };
-  if (c.kind === "number") return c.color + " " + c.value;
-  return (c.color ? c.color + " " : "") + names[c.kind];
+  if (c.kind === "number") return colorName(c.color) + " " + c.value;
+  return (c.color ? colorName(c.color) + " " : "") + names[c.kind];
 }
 function describeFor(s, c) {
-  if (isBlast(s) && BLAST_NAMES[c.kind]) return (c.color ? c.color + " " : "") + BLAST_NAMES[c.kind];
+  if (isBlast(s) && BLAST_NAMES[c.kind]) return (c.color ? colorName(c.color) + " " : "") + BLAST_NAMES[c.kind];
   return describe(c);
 }
 var isOver2 = (s) => s.phase === "finished";
@@ -893,7 +895,7 @@ function apply(s, playerId, a) {
     const same = me.hand.filter((c) => c.color === col);
     me.hand = me.hand.filter((c) => c.color !== col);
     s.discard.splice(Math.max(0, s.discard.length - 1), 0, ...same);
-    s.log.push(me.name + " dumped " + same.length + " " + ({ coral: "red", teal: "blue", violet: "green", amber: "yellow" })[col] + " card(s)");
+    s.log.push(me.name + " dumped " + same.length + " " + colorName(col) + " card(s)");
     packEvent(s, {
       kind: "wildDiscardAll",
       playerId: me.id,
@@ -998,7 +1000,7 @@ function apply(s, playerId, a) {
       }
       if (flippedCards.length >= ROULETTE_DRAW_LIMIT || me.hand.length >= MERCY_LIMIT) break;
     }
-    s.log.push(me.name + " named " + a.color + " and flipped " + flippedCards.length + " card(s)");
+    s.log.push(me.name + " named " + colorName(a.color) + " and flipped " + flippedCards.length + " card(s)");
     s.phase = "playing";
     const out = mercyCheck2(s, me, rouletteBy(s));
     s.rouletteReveal = {
@@ -1079,7 +1081,7 @@ function apply(s, playerId, a) {
     const same = me.hand.filter((c) => c.color === card.color);
     me.hand = me.hand.filter((c) => c.color !== card.color);
     s.discard.splice(s.discard.length - 1, 0, ...same);
-    if (same.length) s.log.push(me.name + " discarded " + same.length + " more " + card.color + " card(s)");
+    if (same.length) s.log.push(me.name + " discarded " + same.length + " more " + colorName(card.color) + " card(s)");
   }
   if (card.kind === "universalDump" && card.color) {
     const col = card.color;
@@ -1095,7 +1097,7 @@ function apply(s, playerId, a) {
       else if (p.hand.length > 1) p.calledLast = false;
     }
     s.discard.splice(s.discard.length - 1, 0, ...dumped);
-    s.log.push("MATCH-WIDE DUMP! Everyone drops " + col + "! (" + dumped.length + " card" + (dumped.length === 1 ? "" : "s") + ")");
+    s.log.push("MATCH-WIDE DUMP! Everyone drops " + colorName(col) + "! (" + dumped.length + " card" + (dumped.length === 1 ? "" : "s") + ")");
     if (emptied.length) {
       let win = emptied.includes(me.id) ? me.id : null;
       if (!win) {
@@ -1417,7 +1419,7 @@ function applyNeil(s, me, t) {
     ids.push(c.id);
   }
   const total = t.hand.filter((c) => c.color !== null).length;
-  s.log.push(me.name + " played Neil's Card! " + (t.id === me.id ? "Their own" : t.name + "'s") + " coloured cards are now " + col + " (" + total + ")");
+  s.log.push(me.name + " played Neil's Card! " + (t.id === me.id ? "Their own" : t.name + "'s") + " coloured cards are now " + colorName(col) + " (" + total + ")");
   s.packSeq = (s.packSeq ?? 0) + 1;
   s.recolorEvent = {
     id: s.packSeq,
@@ -1610,12 +1612,7 @@ function publicView(s) {
 
 // bot.ts
 var counts = (hand) => {
-  const m = {
-    teal: 0,
-    coral: 0,
-    violet: 0,
-    amber: 0
-  };
+  const m = Object.fromEntries(COLORS.map((col) => [col, 0]));
   for (const c of hand) if (c.color) m[c.color]++;
   return m;
 };
@@ -1727,12 +1724,7 @@ function score(s, me, c, diff) {
   else if (c.kind === "tenAgain") v = 34;
   else if (c.kind === "wildDiscardAll") {
     const rest = me.hand.filter((x) => x.id !== c.id);
-    const best = Math.max(0, ...[
-      "teal",
-      "coral",
-      "violet",
-      "amber"
-    ].map((col) => rest.filter((x) => x.color === col).length));
+    const best = Math.max(0, ...COLORS.map((col) => rest.filter((x) => x.color === col).length));
     v = rest.length - best === 0 && rest.length > 0 ? 500 : 20 + best * 9;
   } else if (c.kind === "finalBlow") {
     const acts = me.hand.filter((x) => x.id !== c.id && isAction(x)).length;
@@ -1778,12 +1770,7 @@ function botDecide(s, botId, diff = "normal") {
     };
   }
   if (s.phase === "chooseDumpColor") {
-    const cols = [
-      "teal",
-      "coral",
-      "violet",
-      "amber"
-    ];
+    const cols = [...COLORS];
     const best = cols.reduce((a, b) => me.hand.filter((c) => c.color === b).length > me.hand.filter((c) => c.color === a).length ? b : a);
     return {
       type: "dumpColor",
@@ -2420,6 +2407,10 @@ function normalize(room) {
     s.seenAt ??= s.joinedAt ?? Date.now();
   }
   for (const s of room.seats) s.spectator = false;
+  if (room.game) {
+    normalizeColorsDeep(room.game);
+    if (Array.isArray(room.game.log)) room.game.log = room.game.log.map(relabelLegacyText);
+  }
   return room;
 }
 var modeOf = (room) => room.mode === "blast" ? "blast" : "classic";
@@ -3482,7 +3473,8 @@ async function handle(store, req) {
         if (seat.spectator || !room.game.players.some((p) => p.id === seat.id)) throw new HttpError(403, "You are spectating. You will be dealt in next hand.");
         const a = body.action;
         if (!a || typeof a.type !== "string") throw new HttpError(400, "Missing action");
-        if ("color" in a && a.color !== void 0 && !COLORS.includes(a.color)) throw new HttpError(400, "Bad colour");
+        normalizeColorsDeep(a);
+        if ("color" in a && a.color !== void 0 && !isColor(a.color)) throw new HttpError(400, "Bad colour");
         const backup = structuredClone(room.game);
         try {
           apply(room.game, seat.id, a);
