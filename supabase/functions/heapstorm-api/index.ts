@@ -3,6 +3,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.4
 import { handle, HttpError, playerKeyFor, type Room, type Store } from './rooms.ts';
 import { normalizeProfile, type PlayerProfile } from './store.ts';
 import { RuleError } from './engine.ts';
+import { clientInfo, configPayload, readAppVersions } from './version.ts';
 
 const sb: SupabaseClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -10,7 +11,7 @@ const sb: SupabaseClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-paige-token',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type, x-paige-token, x-heapstorm-version, x-heapstorm-platform',
   'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -22,6 +23,8 @@ async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | nu
 type SecretState = { room?: Room; game?: unknown; lastHandScore?: number; recordedHand?: number; rev?: number };
 
 const store: Store = {
+  // Read on every request so a changed secret applies without a redeploy.
+  appVersions() { return readAppVersions(name => Deno.env.get(name)); },
   async exists(code) {
     return !!(await must(sb.from('cg_rooms').select('code').eq('code', code).maybeSingle(), 'exists'));
   },
@@ -134,7 +137,10 @@ Deno.serve(async (req: Request) => {
   try {
     const url = new URL(req.url);
     let path = url.pathname.replace(/^\/functions\/v1/, '').replace(/^\/heapstorm-api/, '');
-    if (path === '' || path === '/') return json({ ok: true, service: 'heapstorm-api' });
+    const headers: Record<string, string> = {};
+    for (const h of ['x-heapstorm-version', 'x-heapstorm-platform']) { const v = req.headers.get(h); if (v) headers[h] = v; }
+    const query: Record<string, string> = {}; url.searchParams.forEach((v, k) => { query[k] = v; });
+    if (path === '' || path === '/') return json(configPayload(readAppVersions(name => Deno.env.get(name)), clientInfo({}, query, headers)));
     if (path.replace(/\/$/, '') === '/leaderboard') {
       const rows = await must(sb.from('cg_leaderboard').select('display_name, wins, points, games_played, knockouts, updated_at').order('wins', { ascending: false }).order('points', { ascending: false }).limit(50), 'leaderboard');
       return json(rows);
@@ -152,12 +158,12 @@ Deno.serve(async (req: Request) => {
       return json({ ok: true, profile });
     }
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : {};
-    const query: Record<string, string> = {}; url.searchParams.forEach((v, k) => { query[k] = v; });
-    const out = await handle(store, { method: req.method, path, query, body });
+    const out = await handle(store, { method: req.method, path, query, body, headers });
     return json(out);
   } catch (e) {
     const status = e instanceof HttpError ? e.status : e instanceof RuleError ? 400 : 500;
     if (status === 500) console.error('heapstorm-api error', e);
-    return json({ error: (e as Error).message ?? 'Server error' }, status);
+    const extra = e instanceof HttpError && e.code ? { code: e.code, ...(e.detail ?? {}) } : {};
+    return json({ error: (e as Error).message ?? 'Server error', ...extra }, status);
   }
 });

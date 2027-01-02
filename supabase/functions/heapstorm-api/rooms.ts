@@ -9,6 +9,7 @@ import { botDecide, botShouldCall, type Difficulty } from './bot.ts';
 import { isColor, normalizeColorsDeep, relabelLegacyText } from './colors.ts';
 import { type GameMode } from './blast.ts';
 import { blastBotAction } from './blast.ts';
+import { clientInfo, configPayload, DEFAULT_MIN_APP_VERSION, needsUpdate, UPDATE_REQUIRED, UPDATE_REQUIRED_MESSAGE, type AppVersions } from './version.ts';
 import { awardGameWin, buyItem, defaultProfile, equipItem, normalizeProfile, ONLINE_WIN_REWARD, randomBotCosmetics, StoreError, type PlayerProfile } from './store.ts';
 
 export type WinMode = 'single' | 'points';
@@ -88,7 +89,10 @@ export function sanitizeHostBg(v: unknown, by: string): HostTableBg | null {
   return { url, fit, by, at: Date.now() };
 }
 
-export class HttpError extends Error { status: number; constructor(status: number, msg: string) { super(msg); this.status = status; } }
+export class HttpError extends Error {
+  status: number; code?: string; detail?: Record<string, unknown>;
+  constructor(status: number, msg: string, code?: string, detail?: Record<string, unknown>) { super(msg); this.status = status; this.code = code; this.detail = detail; }
+}
 
 const enc = new TextEncoder();
 export async function sha256(s: string): Promise<string> {
@@ -121,6 +125,21 @@ export interface Store {
   listLobbyCodes?(): Promise<string[]>;
   saveProfile?(key: string, name: string, profile: PlayerProfile): Promise<void>;
   winReward?: number;
+  /** Minimum and latest app versions for online play. Missing means the built-in default. */
+  appVersions?(): AppVersions | Promise<AppVersions>;
+}
+
+async function versionsOf(store: Store): Promise<AppVersions> {
+  return store.appVersions ? await store.appVersions() : { min: DEFAULT_MIN_APP_VERSION, latest: DEFAULT_MIN_APP_VERSION };
+}
+
+/** Stops an out-of-date app before it creates, browses or joins a room. The browser game always passes. */
+async function requireCurrentApp(store: Store, req: Req): Promise<void> {
+  const versions = await versionsOf(store);
+  const client = clientInfo(req.body, req.query, req.headers);
+  if (needsUpdate(client, versions)) {
+    throw new HttpError(426, UPDATE_REQUIRED_MESSAGE, UPDATE_REQUIRED, { min_app_version: versions.min, latest_app_version: versions.latest });
+  }
 }
 
 export function normalize(room: Room): Room {
@@ -523,13 +542,16 @@ function packSettings(o: Record<string, unknown>, prev: Settings): Partial<Setti
 
 const BOT_NAMES = ['Bot Bolt', 'Bot Drizzle', 'Bot Gale', 'Bot Misty', 'Bot Thunder'];
 
-export interface Req { method: string; path: string; query: Record<string, string>; body: Record<string, unknown> }
+export interface Req { method: string; path: string; query: Record<string, string>; body: Record<string, unknown>; headers?: Record<string, string> }
 
 /** Route one API request. Path is like /rooms/ABCDE/join (the /api prefix is stripped by the caller). */
 export async function handle(store: Store, req: Req): Promise<unknown> {
   const parts = req.path.replace(/^\/+|\/+$/g, '').split('/');
   const body = req.body ?? {};
   if (parts[0] === 'leaderboard' && req.method === 'GET') return null; // served by caller directly
+  if ((parts[0] === 'config' || parts[0] === 'health') && parts.length === 1 && req.method === 'GET') {
+    return configPayload(await versionsOf(store), clientInfo(req.body, req.query, req.headers));
+  }
 
   if (parts[0] === 'profile' && req.method === 'GET') {
     const clientId = String(req.query.clientId ?? ''); if (clientId.length < 8) throw new HttpError(400, 'clientId required');
@@ -569,6 +591,7 @@ export async function handle(store: Store, req: Req): Promise<unknown> {
   if (parts[0] !== 'rooms') throw new HttpError(404, 'Not found');
 
   if (parts.length === 1 && req.method === 'POST') {
+    await requireCurrentApp(store, req);
     const clientId = String(body.clientId ?? ''); if (clientId.length < 8) throw new HttpError(400, 'clientId required');
     let code = '';
     for (let i = 0; i < 20; i++) { code = randomCode(); if (!(await store.exists(code))) break; }
@@ -590,6 +613,7 @@ export async function handle(store: Store, req: Req): Promise<unknown> {
   }
 
   if (parts[1] === 'public' && parts.length === 2 && req.method === 'GET') {
+    await requireCurrentApp(store, req);
     const out: PublicLobby[] = [];
     const codes = store.listLobbyCodes ? await store.listLobbyCodes() : [];
     const now = Date.now();
@@ -748,6 +772,7 @@ export async function handle(store: Store, req: Req): Promise<unknown> {
     let extra: Record<string, unknown> = {};
 
     if (op === 'join' && req.method === 'POST') {
+      await requireCurrentApp(store, req);
       if (room.closed === true) throw new HttpError(404, 'This lobby has closed');
       const clientId = String(body.clientId ?? ''); if (clientId.length < 8) throw new HttpError(400, 'clientId required');
       const key = await playerKeyFor(clientId);
