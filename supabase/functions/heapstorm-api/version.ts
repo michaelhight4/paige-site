@@ -4,7 +4,7 @@
 //   supabase secrets set HEAPSTORM_MIN_APP_VERSION=1.1.0 HEAPSTORM_LATEST_APP_VERSION=1.1.0
 // The browser game is always current: it is served fresh from the site, so only the apps are checked.
 
-export const DEFAULT_MIN_APP_VERSION = '1.1.0';
+export const DEFAULT_MIN_APP_VERSION = '1.0.0';
 export const UPDATE_REQUIRED = 'UPDATE_REQUIRED';
 export const UPDATE_REQUIRED_MESSAGE = 'Update Heapstorm to keep playing online.';
 

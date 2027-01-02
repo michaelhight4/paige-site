@@ -22,7 +22,7 @@ Heapstorm uses exactly four card colours, with one id, one name and one colour c
 ## Heapstorm: minimum app version for online play (Gary, Jan 2 2027)
 
 - heapstorm-api answers `GET /config` (also `/health` and `/`) with `min_app_version` and `latest_app_version`.
-  Both come from the function secrets `HEAPSTORM_MIN_APP_VERSION` (default `1.1.0`) and `HEAPSTORM_LATEST_APP_VERSION`
+  Both come from the function secrets `HEAPSTORM_MIN_APP_VERSION` (default `1.0.0` for now; raise to 1.1.0 once 1.1.0 is live in the stores) and `HEAPSTORM_LATEST_APP_VERSION`
   (defaults to the minimum), so they change without a code change. Logic: `supabase/functions/heapstorm-api/version.ts`.
 - Apps report `app_version` + `platform` (body, query, or `x-heapstorm-version` / `x-heapstorm-platform` headers).
   Creating a room, browsing public lobbies and joining a room from an app below the minimum fails with HTTP 426 and
@@ -42,3 +42,16 @@ Heapstorm uses exactly four card colours, with one id, one name and one colour c
   A win over a player counts only when both players reported it (or staff entered it).
 - Result screens state the coins and why: "+10 coins" / "+5 coins (bot table)".
 - Gary's hand-made tournaments (exclusive prizes, set payouts) are unchanged and stay manual.
+## Heapstorm: your hand keeps its order during your turn (Gary, Jan 2 2027)
+
+Players saw cards switch places mid-turn. The rule for every client (web 2D, web 3D, Android/PC app):
+
+- The hand's screen order is kept by card id. During your turn cards never change places on their own:
+  cards that leave close up, new cards (draws, stack hits, Gary flips) go on the right end.
+- Sorting (by colour, or playable first) happens only between turns, at the start of your turn, or when the
+  player changes the sort. Never while a card is pressed, pointed at or picked with a controller.
+- The card under the mouse or finger stays the same card while it is still in the hand.
+- A tap or click plays the card the player pressed, by card id. A press that ends on a different card plays
+  nothing, and a card that has left the hand is refused instead of playing whatever sits there now.
+- Web: `hsHandOrder` / `hsHandGlide` in `heapstorm/assets/index-CCs6m37o.js` (marked HS_HAND_ORDER_V1),
+  enforced by `heapstorm/tests/hand-order.test.cjs`.
