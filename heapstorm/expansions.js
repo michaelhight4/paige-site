@@ -343,7 +343,7 @@
     return {
       load: async function () { try { var d = JSON.parse(localStorage.getItem('hs_local_game') || 'null'); return d ? d.room : null; } catch (e) { return null; } },
       exists: async function () { return !!localStorage.getItem('hs_local_game'); },
-      save: async function (room) { var d = JSON.parse(localStorage.getItem('hs_local_game') || 'null') || {}; d.room = room; localStorage.setItem('hs_local_game', JSON.stringify(d)); return true; },
+      save: async function (room, expectRev) { var d = JSON.parse(localStorage.getItem('hs_local_game') || 'null') || {}; if (expectRev != null && d.room && (d.room.rev || 0) !== expectRev) return false; d.room = room; localStorage.setItem('hs_local_game', JSON.stringify(d)); return true; },
       leaderboard: async function () { return null; },
       saveLeaderboard: async function () {}
     };

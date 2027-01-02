@@ -222,7 +222,8 @@ export const tokenOf = (s: GameState, id: string): TokenState | null => (s.rules
 export function canOvercharge(s: GameState, id: string): boolean {
   const t = tokenOf(s, id);
   if (!t || t.used || t.side === 'secondWind') return false;
-  return !!s.overchargeOffer && s.overchargeOffer.playerId === id && s.phase !== 'finished';
+  // only while the stack it was offered on is still waiting (a taken or cancelled stack cannot be doubled)
+  return !!s.overchargeOffer && s.overchargeOffer.playerId === id && s.phase !== 'finished' && s.pendingDraw > 0;
 }
 /** Can this player use Second Wind right now? */
 export function canSecondWind(s: GameState, id: string): boolean {
@@ -350,6 +351,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     if (a.side !== 'secondWind' && a.side !== 'overcharge') throw new RuleError('Pick a token side');
     if (t.side && t.side !== a.side) throw new RuleError('Your token side is locked for this hand');
     t.side = a.side;
+    if (a.side === 'secondWind' && s.overchargeOffer?.playerId === me.id) s.overchargeOffer = null;
     s.version++; return s;
   }
   if (a.type === 'overcharge') {
@@ -370,8 +372,11 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
   }
   const cur = s.players[s.current];
   if (cur.id !== playerId) throw new RuleError('Not your turn');
-  // the next player acting closes any Overcharge offer
-  if (s.overchargeOffer && s.overchargeOffer.playerId !== me.id) s.overchargeOffer = null;
+  // Overcharge is only open right after the draw card: the next turn action closes it. That includes the
+  // player who made the offer when the stack bounced straight back to them (2-player Reverse draw cards);
+  // otherwise they could double a stack they already took and drop a phantom stack on the next player.
+  // The one exception is picking the Target +2 victim, which finishes playing that same card.
+  if (s.overchargeOffer && (s.overchargeOffer.playerId !== me.id || s.phase !== 'chooseTargetDraw2')) s.overchargeOffer = null;
   // any turn action by the next player closes the catch window
   if (s.lastCallWindow && s.lastCallWindow !== me.id) s.lastCallWindow = null;
 
