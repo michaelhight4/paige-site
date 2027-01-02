@@ -4,6 +4,7 @@ import { handle, HttpError, playerKeyFor, type Room, type Store } from './rooms.
 import { normalizeProfile, type PlayerProfile } from './store.ts';
 import { RuleError } from './engine.ts';
 import { clientInfo, configPayload, readAppVersions } from './version.ts';
+import { cronSecretOk, rpcAutoApi, runAutoTick } from './autotourney.ts';
 
 const sb: SupabaseClient = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false, autoRefreshToken: false },
@@ -18,6 +19,16 @@ const json = (body: unknown, status = 200) => new Response(JSON.stringify(body),
 
 async function must<T>(p: PromiseLike<{ data: T; error: { message: string } | null }>, what: string): Promise<T> {
   const { data, error } = await p; if (error) throw new Error(what + ': ' + error.message); return data;
+}
+
+// The tournament database (hst_*). Same project unless HST_SUPABASE_URL / HST_SERVICE_ROLE_KEY point elsewhere.
+let hstClient: SupabaseClient | null = null;
+async function hstRpc(fn: string, args: Record<string, unknown>): Promise<unknown> {
+  hstClient ??= createClient(Deno.env.get('HST_SUPABASE_URL') || Deno.env.get('SUPABASE_URL')!,
+    Deno.env.get('HST_SERVICE_ROLE_KEY') || Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { data, error } = await hstClient.rpc(fn, args);
+  if (error) throw new Error(fn + ': ' + error.message);
+  return data;
 }
 
 type SecretState = { room?: Room; game?: unknown; lastHandScore?: number; recordedHand?: number; rev?: number };
@@ -144,6 +155,20 @@ Deno.serve(async (req: Request) => {
     if (path.replace(/\/$/, '') === '/leaderboard') {
       const rows = await must(sb.from('cg_leaderboard').select('display_name, wins, points, games_played, knockouts, updated_at').order('wins', { ascending: false }).order('points', { ascending: false }).limit(50), 'leaderboard');
       return json(rows);
+    }
+    // Auto tournaments: pg_cron on the tournament database calls this every minute.
+    if (path.replace(/\/$/, '') === '/cron/auto-tournaments' && req.method === 'POST') {
+      if (!cronSecretOk(Deno.env.get('HST_AUTO_CRON_SECRET'), req.headers.get('x-cron-secret'))) return json({ error: 'forbidden' }, 403);
+      const report = await runAutoTick(rpcAutoApi(hstRpc));
+      if (report.errors.length) console.error('auto tournaments', report.errors);
+      return json(report);
+    }
+    // The next auto tournament and the last one's result, for the website's card. Empty when the tournament database can't be reached.
+    if (path.replace(/\/$/, '') === '/tournaments/next') {
+      try {
+        const [next, last] = await Promise.all([hstRpc('hst_next_auto_tournament', {}), hstRpc('hst_last_auto_result', {})]);
+        return json({ next: next ?? null, last: last ?? null });
+      } catch (e) { console.error('next tournament', e); return json({ next: null, last: null }); }
     }
     if (path.replace(/\/$/, '') === '/cloud/profile' && req.method === 'POST') {
       const uid = await paigeUser(req.headers.get('x-paige-token') ?? '');

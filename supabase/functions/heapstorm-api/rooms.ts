@@ -540,7 +540,7 @@ function packSettings(o: Record<string, unknown>, prev: Settings): Partial<Setti
   return out as Partial<Settings>;
 }
 
-const BOT_NAMES = ['Bot Bolt', 'Bot Drizzle', 'Bot Gale', 'Bot Misty', 'Bot Thunder'];
+export const BOT_NAMES = ['Bot Bolt', 'Bot Drizzle', 'Bot Gale', 'Bot Misty', 'Bot Thunder'];
 
 export interface Req { method: string; path: string; query: Record<string, string>; body: Record<string, unknown>; headers?: Record<string, string> }
 

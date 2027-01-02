@@ -1,0 +1,29 @@
+/* Heapstorm: next auto tournament card on the home screen */
+.hstn-card { margin: 16px 0 4px; padding: 14px 16px 12px; border-radius: 16px; text-align: left; color: #fff;
+  background: linear-gradient(180deg, rgba(61,50,34,.92), rgba(28,26,38,.94));
+  border: 2px solid #f0b93a; box-shadow: 0 8px 26px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.08); }
+.hstn-card [hidden] { display: none !important; }
+.hstn-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 6px; }
+.hstn-kicker { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #70e0cf; }
+.hstn-seats { font-size: 13px; font-weight: 700; color: #c4d0e8; }
+.hstn-main { display: flex; align-items: center; gap: 14px; }
+.hstn-info { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.hstn-name { font-size: 22px; font-weight: 900; color: #ffe39a; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hstn-when { font-size: 15px; font-weight: 700; color: #ffb37a; font-variant-numeric: tabular-nums; }
+.hstn-join { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 118px; min-height: 48px;
+  padding: 0 18px; border-radius: 12px; text-decoration: none; font-weight: 900; font-size: 17px; color: #2a1a04;
+  background: linear-gradient(180deg, #f0b93a, #b5761a); border: 2px solid #ffe39a; box-shadow: 0 3px 0 #6e4710;
+  transition: transform .12s cubic-bezier(.34,1.56,.64,1), filter .12s; }
+.hstn-join:hover, .hstn-join:focus-visible { transform: translateY(-1px) scale(1.03); filter: brightness(1.08); outline: none; }
+.hstn-join:focus-visible { box-shadow: 0 0 0 3px #70e0cf, 0 3px 0 #6e4710; }
+.hstn-join:active { transform: translateY(1px) scale(.98); }
+.hstn-prize { margin: 10px 0 0; font-size: 14px; color: #f3ead7; }
+.hstn-coins { color: #ffe39a; }
+.hstn-last { margin: 6px 0 0; font-size: 14px; font-weight: 700; color: #ffe39a; }
+.hstn-note { display: block; margin-top: 8px; font-size: 12px; color: #c4d0e8; opacity: .85; }
+@media (max-width: 520px) {
+  .hstn-main { flex-direction: column; align-items: stretch; }
+  .hstn-join { width: 100%; }
+  .hstn-name { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) { .hstn-join { transition: none; } }
