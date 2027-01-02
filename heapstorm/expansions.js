@@ -38,7 +38,7 @@
         ['aaronCard', "Aaron's Card", '3 copies · Doubles a draw stack and sends it to a player you choose'],
         ['rosaCard', "Rosa Yerk's Card", '1 copy · Reverse +10'],
         ['targetDraw2', 'Targeted +2', '8 copies · +2 aimed at any player (on unless turned off)'],
-        ['garyCard', 'Gary Card', '4 copies · Next player flips until an action or wild card'],
+        ['garyCard', 'Gary Card', '4 copies · Next player flips until a wild card'],
         ['carlieCard', 'Carlie Card', '2 copies · Dump your hand, draw 1, STORM! called for you'],
         ['neilsCard', "Neil's Card", "3 copies · Turn a player's coloured cards to one colour"]
       ]
@@ -479,7 +479,7 @@
       btns.appendChild(btn('No', 'ghost', function () { send({ type: 'passOvercharge' }); }));
       p.appendChild(btns);
     } else if (kind === 'gary') {
-      p.appendChild(el('div', 'hsx-title', 'Gary Card: flip until an action or wild card'));
+      p.appendChild(el('div', 'hsx-title', 'Gary Card: flip until a wild card'));
       btns.appendChild(btn('Flip cards', '', function () { send({ type: 'garyFlip' }); }));
       p.appendChild(btns);
       var hand = snap.hand || [];

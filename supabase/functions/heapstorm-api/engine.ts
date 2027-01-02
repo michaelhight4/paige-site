@@ -12,7 +12,7 @@ export type Kind =
 export interface Card { id: string; kind: Kind; color: Color | null; value?: number }
 export interface PlayerState { id: string; name: string; hand: Card[]; out: boolean; calledLast: boolean }
 export type Phase = 'playing' | 'chooseSwap' | 'chooseTargetDraw2' | 'rouletteColor' | 'finished' | 'chooseDuel' | 'duelPress'
-  | 'garyFlip'        // Gary Card: the target flips until an action/wild card
+  | 'garyFlip'        // Gary Card: the target flips until a wild (colourless) card
   | 'chooseDumpColor' // Wild Pick-a-Colour Dump: pick the colour to dump from your hand
   | 'chooseNextColor' // ...then pick the colour that continues play
   | 'chooseNeilTarget'; // Neil's Card: pick whose hand gets recoloured
@@ -677,7 +677,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     case 'garyCard':
       if (isBlast(s)) { afterBlastCardPlayed(s, me, card, a.targetId); break; }
       s.current = nextIndex(s, s.current); s.phase = 'garyFlip'; s.garyBy = me.id;
-      s.log.push(pname(s, s.players[s.current].id) + ' must flip until an action or wild card!');
+      s.log.push(pname(s, s.players[s.current].id) + ' must flip until a wild card!');
       break;
     case 'tenAgain':
       packEvent(s, { kind: 'tenAgain', playerId: me.id, playerName: me.name });
@@ -861,10 +861,10 @@ function resolveGaryFlip(s: GameState, me: PlayerState) {
     const c = drawOne(s, me);
     if (!c) break;
     flipped.push(c);
-    if (isAction(c)) { hit = true; break; }
+    if (isWild(c)) { hit = true; break; } // Gary (Jan 1 2027): only a colourless card stops the flip
     if (flipped.length >= ROULETTE_DRAW_LIMIT || me.hand.length >= MERCY_LIMIT) break;
   }
-  s.log.push(me.name + ' flipped ' + flipped.length + ' card(s) for the Gary Card' + (hit ? ' until an action card came up' : ''));
+  s.log.push(me.name + ' flipped ' + flipped.length + ' card(s) for the Gary Card' + (hit ? ' until a wild card came up' : ''));
   s.phase = 'playing';
   const by = s.garyBy ?? null; s.garyBy = null;
   const out = mercyCheck(s, me, by);

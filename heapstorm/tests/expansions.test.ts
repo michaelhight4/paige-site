@@ -133,7 +133,7 @@ Deno.test('Wild Brink fills every hand up to 24', () => {
   assertEquals(s.packEvent?.kind, 'brink');
 });
 
-Deno.test('Gary Card flips until an action or wild, keeps them, and loses the turn', () => {
+Deno.test('Gary Card flips past coloured action cards until a wild, keeps them, and loses the turn', () => {
   const s = game({ garyCard: true }, 3);
   const me = s.players[0];
   setTurn(s, me.id);
@@ -144,12 +144,12 @@ Deno.test('Gary Card flips until an action or wild, keeps them, and loses the tu
   const target = s.players[s.current];
   assert(target.id !== me.id);
   const before = target.hand.length;
-  // draw pile pops from the end: numbers first, then a skip
-  s.drawPile = [card('skip', 'coral', undefined, 'skip1'), card('number', 'amber', 4, 'n2'), card('number', 'teal', 8, 'n1')];
+  // draw pile pops from the end: numbers, a coloured +2 and skip (no stop), then a wild
+  s.drawPile = [card('wildDraw6', null, undefined, 'w6'), card('skip', 'coral', undefined, 'skip1'), card('draw2', 'teal', undefined, 'd2'), card('number', 'amber', 4, 'n2'), card('number', 'teal', 8, 'n1')];
   apply(s, target.id, { type: 'garyFlip' });
-  assertEquals(target.hand.length, before + 3);
-  assertEquals(s.garyReveal?.cards.length, 3);
-  assertEquals(s.garyReveal?.cards.at(-1)?.kind, 'skip');
+  assertEquals(target.hand.length, before + 5);
+  assertEquals(s.garyReveal?.cards.length, 5);
+  assertEquals(s.garyReveal?.cards.at(-1)?.kind, 'wildDraw6');
   assertEquals(s.phase, 'playing');
   assert(s.players[s.current].id !== target.id);
 });

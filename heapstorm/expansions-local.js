@@ -1214,7 +1214,7 @@ function apply(s, playerId, a) {
       s.current = nextIndex(s, s.current);
       s.phase = "garyFlip";
       s.garyBy = me.id;
-      s.log.push(pname2(s, s.players[s.current].id) + " must flip until an action or wild card!");
+      s.log.push(pname2(s, s.players[s.current].id) + " must flip until a wild card!");
       break;
     case "tenAgain":
       packEvent(s, {
@@ -1516,13 +1516,13 @@ function resolveGaryFlip(s, me) {
     const c = drawOne2(s, me);
     if (!c) break;
     flipped.push(c);
-    if (isAction(c)) {
+    if (isWild(c)) {
       hit = true;
       break;
     }
     if (flipped.length >= ROULETTE_DRAW_LIMIT || me.hand.length >= MERCY_LIMIT) break;
   }
-  s.log.push(me.name + " flipped " + flipped.length + " card(s) for the Gary Card" + (hit ? " until an action card came up" : ""));
+  s.log.push(me.name + " flipped " + flipped.length + " card(s) for the Gary Card" + (hit ? " until a wild card came up" : ""));
   s.phase = "playing";
   const by = s.garyBy ?? null;
   s.garyBy = null;
