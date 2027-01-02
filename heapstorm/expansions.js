@@ -45,7 +45,7 @@
     }
   };
   var DEFAULTS = { hellNah: false, aaronCard: false, rosaCard: false, targetDraw2: true, garyCard: false, carlieCard: false, neilsCard: false, doubleWilds: false, doubleColourCards: false, stormToken: false, reverseDraw8: false, tenAgain: false, wildDiscardAll: false, finalBlow: false, brink: false };
-  var COLORS = [['teal', 'Green'], ['coral', 'Red'], ['violet', 'Blue'], ['amber', 'Yellow']];
+  var COLORS = [['coral', 'Red'], ['teal', 'Blue'], ['violet', 'Green'], ['amber', 'Yellow']]; // ids match the card art: teal is drawn blue, violet is drawn green
   var COLOR_FILL = { teal: '#14b8a6', coral: '#f4654a', violet: '#8b5cf6', amber: '#f5a623' };
 
   function loadSel(k) { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (e) { return {}; } }
@@ -444,7 +444,7 @@
   function clearPrompt() { var p = document.getElementById('hsx-prompt'); if (p) p.remove(); }
   function btn(label, cls, fn) { var b = el('button', 'hsx-btn ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function colorButtons(type) {
-    return COLORS.map(function (c) { return btn(c[1], c[0], function () { var a = { type: type, color: c[0] }; send(a); }); });
+    return COLORS.map(function (c) { return btn(c[1], c[0], function () { send({ type: type, color: c[0] }); }); });
   }
 
   function syncPrompt(v) {
@@ -452,12 +452,13 @@
     var mine = v.current === id;
     var t = v.tokens && v.tokens[id];
     var kind = null;
-    if (t && !t.used && !t.side && sidePromptDismissed !== handKey()) kind = 'side';
-    else if (v.overchargeOffer && v.overchargeOffer.playerId === id) kind = 'overcharge';
+    // Required choices come first; the optional Storm Token side prompt must never hide them
+    if (v.overchargeOffer && v.overchargeOffer.playerId === id) kind = 'overcharge';
     else if (mine && v.phase === 'garyFlip') kind = 'gary';
     else if (mine && v.phase === 'chooseDumpColor') kind = 'dump';
     else if (mine && v.phase === 'chooseNextColor') kind = 'next';
     else if (mine && v.phase === 'chooseNeilTarget') kind = 'neil';
+    else if (t && !t.used && !t.side && sidePromptDismissed !== handKey()) kind = 'side';
     if (!kind) { clearPrompt(); return; }
     var p = promptBox();
     var sig = kind + v.version + handKey();
@@ -565,7 +566,7 @@
     var rc = v.recolorEvent;
     if (rc && rc.id !== seenRecolor) {
       seenRecolor = rc.id;
-      var colourName = ({ teal: 'Green', coral: 'Red', violet: 'Blue', amber: 'Yellow' })[rc.color] || rc.color;
+      var colourName = ({ teal: 'Blue', coral: 'Red', violet: 'Green', amber: 'Yellow' })[rc.color] || rc.color;
       showCallout('neilsCard', "NEIL'S CARD!", (rc.targetId === rc.byId ? rc.byName + "'s own" : rc.targetName + "'s") + ' coloured cards are now ' + colourName + ' (' + rc.count + ')');
       recolorBurst(rc);
     }

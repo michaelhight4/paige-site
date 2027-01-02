@@ -893,7 +893,7 @@ function apply(s, playerId, a) {
     const same = me.hand.filter((c) => c.color === col);
     me.hand = me.hand.filter((c) => c.color !== col);
     s.discard.splice(Math.max(0, s.discard.length - 1), 0, ...same);
-    s.log.push(me.name + " dumped " + same.length + " " + col + " card(s)");
+    s.log.push(me.name + " dumped " + same.length + " " + ({ coral: "red", teal: "blue", violet: "green", amber: "yellow" })[col] + " card(s)");
     packEvent(s, {
       kind: "wildDiscardAll",
       playerId: me.id,

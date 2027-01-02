@@ -430,7 +430,7 @@ export function apply(s: GameState, playerId: string, a: Action): GameState {
     const same = me.hand.filter(c => c.color === col);
     me.hand = me.hand.filter(c => c.color !== col);
     s.discard.splice(Math.max(0, s.discard.length - 1), 0, ...same);
-    s.log.push(me.name + ' dumped ' + same.length + ' ' + col + ' card(s)');
+    s.log.push(me.name + ' dumped ' + same.length + ' ' + ({ coral: 'red', teal: 'blue', violet: 'green', amber: 'yellow' } as Record<string, string>)[col] + ' card(s)');
     packEvent(s, { kind: 'wildDiscardAll', playerId: me.id, playerName: me.name, amount: same.length, detail: col });
     if (me.hand.length === 0) { finish(s, me.id, 'emptied their hand'); s.version++; return s; }
     if (me.hand.length === 1) s.lastCallWindow = me.calledLast ? null : me.id;
